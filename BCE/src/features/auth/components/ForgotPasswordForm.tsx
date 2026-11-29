@@ -21,7 +21,10 @@ export default function ForgotPasswordForm() {
     if (result?.error) {
       setError(result.error);
     } else {
-      setSuccess('Check your email for the password reset link.');
+      setSuccess(
+        result?.message ||
+          'If an account is registered with this email, a password reset link has been sent. Please check your inbox and spam folder.'
+      );
     }
     setIsLoading(false);
   }

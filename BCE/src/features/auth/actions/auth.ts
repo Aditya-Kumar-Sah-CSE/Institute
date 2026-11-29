@@ -286,10 +286,39 @@ export async function signOut() {
 }
 
 export async function resetPasswordRequest(formData: FormData) {
-  const email = (formData.get('email') as string)?.trim();
-  
-  if (!email) {
-    return { error: 'Email is required' };
+  const rawEmail = formData.get('email') as string;
+  const email = rawEmail?.trim().toLowerCase();
+
+  const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+  if (!email || !emailRegex.test(email)) {
+    return { error: 'Please enter a valid email address.' };
+  }
+
+  // Uniform IP + email + global rate limiting BEFORE calling Supabase (prevents enumeration oracles & protects SMTP quota)
+  let clientIp = 'unknown';
+  try {
+    const { headers } = await import('next/headers');
+    const hdrs = await headers();
+    const forwarded = hdrs.get('x-forwarded-for');
+    clientIp = (forwarded ? forwarded.split(',')[0] : hdrs.get('x-real-ip') || 'unknown').trim();
+  } catch {
+    // Ignore outside request header context
+  }
+
+  const globalRl = checkRateLimit('reset_global_daily', 200, 86400000);
+  if (!globalRl.success) {
+    return { error: 'Password reset is temporarily unavailable. Please try again later.' };
+  }
+
+  const ipRl = checkRateLimit(`reset_ip:${clientIp}`, 5, 300000);
+  if (!ipRl.success) {
+    return { error: 'Too many requests. Please try again in a few minutes.' };
+  }
+
+  const emailRl = checkRateLimit(`reset_email:${email}`, 1, 60000);
+  if (!emailRl.success) {
+    const secs = emailRl.retryAfterSeconds || 60;
+    return { error: `Please wait ${secs} seconds before requesting another reset email.` };
   }
 
   const siteUrl = await resolveSiteUrl();
@@ -299,10 +328,15 @@ export async function resetPasswordRequest(formData: FormData) {
   });
 
   if (error) {
-    return { error: error.message };
+    // Log internally only — always return a uniform response to prevent user enumeration
+    console.warn('[resetPasswordRequest] Supabase reset warning:', error.message);
   }
-  
-  return { success: true };
+
+  return {
+    success: true,
+    message:
+      'If an account is registered with this email, a password reset link has been sent. Please check your inbox and spam folder.',
+  };
 }
 
 export async function updatePassword(formData: FormData) {
