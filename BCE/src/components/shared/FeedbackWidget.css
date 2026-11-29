@@ -12,7 +12,7 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  z-index: 999;
+  z-index: 1000001;
   box-shadow: -2px 0 10px rgba(0, 0, 0, 0.3);
   transition: background-color 0.2s ease, box-shadow 0.2s ease;
   width: 24px;
@@ -42,14 +42,13 @@
 .feedback-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.6);
+  background: rgba(0, 0, 0, 0.65);
   backdrop-filter: blur(4px);
-  z-index: 1000;
+  z-index: 2000010;
   display: flex;
-  align-items: flex-end;
+  align-items: center;
   justify-content: flex-end;
-  padding-right: var(--space-xl);
-  padding-bottom: 5.5rem;
+  padding: 16px var(--space-xl);
 }
 
 .feedback-panel {
@@ -61,8 +60,20 @@
   padding: var(--space-xl);
   box-shadow: 0 10px 40px rgba(0, 0, 0, 0.5), inset 0 0 0 1px rgba(255, 255, 255, 0.05);
   animation: slideInRight 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  max-height: 90vh;
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
+  box-sizing: border-box;
+}
+
+@media (max-width: 640px) {
+  .feedback-overlay {
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .feedback-panel {
+    padding: var(--space-lg);
+  }
 }
 
 @keyframes slideInRight {

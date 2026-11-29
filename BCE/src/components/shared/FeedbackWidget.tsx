@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { usePathname } from 'next/navigation';
 import { submitFeedback } from '@/features/feedback/actions/feedback';
 import { createClient } from '@/lib/supabase/client';
@@ -16,6 +17,11 @@ export default function FeedbackWidget() {
   const [error, setError] = useState('');
   const [defaultName, setDefaultName] = useState('');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setMounted(true);
+  }, []);
 
   useEffect(() => {
     const fetchUser = async () => {
@@ -87,8 +93,8 @@ export default function FeedbackWidget() {
         <ChevronLeft size={16} className="hint-arrow" />
       </button>
 
-      {/* The Overlay & Panel */}
-      {isOpen && (
+      {/* The Overlay & Panel (portaled above fixed Navbar stacking context) */}
+      {mounted && isOpen && createPortal(
         <div className="feedback-overlay" onClick={() => setIsOpen(false)}>
           <div className="feedback-panel" onClick={(e) => e.stopPropagation()}>
             <div className="feedback-header">
@@ -167,7 +173,8 @@ export default function FeedbackWidget() {
               </form>
             )}
           </div>
-        </div>
+        </div>,
+        document.body
       )}
     </>
   );

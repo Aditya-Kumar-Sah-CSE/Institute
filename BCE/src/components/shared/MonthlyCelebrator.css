@@ -6,7 +6,7 @@
   height: 100vh;
   background: rgba(0, 0, 0, 0.85);
   backdrop-filter: blur(10px);
-  z-index: 9999;
+  z-index: 2000020;
   display: flex;
   justify-content: center;
   align-items: center;

@@ -778,3 +778,4 @@ export function createRandomSkyDrop(canvasWidth: number): SkyDrop {
     wobblePhase: Math.random() * Math.PI * 2,
   };
 }
+
