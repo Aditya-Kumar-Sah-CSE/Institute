@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import './BadgeCelebrator.css';
+import CelebrationEffects from './CelebrationEffects';
 
 interface XpEvent {
   id: string;
@@ -181,17 +182,11 @@ export default function XpCelebrator() {
 
   return (
     <div className="badge-celebrator-overlay">
-      <div className="falling-stars">
-        {[...Array(30)].map((_, i) => (
-          <div suppressHydrationWarning key={i} className="star" style={{ 
-            left: `${(i * 17) % 100}vw`,
-            animationDuration: `${2 + ((i * 11) % 3)}s`,
-            animationDelay: `${((i * 7) % 20) / 10}s`
-          }}>
-            ⚡
-          </div>
-        ))}
-      </div>
+      <CelebrationEffects
+        triggerKey={`xp-${event.id}`}
+        variant="xp"
+        starSymbol="⚡"
+      />
       <div className="badge-popup" ref={popupRef} style={{ paddingBottom: 'var(--space-2xl)' }}>
         <button onClick={() => dismissEvent(event.id)} className="badge-close-btn no-share">×</button>
         <h2 className="celebration-title">XP Earned!</h2>

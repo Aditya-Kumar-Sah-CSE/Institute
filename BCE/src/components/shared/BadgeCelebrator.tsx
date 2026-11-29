@@ -3,6 +3,7 @@
 import { useEffect, useState, useRef } from 'react';
 import { createClient } from '@/lib/supabase/client';
 import './BadgeCelebrator.css';
+import CelebrationEffects from './CelebrationEffects';
 import { uploadStoryMedia, createStoryItem } from '@/features/stories/actions/stories';
 
 interface UnseenBadgeData {
@@ -225,17 +226,11 @@ export default function BadgeCelebrator() {
 
   return (
     <div className="badge-celebrator-overlay">
-      <div className="falling-stars">
-        {[...Array(30)].map((_, i) => (
-          <div suppressHydrationWarning key={i} className="star" style={{ 
-            left: `${(i * 17) % 100}vw`,
-            animationDuration: `${2 + ((i * 11) % 3)}s`,
-            animationDelay: `${((i * 7) % 20) / 10}s`
-          }}>
-            ⭐
-          </div>
-        ))}
-      </div>
+      <CelebrationEffects
+        triggerKey={`badge-unlocked-${currentBadge.id}`}
+        variant="badge"
+        starSymbol="⭐"
+      />
       <div className="badge-popup" ref={popupRef} style={{ paddingBottom: 'var(--space-2xl)' }}>
         <button onClick={() => dismissCurrentBadge(currentBadge.id)} className="badge-close-btn no-share">×</button>
         <h2 className="celebration-title">🎉 Badge Unlocked! 🎉</h2>

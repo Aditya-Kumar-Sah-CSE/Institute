@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Image from 'next/image';
 import './BadgeDisplay.css';
 import './BadgeCelebrator.css';
+import CelebrationEffects, { playCelebrationSound, unlockCelebrationAudio } from './CelebrationEffects';
 import type { Badge, UserBadge } from '@/types';
 import { createClient } from '@/lib/supabase/client';
 import { uploadStoryMedia, createStoryItem } from '@/features/stories/actions/stories';
@@ -19,6 +20,7 @@ interface BadgeDisplayProps {
 export default function BadgeDisplay({ allBadges, earnedBadges, compact = false, className = '' }: BadgeDisplayProps) {
   const earnedIds = new Set(earnedBadges.map(ub => ub.badge_id));
   const [selectedBadge, setSelectedBadge] = useState<Badge | null>(null);
+  const [celebrationSeq, setCelebrationSeq] = useState(0);
   const [mounted, setMounted] = useState(() => typeof window !== 'undefined');
   const [isSharing, setIsSharing] = useState(false);
   const [isAddingToStory, setIsAddingToStory] = useState(false);
@@ -168,19 +170,21 @@ export default function BadgeDisplay({ allBadges, earnedBadges, compact = false,
     }
   };
 
+  const handleOpenBadge = (badge: Badge) => {
+    const nextSeq = celebrationSeq + 1;
+    setCelebrationSeq(nextSeq);
+    unlockCelebrationAudio();
+    playCelebrationSound('badge', `badge-earned-${badge.id}-${nextSeq}`);
+    setSelectedBadge(badge);
+  };
+
   const popupContent = selectedBadge ? (
     <div className="badge-celebrator-overlay" onClick={() => setSelectedBadge(null)}>
-      <div className="falling-stars">
-        {[...Array(30)].map((_, i) => (
-          <div suppressHydrationWarning key={i} className="star" style={{ 
-            left: `${(i * 17) % 100}vw`,
-            animationDuration: `${2 + ((i * 11) % 3)}s`,
-            animationDelay: `${((i * 7) % 20) / 10}s`
-          }}>
-            ⭐
-          </div>
-        ))}
-      </div>
+      <CelebrationEffects
+        triggerKey={`badge-earned-${selectedBadge.id}-${celebrationSeq}`}
+        variant="badge"
+        starSymbol="⭐"
+      />
       <div className="badge-popup" ref={popupRef} onClick={e => e.stopPropagation()} style={{ paddingBottom: 'var(--space-2xl)' }}>
         <button onClick={() => setSelectedBadge(null)} className="badge-close-btn no-share">×</button>
         <h2 className="celebration-title">🎉 Badge Earned! 🎉</h2>
@@ -269,7 +273,7 @@ export default function BadgeDisplay({ allBadges, earnedBadges, compact = false,
           return (
             <div
               key={badge.id}
-              onClick={() => isEarned && setSelectedBadge(badge)}
+              onClick={() => isEarned && handleOpenBadge(badge)}
               className={`badge-item ${isEarned ? 'badge-earned' : 'badge-locked'}`}
               style={{ cursor: isEarned ? 'pointer' : 'default' }}
               title={`${badge.name}: ${badge.description || ''}`}
