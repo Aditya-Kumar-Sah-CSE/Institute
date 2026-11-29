@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
+import { createClient } from '@/lib/supabase/client';
 import { Gamepad2, Users, ArrowRight, ShieldCheck, AlertTriangle } from 'lucide-react';
 import '@/features/games/components/Games.css';
 
@@ -47,6 +48,17 @@ export default function TTTInviteJoinPage() {
       const data = await res.json();
 
       if (data.success || data.isHost) {
+        // Notify waiting host immediately via Supabase Realtime Broadcast
+        if (data.session) {
+          const supabase = createClient();
+          const ch = supabase.channel(`game_room_${gameId}`, { config: { broadcast: { self: false, ack: false } } });
+          ch.subscribe((status) => {
+            if (status === 'SUBSCRIBED') {
+              ch.send({ type: 'broadcast', event: 'state_update', payload: { session: data.session } })
+                .finally(() => supabase.removeChannel(ch));
+            }
+          });
+        }
         router.push(`/games/tic-tac-toe/${gameId}`);
       } else {
         alert(data.error || 'Unable to join game session');

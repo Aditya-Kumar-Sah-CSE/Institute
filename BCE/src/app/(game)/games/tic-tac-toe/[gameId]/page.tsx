@@ -1,15 +1,14 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { Copy, Share2, ArrowLeft, RefreshCw, Trophy, AlertTriangle, Users, Bot, CheckCircle2 } from 'lucide-react';
+import { Copy, Share2, ArrowLeft, RefreshCw, Trophy, AlertTriangle, Users, CheckCircle2, Zap } from 'lucide-react';
 import '@/features/games/components/Games.css';
 
 export default function TTTGameRoomPage() {
   const params = useParams();
-  const router = useRouter();
   const gameId = params.gameId as string;
 
   const [session, setSession] = useState<any>(null);
@@ -18,15 +17,27 @@ export default function TTTGameRoomPage() {
   const [submittingMove, setSubmittingMove] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<any>(null);
 
-  const fetchSession = async () => {
+  const mergeSessionPatch = useCallback((patch: any) => {
+    setSession((prev: any) => {
+      if (!prev) return patch;
+      return {
+        ...prev,
+        ...patch,
+        host: patch.host || prev.host,
+        guest: patch.guest || prev.guest,
+      };
+    });
+  }, []);
+
+  const fetchSession = useCallback(async () => {
     try {
-      const res = await fetch(`/api/games/session/${gameId}`);
+      const res = await fetch(`/api/games/session/${gameId}`, { cache: 'no-store' });
       const data = await res.json();
       if (data.success) {
-        setSession(data.session);
+        mergeSessionPatch(data.session);
       } else {
         alert(data.error || 'Game not found');
       }
@@ -35,7 +46,7 @@ export default function TTTGameRoomPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [gameId, mergeSessionPatch]);
 
   useEffect(() => {
     supabase.auth.getUser().then(({ data }) => {
@@ -44,15 +55,42 @@ export default function TTTGameRoomPage() {
 
     fetchSession();
 
-    // Realtime channel
-    const channel = supabase.channel(`game_room_${gameId}`)
-      .on('broadcast', { event: 'state_update' }, (payload) => {
-        if (payload.payload?.session) {
-          setSession(payload.payload.session);
+    // Fast low-latency WebSocket broadcast + scoped DB row fallback
+    const channel = supabase
+      .channel(`game_room_${gameId}`, {
+        config: {
+          broadcast: { self: false, ack: false },
+        },
+      })
+      .on('broadcast', { event: 'optimistic_move' }, ({ payload }) => {
+        if (payload?.board) {
+          setSession((prev: any) =>
+            prev
+              ? {
+                  ...prev,
+                  current_turn: payload.nextTurn ?? prev.current_turn,
+                  state: { ...prev.state, board: payload.board },
+                }
+              : prev
+          );
+        }
+      })
+      .on('broadcast', { event: 'state_update' }, ({ payload }) => {
+        if (payload?.session) {
+          mergeSessionPatch(payload.session);
         } else {
           fetchSession();
         }
       })
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'game_sessions', filter: `id=eq.${gameId}` },
+        ({ new: updatedRow }) => {
+          if (updatedRow) {
+            mergeSessionPatch(updatedRow);
+          }
+        }
+      )
       .subscribe();
 
     channelRef.current = channel;
@@ -62,14 +100,14 @@ export default function TTTGameRoomPage() {
         supabase.removeChannel(channelRef.current);
       }
     };
-  }, [gameId]);
+  }, [gameId, supabase, fetchSession, mergeSessionPatch]);
 
   const broadcastUpdate = (updatedSession: any) => {
     if (channelRef.current) {
       channelRef.current.send({
         type: 'broadcast',
         event: 'state_update',
-        payload: { session: updatedSession }
+        payload: { session: updatedSession },
       });
     }
   };
@@ -83,7 +121,7 @@ export default function TTTGameRoomPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setSession(data.session);
+        mergeSessionPatch(data.session);
         broadcastUpdate(data.session);
       }
     } catch (e) {
@@ -93,6 +131,38 @@ export default function TTTGameRoomPage() {
 
   const handleCellClick = async (position: number) => {
     if (submittingMove || !session || session.status !== 'playing') return;
+    const prevSnapshot = session;
+    const currentBoard: Array<string | null> = [...(session.state?.board || Array(9).fill(null))];
+    if (currentBoard[position] !== null) return;
+
+    const isHostPlayer = session.host_id === currentUserId;
+    const isBotMatch = session.mode === 'bot';
+    if (!isBotMatch && session.current_turn !== currentUserId) return;
+
+    // 1. Optimistic UI + instant WebSocket relay (~15-30ms) before DB roundtrip
+    const playerSym = isHostPlayer ? (session.host_symbol || 'X') : (session.guest_symbol || 'O');
+    currentBoard[position] = playerSym;
+    const optimisticNextTurn = isBotMatch ? currentUserId : (isHostPlayer ? session.guest_id : session.host_id);
+
+    setSession((prev: any) =>
+      prev
+        ? {
+            ...prev,
+            current_turn: optimisticNextTurn,
+            state: { ...prev.state, board: currentBoard },
+          }
+        : prev
+    );
+
+    if (!isBotMatch && channelRef.current) {
+      channelRef.current.send({
+        type: 'broadcast',
+        event: 'optimistic_move',
+        payload: { board: currentBoard, nextTurn: optimisticNextTurn },
+      });
+    }
+
+    // 2. Persist authoritative move to Postgres & reconcile
     try {
       setSubmittingMove(true);
       const res = await fetch('/api/games/move', {
@@ -102,13 +172,15 @@ export default function TTTGameRoomPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setSession(data.session);
+        mergeSessionPatch(data.session);
         broadcastUpdate(data.session);
       } else {
+        setSession(prevSnapshot);
         alert(data.error || 'Invalid move');
       }
     } catch (e) {
       console.error(e);
+      setSession(prevSnapshot);
     } finally {
       setSubmittingMove(false);
     }
@@ -123,7 +195,7 @@ export default function TTTGameRoomPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setSession(data.session);
+        mergeSessionPatch(data.session);
         broadcastUpdate(data.session);
       }
     } catch (e) {
@@ -141,7 +213,7 @@ export default function TTTGameRoomPage() {
       });
       const data = await res.json();
       if (data.success) {
-        setSession(data.session);
+        mergeSessionPatch(data.session);
         broadcastUpdate(data.session);
       }
     } catch (e) {
@@ -149,8 +221,20 @@ export default function TTTGameRoomPage() {
     }
   };
 
-  const copyInviteLink = () => {
+  const shareInviteLink = async () => {
     const inviteUrl = `${window.location.origin}/games/tic-tac-toe/invite/${gameId}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'Tic-Tac-Toe 1v1 Duel',
+          text: 'Join my live Tic-Tac-Toe Neon Arena match on Debuggerzz!',
+          url: inviteUrl,
+        });
+        return;
+      } catch {
+        // Fallback to clipboard
+      }
+    }
     navigator.clipboard.writeText(inviteUrl);
     setCopiedLink(true);
     setTimeout(() => setCopiedLink(false), 2500);
@@ -211,12 +295,17 @@ export default function TTTGameRoomPage() {
     <div className="games-lobby-container" style={{ maxWidth: 650 }}>
       {/* Top Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <Link href="/games" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#94a3b8', fontSize: '12px', fontWeight: 700 }}>
-          <ArrowLeft size={14} /> Exit Game
+        <Link href="/games/tic-tac-toe" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#94a3b8', fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}>
+          <ArrowLeft size={14} /> Exit Arena
         </Link>
-        <span style={{ fontSize: '11px', background: 'rgba(6,182,212,0.15)', border: '1px solid rgba(6,182,212,0.3)', color: '#06b6d4', padding: '4px 10px', borderRadius: 20, fontWeight: 800 }}>
-          TIC-TAC-TOE • {session.mode.toUpperCase()}
-        </span>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <span style={{ fontSize: '10px', background: 'rgba(16, 185, 129, 0.14)', border: '1px solid rgba(16, 185, 129, 0.3)', color: '#34d399', padding: '4px 8px', borderRadius: 20, fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+            <Zap size={10} /> FAST SYNC
+          </span>
+          <span style={{ fontSize: '11px', background: 'rgba(6,182,212,0.15)', border: '1px solid rgba(6,182,212,0.3)', color: '#06b6d4', padding: '4px 10px', borderRadius: 20, fontWeight: 800 }}>
+            TIC-TAC-TOE • {session.mode.toUpperCase()}
+          </span>
+        </div>
       </div>
 
       {/* WAITING ROOM OVERLAY */}
@@ -234,10 +323,11 @@ export default function TTTGameRoomPage() {
               style={{ flex: 1, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#06b6d4', fontSize: '11px' }}
             />
             <button
-              onClick={copyInviteLink}
-              style={{ background: 'linear-gradient(135deg, #06b6d4, #ec4899)', border: 'none', color: '#fff', padding: '10px 16px', borderRadius: 10, fontWeight: 800, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+              onClick={shareInviteLink}
+              style={{ background: 'linear-gradient(135deg, #06b6d4, #ec4899)', border: 'none', color: '#fff', padding: '10px 16px', borderRadius: 10, fontWeight: 800, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
             >
-              {copiedLink ? <CheckCircle2 size={14} /> : <Copy size={14} />} {copiedLink ? 'COPIED!' : 'COPY'}
+              {copiedLink ? <CheckCircle2 size={14} /> : typeof navigator !== 'undefined' && 'share' in navigator ? <Share2 size={14} /> : <Copy size={14} />}
+              {copiedLink ? 'COPIED!' : 'SHARE / COPY'}
             </button>
           </div>
         </div>

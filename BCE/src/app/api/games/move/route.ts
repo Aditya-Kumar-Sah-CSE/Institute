@@ -48,6 +48,8 @@ export async function POST(req: Request) {
     let winnerId: string | null = null;
     let isDraw = false;
 
+    let pendingMoveData: { round: number; move_data: Record<string, unknown> } | null = null;
+
     // ── TIC-TAC-TOE MOVE LOGIC ─────────────────────────────────────────
     if (session.game_type === 'tic_tac_toe') {
       if (typeof position !== 'number' || position < 0 || position > 8) {
@@ -83,7 +85,7 @@ export async function POST(req: Request) {
         // Execute Bot move immediately
         const botSymbol: TTTSymbol = playerSymbol === 'X' ? 'O' : 'X';
         const botMove = TicTacToeEngine.generateBotMove(board, botSymbol, session.difficulty || 'easy');
-        
+
         if (botMove !== -1) {
           board[botMove] = botSymbol;
         }
@@ -93,7 +95,7 @@ export async function POST(req: Request) {
           newStatus = 'completed';
           isDraw = winResult.isDraw;
           if (winResult.winner) {
-            winnerId = winResult.winner === session.host_symbol ? session.host_id : null; // Bot winner is null or non-user
+            winnerId = winResult.winner === session.host_symbol ? session.host_id : null;
           }
           state.winner = winResult.winner;
           state.winningLine = winResult.winningLine;
@@ -107,13 +109,7 @@ export async function POST(req: Request) {
         nextTurn = isHost ? session.guest_id : session.host_id;
       }
 
-      // Record move
-      await adminSb.from('game_moves').insert({
-        game_id: gameId,
-        player_id: user.id,
-        round: 1,
-        move_data: { position, symbol: playerSymbol }
-      });
+      pendingMoveData = { round: 1, move_data: { position, symbol: playerSymbol } };
     }
 
     // ── ROCK PAPER SCISSORS MOVE LOGIC ──────────────────────────────────
@@ -174,37 +170,42 @@ export async function POST(req: Request) {
         state.movesRevealed = false;
       }
 
-      await adminSb.from('game_moves').insert({
-        game_id: gameId,
-        player_id: user.id,
-        round: state.round || 1,
-        move_data: { choice: playerMove }
-      });
+      pendingMoveData = { round: state.round || 1, move_data: { choice: playerMove } };
     }
 
-    // Update game session state in DB
-    const { data: updatedSession, error: updateErr } = await adminSb
+    // Execute session update (slim row without heavy FK profile joins) + audit move insert in parallel
+    const updateQuery = adminSb
       .from('game_sessions')
       .update({
-        state: state,
+        state,
         current_turn: nextTurn,
         updated_at: new Date().toISOString()
       })
       .eq('id', gameId)
-      .select(`
-        *,
-        host:profiles!host_id(id, name, avatar_url),
-        guest:profiles!guest_id(id, name, avatar_url)
-      `)
+      .select('id, game_type, status, mode, difficulty, target_wins, host_id, guest_id, winner_id, is_draw, current_turn, host_symbol, guest_symbol, host_ready, guest_ready, state, updated_at')
       .single();
+
+    const moveInsertPromise = pendingMoveData
+      ? adminSb.from('game_moves').insert({
+          game_id: gameId,
+          player_id: user.id,
+          round: pendingMoveData.round,
+          move_data: pendingMoveData.move_data,
+        })
+      : Promise.resolve({ error: null });
+
+    const [{ data: updatedSession, error: updateErr }] = await Promise.all([
+      updateQuery,
+      moveInsertPromise,
+    ]);
 
     if (updateErr) {
       return NextResponse.json({ error: updateErr.message }, { status: 500 });
     }
 
-    // If match completed, execute atomic RPC to finalize stats & match state
+    // If match completed, finalize atomically via RPC and return completed state
     if (newStatus === 'completed') {
-      const { data: rpcRes, error: rpcErr } = await adminSb.rpc('finalize_game_match', {
+      const { error: rpcErr } = await adminSb.rpc('finalize_game_match', {
         p_game_id: gameId,
         p_winner_id: winnerId,
         p_is_draw: isDraw,
@@ -213,18 +214,15 @@ export async function POST(req: Request) {
 
       if (rpcErr) console.error('Finalize RPC error:', rpcErr);
 
-      // Re-fetch updated completed session
-      const { data: finalSession } = await adminSb
-        .from('game_sessions')
-        .select(`
-          *,
-          host:profiles!host_id(id, name, avatar_url),
-          guest:profiles!guest_id(id, name, avatar_url)
-        `)
-        .eq('id', gameId)
-        .single();
-
-      return NextResponse.json({ success: true, session: finalSession || updatedSession });
+      return NextResponse.json({
+        success: true,
+        session: {
+          ...updatedSession,
+          status: 'completed',
+          winner_id: winnerId,
+          is_draw: isDraw,
+        },
+      });
     }
 
     return NextResponse.json({ success: true, session: updatedSession });

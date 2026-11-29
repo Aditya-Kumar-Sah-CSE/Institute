@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect, useRef, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { 
   Play, 
   Pause, 
@@ -51,11 +51,15 @@ import {
 import {
   STORE_ITEMS,
   DEFAULT_LOADOUT,
+  type CharacterSkinId,
+  type ClothId,
+  type WeaponId,
+  type VehicleId,
   type StoreCategory,
   type StoreItem,
   type EquippedLoadout,
 } from '@/features/code-arena/game/mascotBreakerStore';
-import LoadoutPreviewCanvas from '@/features/code-arena/game/LoadoutPreviewCanvas';
+import LoadoutPreviewCanvas, { StoreItemPreviewCanvas } from '@/features/code-arena/game/LoadoutPreviewCanvas';
 
 // --- GAME CONFIGURATIONS & INTERFACES ---
 interface GameLevel {
@@ -232,6 +236,7 @@ export default function GamePage() {
   const [storeCategory, setStoreCategory] = useState<StoreCategory>('character');
   const [storeBusyId, setStoreBusyId] = useState<string | null>(null);
   const [storeError, setStoreError] = useState<string | null>(null);
+  const [previewStoreItemId, setPreviewStoreItemId] = useState<string | null>(null);
 
   // Boss Stage Intros
   const [showBossIntro, setShowBossIntro] = useState<boolean>(false);
@@ -333,6 +338,38 @@ export default function GamePage() {
     achievements: [],
     milestones: []
   });
+
+  const nextCampaignLevel = useMemo(() => {
+    const nextUnfinished = LEVELS.find((lvl, idx) => {
+      const isUnlocked = idx === 0 || stats.unlockedLevels?.includes(lvl.id);
+      const isDone = stats.completedLevels?.includes(lvl.id);
+      return isUnlocked && !isDone;
+    });
+    if (nextUnfinished) return nextUnfinished;
+    const unlockedIds = stats.unlockedLevels || [1];
+    const highestUnlocked = Math.max(1, ...unlockedIds);
+    return LEVELS.find((l) => l.id === highestUnlocked) || LEVELS[0];
+  }, [stats.unlockedLevels, stats.completedLevels]);
+
+  const activePreviewItem = useMemo(
+    () => (previewStoreItemId ? storeItems.find((i) => i.id === previewStoreItemId) || null : null),
+    [previewStoreItemId, storeItems]
+  );
+
+  const storePreviewLoadout = useMemo<EquippedLoadout>(() => {
+    if (!activePreviewItem) return equippedLoadout;
+    return {
+      character: activePreviewItem.category === 'character' ? (activePreviewItem.id as CharacterSkinId) : equippedLoadout.character,
+      weapon: activePreviewItem.category === 'weapon' ? (activePreviewItem.id as WeaponId) : equippedLoadout.weapon,
+      cloth: activePreviewItem.category === 'cloth' ? (activePreviewItem.id as ClothId) : equippedLoadout.cloth,
+      vehicle: activePreviewItem.category === 'vehicle' ? (activePreviewItem.id as VehicleId) : equippedLoadout.vehicle,
+    };
+  }, [activePreviewItem, equippedLoadout]);
+
+  const filteredStoreItems = useMemo(
+    () => storeItems.filter((item) => item.category === storeCategory),
+    [storeItems, storeCategory]
+  );
 
   const [earnedStars, setEarnedStars] = useState<number>(0);
   const [earnedXP, setEarnedXP] = useState<number>(0);
@@ -847,30 +884,29 @@ export default function GamePage() {
     }
   }, []);
 
-  const fetchStoreData = useCallback(async () => {
-    try {
-      const res = await fetch('/api/code-arena/game/store');
-      if (!res.ok) return;
-      const data = await res.json();
-      if (data.success) {
-        if (Array.isArray(data.items)) setStoreItems(data.items);
-        if (Array.isArray(data.unlockedIds)) setUnlockedStoreIds(data.unlockedIds);
-        if (data.equipped) setEquippedLoadout(data.equipped);
-        if (typeof data.coins === 'number') {
-          setStats(prev => ({ ...prev, coins: data.coins }));
-        }
-      }
-    } catch {
-      // Keep defaults gracefully if offline
-    }
-  }, []);
-
   useEffect(() => {
     fetchProgress();
-    fetchStoreData();
+    const loadStore = async () => {
+      try {
+        const res = await fetch('/api/code-arena/game/store');
+        if (!res.ok) return;
+        const data = await res.json();
+        if (data.success) {
+          if (Array.isArray(data.items)) setStoreItems(data.items);
+          if (Array.isArray(data.unlockedIds)) setUnlockedStoreIds(data.unlockedIds);
+          if (data.equipped) setEquippedLoadout(data.equipped);
+          if (typeof data.coins === 'number') {
+            setStats(prev => ({ ...prev, coins: data.coins }));
+          }
+        }
+      } catch {
+        // Keep defaults gracefully if offline
+      }
+    };
+    loadStore();
     prefetchBirdSprites();
     prefetchThemeBackground('sunny');
-  }, [fetchProgress, fetchStoreData]);
+  }, [fetchProgress]);
 
   const handleStoreAction = async (action: 'buy' | 'equip', itemId: string) => {
     setStoreBusyId(itemId);
@@ -1649,12 +1685,12 @@ export default function GamePage() {
   // Keyboard controls listener
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (['Space', 'ArrowLeft', 'ArrowRight', 'KeyP'].includes(e.code) && screen === 'PLAYING') {
+      if (['Space', 'ArrowLeft', 'ArrowRight', 'KeyP', 'Escape'].includes(e.code) && (screen === 'PLAYING' || screen === 'PAUSED')) {
         e.preventDefault();
       }
       if (e.code === 'ArrowLeft' || e.code === 'KeyA') keysRef.current.left = true;
       if (e.code === 'ArrowRight' || e.code === 'KeyD') keysRef.current.right = true;
-      if (e.code === 'KeyP') {
+      if (e.code === 'KeyP' || e.code === 'Escape') {
         if (screen === 'PLAYING') setScreen('PAUSED');
         else if (screen === 'PAUSED') setScreen('PLAYING');
       }
@@ -2743,6 +2779,31 @@ export default function GamePage() {
             font-size: 11px !important;
           }
         }
+
+        @media (max-width: 768px) {
+          .game-lobby-hero-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .game-store-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .game-missions-grid {
+            grid-template-columns: 1fr !important;
+          }
+          .game-store-header {
+            flex-direction: column !important;
+            align-items: flex-start !important;
+          }
+        }
+
+        @media (max-width: 400px) {
+          .game-header-badges-btn {
+            display: none !important;
+          }
+          .game-store-btn-text {
+            display: none !important;
+          }
+        }
       `}} />
 
       {/* Device Rotation Overlay Dialog */}
@@ -2787,7 +2848,7 @@ export default function GamePage() {
             
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '15px', fontWeight: 800, color: 'var(--neon-cyan, #06b6d4)', minWidth: 0 }}>
               <Gamepad2 size={16} style={{ flexShrink: 0 }} /> 
-              <span className="game-header-title-text" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Arcade: Brick Breaker</span>
+              <span className="game-header-title-text" style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>Mascot Sky Breaker</span>
             </div>
           </div>
 
@@ -2859,7 +2920,7 @@ export default function GamePage() {
         <div style={{ flex: 1, padding: '20px 16px 36px 16px', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
           <div style={{ width: '100%', maxWidth: '1160px', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box' }}>
             {/* Top Hero Row: Theme Preview Canvas + Equipped Loadout Card */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '16px', alignItems: 'stretch' }}>
+            <div className="game-lobby-hero-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '16px', alignItems: 'stretch' }}>
               {/* Left Hero Card: Live Theme & Loadout Canvas Preview */}
               <div style={{ background: 'linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(7, 10, 20, 0.92))', border: '1px solid rgba(6, 182, 212, 0.25)', borderRadius: '20px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px', boxShadow: '0 20px 45px rgba(0, 0, 0, 0.45)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
@@ -2970,7 +3031,7 @@ export default function GamePage() {
                 </div>
 
                 {/* Endless Stats + Performance Quality */}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(6, 182, 212, 0.08)', border: '1px solid rgba(6, 182, 212, 0.2)', borderRadius: '12px', padding: '10px 12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(6, 182, 212, 0.08)', border: '1px solid rgba(6, 182, 212, 0.2)', borderRadius: '12px', padding: '10px 12px', flexWrap: 'wrap', gap: '8px' }}>
                   <div>
                     <div style={{ fontSize: '10px', color: '#22d3ee', fontWeight: 800 }}>♾️ ENDLESS RECORD</div>
                     <div style={{ fontSize: '12px', color: '#e2e8f0', fontWeight: 700, marginTop: '2px' }}>
@@ -2998,6 +3059,49 @@ export default function GamePage() {
                     ))}
                   </div>
                 </div>
+
+                {/* Next Campaign Level Quick-Launch CTA */}
+                <div style={{ marginTop: 'auto', background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.14), rgba(6, 182, 212, 0.14))', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '14px', padding: '12px 14px', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+                  <div style={{ minWidth: 0 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '9px', fontWeight: 800, color: '#34d399', letterSpacing: '0.8px' }}>
+                        {nextCampaignLevel.id % 5 === 0 ? '👑 BOSS NEXT' : '🎯 NEXT CAMPAIGN'}
+                      </span>
+                      <span style={{ fontSize: '9px', color: '#cbd5e1', background: 'rgba(255,255,255,0.06)', padding: '1px 6px', borderRadius: '9999px', fontWeight: 700 }}>
+                        {THEME_CONFIGS[nextCampaignLevel.theme].emoji} {THEME_CONFIGS[nextCampaignLevel.theme].label}
+                      </span>
+                    </div>
+                    <div style={{ fontSize: '14px', fontWeight: 900, color: '#ffffff', marginTop: '2px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      LVL {nextCampaignLevel.id.toString().padStart(2, '0')}: {nextCampaignLevel.title}
+                    </div>
+                    <div style={{ fontSize: '10px', color: '#94a3b8' }}>
+                      +{nextCampaignLevel.xpReward} XP • 🪙 {Math.round(nextCampaignLevel.xpReward * 0.8)} Reward
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => {
+                      selectLevelForPlay(nextCampaignLevel);
+                      startGame(nextCampaignLevel);
+                    }}
+                    style={{
+                      background: 'linear-gradient(135deg, #10b981, #06b6d4)',
+                      border: 'none',
+                      borderRadius: '11px',
+                      padding: '10px 16px',
+                      color: '#030712',
+                      fontSize: '12px',
+                      fontWeight: 900,
+                      cursor: 'pointer',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                      flexShrink: 0,
+                      boxShadow: '0 6px 18px rgba(16, 185, 129, 0.25)',
+                    }}
+                  >
+                    <Play size={14} fill="#030712" /> Play Next Level
+                  </button>
+                </div>
               </div>
             </div>
 
@@ -3013,7 +3117,7 @@ export default function GamePage() {
             </div>
 
             {/* Responsive Multi-Column Mission Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px', width: '100%' }}>
+            <div className="game-missions-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px', width: '100%' }}>
               {LEVELS.map((level, idx) => {
                 const isFirst = idx === 0;
                 const isCompleted = stats.completedLevels?.includes(level.id);
@@ -3101,7 +3205,7 @@ export default function GamePage() {
       {screen === 'STORE' && (
         <div style={{ flex: 1, padding: '20px 16px 36px 16px', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
           <div style={{ width: '100%', maxWidth: '1040px', display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+            <div className="game-store-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
               <div>
                 <span style={{ fontSize: '10px', color: '#c084fc', fontWeight: 800, letterSpacing: '1px' }}>ARMORY & VEHICLE HANGAR</span>
                 <h2 style={{ margin: '2px 0 0 0', fontSize: '24px', fontWeight: 950, color: 'white' }}>Mascot Gear & Base Vehicles</h2>
@@ -3119,8 +3223,23 @@ export default function GamePage() {
               </div>
             </div>
 
-            {/* Live Preview in Store */}
-            <LoadoutPreviewCanvas themeId={infiniteTheme} loadout={equippedLoadout} width={760} height={190} />
+            {/* Live Preview in Store (supports both Equipped & Locked try-on!) */}
+            <div style={{ position: 'relative' }}>
+              <LoadoutPreviewCanvas themeId={infiniteTheme} loadout={storePreviewLoadout} width={760} height={190} />
+              {activePreviewItem && (
+                <div style={{ position: 'absolute', top: '10px', left: '10px', right: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', pointerEvents: 'auto' }}>
+                  <span style={{ background: 'rgba(7, 10, 20, 0.85)', border: `1px solid ${activePreviewItem.accent}`, color: '#f8fafc', padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', fontWeight: 800, backdropFilter: 'blur(8px)' }}>
+                    {unlockedStoreIds.includes(activePreviewItem.id) || activePreviewItem.price === 0 ? '✨' : '🔒 LOCKED PREVIEW:'} {activePreviewItem.name} ({activePreviewItem.perkLabel})
+                  </span>
+                  <button
+                    onClick={() => setPreviewStoreItemId(null)}
+                    style={{ background: 'rgba(15, 23, 42, 0.85)', border: '1px solid rgba(255,255,255,0.2)', color: '#cbd5e1', padding: '4px 10px', borderRadius: '9999px', fontSize: '10px', fontWeight: 800, cursor: 'pointer' }}
+                  >
+                    ✕ Reset Preview
+                  </button>
+                </div>
+              )}
+            </div>
 
             {/* Category Tabs */}
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
@@ -3136,7 +3255,10 @@ export default function GamePage() {
                 return (
                   <button
                     key={tab.id}
-                    onClick={() => setStoreCategory(tab.id)}
+                    onClick={() => {
+                      setStoreCategory(tab.id);
+                      setPreviewStoreItemId(null);
+                    }}
                     style={{
                       background: active ? 'linear-gradient(135deg, rgba(6, 182, 212, 0.24), rgba(168, 85, 247, 0.24))' : 'rgba(255,255,255,0.04)',
                       border: active ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid rgba(255,255,255,0.08)',
@@ -3160,11 +3282,8 @@ export default function GamePage() {
               </div>
             )}
 
-            {/* Store Items Grid */}
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '14px' }}>
-              {storeItems
-                .filter((item) => item.category === storeCategory)
-                .map((item) => {
+            <div className="game-store-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '14px' }}>
+              {filteredStoreItems.map((item) => {
                   const owned = item.price === 0 || unlockedStoreIds.includes(item.id);
                   const equipped =
                     equippedLoadout.character === item.id ||
@@ -3173,24 +3292,65 @@ export default function GamePage() {
                     equippedLoadout.vehicle === item.id;
                   const busy = storeBusyId === item.id;
                   const canAfford = stats.coins >= item.price;
+                  const isLocked = !owned;
+                  const isPreviewing = previewStoreItemId === item.id;
 
                   return (
                     <div
                       key={item.id}
+                      onMouseEnter={() => setPreviewStoreItemId(item.id)}
+                      onClick={() => setPreviewStoreItemId(item.id)}
                       style={{
-                        background: equipped ? 'rgba(6, 182, 212, 0.1)' : 'rgba(15, 23, 42, 0.72)',
-                        border: equipped ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid rgba(255,255,255,0.08)',
+                        background: isPreviewing
+                          ? 'rgba(168, 85, 247, 0.14)'
+                          : equipped
+                          ? 'rgba(6, 182, 212, 0.1)'
+                          : isLocked
+                          ? 'rgba(15, 23, 42, 0.85)'
+                          : 'rgba(15, 23, 42, 0.72)',
+                        border: isPreviewing
+                          ? '1px solid rgba(192, 132, 252, 0.65)'
+                          : equipped
+                          ? '1px solid rgba(6, 182, 212, 0.5)'
+                          : isLocked
+                          ? '1px solid rgba(255,255,255,0.08)'
+                          : '1px solid rgba(255,255,255,0.08)',
                         borderRadius: '16px',
                         padding: '16px',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '10px',
+                        position: 'relative',
+                        overflow: 'hidden',
+                        cursor: 'pointer',
                       }}
                     >
+                      {/* Locked overlay pill over live visual preview */}
+                      {isLocked && (
+                        <div style={{ position: 'absolute', top: '8px', right: '8px', background: 'rgba(0,0,0,0.72)', border: '1px solid rgba(251, 191, 36, 0.35)', borderRadius: '8px', padding: '3px 8px', display: 'flex', alignItems: 'center', gap: '4px', zIndex: 2 }}>
+                          <Lock size={10} color="#fbbf24" />
+                          <span style={{ fontSize: '9px', fontWeight: 800, color: '#fbbf24' }}>PREVIEW</span>
+                        </div>
+                      )}
+
+                      {/* Real Live Canvas Preview for every item (Characters, Weapons, Outfits, Vehicles) */}
+                      <div style={{
+                        width: '100%',
+                        borderRadius: '12px',
+                        border: isLocked ? '1px dashed rgba(251, 191, 36, 0.25)' : `1px solid ${item.accent}35`,
+                        overflow: 'hidden',
+                        position: 'relative',
+                      }}>
+                        <StoreItemPreviewCanvas item={item} baseLoadout={equippedLoadout} themeId={infiniteTheme} />
+                        <span style={{ position: 'absolute', bottom: '5px', left: '7px', fontSize: '14px', background: 'rgba(7, 10, 20, 0.65)', padding: '1px 5px', borderRadius: '6px' }}>{item.badge}</span>
+                      </div>
+
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '28px' }}>{item.badge}</span>
                         <span style={{ fontSize: '10px', fontWeight: 800, color: owned ? '#34d399' : '#fbbf24', background: owned ? 'rgba(16,185,129,0.12)' : 'rgba(234,179,8,0.12)', border: owned ? '1px solid rgba(16,185,129,0.3)' : '1px solid rgba(234,179,8,0.3)', padding: '3px 8px', borderRadius: '9999px' }}>
                           {equipped ? 'EQUIPPED' : owned ? 'OWNED' : `🪙 ${item.price}`}
+                        </span>
+                        <span style={{ fontSize: '9px', color: isPreviewing ? '#c084fc' : '#64748b', fontWeight: 700 }}>
+                          {isPreviewing ? '👁️ On Stage' : isLocked ? (canAfford ? '✨ Unlockable' : `Need ${item.price - stats.coins}`) : 'Ready'}
                         </span>
                       </div>
 
@@ -3205,7 +3365,10 @@ export default function GamePage() {
 
                       <button
                         disabled={equipped || busy || (!owned && !canAfford)}
-                        onClick={() => handleStoreAction(owned ? 'equip' : 'buy', item.id)}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleStoreAction(owned ? 'equip' : 'buy', item.id);
+                        }}
                         style={{
                           marginTop: 'auto',
                           width: '100%',
@@ -3371,22 +3534,28 @@ export default function GamePage() {
         <div style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: 0, position: 'relative', width: '100%', height: '100%', boxSizing: 'border-box' }}>
           
           {/* HUD Layer Overlay Panel */}
-          <div style={{ 
-            display: 'flex', 
-            justifyContent: 'space-between', 
-            alignItems: 'center', 
-            width: 'calc(100% - 16px)', 
-            maxWidth: '1200px', 
-            position: 'absolute', 
-            top: '8px', 
-            background: 'rgba(7, 10, 20, 0.65)', 
-            border: '1px solid rgba(255, 255, 255, 0.08)', 
-            padding: '4px 12px', 
-            borderRadius: '8px', 
-            zIndex: 10,
-            backdropFilter: 'blur(6px)',
-            boxSizing: 'border-box'
-          }}>
+          <div
+            onPointerDown={(e) => e.stopPropagation()}
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              flexWrap: 'wrap',
+              gap: '6px',
+              width: 'calc(100% - 16px)',
+              maxWidth: '1200px',
+              position: 'absolute',
+              top: '8px',
+              background: 'rgba(7, 10, 20, 0.78)',
+              border: '1px solid rgba(255, 255, 255, 0.14)',
+              padding: '6px 12px',
+              borderRadius: '10px',
+              zIndex: 40,
+              pointerEvents: 'auto',
+              backdropFilter: 'blur(8px)',
+              boxSizing: 'border-box'
+            }}
+          >
             
             {/* Lives + Mascot HP + Base Vehicle HP */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
@@ -3505,33 +3674,43 @@ export default function GamePage() {
                   : `${THEME_CONFIGS[(['sunny', 'snow', 'sunset', 'aurora', 'storm'] as GameThemeId[])[(Math.max(0, ['sunny', 'snow', 'sunset', 'aurora', 'storm'].indexOf(infiniteTheme)) + infiniteWave - 1) % 5]].emoji} ♾️ ENDLESS`}
               </span>
               
-              <div style={{ display: 'flex', gap: '4px' }}>
-                <button 
+              <div style={{ display: 'flex', gap: '6px', alignItems: 'center' }}>
+                <button
                   onClick={() => setMusicEnabled(!musicEnabled)}
-                  style={{ background: 'none', border: 'none', color: musicEnabled ? 'var(--neon-cyan)' : '#64748b', cursor: 'pointer', padding: 2 }}
+                  title="Toggle Music"
+                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: musicEnabled ? 'var(--neon-cyan)' : '#64748b', cursor: 'pointer', padding: '5px 7px', display: 'inline-flex', alignItems: 'center' }}
                 >
                   {musicEnabled ? <Music size={14} /> : <Music2 size={14} />}
                 </button>
-                <button 
+                <button
                   onClick={() => setSoundEnabled(!soundEnabled)}
-                  style={{ background: 'none', border: 'none', color: soundEnabled ? 'var(--neon-cyan)' : '#64748b', cursor: 'pointer', padding: 2 }}
+                  title="Toggle Sound"
+                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: soundEnabled ? 'var(--neon-cyan)' : '#64748b', cursor: 'pointer', padding: '5px 7px', display: 'inline-flex', alignItems: 'center' }}
                 >
                   {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
                 </button>
                 {isStandalone && (
-                  <button 
+                  <button
                     onClick={toggleOrientation}
                     title="Toggle Display Orientation"
-                    style={{ background: 'none', border: 'none', color: isLandscape ? 'var(--neon-cyan)' : '#64748b', cursor: 'pointer', padding: 2 }}
+                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.1)', borderRadius: '6px', color: isLandscape ? 'var(--neon-cyan)' : '#64748b', cursor: 'pointer', padding: '5px 7px', display: 'inline-flex', alignItems: 'center' }}
                   >
                     {isLandscape ? <Monitor size={14} /> : <Smartphone size={14} />}
                   </button>
                 )}
-                <button 
+                <button
                   onClick={() => setScreen(screen === 'PLAYING' ? 'PAUSED' : 'PLAYING')}
-                  style={{ background: 'none', border: 'none', color: 'white', cursor: 'pointer', padding: 2 }}
+                  title="Pause / Resume (P or Esc)"
+                  style={{ background: 'rgba(6, 182, 212, 0.18)', border: '1px solid rgba(6, 182, 212, 0.45)', borderRadius: '6px', color: '#f8fafc', cursor: 'pointer', padding: '5px 9px', fontSize: '11px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
                 >
-                  {screen === 'PLAYING' ? <Pause size={14} /> : <Play size={14} />}
+                  {screen === 'PLAYING' ? <><Pause size={13} /> Pause</> : <><Play size={13} /> Resume</>}
+                </button>
+                <button
+                  onClick={exitGame}
+                  title="Exit to Lobby"
+                  style={{ background: 'rgba(239, 68, 68, 0.18)', border: '1px solid rgba(239, 68, 68, 0.45)', borderRadius: '6px', color: '#fca5a5', cursor: 'pointer', padding: '5px 9px', fontSize: '11px', fontWeight: 800, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
+                >
+                  <ArrowLeft size={13} /> Exit
                 </button>
               </div>
             </div>
@@ -3593,7 +3772,7 @@ export default function GamePage() {
                 aspectRatio: '16/9',
                 objectFit: 'contain',
                 margin: 'auto',
-                cursor: 'none',
+                cursor: 'crosshair',
                 touchAction: 'none', 
                 userSelect: 'none',
                 WebkitUserSelect: 'none'
@@ -3607,7 +3786,7 @@ export default function GamePage() {
                   <span style={{ display: 'inline-block', background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.3)', padding: '4px 12px', borderRadius: '8px', fontSize: '10px', fontWeight: 800, color: 'var(--neon-cyan)', marginBottom: '10px' }}>
                     GAME PAUSED
                   </span>
-                  <h3 style={{ fontSize: '20px', fontWeight: 900, margin: '0 0 16px 0', color: 'white' }}>Smart Arcade</h3>
+                  <h3 style={{ fontSize: '20px', fontWeight: 900, margin: '0 0 16px 0', color: 'white' }}>Mascot Sky Breaker</h3>
                   
                   <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
                     <button 
@@ -3709,7 +3888,7 @@ export default function GamePage() {
                     boxShadow: '0 0 15px rgba(16,185,129,0.25)',
                   }}
                 >
-                  NEXT LEVEL ({activeLevel.id + 1})
+                  ▶ PLAY NEXT LEVEL (LVL {activeLevel.id + 1})
                 </button>
               ) : (
                 <div style={{ color: '#facc15', fontWeight: 800, fontSize: '14px', marginBottom: '8px' }}>
@@ -4135,7 +4314,7 @@ export default function GamePage() {
       {/* Footer Quote */}
       {screen !== 'PLAYING' && screen !== 'PAUSED' && (
         <footer style={{ textAlign: 'center', padding: '16px 20px', fontSize: '10px', color: '#475569', borderTop: '1px solid rgba(255, 255, 255, 0.02)', flexShrink: 0 }}>
-          <span>Debuggerzz Brick Breaker Challenge • Retro Arcade Engine v3.0 • 60 FPS Secure Canvas Physics</span>
+          <span>Debuggerzz Mascot Sky Breaker • 60 FPS Sky Arena Engine v3.5 • Authenticated Armory</span>
         </footer>
       )}
     </div>

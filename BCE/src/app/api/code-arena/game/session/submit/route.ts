@@ -172,14 +172,14 @@ export async function POST(req: Request) {
       milestones: []
     };
 
-    // Calculate today's XP from Brick Breaker to enforce daily cap
+    // Calculate today's XP from Mascot Sky Breaker to enforce daily cap
     const today = new Date().toISOString().split('T')[0];
     const { data: todayLogs } = await adminSb
       .from('xp_log')
       .select('xp_amount')
       .eq('user_id', user.id)
       .gte('created_at', today + 'T00:00:00.000Z')
-      .like('action', 'Brick Breaker%');
+      .or('action.like.Brick Breaker%,action.like.Mascot Sky Breaker%');
 
     const todayXpSum = todayLogs?.reduce((sum: number, l: any) => sum + l.xp_amount, 0) || 0;
     const XP_DAILY_CAP = 250;
@@ -312,7 +312,7 @@ export async function POST(req: Request) {
         .from('xp_log')
         .insert({
           user_id: user.id,
-          action: `Brick Breaker (${session.mode === 'challenge' ? `Lvl ${session.level}` : `Endless Wave ${wave}`})`,
+          action: `Mascot Sky Breaker (${session.mode === 'challenge' ? `Lvl ${session.level}` : `Endless Wave ${wave}`})`,
           xp_amount: xpGained,
           source_type: 'brick_breaker',
           source_id: sessionId

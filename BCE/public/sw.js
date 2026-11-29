@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'debuggerzz-v1';
+const CACHE_VERSION = 'debuggerzz-v2';
 const CACHE_STATIC = `debuggerzz-static-${CACHE_VERSION}`;
 const CACHE_COURSE = `debuggerzz-course-${CACHE_VERSION}`;
 const CACHE_MEDIA = `debuggerzz-media-${CACHE_VERSION}`;
@@ -156,13 +156,17 @@ self.addEventListener('fetch', (event) => {
               return networkRes;
             });
 
-          const timeoutPromise = new Promise((_, reject) =>
-            setTimeout(() => reject(new Error('SW_NAV_TIMEOUT')), 400)
-          );
+          let timeoutId = null;
+          const timeoutPromise = new Promise((_, reject) => {
+            timeoutId = setTimeout(() => reject(new Error('SW_NAV_TIMEOUT')), 400);
+          });
 
           try {
-            return await Promise.race([fetchPromise, timeoutPromise]);
+            const networkRes = await Promise.race([fetchPromise, timeoutPromise]);
+            if (timeoutId) clearTimeout(timeoutId);
+            return networkRes;
           } catch (err) {
+            if (timeoutId) clearTimeout(timeoutId);
             // Network was slow or offline: try cache fallback
             const cached = await caches.match(event.request);
             if (cached) {
@@ -272,10 +276,13 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 8. Static Media, Fonts, & Images -> Stale-While-Revalidate
+  // 8. Static Media, Fonts, Images & Game Bird Sprites -> Stale-While-Revalidate
   const isImageOrFont =
     url.pathname.match(/\.(png|jpg|jpeg|svg|webp|gif|ico|woff|woff2|ttf|eot)$/i) ||
-    url.pathname.includes('/storage/v1/object/public/');
+    url.pathname.includes('/storage/v1/object/public/') ||
+    url.hostname === 'api.iconify.design' ||
+    url.hostname === 'fonts.gstatic.com' ||
+    url.hostname === 'fonts.googleapis.com';
 
   if (isImageOrFont) {
     event.respondWith(

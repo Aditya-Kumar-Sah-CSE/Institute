@@ -70,10 +70,22 @@
       ]
     },
     {
-      "name": "Code Arena",
-      "short_name": "Arena",
-      "description": "Practice coding questions and contests",
-      "url": "/code-arena",
+      "name": "Mascot Sky Breaker",
+      "short_name": "Mascot Game",
+      "description": "Play Mascot Sky Breaker & Armory Store",
+      "url": "/code-arena/game",
+      "icons": [
+        {
+          "src": "/icon-192x192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Multiplayer Games",
+      "short_name": "Arena Hub",
+      "description": "Tic-Tac-Toe & Rock Paper Scissors Multiplayer",
+      "url": "/games/tic-tac-toe",
       "icons": [
         {
           "src": "/icon-192x192.png",

@@ -21,6 +21,9 @@ import AuthChangeHandler from '@/components/AuthChangeHandler';
 import GlobalButtonLoadingHandler from '@/components/GlobalButtonLoadingHandler';
 
 export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
   themeColor: '#0d0f1e',
   colorScheme: 'dark',
 };

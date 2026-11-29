@@ -38,7 +38,7 @@ const ITEM_GROUPS: Record<string, string> = {
   'SQL Editor': 'Coding',
   'LaTeX Editor': 'Coding',
   
-  'Brick Breaker': 'Games',
+  'Mascot Sky Breaker': 'Games',
   'Multiplayer Games': 'Games',
   
   'Notices': 'General',
