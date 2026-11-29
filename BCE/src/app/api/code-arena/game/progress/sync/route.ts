@@ -85,9 +85,12 @@ export async function POST(req: Request) {
       ...achievements
     ]);
 
+    const sanitizedIncomingMilestones = (Array.isArray(milestones) ? milestones : []).filter(
+      (m: unknown): m is string => typeof m === 'string' && !m.startsWith('store_')
+    );
     const mergedMilestonesSet = new Set<string>([
       ...(mergedProgress.milestones || []),
-      ...milestones
+      ...sanitizedIncomingMilestones
     ]);
 
     // 3. Upsert merged state

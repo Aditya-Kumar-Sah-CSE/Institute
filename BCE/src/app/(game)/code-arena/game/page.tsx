@@ -24,7 +24,9 @@ import {
   Shield as ShieldIcon,
   Award,
   Smartphone,
-  Monitor
+  Monitor,
+  ShoppingBag,
+  Sparkles,
 } from 'lucide-react';
 import Link from 'next/link';
 import {
@@ -38,12 +40,22 @@ import {
   type WeatherParticle,
   THEME_CONFIGS,
   prefetchThemeBackground,
+  prefetchBirdSprites,
   createWeatherParticles,
   drawThemedBackground,
   drawMascotBall,
   drawFlyingBird,
+  drawVehicleBase,
   createRandomSkyDrop,
 } from '@/features/code-arena/game/mascotBreakerEngine';
+import {
+  STORE_ITEMS,
+  DEFAULT_LOADOUT,
+  type StoreCategory,
+  type StoreItem,
+  type EquippedLoadout,
+} from '@/features/code-arena/game/mascotBreakerStore';
+import LoadoutPreviewCanvas from '@/features/code-arena/game/LoadoutPreviewCanvas';
 
 // --- GAME CONFIGURATIONS & INTERFACES ---
 interface GameLevel {
@@ -91,8 +103,8 @@ const MAX_PARTICLES = 120;
 const MAX_FRAGMENTS = 120;
 
 
-type GameScreen = 'LOBBY' | 'PREVIEW' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'VICTORY' | 'LEADERBOARD' | 'ACHIEVEMENTS' | 'INFINITE_VICTORY';
-type PowerUpType = 'WIDE_PADDLE' | 'MULTI_BALL' | 'FIRE_BALL' | 'EXTRA_LIFE' | 'SLOW_MOTION' | 'SCORE_BOOST' | 'BOTTOM_SHIELD' | 'MAGNET';
+type GameScreen = 'LOBBY' | 'STORE' | 'PREVIEW' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'VICTORY' | 'LEADERBOARD' | 'ACHIEVEMENTS' | 'INFINITE_VICTORY';
+type PowerUpType = 'WIDE_PADDLE' | 'MULTI_BALL' | 'FIRE_BALL' | 'EXTRA_LIFE' | 'SLOW_MOTION' | 'SCORE_BOOST' | 'BOTTOM_SHIELD' | 'MAGNET' | 'ENLARGE';
 type BrickType = BirdKind;
 type Brick = BirdEntity;
 
@@ -203,6 +215,23 @@ export default function GamePage() {
   const [isRebuilding, setIsRebuilding] = useState<boolean>(false);
   const [gamePlayMode, setGamePlayMode] = useState<'challenge' | 'infinite'>('challenge');
   const [hudMood, setHudMood] = useState<{ mood: MascotExpression; text: string }>({ mood: 'jump', text: 'READY! ✨' });
+
+  // Dual Health & Enlarge Size States
+  const [mascotHp, setMascotHp] = useState<number>(100);
+  const [maxMascotHp, setMaxMascotHp] = useState<number>(100);
+  const [baseHp, setBaseHp] = useState<number>(100);
+  const [maxBaseHp, setMaxBaseHp] = useState<number>(100);
+  const [mascotScale, setMascotScale] = useState<number>(1);
+
+  // Authenticated Armory Store States
+  const [storeItems, setStoreItems] = useState<StoreItem[]>(STORE_ITEMS);
+  const [unlockedStoreIds, setUnlockedStoreIds] = useState<string[]>(
+    STORE_ITEMS.filter(i => i.defaultUnlocked).map(i => i.id)
+  );
+  const [equippedLoadout, setEquippedLoadout] = useState<EquippedLoadout>(DEFAULT_LOADOUT);
+  const [storeCategory, setStoreCategory] = useState<StoreCategory>('character');
+  const [storeBusyId, setStoreBusyId] = useState<string | null>(null);
+  const [storeError, setStoreError] = useState<string | null>(null);
 
   // Boss Stage Intros
   const [showBossIntro, setShowBossIntro] = useState<boolean>(false);
@@ -346,6 +375,18 @@ export default function GamePage() {
   const hasBottomShieldRef = useRef<boolean>(false);
   const isMagnetRef = useRef<boolean>(false);
   const isSlowMotionRef = useRef<boolean>(false);
+  const mascotScaleRef = useRef<number>(1);
+  const enlargeTimerRef = useRef<number | null>(null);
+  const mascotHpRef = useRef<number>(100);
+  const maxMascotHpRef = useRef<number>(100);
+  const baseHpRef = useRef<number>(100);
+  const maxBaseHpRef = useRef<number>(100);
+  const weaponHitCountRef = useRef<number>(0);
+  const equippedLoadoutRef = useRef<EquippedLoadout>(DEFAULT_LOADOUT);
+
+  useEffect(() => {
+    equippedLoadoutRef.current = equippedLoadout;
+  }, [equippedLoadout]);
 
   // Current session ID & level refs
   const activeSessionIdRef = useRef<string | null>(null);
@@ -806,9 +847,58 @@ export default function GamePage() {
     }
   }, []);
 
+  const fetchStoreData = useCallback(async () => {
+    try {
+      const res = await fetch('/api/code-arena/game/store');
+      if (!res.ok) return;
+      const data = await res.json();
+      if (data.success) {
+        if (Array.isArray(data.items)) setStoreItems(data.items);
+        if (Array.isArray(data.unlockedIds)) setUnlockedStoreIds(data.unlockedIds);
+        if (data.equipped) setEquippedLoadout(data.equipped);
+        if (typeof data.coins === 'number') {
+          setStats(prev => ({ ...prev, coins: data.coins }));
+        }
+      }
+    } catch {
+      // Keep defaults gracefully if offline
+    }
+  }, []);
+
   useEffect(() => {
     fetchProgress();
-  }, [fetchProgress]);
+    fetchStoreData();
+    prefetchBirdSprites();
+    prefetchThemeBackground('sunny');
+  }, [fetchProgress, fetchStoreData]);
+
+  const handleStoreAction = async (action: 'buy' | 'equip', itemId: string) => {
+    setStoreBusyId(itemId);
+    setStoreError(null);
+    try {
+      const res = await fetch('/api/code-arena/game/store', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action, itemId }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        setStoreError(data.error || 'Store action failed');
+        playSound('hurt');
+        return;
+      }
+      if (Array.isArray(data.unlockedIds)) setUnlockedStoreIds(data.unlockedIds);
+      if (data.equipped) setEquippedLoadout(data.equipped);
+      if (typeof data.coins === 'number') {
+        setStats(prev => ({ ...prev, coins: data.coins }));
+      }
+      playSound(action === 'buy' ? 'coin' : 'powerup');
+    } catch {
+      setStoreError('Network error while updating loadout');
+    } finally {
+      setStoreBusyId(null);
+    }
+  };
 
   // Load Leaderboard Scores
   const fetchLeaderboard = useCallback(async () => {
@@ -1163,13 +1253,40 @@ export default function GamePage() {
     sessionStartTimeRef.current = Date.now();
     setGoldBricksBrokenCount(0);
 
-    const speed = gamePlayMode === 'challenge' 
-      ? levelObj.ballSpeed 
-      : 5.5 + Math.min(4.0, (infiniteWave - 1) * 0.35); // Endless speed scaling
+    const loadout = equippedLoadoutRef.current;
+    const rawSpeed = gamePlayMode === 'challenge'
+      ? levelObj.ballSpeed
+      : 5.5 + Math.min(4.0, (infiniteWave - 1) * 0.35);
+    const speed = loadout.character === 'ninja' ? rawSpeed * 1.05 : rawSpeed;
 
-    const paddleW = gamePlayMode === 'challenge'
-      ? levelObj.paddleWidth
-      : 170; // Endless default paddle
+    const basePaddleW = gamePlayMode === 'challenge' ? levelObj.paddleWidth : 170;
+    const paddleW = loadout.vehicle === 'buggy' ? basePaddleW + 14 : basePaddleW;
+    const paddleSpeed = loadout.vehicle === 'jet' ? 16.2 : 13.0;
+
+    const initMaxMascotHp = loadout.character === 'robospark' ? 115 : 100;
+    const initMaxBaseHp =
+      loadout.vehicle === 'tank'
+        ? 150
+        : loadout.vehicle === 'jet'
+        ? 125
+        : loadout.vehicle === 'buggy'
+        ? 120
+        : 100;
+
+    mascotHpRef.current = initMaxMascotHp;
+    maxMascotHpRef.current = initMaxMascotHp;
+    setMascotHp(initMaxMascotHp);
+    setMaxMascotHp(initMaxMascotHp);
+
+    baseHpRef.current = initMaxBaseHp;
+    maxBaseHpRef.current = initMaxBaseHp;
+    setBaseHp(initMaxBaseHp);
+    setMaxBaseHp(initMaxBaseHp);
+
+    mascotScaleRef.current = 1;
+    setMascotScale(1);
+    if (enlargeTimerRef.current) window.clearTimeout(enlargeTimerRef.current);
+    weaponHitCountRef.current = 0;
 
     if (gamePlayMode === 'challenge') {
       initLevelBricks(levelObj);
@@ -1198,7 +1315,7 @@ export default function GamePage() {
       targetX: (GAME_WIDTH - paddleW) / 2,
       width: paddleW,
       targetWidth: paddleW,
-      speed: 13.0
+      speed: paddleSpeed
     };
     
     // Set ball coordinates and clear trail
@@ -1368,17 +1485,18 @@ export default function GamePage() {
     if (brickType === 'POWER') rollChance = 1.0; // 100% drop on POWER brick
 
     if (Math.random() < rollChance) {
-      const types: PowerUpType[] = ['WIDE_PADDLE', 'MULTI_BALL', 'FIRE_BALL', 'EXTRA_LIFE', 'SLOW_MOTION', 'SCORE_BOOST', 'BOTTOM_SHIELD', 'MAGNET'];
+      const types: PowerUpType[] = ['WIDE_PADDLE', 'MULTI_BALL', 'FIRE_BALL', 'EXTRA_LIFE', 'SLOW_MOTION', 'SCORE_BOOST', 'BOTTOM_SHIELD', 'MAGNET', 'ENLARGE'];
       const chosen = types[Math.floor(Math.random() * types.length)];
       const colors: Record<PowerUpType, string> = {
-        WIDE_PADDLE: '#06b6d4', // Cyan
-        MULTI_BALL: '#a855f7', // Purple
-        FIRE_BALL: '#ef4444', // Red-orange
-        EXTRA_LIFE: '#10b981', // Emerald green
-        SLOW_MOTION: '#3b82f6', // Indigo blue
-        SCORE_BOOST: '#f59e0b', // Gold-amber
-        BOTTOM_SHIELD: '#00f0ff', // Light neon
-        MAGNET: '#ec4899', // Magnet Pink
+        WIDE_PADDLE: '#06b6d4',
+        MULTI_BALL: '#a855f7',
+        FIRE_BALL: '#ef4444',
+        EXTRA_LIFE: '#10b981',
+        SLOW_MOTION: '#3b82f6',
+        SCORE_BOOST: '#f59e0b',
+        BOTTOM_SHIELD: '#00f0ff',
+        MAGNET: '#ec4899',
+        ENLARGE: '#facc15',
       };
 
       powerUpsRef.current.push({
@@ -1394,16 +1512,34 @@ export default function GamePage() {
   };
 
   const applyPowerUp = (type: PowerUpType) => {
-    playSound(type === 'BOTTOM_SHIELD' ? 'shield' : type === 'EXTRA_LIFE' ? 'life' : 'powerup');
+    playSound(type === 'BOTTOM_SHIELD' ? 'shield' : type === 'EXTRA_LIFE' ? 'life' : type === 'ENLARGE' ? 'achievement' : 'powerup');
     triggerHaptic(60);
     setActivePowerUp(type);
     setPowerupDurationLeft(100);
     
     spawnFloatText(type.replace('_', ' '), paddleRef.current.x + paddleRef.current.width / 2, GAME_HEIGHT - 85, '#00f0ff');
 
-    if (type === 'EXTRA_LIFE') {
+    if (type === 'ENLARGE') {
+      const steps = [1, 1.5, 2, 3];
+      const idx = steps.indexOf(mascotScaleRef.current);
+      const nextScale = steps[Math.min(steps.length - 1, idx === -1 ? 1 : idx + 1)];
+      mascotScaleRef.current = nextScale;
+      setMascotScale(nextScale);
+      setMascotMood('celebrate', `GIANT ${nextScale}X! 🍄`, 1800);
+      spawnFloatText(`MASCOT ${nextScale}X!`, paddleRef.current.x + paddleRef.current.width / 2, GAME_HEIGHT - 110, '#facc15');
+      if (enlargeTimerRef.current) window.clearTimeout(enlargeTimerRef.current);
+      enlargeTimerRef.current = window.setTimeout(() => {
+        mascotScaleRef.current = 1;
+        setMascotScale(1);
+      }, 14000);
+      setActivePowerUp(null);
+    } else if (type === 'EXTRA_LIFE') {
       setLives(prev => Math.min(6, prev + 1));
-      setMascotMood('celebrate', 'EXTRA HEART! ❤️', 1200);
+      mascotHpRef.current = Math.min(maxMascotHpRef.current, mascotHpRef.current + 35);
+      setMascotHp(mascotHpRef.current);
+      baseHpRef.current = Math.min(maxBaseHpRef.current, baseHpRef.current + 35);
+      setBaseHp(baseHpRef.current);
+      setMascotMood('celebrate', 'HEART & REPAIR! ❤️', 1200);
       setActivePowerUp(null);
     } else if (type === 'WIDE_PADDLE') {
       const currentWidth = gamePlayMode === 'challenge' ? activeLevel.paddleWidth : 170;
@@ -1426,8 +1562,9 @@ export default function GamePage() {
       });
     } else if (type === 'FIRE_BALL') {
       isFireballRef.current = true;
-      setMascotMood('fire', 'FIRE DASH! 🔥', 8000);
-      startPowerupDurationTimer(8000, () => {
+      const fireMs = equippedLoadoutRef.current.character === 'phoenix' ? 10000 : 8000;
+      setMascotMood('fire', 'FIRE DASH! 🔥', fireMs);
+      startPowerupDurationTimer(fireMs, () => {
         isFireballRef.current = false;
       });
     } else if (type === 'SCORE_BOOST') {
@@ -1468,7 +1605,8 @@ export default function GamePage() {
 
     if (drop.kind === 'COIN') {
       playSound('coin');
-      const bonus = isScoreBoostRef.current ? 200 : 100;
+      const clothMult = equippedLoadoutRef.current.cloth === 'cape' ? 1.15 : 1;
+      const bonus = Math.round((isScoreBoostRef.current ? 200 : 100) * clothMult);
       setScore(prev => prev + bonus);
       spawnFloatText(`🪙 +${bonus}`, cx, cy - 10, '#fbbf24');
       setMascotMood('celebrate', 'COIN! 🪙', 900);
@@ -1476,6 +1614,7 @@ export default function GamePage() {
     }
 
     const kindMap: Record<Exclude<SkyDropKind, 'COIN'>, PowerUpType> = {
+      ENLARGE: 'ENLARGE',
       HEART: 'EXTRA_LIFE',
       SHIELD: 'BOTTOM_SHIELD',
       MAGNET: 'MAGNET',
@@ -1768,8 +1907,10 @@ export default function GamePage() {
         ctx.shadowBlur = 0;
       }
 
-      // Update Mascot Balls & Trails
+      // Update Mascot Balls & Trails (using dynamic 1x / 1.5x / 2x / 3x enlarged radius + saber reach)
       const balls = ballsRef.current;
+      const curLoadout = equippedLoadoutRef.current;
+      const mascotRadius = BALL_RADIUS * mascotScaleRef.current + (curLoadout.weapon === 'saber' ? 4 : 0);
       let activeBallCount = 0;
 
       balls.forEach(ball => {
@@ -1790,26 +1931,26 @@ export default function GamePage() {
           ball.y += subVy;
 
           // Wall collisions
-          if (ball.x - BALL_RADIUS <= 0) {
-            ball.x = BALL_RADIUS;
+          if (ball.x - mascotRadius <= 0) {
+            ball.x = mascotRadius;
             ball.vx = Math.abs(ball.vx);
             playSound('bounce');
-          } else if (ball.x + BALL_RADIUS >= GAME_WIDTH) {
-            ball.x = GAME_WIDTH - BALL_RADIUS;
+          } else if (ball.x + mascotRadius >= GAME_WIDTH) {
+            ball.x = GAME_WIDTH - mascotRadius;
             ball.vx = -Math.abs(ball.vx);
             playSound('bounce');
           }
 
-          if (ball.y - BALL_RADIUS <= 0) {
-            ball.y = BALL_RADIUS;
+          if (ball.y - mascotRadius <= 0) {
+            ball.y = mascotRadius;
             ball.vy = Math.abs(ball.vy);
             playSound('bounce');
           }
 
           // Bottom boundary (shield vs lost mascot)
-          if (ball.y + BALL_RADIUS >= GAME_HEIGHT - 8) {
+          if (ball.y + mascotRadius >= GAME_HEIGHT - 8) {
             if (hasBottomShieldRef.current) {
-              ball.y = GAME_HEIGHT - 12 - BALL_RADIUS;
+              ball.y = GAME_HEIGHT - 12 - mascotRadius;
               ball.vy = -Math.abs(ball.vy);
               hasBottomShieldRef.current = false;
               playSound('shield');
@@ -1824,12 +1965,12 @@ export default function GamePage() {
             }
           }
 
-          // Paddle Bounce -> Jump Animation + Sound
+          // Vehicle Base Bounce -> Jump Animation + Sound
           if (
-            ball.y + BALL_RADIUS >= paddleY &&
-            ball.y - BALL_RADIUS <= paddleY + PADDLE_HEIGHT &&
-            ball.x + BALL_RADIUS * 0.4 >= pad.x &&
-            ball.x - BALL_RADIUS * 0.4 <= pad.x + pad.width &&
+            ball.y + mascotRadius >= paddleY &&
+            ball.y - mascotRadius <= paddleY + PADDLE_HEIGHT &&
+            ball.x + mascotRadius * 0.45 >= pad.x &&
+            ball.x - mascotRadius * 0.45 <= pad.x + pad.width &&
             ball.vy > 0
           ) {
             const relativeHit = (ball.x - (pad.x + pad.width / 2)) / (pad.width / 2);
@@ -1839,7 +1980,6 @@ export default function GamePage() {
             ball.vx = ball.speed * Math.sin(bounceAngle);
             ball.vy = -ball.speed * Math.cos(bounceAngle);
 
-            // Magnet gently nudges jump toward surviving birds
             if (isMagnetRef.current) {
               const targetBird = bricksRef.current.find(br => !br.destroyed && br.type !== 'UNBREAKABLE');
               if (targetBird) {
@@ -1869,17 +2009,24 @@ export default function GamePage() {
             const distY = ball.y - closestY;
             const dist = Math.sqrt(distX * distX + distY * distY);
 
-            if (dist < BALL_RADIUS) {
+            if (dist < mascotRadius) {
               b.hitFlashTime = 4;
+              weaponHitCountRef.current++;
+              const hitDamage =
+                isFireballRef.current
+                  ? 999
+                  : curLoadout.weapon === 'bow' && weaponHitCountRef.current % 3 === 0
+                  ? 2
+                  : 1;
 
               if (b.type !== 'UNBREAKABLE') {
                 if (b.type === 'BOSS_CORE') {
-                  b.durability--;
+                  b.durability = Math.max(0, b.durability - (hitDamage === 999 ? 2 : hitDamage));
                   setBossHealth(b.durability);
                   playSound('boss_hit');
                   triggerHaptic(40);
                   triggerBurst(ball.x, ball.y, '#f43f5e', 7);
-                  setMascotMood('celebrate', 'BOSS HIT! ⚡', 900);
+                  setMascotMood('celebrate', hitDamage > 1 ? 'SOLAR CRIT! ⚡' : 'BOSS HIT! ⚡', 900);
 
                   if (b.durability <= 0) {
                     b.destroyed = true;
@@ -1903,17 +2050,33 @@ export default function GamePage() {
                   break;
                 }
 
-                if (isFireballRef.current) {
-                  b.durability = 0;
-                } else {
-                  b.durability--;
-                }
+                b.durability = Math.max(0, b.durability - hitDamage);
 
                 if (b.durability <= 0) {
                   b.destroyed = true;
                   triggerFragments(b.x, b.y, b.width, b.height, b.color);
                   triggerBurst(b.x + b.width / 2, b.y + b.height / 2, b.color, 12);
                   maybeSpawnPowerUp(b.x + b.width / 2, b.y + b.height / 2, b.type);
+
+                  // Thunder Hammer AoE shockwave splash on nearby bird
+                  if (curLoadout.weapon === 'hammer') {
+                    const neighbor = bricks.find(
+                      other =>
+                        !other.destroyed &&
+                        other.id !== b.id &&
+                        other.type !== 'UNBREAKABLE' &&
+                        other.type !== 'BOSS_CORE' &&
+                        Math.hypot(other.x - b.x, other.y - b.y) < 110
+                    );
+                    if (neighbor) {
+                      neighbor.durability = Math.max(0, neighbor.durability - 1);
+                      neighbor.hitFlashTime = 4;
+                      if (neighbor.durability <= 0) {
+                        neighbor.destroyed = true;
+                        triggerBurst(neighbor.x + neighbor.width / 2, neighbor.y + neighbor.height / 2, '#c084fc', 10);
+                      }
+                    }
+                  }
 
                   comboRef.current++;
                   setCombo(comboRef.current);
@@ -1935,8 +2098,9 @@ export default function GamePage() {
                   }
 
                   const scoreMultiplier = isScoreBoostRef.current ? 2 : 1;
+                  const kitsuneBonus = curLoadout.character === 'kitsune' ? 1.1 : 1;
                   const comboMultiplier = 1 + Math.floor(comboRef.current / 4) * 0.5;
-                  const points = Math.floor(b.scoreValue * comboMultiplier * scoreMultiplier);
+                  const points = Math.floor(b.scoreValue * comboMultiplier * scoreMultiplier * kitsuneBonus);
 
                   setScore(prev => prev + points);
                   spawnFloatText(`+${points}`, b.x + b.width / 2, b.y, b.color);
@@ -2031,30 +2195,58 @@ export default function GamePage() {
         });
       }
 
-      // Update Bird Attack Projectiles
+      // Update Bird Attack Projectiles -> Damages BOTH Mascot HP & Base Vehicle HP
       const projectiles = birdProjectilesRef.current;
       for (let i = projectiles.length - 1; i >= 0; i--) {
         const bp = projectiles[i];
         bp.x += bp.vx * flySpeedScale * delta;
         bp.y += bp.vy * flySpeedScale * delta;
 
-        // Mid-air parry by flying Mascot
-        const parried = balls.some(ball => {
+        // Direct hit on flying Mascot
+        const hitMascot = balls.some(ball => {
           if (!ball.active) return false;
-          const dist = Math.hypot(ball.x - bp.x, ball.y - bp.y);
-          return dist < BALL_RADIUS + bp.radius + 3;
+          return Math.hypot(ball.x - bp.x, ball.y - bp.y) < mascotRadius + bp.radius;
         });
-        if (parried) {
-          playSound('bounce');
-          setScore(prev => prev + 30);
-          triggerBurst(bp.x, bp.y, '#22d3ee', 6);
-          spawnFloatText('+30 PARRY!', bp.x, bp.y - 8, '#22d3ee');
-          setMascotMood('celebrate', 'NICE PARRY! ✨', 750);
+        if (hitMascot) {
           projectiles.splice(i, 1);
+          if (isFireballRef.current) {
+            playSound('bounce');
+            setScore(prev => prev + 30);
+            triggerBurst(bp.x, bp.y, '#fb923c', 6);
+            spawnFloatText('+30 FIRE BURN!', bp.x, bp.y - 8, '#fb923c');
+          } else {
+            let dmg = 25;
+            if (curLoadout.cloth === 'parka' && bp.kind === 'ice') dmg -= 5;
+            if (curLoadout.cloth === 'cybersuit') dmg -= 4;
+            mascotHpRef.current = Math.max(0, mascotHpRef.current - dmg);
+            setMascotHp(mascotHpRef.current);
+            playSound('hurt');
+            triggerHaptic(75);
+            triggerBurst(bp.x, bp.y, '#ef4444', 9);
+            spawnFloatText(`-${dmg} MASCOT HP!`, bp.x, bp.y - 10, '#f43f5e');
+            setMascotMood('hurt', 'MASCOT HURT! 😣', 1100);
+
+            if (mascotHpRef.current <= 0) {
+              mascotHpRef.current = maxMascotHpRef.current;
+              setMascotHp(mascotHpRef.current);
+              setLives(prev => {
+                const next = prev - 1;
+                if (next <= 0) {
+                  setMascotMood('weep', 'WEEP! 😭', 2000);
+                  playSound('sad_weep');
+                  handleGameOver();
+                } else {
+                  setMascotMood('weep', 'HEART LOST! 😭', 1300);
+                  playSound('sad_weep');
+                }
+                return next;
+              });
+            }
+          }
           continue;
         }
 
-        // Hit Paddle -> Hurt Mascot unless Bottom Shield protects
+        // Hit Vehicle Base -> Reduces Base Vehicle HP (unless Bottom Shield active)
         if (
           bp.y + bp.radius >= paddleY &&
           bp.y - bp.radius <= paddleY + PADDLE_HEIGHT &&
@@ -2066,24 +2258,36 @@ export default function GamePage() {
             hasBottomShieldRef.current = false;
             playSound('shield');
             triggerBurst(bp.x, paddleY, '#00f0ff', 8);
-            spawnFloatText('ATTACK BLOCKED!', bp.x, paddleY - 12, '#00f0ff');
+            spawnFloatText('SHIELD BLOCKED!', bp.x, paddleY - 12, '#00f0ff');
             setMascotMood('sad', 'SHIELD CRACKED! 😢', 1100);
           } else {
+            const baseDmg = 20;
+            baseHpRef.current = Math.max(0, baseHpRef.current - baseDmg);
+            setBaseHp(baseHpRef.current);
             playSound('hurt');
-            triggerHaptic(90);
-            if (perfQuality !== 'LOW') shakeTimerRef.current = 10;
-            triggerBurst(bp.x, paddleY, '#ef4444', 10);
-            spawnFloatText('-1 ❤️ BIRD ATTACK!', bp.x, paddleY - 14, '#ef4444');
-            setMascotMood('hurt', 'OUCH! BIRD ATTACK! 😣', 1100);
-            setLives(prev => {
-              const next = prev - 1;
-              if (next <= 0) {
-                setMascotMood('weep', 'WEEP! 😭', 2000);
-                playSound('sad_weep');
-                handleGameOver();
-              }
-              return next;
-            });
+            triggerHaptic(80);
+            if (perfQuality !== 'LOW') shakeTimerRef.current = 9;
+            triggerBurst(bp.x, paddleY, '#f97316', 10);
+            spawnFloatText(`-${baseDmg} BASE HP!`, bp.x, paddleY - 14, '#fb923c');
+            setMascotMood('hurt', 'BASE HIT! 😣', 1100);
+
+            if (baseHpRef.current <= 0) {
+              baseHpRef.current = maxBaseHpRef.current;
+              setBaseHp(baseHpRef.current);
+              spawnFloatText('BASE REPAIRED (-1 ❤️)', pad.x + pad.width / 2, paddleY - 26, '#ef4444');
+              setLives(prev => {
+                const next = prev - 1;
+                if (next <= 0) {
+                  setMascotMood('weep', 'WEEP! 😭', 2000);
+                  playSound('sad_weep');
+                  handleGameOver();
+                } else {
+                  setMascotMood('weep', 'BASE DOWN! 😭', 1300);
+                  playSound('sad_weep');
+                }
+                return next;
+              });
+            }
           }
           continue;
         }
@@ -2093,7 +2297,7 @@ export default function GamePage() {
         }
       }
 
-      // Update Random Sky Drops (Collectible by Mascot OR Paddle)
+      // Update Random Sky Drops (Collectible by Mascot OR Vehicle Base)
       const skyDrops = skyDropsRef.current;
       for (let i = skyDrops.length - 1; i >= 0; i--) {
         const drop = skyDrops[i];
@@ -2117,7 +2321,7 @@ export default function GamePage() {
 
         const caughtByMascot = balls.some(ball => {
           if (!ball.active) return false;
-          return Math.hypot(ball.x - dropCx, ball.y - dropCy) < BALL_RADIUS + drop.width * 0.55;
+          return Math.hypot(ball.x - dropCx, ball.y - dropCy) < mascotRadius + drop.width * 0.55;
         });
 
         if (caughtByPaddle || caughtByMascot) {
@@ -2189,18 +2393,19 @@ export default function GamePage() {
       }
 
       // --- RENDERING CANVAS DRAW CALLS ---
-      // Draw Paddle (Springboard for Mascot)
-      ctx.shadowColor = isMagnetRef.current ? '#ec4899' : activePowerUp ? '#a855f7' : '#06b6d4';
-      ctx.shadowBlur = perfQuality === 'LOW' ? 0 : 12;
-      ctx.fillStyle = isMagnetRef.current ? '#ec4899' : activePowerUp ? '#a855f7' : '#06b6d4';
-      ctx.beginPath();
-      ctx.roundRect(pad.x, paddleY, pad.width, PADDLE_HEIGHT, 10);
-      ctx.fill();
-      ctx.shadowBlur = 0;
-      ctx.fillStyle = 'rgba(255,255,255,0.35)';
-      ctx.beginPath();
-      ctx.roundRect(pad.x + 10, paddleY + 4, Math.max(12, pad.width - 20), 4, 3);
-      ctx.fill();
+      // Draw Equipped Vehicle Base
+      drawVehicleBase(
+        ctx,
+        pad.x,
+        paddleY,
+        pad.width,
+        PADDLE_HEIGHT,
+        curLoadout.vehicle,
+        baseHpRef.current / Math.max(1, maxBaseHpRef.current),
+        hasBottomShieldRef.current,
+        isMagnetRef.current,
+        tick
+      );
 
       // Draw Flying Birds
       bricksRef.current.forEach(b => {
@@ -2273,7 +2478,7 @@ export default function GamePage() {
             const trailAlpha = (i / ball.trail.length) * 0.25;
             ctx.fillStyle = isFireballRef.current ? `rgba(249, 115, 22, ${trailAlpha})` : `rgba(165, 243, 252, ${trailAlpha})`;
             ctx.beginPath();
-            ctx.arc(t.x, t.y, BALL_RADIUS * 0.65, 0, Math.PI * 2);
+            ctx.arc(t.x, t.y, mascotRadius * 0.65, 0, Math.PI * 2);
             ctx.fill();
           });
         }
@@ -2282,12 +2487,13 @@ export default function GamePage() {
           ctx,
           ball.x,
           ball.y,
-          BALL_RADIUS,
+          mascotRadius,
           mascotMoodRef.current,
           isFireballRef.current,
           hasBottomShieldRef.current,
           tick,
-          ball.vx
+          ball.vx,
+          curLoadout
         );
       });
 
@@ -2596,6 +2802,24 @@ export default function GamePage() {
               </button>
             )}
             <button 
+              onClick={() => setScreen(screen === 'STORE' ? 'LOBBY' : 'STORE')}
+              style={{
+                background: screen === 'STORE' ? 'rgba(6, 182, 212, 0.2)' : 'rgba(255,255,255,0.05)',
+                border: screen === 'STORE' ? '1px solid rgba(6, 182, 212, 0.45)' : '1px solid rgba(255,255,255,0.1)',
+                padding: '6px 10px',
+                borderRadius: '8px',
+                color: screen === 'STORE' ? '#22d3ee' : '#cbd5e1',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                display: 'flex',
+                alignItems: 'center',
+                gap: '4px',
+              }}
+            >
+              <ShoppingBag size={13} color="#22d3ee" /> Store
+            </button>
+            <button 
               onClick={() => setScreen(screen === 'LEADERBOARD' ? 'LOBBY' : 'LEADERBOARD')}
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '6px 10px', borderRadius: '8px', color: '#cbd5e1', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
             >
@@ -2630,185 +2854,391 @@ export default function GamePage() {
         </header>
       )}
 
-      {/* RENDER ACTIVE LOBBY / LEVEL PROGRESSION ROAD */}
+      {/* RENDER ACTIVE LOBBY / PREMIUM GAMING LANDING HUB */}
       {screen === 'LOBBY' && (
-        <div style={{ flex: 1, padding: '20px 16px', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
-          
-          <div style={{ textAlign: 'center', maxWidth: '600px', marginBottom: '24px', width: '100%', boxSizing: 'border-box' }}>
-            <span style={{ display: 'inline-block', background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(168, 85, 247, 0.1))', border: '1px solid rgba(6,182,212,0.2)', padding: '4px 12px', borderRadius: '12px', fontSize: '9px', fontWeight: 700, letterSpacing: '1px', color: '#22d3ee', textTransform: 'uppercase', marginBottom: '8px' }}>
-              MASCOT SKY ARCADE
-            </span>
-            <h2 style={{ fontSize: 'clamp(20px, 5vw, 28px)', fontWeight: 900, background: 'linear-gradient(to right, #00f0ff, #c084fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: '0 0 6px 0' }}>Mascot Sky Breaker</h2>
-            <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.4, margin: '0 0 14px 0' }}>
-              Launch your Mascot to defeat flying birds, dodge bird attacks, and catch sky hearts, shields & coins!
-            </p>
+        <div style={{ flex: 1, padding: '20px 16px 36px 16px', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
+          <div style={{ width: '100%', maxWidth: '1160px', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box' }}>
+            {/* Top Hero Row: Theme Preview Canvas + Equipped Loadout Card */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '16px', alignItems: 'stretch' }}>
+              {/* Left Hero Card: Live Theme & Loadout Canvas Preview */}
+              <div style={{ background: 'linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(7, 10, 20, 0.92))', border: '1px solid rgba(6, 182, 212, 0.25)', borderRadius: '20px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px', boxShadow: '0 20px 45px rgba(0, 0, 0, 0.45)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                  <div>
+                    <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(6, 182, 212, 0.12)', border: '1px solid rgba(6,182,212,0.3)', padding: '3px 10px', borderRadius: '9999px', fontSize: '9px', fontWeight: 800, letterSpacing: '1px', color: '#22d3ee', textTransform: 'uppercase' }}>
+                      <Sparkles size={10} /> MASCOT SKY ARCADE
+                    </span>
+                    <h2 style={{ fontSize: 'clamp(22px, 3vw, 30px)', fontWeight: 950, background: 'linear-gradient(to right, #00f0ff, #c084fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: '6px 0 2px 0' }}>
+                      Mascot Sky Breaker
+                    </h2>
+                    <p style={{ fontSize: '12px', color: '#94a3b8', margin: 0 }}>
+                      Real flying birds, vehicle defense, bird attacks & 1.5x–3x Enlarge Coins!
+                    </p>
+                  </div>
+                </div>
 
-            {/* Sky Theme Selector for Endless / Quick Inspect */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', flexWrap: 'wrap', margin: '0 auto 12px auto' }}>
-              {(Object.keys(THEME_CONFIGS) as GameThemeId[]).map((tid) => {
-                const t = THEME_CONFIGS[tid];
-                const selected = infiniteTheme === tid;
+                {/* Live Theme + Character + Vehicle Preview */}
+                <LoadoutPreviewCanvas themeId={infiniteTheme} loadout={equippedLoadout} width={540} height={210} />
+
+                {/* Sky Theme Selector */}
+                <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                  {(Object.keys(THEME_CONFIGS) as GameThemeId[]).map((tid) => {
+                    const t = THEME_CONFIGS[tid];
+                    const selected = infiniteTheme === tid;
+                    return (
+                      <button
+                        key={tid}
+                        onClick={() => {
+                          setInfiniteTheme(tid);
+                          prefetchThemeBackground(tid);
+                        }}
+                        style={{
+                          background: selected ? 'rgba(6, 182, 212, 0.22)' : 'rgba(255,255,255,0.03)',
+                          border: selected ? '1px solid rgba(6, 182, 212, 0.55)' : '1px solid rgba(255,255,255,0.08)',
+                          borderRadius: '9999px',
+                          color: selected ? '#22d3ee' : '#94a3b8',
+                          fontSize: '10px',
+                          fontWeight: 800,
+                          padding: '5px 10px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {t.emoji} {t.label}
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {/* Primary CTAs */}
+                <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', marginTop: 'auto' }}>
+                  <button
+                    onClick={selectInfiniteForPlay}
+                    className="pulsing-glow"
+                    style={{ flex: '1 1 180px', background: 'linear-gradient(135deg, #00f0ff, #3b82f6)', border: 'none', borderRadius: '12px', padding: '12px 16px', color: '#030712', fontWeight: 900, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                  >
+                    <Play size={16} fill="#030712" /> Play Endless Mode
+                  </button>
+                  <button
+                    onClick={() => setScreen('STORE')}
+                    style={{ flex: '1 1 160px', background: 'linear-gradient(135deg, rgba(168, 85, 247, 0.22), rgba(236, 72, 153, 0.2))', border: '1px solid rgba(168, 85, 247, 0.45)', borderRadius: '12px', padding: '12px 16px', color: '#f8fafc', fontWeight: 800, fontSize: '13px', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '8px' }}
+                  >
+                    <ShoppingBag size={15} color="#c084fc" /> Armory Store
+                  </button>
+                </div>
+              </div>
+
+              {/* Right Card: Equipped Loadout, Stats & Quality */}
+              <div style={{ background: 'rgba(15, 23, 42, 0.72)', border: '1px solid rgba(255, 255, 255, 0.08)', borderRadius: '20px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div>
+                    <span style={{ fontSize: '10px', fontWeight: 800, color: '#94a3b8', letterSpacing: '1px' }}>EQUIPPED LOADOUT</span>
+                    <h3 style={{ margin: '2px 0 0 0', fontSize: '17px', fontWeight: 900, color: 'white' }}>Combat Gear & Vehicle</h3>
+                  </div>
+                  <div style={{ background: 'rgba(234, 179, 8, 0.14)', border: '1px solid rgba(234, 179, 8, 0.35)', padding: '5px 10px', borderRadius: '9999px', fontSize: '12px', fontWeight: 800, color: '#fbbf24' }}>
+                    🪙 {stats.coins}
+                  </div>
+                </div>
+
+                {/* 4 Equipped Slots */}
+                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                  {(
+                    [
+                      { label: 'CHARACTER', id: equippedLoadout.character },
+                      { label: 'WEAPON', id: equippedLoadout.weapon },
+                      { label: 'OUTFIT', id: equippedLoadout.cloth },
+                      { label: 'VEHICLE BASE', id: equippedLoadout.vehicle },
+                    ] as const
+                  ).map((slot) => {
+                    const item = storeItems.find((s) => s.id === slot.id);
+                    return (
+                      <div
+                        key={slot.label}
+                        onClick={() => {
+                          if (item) setStoreCategory(item.category);
+                          setScreen('STORE');
+                        }}
+                        style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)', borderRadius: '12px', padding: '10px', cursor: 'pointer', display: 'flex', flexDirection: 'column', gap: '3px' }}
+                      >
+                        <span style={{ fontSize: '9px', fontWeight: 800, color: '#64748b', letterSpacing: '0.8px' }}>{slot.label}</span>
+                        <div style={{ fontSize: '13px', fontWeight: 800, color: '#f8fafc', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                          <span>{item?.badge || '✨'}</span>
+                          <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{item?.name || slot.id}</span>
+                        </div>
+                        <span style={{ fontSize: '10px', color: '#22d3ee', fontWeight: 600 }}>{item?.perkLabel || 'Standard'}</span>
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Endless Stats + Performance Quality */}
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(6, 182, 212, 0.08)', border: '1px solid rgba(6, 182, 212, 0.2)', borderRadius: '12px', padding: '10px 12px' }}>
+                  <div>
+                    <div style={{ fontSize: '10px', color: '#22d3ee', fontWeight: 800 }}>♾️ ENDLESS RECORD</div>
+                    <div style={{ fontSize: '12px', color: '#e2e8f0', fontWeight: 700, marginTop: '2px' }}>
+                      Best: {stats.bestInfiniteScore} • Wave {stats.highestWave}
+                    </div>
+                  </div>
+                  <div style={{ display: 'flex', gap: '4px', background: 'rgba(0,0,0,0.3)', padding: '3px', borderRadius: '8px' }}>
+                    {(['HIGH', 'MEDIUM', 'LOW'] as const).map((quality) => (
+                      <button
+                        key={quality}
+                        onClick={() => setPerfQuality(quality)}
+                        style={{
+                          background: perfQuality === quality ? 'rgba(6, 182, 212, 0.25)' : 'transparent',
+                          border: 'none',
+                          borderRadius: '6px',
+                          color: perfQuality === quality ? '#22d3ee' : '#64748b',
+                          fontSize: '9px',
+                          fontWeight: 800,
+                          padding: '4px 7px',
+                          cursor: 'pointer',
+                        }}
+                      >
+                        {quality}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Challenge Missions Header */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', paddingTop: '4px' }}>
+              <div>
+                <span style={{ fontSize: '10px', color: '#22d3ee', fontWeight: 800, letterSpacing: '1px' }}>CAMPAIGN MISSIONS</span>
+                <h3 style={{ margin: '2px 0 0 0', fontSize: '18px', fontWeight: 900, color: 'white' }}>Challenge Stages (15 Themed Skies)</h3>
+              </div>
+              <span style={{ fontSize: '11px', color: '#94a3b8' }}>
+                {stats.completedLevels?.length || 0} / {LEVELS.length} Cleared
+              </span>
+            </div>
+
+            {/* Responsive Multi-Column Mission Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px', width: '100%' }}>
+              {LEVELS.map((level, idx) => {
+                const isFirst = idx === 0;
+                const isCompleted = stats.completedLevels?.includes(level.id);
+                const isLocked = !isFirst && !stats.unlockedLevels?.includes(level.id);
+                const isActive = !isLocked && !isCompleted;
+                const levelStars = stats.stars?.[level.id] || 0;
+                const bestScore = stats.bestScores?.[level.id] || 0;
+                const isBoss = level.id % 5 === 0;
+
+                return (
+                  <div
+                    key={level.id}
+                    onClick={() => !isLocked && selectLevelForPlay(level)}
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '10px',
+                      background: isLocked ? 'rgba(30, 41, 59, 0.25)' : isActive ? 'rgba(6, 182, 212, 0.09)' : 'rgba(255, 255, 255, 0.03)',
+                      border: isLocked ? '1px solid rgba(255,255,255,0.04)' : isActive ? '1px solid rgba(6,182,212,0.4)' : '1px solid rgba(255,255,255,0.08)',
+                      borderRadius: '16px',
+                      padding: '14px',
+                      cursor: isLocked ? 'not-allowed' : 'pointer',
+                      transition: 'all 0.2s ease',
+                      opacity: isLocked ? 0.52 : 1,
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                        <div style={{
+                          width: '32px',
+                          height: '32px',
+                          borderRadius: '9px',
+                          display: 'grid',
+                          placeItems: 'center',
+                          background: isLocked ? '#1e293b' : isBoss ? 'linear-gradient(135deg, #f43f5e, #be123c)' : isCompleted ? '#10b981' : 'linear-gradient(135deg, #06b6d4, #a855f7)',
+                          flexShrink: 0,
+                        }}>
+                          {isLocked ? <Lock size={14} color="#64748b" /> : isBoss ? <span style={{ fontSize: '13px' }}>👑</span> : isCompleted ? <CheckCircle2 size={14} color="white" /> : <Play size={14} color="white" fill="white" />}
+                        </div>
+                        <div>
+                          <span style={{ fontSize: '10px', fontWeight: 800, color: isLocked ? '#64748b' : isBoss ? '#f43f5e' : '#22d3ee' }}>
+                            {isBoss ? '👑 BOSS ' : ''}LVL {level.id.toString().padStart(2, '0')}
+                          </span>
+                          <div style={{ fontSize: '14px', fontWeight: 800, color: isLocked ? '#94a3b8' : 'white' }}>
+                            {level.title}
+                          </div>
+                        </div>
+                      </div>
+                      {!isLocked && (
+                        <div style={{ display: 'flex', gap: '1px' }}>
+                          {[1, 2, 3].map((starIndex) => (
+                            <Star
+                              key={starIndex}
+                              size={12}
+                              fill={starIndex <= levelStars ? '#facc15' : 'transparent'}
+                              color={starIndex <= levelStars ? '#eab308' : 'rgba(255,255,255,0.15)'}
+                            />
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '6px', flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
+                        <span style={{ fontSize: '9px', background: level.difficulty === 'Easy' ? 'rgba(16,185,129,0.12)' : level.difficulty === 'Medium' ? 'rgba(245,158,11,0.12)' : 'rgba(239,68,68,0.12)', border: level.difficulty === 'Easy' ? '1px solid rgba(16,185,129,0.25)' : level.difficulty === 'Medium' ? '1px solid rgba(245,158,11,0.25)' : '1px solid rgba(239,68,68,0.25)', padding: '2px 7px', borderRadius: '6px', color: level.difficulty === 'Easy' ? '#34d399' : level.difficulty === 'Medium' ? '#fbbf24' : '#f87171', fontWeight: 700 }}>
+                          {level.difficulty}
+                        </span>
+                        <span style={{ fontSize: '9px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', padding: '2px 7px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 700 }}>
+                          {THEME_CONFIGS[level.theme].emoji} {THEME_CONFIGS[level.theme].label}
+                        </span>
+                      </div>
+                      <span style={{ fontSize: '10px', color: bestScore > 0 ? '#94a3b8' : '#22d3ee', fontWeight: 700 }}>
+                        {bestScore > 0 ? `Best: ${bestScore}` : `+${level.xpReward} XP • 🪙 ${Math.round(level.xpReward * 0.8)}`}
+                      </span>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* RENDER ARMORY STORE SCREEN */}
+      {screen === 'STORE' && (
+        <div style={{ flex: 1, padding: '20px 16px 36px 16px', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
+          <div style={{ width: '100%', maxWidth: '1040px', display: 'flex', flexDirection: 'column', gap: '16px', boxSizing: 'border-box' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
+              <div>
+                <span style={{ fontSize: '10px', color: '#c084fc', fontWeight: 800, letterSpacing: '1px' }}>ARMORY & VEHICLE HANGAR</span>
+                <h2 style={{ margin: '2px 0 0 0', fontSize: '24px', fontWeight: 950, color: 'white' }}>Mascot Gear & Base Vehicles</h2>
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                <div style={{ background: 'rgba(234, 179, 8, 0.14)', border: '1px solid rgba(234, 179, 8, 0.35)', padding: '6px 14px', borderRadius: '9999px', fontSize: '13px', fontWeight: 800, color: '#fbbf24' }}>
+                  🪙 {stats.coins} Coins
+                </div>
+                <button
+                  onClick={() => setScreen('LOBBY')}
+                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', padding: '8px 14px', borderRadius: '10px', color: '#e2e8f0', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  ← Back to Hub
+                </button>
+              </div>
+            </div>
+
+            {/* Live Preview in Store */}
+            <LoadoutPreviewCanvas themeId={infiniteTheme} loadout={equippedLoadout} width={760} height={190} />
+
+            {/* Category Tabs */}
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+              {(
+                [
+                  { id: 'character', label: '🦊 Characters' },
+                  { id: 'weapon', label: '⚔️ Weapons' },
+                  { id: 'cloth', label: '🧥 Outfits' },
+                  { id: 'vehicle', label: '🚀 Base Vehicles' },
+                ] as const
+              ).map((tab) => {
+                const active = storeCategory === tab.id;
                 return (
                   <button
-                    key={tid}
-                    onClick={() => {
-                      setInfiniteTheme(tid);
-                      prefetchThemeBackground(tid);
-                    }}
+                    key={tab.id}
+                    onClick={() => setStoreCategory(tab.id)}
                     style={{
-                      background: selected ? 'rgba(6, 182, 212, 0.18)' : 'rgba(255,255,255,0.03)',
-                      border: selected ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid rgba(255,255,255,0.06)',
-                      borderRadius: '9999px',
-                      color: selected ? '#22d3ee' : '#94a3b8',
-                      fontSize: '10px',
+                      background: active ? 'linear-gradient(135deg, rgba(6, 182, 212, 0.24), rgba(168, 85, 247, 0.24))' : 'rgba(255,255,255,0.04)',
+                      border: active ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid rgba(255,255,255,0.08)',
+                      color: active ? '#f8fafc' : '#94a3b8',
+                      padding: '8px 16px',
+                      borderRadius: '12px',
+                      fontSize: '12px',
                       fontWeight: 800,
-                      padding: '4px 10px',
                       cursor: 'pointer',
                     }}
                   >
-                    {t.emoji} {t.label}
+                    {tab.label}
                   </button>
                 );
               })}
             </div>
 
-            {/* Performance Quality Selector */}
-            <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', background: 'rgba(255,255,255,0.02)', padding: '4px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', maxWidth: '240px', margin: '0 auto' }}>
-              {(['HIGH', 'MEDIUM', 'LOW'] as const).map(quality => (
-                <button
-                  key={quality}
-                  onClick={() => setPerfQuality(quality)}
-                  style={{
-                    flex: 1,
-                    background: perfQuality === quality ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
-                    border: 'none',
-                    borderRadius: '6px',
-                    color: perfQuality === quality ? '#00f0ff' : '#64748b',
-                    fontSize: '10px',
-                    fontWeight: 800,
-                    padding: '4px 8px',
-                    cursor: 'pointer'
-                  }}
-                >
-                  {quality}
-                </button>
-              ))}
-            </div>
-          </div>
+            {storeError && (
+              <div style={{ background: 'rgba(239, 68, 68, 0.14)', border: '1px solid rgba(239, 68, 68, 0.4)', borderRadius: '10px', padding: '10px 14px', color: '#fca5a5', fontSize: '12px', fontWeight: 700 }}>
+                {storeError}
+              </div>
+            )}
 
-          {/* Endless Mode Promo Panel */}
-          <div 
-            onClick={selectInfiniteForPlay}
-            className="pulsing-glow"
-            style={{ 
-              width: '100%', 
-              maxWidth: '540px', 
-              background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(168, 85, 247, 0.12))', 
-              border: '1px solid rgba(6, 182, 212, 0.35)', 
-              borderRadius: '16px', 
-              padding: '16px 20px', 
-              marginBottom: '20px', 
-              cursor: 'pointer',
-              display: 'flex',
-              justifyContent: 'space-between',
-              alignItems: 'center'
-            }}
-          >
-            <div>
-              <span style={{ fontSize: '10px', color: '#00f0ff', fontWeight: 800, letterSpacing: '1px' }}>♾️ INFINITE ENDLESS MODE</span>
-              <h3 style={{ margin: '2px 0 0 0', fontSize: '17px', fontWeight: 900, color: 'white' }}>Survival Wave Rebuilder</h3>
-              <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#94a3b8' }}>Best Score: {stats.bestInfiniteScore} • Max Wave: {stats.highestWave}</p>
-            </div>
-            <Play size={20} fill="#00f0ff" color="#00f0ff" />
-          </div>
+            {/* Store Items Grid */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(230px, 1fr))', gap: '14px' }}>
+              {storeItems
+                .filter((item) => item.category === storeCategory)
+                .map((item) => {
+                  const owned = item.price === 0 || unlockedStoreIds.includes(item.id);
+                  const equipped =
+                    equippedLoadout.character === item.id ||
+                    equippedLoadout.weapon === item.id ||
+                    equippedLoadout.cloth === item.id ||
+                    equippedLoadout.vehicle === item.id;
+                  const busy = storeBusyId === item.id;
+                  const canAfford = stats.coins >= item.price;
 
-          <div style={{ width: '100%', textAlign: 'center', marginBottom: '10px' }}>
-            <span style={{ fontSize: '11px', color: '#64748b', fontWeight: 800, letterSpacing: '1px' }}>CHALLENGE STAGES</span>
-          </div>
-
-          {/* Level List - Path Layout */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', width: '100%', maxWidth: '540px', position: 'relative', paddingLeft: '12px', paddingRight: '12px', boxSizing: 'border-box', paddingBottom: '30px' }}>
-            
-            {/* Connection Line */}
-            <div style={{ position: 'absolute', left: '30px', top: '20px', bottom: '20px', width: '2px', background: 'linear-gradient(180deg, #06b6d4, #a855f7)', opacity: 0.3, zIndex: 1 }} />
-
-            {LEVELS.map((level, idx) => {
-              const isFirst = idx === 0;
-              const isCompleted = stats.completedLevels?.includes(level.id);
-              const isLocked = !isFirst && !stats.unlockedLevels?.includes(level.id);
-              const isActive = !isLocked && !isCompleted;
-              const levelStars = stats.stars?.[level.id] || 0;
-              const bestScore = stats.bestScores?.[level.id] || 0;
-              const isBoss = level.id % 5 === 0;
-
-              return (
-                <div 
-                  key={level.id}
-                  onClick={() => !isLocked && selectLevelForPlay(level)}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '16px',
-                    background: isLocked ? 'rgba(30, 41, 59, 0.2)' : isActive ? 'rgba(6, 182, 212, 0.08)' : 'rgba(255, 255, 255, 0.02)',
-                    border: isLocked ? '1px solid rgba(255,255,255,0.03)' : isActive ? '1px solid rgba(6,182,212,0.35)' : '1px solid rgba(255,255,255,0.06)',
-                    borderRadius: '14px',
-                    padding: '12px 16px',
-                    cursor: isLocked ? 'not-allowed' : 'pointer',
-                    transition: 'all 0.2s ease',
-                    zIndex: 2,
-                    boxShadow: isActive ? '0 0 12px rgba(6, 182, 212, 0.12)' : 'none',
-                    opacity: isLocked ? 0.5 : 1,
-                  }}
-                >
-                  <div style={{
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '8px',
-                    display: 'grid',
-                    placeItems: 'center',
-                    background: isLocked ? '#1e293b' : isBoss ? 'linear-gradient(135deg, #f43f5e, #be123c)' : isCompleted ? '#10b981' : 'linear-gradient(135deg, #06b6d4, #a855f7)',
-                    flexShrink: 0
-                  }}>
-                    {isLocked ? <Lock size={14} color="#64748b" /> : isBoss ? <span style={{ fontSize: '13px' }}>👑</span> : isCompleted ? <CheckCircle2 size={14} color="white" /> : <Play size={14} color="white" fill="white" />}
-                  </div>
-
-                  <div style={{ flex: 1 }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                      <span style={{ fontSize: '10px', fontWeight: 800, color: isLocked ? '#64748b' : isBoss ? '#f43f5e' : 'var(--neon-cyan)' }}>
-                        {isBoss ? '👑 BOSS ' : ''}LVL {level.id.toString().padStart(2, '0')}
-                      </span>
-                      <span style={{ fontSize: '9px', background: level.difficulty === 'Easy' ? 'rgba(16,185,129,0.1)' : level.difficulty === 'Medium' ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)', border: level.difficulty === 'Easy' ? '1px solid rgba(16,185,129,0.2)' : level.difficulty === 'Medium' ? '1px solid rgba(245,158,11,0.2)' : '1px solid rgba(239,68,68,0.2)', padding: '1px 6px', borderRadius: '6px', color: level.difficulty === 'Easy' ? '#34d399' : level.difficulty === 'Medium' ? '#fbbf24' : '#f87171', fontWeight: 700 }}>
-                        {level.difficulty}
-                      </span>
-                      <span style={{ fontSize: '9px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', padding: '1px 6px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 700 }}>
-                        {THEME_CONFIGS[level.theme].emoji} {THEME_CONFIGS[level.theme].label}
-                      </span>
-                    </div>
-                    <div style={{ fontSize: '14px', fontWeight: 800, marginTop: '2px', color: isLocked ? '#94a3b8' : 'white' }}>
-                      {level.title}
-                    </div>
-                  </div>
-
-                  {!isLocked && (
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '2px' }}>
-                      <div style={{ display: 'flex', gap: '1px' }}>
-                        {[1, 2, 3].map(starIndex => (
-                          <Star 
-                            key={starIndex} 
-                            size={12} 
-                            fill={starIndex <= levelStars ? '#facc15' : 'transparent'} 
-                            color={starIndex <= levelStars ? '#eab308' : 'rgba(255,255,255,0.15)'} 
-                          />
-                        ))}
+                  return (
+                    <div
+                      key={item.id}
+                      style={{
+                        background: equipped ? 'rgba(6, 182, 212, 0.1)' : 'rgba(15, 23, 42, 0.72)',
+                        border: equipped ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid rgba(255,255,255,0.08)',
+                        borderRadius: '16px',
+                        padding: '16px',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '10px',
+                      }}
+                    >
+                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <span style={{ fontSize: '28px' }}>{item.badge}</span>
+                        <span style={{ fontSize: '10px', fontWeight: 800, color: owned ? '#34d399' : '#fbbf24', background: owned ? 'rgba(16,185,129,0.12)' : 'rgba(234,179,8,0.12)', border: owned ? '1px solid rgba(16,185,129,0.3)' : '1px solid rgba(234,179,8,0.3)', padding: '3px 8px', borderRadius: '9999px' }}>
+                          {equipped ? 'EQUIPPED' : owned ? 'OWNED' : `🪙 ${item.price}`}
+                        </span>
                       </div>
-                      {bestScore > 0 && (
-                        <span style={{ fontSize: '10px', color: '#64748b' }}>Best: {bestScore}</span>
-                      )}
+
+                      <div>
+                        <h4 style={{ margin: 0, fontSize: '15px', fontWeight: 900, color: 'white' }}>{item.name}</h4>
+                        <p style={{ margin: '4px 0 0 0', fontSize: '11px', color: '#94a3b8', lineHeight: 1.4 }}>{item.description}</p>
+                      </div>
+
+                      <div style={{ fontSize: '11px', fontWeight: 700, color: '#22d3ee', background: 'rgba(6,182,212,0.08)', padding: '5px 8px', borderRadius: '8px' }}>
+                        ⚡ {item.perkLabel}
+                      </div>
+
+                      <button
+                        disabled={equipped || busy || (!owned && !canAfford)}
+                        onClick={() => handleStoreAction(owned ? 'equip' : 'buy', item.id)}
+                        style={{
+                          marginTop: 'auto',
+                          width: '100%',
+                          padding: '9px 12px',
+                          borderRadius: '10px',
+                          border: 'none',
+                          background: equipped
+                            ? 'rgba(16, 185, 129, 0.2)'
+                            : owned
+                            ? 'linear-gradient(135deg, #06b6d4, #3b82f6)'
+                            : canAfford
+                            ? 'linear-gradient(135deg, #f59e0b, #ea580c)'
+                            : 'rgba(255,255,255,0.06)',
+                          color: equipped ? '#6ee7b7' : owned || canAfford ? '#ffffff' : '#64748b',
+                          fontSize: '12px',
+                          fontWeight: 800,
+                          cursor: equipped || busy || (!owned && !canAfford) ? 'not-allowed' : 'pointer',
+                        }}
+                      >
+                        {busy
+                          ? 'Processing...'
+                          : equipped
+                          ? '✓ Equipped'
+                          : owned
+                          ? 'Equip'
+                          : canAfford
+                          ? `Unlock (${item.price} 🪙)`
+                          : `Need ${item.price} 🪙`}
+                      </button>
                     </div>
-                  )}
-                </div>
-              );
-            })}
+                  );
+                })}
+            </div>
           </div>
         </div>
       )}
@@ -2958,20 +3388,50 @@ export default function GamePage() {
             boxSizing: 'border-box'
           }}>
             
-            {/* Lives counter */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <span style={{ fontSize: '9px', color: '#94a3b8', fontWeight: 800 }}>LIVES</span>
-              <div style={{ display: 'flex', gap: '3px' }}>
-                {Array.from({ length: 6 }).map((_, idx) => (
-                  <Heart 
-                    key={idx}
-                    size={14}
-                    fill={idx < lives ? '#ef4444' : 'transparent'}
-                    color={idx < lives ? '#ef4444' : 'rgba(255,255,255,0.1)'}
-                    style={{ display: idx < lives || idx < 3 ? 'block' : 'none' }}
-                  />
-                ))}
+            {/* Lives + Mascot HP + Base Vehicle HP */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
+                <span style={{ fontSize: '9px', color: '#94a3b8', fontWeight: 800 }}>LIVES</span>
+                <div style={{ display: 'flex', gap: '2px' }}>
+                  {Array.from({ length: 6 }).map((_, idx) => (
+                    <Heart
+                      key={idx}
+                      size={13}
+                      fill={idx < lives ? '#ef4444' : 'transparent'}
+                      color={idx < lives ? '#ef4444' : 'rgba(255,255,255,0.1)'}
+                      style={{ display: idx < lives || idx < 3 ? 'block' : 'none' }}
+                    />
+                  ))}
+                </div>
               </div>
+
+              {/* Mascot HP bar */}
+              <div style={{ display: 'flex', flexDirection: 'column', width: '76px', gap: '2px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '8px', fontWeight: 800, color: '#34d399' }}>
+                  <span>MASCOT</span>
+                  <span>{Math.max(0, Math.round(mascotHp))}</span>
+                </div>
+                <div style={{ width: '100%', height: '4px', background: 'rgba(16, 185, 129, 0.2)', borderRadius: '2px', overflow: 'hidden' }}>
+                  <div style={{ width: `${Math.max(0, Math.min(100, (mascotHp / Math.max(1, maxMascotHp)) * 100))}%`, height: '100%', background: mascotHp / Math.max(1, maxMascotHp) < 0.35 ? '#ef4444' : '#10b981', transition: 'width 0.15s ease' }} />
+                </div>
+              </div>
+
+              {/* Base Vehicle HP bar */}
+              <div style={{ display: 'flex', flexDirection: 'column', width: '76px', gap: '2px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '8px', fontWeight: 800, color: '#38bdf8' }}>
+                  <span>BASE</span>
+                  <span>{Math.max(0, Math.round(baseHp))}</span>
+                </div>
+                <div style={{ width: '100%', height: '4px', background: 'rgba(56, 189, 248, 0.2)', borderRadius: '2px', overflow: 'hidden' }}>
+                  <div style={{ width: `${Math.max(0, Math.min(100, (baseHp / Math.max(1, maxBaseHp)) * 100))}%`, height: '100%', background: baseHp / Math.max(1, maxBaseHp) < 0.35 ? '#f97316' : '#0ea5e9', transition: 'width 0.15s ease' }} />
+                </div>
+              </div>
+
+              {mascotScale > 1 && (
+                <span style={{ fontSize: '9px', fontWeight: 900, color: '#fde047', background: 'rgba(234, 179, 8, 0.18)', border: '1px solid rgba(250, 204, 21, 0.45)', padding: '2px 6px', borderRadius: '9999px' }}>
+                  🔥 {mascotScale}x GIANT
+                </span>
+              )}
             </div>
  
             {/* Score, Mood & Combo */}
