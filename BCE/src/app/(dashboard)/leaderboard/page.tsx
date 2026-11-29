@@ -214,8 +214,8 @@ export default async function LeaderboardPage({
       </div>
 
       {userProfile && (
-        <Card variant="glass" padding="lg" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
-          <div>
+        <Card variant="glass" padding="lg" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
+          <div style={{ minWidth: 0 }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: 'var(--space-md)' }}>
               <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
                 Current Progress
@@ -257,7 +257,7 @@ export default async function LeaderboardPage({
           </div>
 
           {allBadges.length > 0 && (
-            <div style={{ borderTop: '1px solid var(--glass-border, rgba(255,255,255,0.08))', paddingTop: 'var(--space-md)' }}>
+            <div style={{ borderTop: '1px solid var(--glass-border, rgba(255,255,255,0.08))', paddingTop: 'var(--space-md)', minWidth: 0, maxWidth: '100%', overflow: 'hidden' }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-sm)' }}>
                 <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
                   Badges ({earnedBadges.length}/{allBadges.length})

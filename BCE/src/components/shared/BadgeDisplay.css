@@ -11,6 +11,9 @@
 /* Marquee wrapper & tracks */
 .badge-marquee-section {
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -19,6 +22,8 @@
 .badge-marquee-viewport {
   position: relative;
   width: 100%;
+  min-width: 0;
+  max-width: 100%;
   overflow: hidden;
   padding: 6px 0;
   -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 4%, #000 96%, transparent 100%);
@@ -27,10 +32,18 @@
 
 .badge-marquee-desktop {
   display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .badge-marquee-mobile {
   display: none;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
 }
 
 .badge-marquee-track {
