@@ -7,7 +7,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  z-index: 10000;
+  z-index: 2000000;
   animation: fadeInModal 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   padding: var(--space-lg, 24px);
 }
@@ -18,9 +18,9 @@
   border-radius: var(--radius-xl, 20px);
   box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.8), 0 0 30px rgba(0, 242, 254, 0.08);
   animation: scaleInModal 0.3s cubic-bezier(0.16, 1, 0.3, 1);
-  max-height: 85vh;
+  max-height: calc(100dvh - 32px);
   overflow-y: auto;
-  z-index: 10001;
+  z-index: 2000001;
   width: 100%;
   position: relative;
   color: var(--text-primary, #ffffff);

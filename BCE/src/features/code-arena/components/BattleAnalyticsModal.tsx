@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { BarChart2, Users, Download, X, Loader2, CheckCircle2, Trophy, Clock, Search } from 'lucide-react';
@@ -122,13 +123,13 @@ export default function BattleAnalyticsModal({
     return name.includes(q) || email.includes(q) || team.includes(q);
   });
 
-  return (
+  const modalContent = (
     <div
       style={{
         position: 'fixed',
         inset: 0,
         background: 'rgba(0, 0, 0, 0.85)',
-        zIndex: 1100,
+        zIndex: 2000000,
         display: 'grid',
         placeItems: 'center',
         padding: '16px',
@@ -326,4 +327,6 @@ export default function BattleAnalyticsModal({
       </Card>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : null;
 }

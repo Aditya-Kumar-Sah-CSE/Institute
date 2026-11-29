@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
@@ -466,13 +467,13 @@ export default function InstructorCodeArenaClient({
       )}
 
       {/* STANDALONE CREATE INTERNAL PROBLEM MODAL */}
-      {showCreateProblemModal && (
+      {showCreateProblemModal && typeof document !== 'undefined' && createPortal(
         <div
           style={{
             position: 'fixed',
             inset: 0,
             background: 'rgba(0,0,0,0.85)',
-            zIndex: 1000,
+            zIndex: 2000000,
             display: 'grid',
             placeItems: 'center',
             padding: '16px',
@@ -510,7 +511,8 @@ export default function InstructorCodeArenaClient({
               }}
             />
           </Card>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Battle Analytics & Roster Modal */}

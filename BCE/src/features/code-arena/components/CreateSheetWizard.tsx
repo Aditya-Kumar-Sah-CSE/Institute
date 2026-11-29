@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
 import {
@@ -306,14 +307,14 @@ export default function CreateSheetWizard({
     }
   };
 
-  return (
+  const wizardContent = (
     <div
       className="modal-backdrop"
       style={{
         position: 'fixed',
         inset: 0,
         background: 'rgba(0,0,0,0.85)',
-        zIndex: 1000,
+        zIndex: 2000000,
         display: 'grid',
         placeItems: 'center',
         padding: '16px',
@@ -875,4 +876,6 @@ export default function CreateSheetWizard({
       </Card>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(wizardContent, document.body) : null;
 }
