@@ -134,8 +134,24 @@ export default function DashboardCompanionHub({
 
   return (
     <section className="companion-hub-wrapper" aria-label="Activity Updates & Mascot">
-      <div className="companion-floating-box">
-        {/* Left: Lightweight 2D Cozy Forest Spirit Mascot with Mouse Eye Tracking */}
+      <div className="companion-floating-stage">
+        {/* Left: Compact 4rem x 2rem Floating Active Polls Pill */}
+        <Link
+          href="/polls"
+          className="companion-mini-pill companion-mini-pill--polls"
+          title="View all active global & course polls"
+          aria-label={`Active Polls: ${activePollsCount}. Click to view all polls.`}
+          onMouseEnter={() => setHoveredTile('polls')}
+          onMouseLeave={() => setHoveredTile(null)}
+        >
+          {activePollsCount > 0 && <span className="companion-live-dot" aria-hidden="true" />}
+          <BarChart3 size={13} />
+          <span className="companion-mini-label">Polls</span>
+          <span className="companion-mini-count">{activePollsCount}</span>
+          <ArrowUpRight size={12} className="companion-mini-arrow" />
+        </Link>
+
+        {/* Center: Lightweight 2D Cozy Forest Spirit Mascot with Mouse Eye Tracking */}
         <div
           className={`companion-mascot-stage ${isHovered ? 'is-hovered' : ''}`}
           onMouseEnter={() => setIsHovered(true)}
@@ -330,52 +346,22 @@ export default function DashboardCompanionHub({
           </svg>
         </div>
 
-        {/* Right: Compact Floating Polls & Notices Summary Tiles */}
-        <div className="companion-tiles-grid">
-          <Link
-            href="/polls"
-            className="companion-hub-tile companion-hub-tile--polls"
-            onMouseEnter={() => setHoveredTile('polls')}
-            onMouseLeave={() => setHoveredTile(null)}
-          >
-            <div className="companion-tile-top">
-              <span className="companion-tile-badge companion-tile-badge--polls">
-                {activePollsCount > 0 && <span className="companion-live-dot" aria-hidden="true" />}
-                <BarChart3 size={14} />
-                <span>Active {activePollsCount === 1 ? 'Poll' : 'Polls'}</span>
-              </span>
-              <ArrowUpRight size={17} className="companion-tile-arrow" />
-            </div>
-
-            <div className="companion-tile-count">{activePollsCount}</div>
-
-            <div className="companion-tile-sub">
-              {activePollsCount > 0 ? 'Tap to vote & view all polls' : 'View all global & course polls'}
-            </div>
-          </Link>
-
-          <Link
-            href="/notices"
-            className="companion-hub-tile companion-hub-tile--notices"
-            onMouseEnter={() => setHoveredTile('notices')}
-            onMouseLeave={() => setHoveredTile(null)}
-          >
-            <div className="companion-tile-top">
-              <span className="companion-tile-badge companion-tile-badge--notices">
-                <BellRing size={14} />
-                <span>{noticesCount === 1 ? 'Notice' : 'Notices'}</span>
-              </span>
-              <ArrowUpRight size={17} className="companion-tile-arrow" />
-            </div>
-
-            <div className="companion-tile-count">{noticesCount}</div>
-
-            <div className="companion-tile-sub">
-              {noticesCount > 0 ? 'Tap to read announcements' : 'View all recent notices'}
-            </div>
-          </Link>
-        </div>
+        {/* Right: Compact 4rem x 2rem Floating Notices Pill */}
+        <Link
+          href="/notices"
+          className="companion-mini-pill companion-mini-pill--notices"
+          title="View all global & course notices"
+          aria-label={`Notices: ${noticesCount}. Click to view all notices.`}
+          onMouseEnter={() => setHoveredTile('notices')}
+          onMouseLeave={() => setHoveredTile(null)}
+        >
+          <BellRing size={13} />
+          <span className="companion-mini-label">Notice</span>
+          <span className="companion-mini-count">{noticesCount}</span>
+          <ArrowUpRight size={12} className="companion-mini-arrow" />
+        </Link>
       </div>
     </section>
   );
 }
+
