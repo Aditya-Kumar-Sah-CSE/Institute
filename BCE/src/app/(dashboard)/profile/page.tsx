@@ -120,8 +120,8 @@ export default async function ProfilePage() {
         </div>
 
         {/* Right Column: Info, Badges & Action */}
-        <div className="profile-right-column" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 'var(--space-md)' }}>
-          <div className="profile-batch-row" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', justifyContent: 'flex-end', width: '100%' }}>
+        <div className="profile-right-column" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 'var(--space-md)', minWidth: 0, maxWidth: '100%' }}>
+          <div className="profile-batch-row" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', justifyContent: 'flex-end', width: '100%', flexWrap: 'wrap' }}>
             {profile.graduation_period && (
               <p className="profile-email" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>
                 Batch: <span style={{ color: 'var(--text-primary)', fontWeight: 'var(--weight-semibold)' }}>{profile.graduation_period}</span>
@@ -143,9 +143,9 @@ export default async function ProfilePage() {
             </div>
           )}
           
-          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', flexWrap: 'nowrap', justifyContent: 'space-between', width: '100%', marginTop: 'var(--space-md)' }}>
-            <div style={{ display: 'flex', gap: 'var(--space-md)', width: '100%', alignItems: 'center' }}>
-              <div style={{ flex: 1, display: 'flex', gap: 'var(--space-md)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', flexWrap: 'wrap', justifyContent: 'space-between', width: '100%', marginTop: 'var(--space-md)' }}>
+            <div style={{ display: 'flex', gap: 'var(--space-md)', width: '100%', alignItems: 'center', flexWrap: 'wrap' }}>
+              <div style={{ flex: 1, minWidth: 0, display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
                 <Link href="/code-arena/profile" style={{ textDecoration: 'none', flex: 1 }}>
                   <Button variant="secondary" size="sm" style={{ height: "48px", backgroundColor: "rgba(6, 182, 212, 0.1)", border: "1px solid rgba(6, 182, 212, 0.3)", color: "var(--neon-cyan)", width: '100%', fontWeight: 700, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '6px' }}>
                     Coding Profile
