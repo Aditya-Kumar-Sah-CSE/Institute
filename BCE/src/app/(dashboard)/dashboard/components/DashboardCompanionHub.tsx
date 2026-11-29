@@ -431,50 +431,50 @@ export default function DashboardCompanionHub({
               </g>
             </svg>
           </div>
+        </div>
 
-          {/* Badges + Continuous Streak Bar Orbiting Around Character */}
-          <div className="companion-character-badges">
+        {/* Badges + Continuous Streak Bar Orbiting Around Character */}
+        <div className="companion-character-badges">
+          <Link
+            href="/leaderboard"
+            className="companion-badge-chip companion-badge-chip--streak"
+            title={`${streakDays} continuous day streak · ${totalActiveDays} total active days`}
+            onMouseEnter={() => setHoveredTile('streak')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            <Flame size={13} />
+            <span>{streakDays}d Streak</span>
+          </Link>
+
+          {visibleOrbitBadges.map((b) => (
             <Link
+              key={b.id}
               href="/leaderboard"
-              className="companion-badge-chip companion-badge-chip--streak"
-              title={`${streakDays} continuous day streak · ${totalActiveDays} total active days`}
-              onMouseEnter={() => setHoveredTile('streak')}
-              onMouseLeave={() => setHoveredTile(null)}
-            >
-              <Flame size={13} />
-              <span>{streakDays}d Streak</span>
-            </Link>
-
-            {visibleOrbitBadges.map((b) => (
-              <Link
-                key={b.id}
-                href="/leaderboard"
-                className="companion-badge-orb"
-                title={`${b.name}${b.description ? ` — ${b.description}` : ''}`}
-                onMouseEnter={() => setHoveredTile('badges')}
-                onMouseLeave={() => setHoveredTile(null)}
-              >
-                {b.icon.startsWith('http') ? (
-                  <img src={b.icon} alt={b.name} width={18} height={18} style={{ objectFit: 'contain' }} />
-                ) : (
-                  <span>{b.icon}</span>
-                )}
-              </Link>
-            ))}
-
-            <Link
-              href="/leaderboard"
-              className="companion-badge-chip companion-badge-chip--badges"
-              title="View all your earned & locked badges on Leaderboard"
+              className="companion-badge-orb"
+              title={`${b.name}${b.description ? ` — ${b.description}` : ''}`}
               onMouseEnter={() => setHoveredTile('badges')}
               onMouseLeave={() => setHoveredTile(null)}
             >
-              <Award size={13} />
-              <span>
-                {earnedBadges.length}/{totalBadgesCount} Badges
-              </span>
+              {b.icon.startsWith('http') ? (
+                <img src={b.icon} alt={b.name} width={18} height={18} style={{ objectFit: 'contain' }} />
+              ) : (
+                <span>{b.icon}</span>
+              )}
             </Link>
-          </div>
+          ))}
+
+          <Link
+            href="/leaderboard"
+            className="companion-badge-chip companion-badge-chip--badges"
+            title="View all your earned & locked badges on Leaderboard"
+            onMouseEnter={() => setHoveredTile('badges')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            <Award size={13} />
+            <span>
+              {earnedBadges.length}/{totalBadgesCount} Badges
+            </span>
+          </Link>
         </div>
 
         {/* RIGHT FLOATING WING */}
