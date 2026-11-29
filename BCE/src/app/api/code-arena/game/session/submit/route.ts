@@ -13,6 +13,11 @@ const LEVELS = [
   { id: 8, title: 'Expert Arena', difficulty: 'Expert', ballSpeed: 10.0, paddleWidth: 120, rows: 6, cols: 11, lives: 2, xpReward: 85, targetScore: 10000 },
   { id: 9, title: 'Master Mind', difficulty: 'Master', ballSpeed: 10.5, paddleWidth: 110, rows: 7, cols: 11, lives: 2, xpReward: 100, targetScore: 12000 },
   { id: 10, title: 'Debuggerzz Champion', difficulty: 'Legend', ballSpeed: 11.0, paddleWidth: 100, rows: 7, cols: 12, lives: 2, xpReward: 150, targetScore: 15000 }, // Boss
+  { id: 11, title: 'Sunny Meadow', difficulty: 'Medium', ballSpeed: 8.5, paddleWidth: 165, rows: 5, cols: 9, lives: 3, xpReward: 65, targetScore: 7000 },
+  { id: 12, title: 'Snowfall Peaks', difficulty: 'Hard', ballSpeed: 9.5, paddleWidth: 150, rows: 5, cols: 10, lives: 3, xpReward: 80, targetScore: 8500 },
+  { id: 13, title: 'Golden Sunset', difficulty: 'Hard', ballSpeed: 10.0, paddleWidth: 140, rows: 6, cols: 10, lives: 3, xpReward: 95, targetScore: 10000 },
+  { id: 14, title: 'Arctic Blizzard', difficulty: 'Expert', ballSpeed: 10.5, paddleWidth: 130, rows: 6, cols: 11, lives: 2, xpReward: 115, targetScore: 12500 },
+  { id: 15, title: 'Sky Emperor Storm', difficulty: 'Legend', ballSpeed: 11.5, paddleWidth: 115, rows: 7, cols: 12, lives: 2, xpReward: 180, targetScore: 18000 }, // Boss
 ];
 
 export async function POST(req: Request) {

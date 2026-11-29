@@ -27,12 +27,30 @@ import {
   Monitor
 } from 'lucide-react';
 import Link from 'next/link';
+import {
+  type GameThemeId,
+  type MascotExpression,
+  type BirdKind,
+  type BirdEntity,
+  type BirdProjectile,
+  type SkyDrop,
+  type SkyDropKind,
+  type WeatherParticle,
+  THEME_CONFIGS,
+  prefetchThemeBackground,
+  createWeatherParticles,
+  drawThemedBackground,
+  drawMascotBall,
+  drawFlyingBird,
+  createRandomSkyDrop,
+} from '@/features/code-arena/game/mascotBreakerEngine';
 
 // --- GAME CONFIGURATIONS & INTERFACES ---
 interface GameLevel {
   id: number;
   title: string;
   difficulty: 'Easy' | 'Medium' | 'Hard' | 'Expert' | 'Master' | 'Legend';
+  theme: GameThemeId;
   ballSpeed: number;
   paddleWidth: number;
   rows: number;
@@ -44,49 +62,39 @@ interface GameLevel {
 }
 
 const LEVELS: GameLevel[] = [
-  { id: 1, title: 'Warm Up', difficulty: 'Easy', ballSpeed: 5.5, paddleWidth: 190, rows: 3, cols: 6, lives: 3, xpReward: 20, targetScore: 1000, brickColors: ['#a855f7', '#6366f1', '#06b6d4'] },
-  { id: 2, title: 'First Challenge', difficulty: 'Easy', ballSpeed: 6.0, paddleWidth: 180, rows: 3, cols: 8, lives: 3, xpReward: 25, targetScore: 1800, brickColors: ['#a855f7', '#3b82f6', '#06b6d4'] },
-  { id: 3, title: 'Speed Run', difficulty: 'Medium', ballSpeed: 7.0, paddleWidth: 170, rows: 4, cols: 8, lives: 3, xpReward: 35, targetScore: 3000, brickColors: ['#ec4899', '#a855f7', '#6366f1', '#3b82f6'] },
-  { id: 4, title: 'Double Trouble', difficulty: 'Medium', ballSpeed: 7.5, paddleWidth: 160, rows: 4, cols: 9, lives: 3, xpReward: 40, targetScore: 4000, brickColors: ['#ef4444', '#ec4899', '#3b82f6', '#06b6d4'] },
-  { id: 5, title: 'Guardian Core', difficulty: 'Hard', ballSpeed: 8.0, paddleWidth: 155, rows: 5, cols: 9, lives: 3, xpReward: 75, targetScore: 5500, brickColors: ['#ef4444', '#f59e0b', '#10b981', '#3b82f6', '#06b6d4'] }, // Boss Level
-  { id: 6, title: 'Precision Blockade', difficulty: 'Hard', ballSpeed: 8.5, paddleWidth: 140, rows: 5, cols: 10, lives: 3, xpReward: 60, targetScore: 6500, brickColors: ['#f43f5e', '#a855f7', '#10b981', '#3b82f6', '#facc15'] },
-  { id: 7, title: 'Chaos Moving', difficulty: 'Expert', ballSpeed: 9.0, paddleWidth: 130, rows: 6, cols: 10, lives: 3, xpReward: 70, targetScore: 8000, brickColors: ['#ec4899', '#f43f5e', '#ef4444', '#10b981', '#6366f1', '#06b6d4'] },
-  { id: 8, title: 'Expert Arena', difficulty: 'Expert', ballSpeed: 9.5, paddleWidth: 120, rows: 6, cols: 11, lives: 2, xpReward: 85, targetScore: 10000, brickColors: ['#ef4444', '#f59e0b', '#3b82f6', '#a855f7', '#06b6d4', '#4ade80'] },
-  { id: 9, title: 'Master Mind', difficulty: 'Master', ballSpeed: 10.0, paddleWidth: 110, rows: 7, cols: 11, lives: 2, xpReward: 100, targetScore: 12000, brickColors: ['#ef4444', '#f43f5e', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#06b6d4'] },
-  { id: 10, title: 'Debuggerzz Overlord', difficulty: 'Legend', ballSpeed: 10.5, paddleWidth: 100, rows: 7, cols: 12, lives: 2, xpReward: 150, targetScore: 16000, brickColors: ['#3b82f6', '#a855f7', '#ef4444', '#f59e0b', '#10b981', '#ec4899', '#06b6d4'] }, // Boss Level
+  { id: 1, title: 'Warm Up', difficulty: 'Easy', theme: 'sunny', ballSpeed: 5.5, paddleWidth: 190, rows: 3, cols: 6, lives: 3, xpReward: 20, targetScore: 1000, brickColors: ['#38bdf8', '#facc15', '#34d399'] },
+  { id: 2, title: 'First Challenge', difficulty: 'Easy', theme: 'sunny', ballSpeed: 6.0, paddleWidth: 180, rows: 3, cols: 8, lives: 3, xpReward: 25, targetScore: 1800, brickColors: ['#0ea5e9', '#fbbf24', '#10b981'] },
+  { id: 3, title: 'Snow Breeze', difficulty: 'Medium', theme: 'snow', ballSpeed: 6.8, paddleWidth: 170, rows: 4, cols: 8, lives: 3, xpReward: 35, targetScore: 3000, brickColors: ['#bae6fd', '#60a5fa', '#a5f3fc', '#c084fc'] },
+  { id: 4, title: 'Frosty Flock', difficulty: 'Medium', theme: 'snow', ballSpeed: 7.4, paddleWidth: 160, rows: 4, cols: 9, lives: 3, xpReward: 40, targetScore: 4000, brickColors: ['#ef4444', '#60a5fa', '#38bdf8', '#e0f2fe'] },
+  { id: 5, title: 'Guardian Condor', difficulty: 'Hard', theme: 'sunset', ballSpeed: 8.0, paddleWidth: 155, rows: 5, cols: 9, lives: 3, xpReward: 75, targetScore: 5500, brickColors: ['#ef4444', '#f59e0b', '#ec4899', '#3b82f6', '#06b6d4'] }, // Boss Level
+  { id: 6, title: 'Sunset Glide', difficulty: 'Hard', theme: 'sunset', ballSpeed: 8.4, paddleWidth: 145, rows: 5, cols: 10, lives: 3, xpReward: 60, targetScore: 6500, brickColors: ['#f43f5e', '#fb923c', '#facc15', '#a855f7', '#38bdf8'] },
+  { id: 7, title: 'Aurora Chaos', difficulty: 'Expert', theme: 'aurora', ballSpeed: 8.9, paddleWidth: 135, rows: 6, cols: 10, lives: 3, xpReward: 70, targetScore: 8000, brickColors: ['#2dd4bf', '#a855f7', '#ec4899', '#10b981', '#6366f1', '#06b6d4'] },
+  { id: 8, title: 'Expert Sky Arena', difficulty: 'Expert', theme: 'aurora', ballSpeed: 9.4, paddleWidth: 125, rows: 6, cols: 11, lives: 2, xpReward: 85, targetScore: 10000, brickColors: ['#ef4444', '#f59e0b', '#2dd4bf', '#a855f7', '#06b6d4', '#4ade80'] },
+  { id: 9, title: 'Thunder Flock', difficulty: 'Master', theme: 'storm', ballSpeed: 9.8, paddleWidth: 115, rows: 7, cols: 11, lives: 2, xpReward: 100, targetScore: 12000, brickColors: ['#ef4444', '#f43f5e', '#ec4899', '#a855f7', '#6366f1', '#3b82f6', '#06b6d4'] },
+  { id: 10, title: 'Debuggerzz Sky Overlord', difficulty: 'Legend', theme: 'storm', ballSpeed: 10.3, paddleWidth: 105, rows: 7, cols: 12, lives: 2, xpReward: 150, targetScore: 16000, brickColors: ['#3b82f6', '#a855f7', '#ef4444', '#f59e0b', '#10b981', '#ec4899', '#06b6d4'] }, // Boss Level
+  { id: 11, title: 'Sunny Meadow', difficulty: 'Medium', theme: 'sunny', ballSpeed: 8.5, paddleWidth: 165, rows: 5, cols: 9, lives: 3, xpReward: 65, targetScore: 7000, brickColors: ['#facc15', '#4ade80', '#38bdf8', '#fb923c', '#22d3ee'] },
+  { id: 12, title: 'Snowfall Peaks', difficulty: 'Hard', theme: 'snow', ballSpeed: 9.4, paddleWidth: 150, rows: 5, cols: 10, lives: 3, xpReward: 80, targetScore: 8500, brickColors: ['#e0f2fe', '#7dd3fc', '#38bdf8', '#818cf8', '#f472b6'] },
+  { id: 13, title: 'Golden Sunset', difficulty: 'Hard', theme: 'sunset', ballSpeed: 9.8, paddleWidth: 140, rows: 6, cols: 10, lives: 3, xpReward: 95, targetScore: 10000, brickColors: ['#fb923c', '#f43f5e', '#fbbf24', '#c084fc', '#f472b6', '#38bdf8'] },
+  { id: 14, title: 'Arctic Blizzard', difficulty: 'Expert', theme: 'snow', ballSpeed: 10.3, paddleWidth: 130, rows: 6, cols: 11, lives: 2, xpReward: 115, targetScore: 12500, brickColors: ['#bae6fd', '#38bdf8', '#6366f1', '#ec4899', '#facc15', '#a5f3fc'] },
+  { id: 15, title: 'Sky Emperor Storm', difficulty: 'Legend', theme: 'storm', ballSpeed: 11.0, paddleWidth: 115, rows: 7, cols: 12, lives: 2, xpReward: 180, targetScore: 18000, brickColors: ['#a855f7', '#f43f5e', '#facc15', '#22d3ee', '#10b981', '#ec4899', '#6366f1'] }, // Boss Level
 ];
 
 // --- VIRTUAL GAME RESOLUTION ---
 const GAME_WIDTH = 1280;
 const GAME_HEIGHT = 720;
 const PADDLE_HEIGHT = 22;
-const BALL_RADIUS = 10;
-const BRICK_PADDING = 12;
-const BRICK_TOP_OFFSET = 95;
+const BALL_RADIUS = 18;
+const BRICK_PADDING = 14;
+const BRICK_TOP_OFFSET = 92;
 const BRICK_HEIGHT = 34;
 const MAX_PARTICLES = 120;
 const MAX_FRAGMENTS = 120;
 
 
 type GameScreen = 'LOBBY' | 'PREVIEW' | 'PLAYING' | 'PAUSED' | 'GAME_OVER' | 'VICTORY' | 'LEADERBOARD' | 'ACHIEVEMENTS' | 'INFINITE_VICTORY';
-type PowerUpType = 'WIDE_PADDLE' | 'MULTI_BALL' | 'FIRE_BALL' | 'EXTRA_LIFE' | 'SLOW_MOTION' | 'SCORE_BOOST' | 'BOTTOM_SHIELD';
-type BrickType = 'NORMAL' | 'STRONG' | 'GOLDEN' | 'POWER' | 'EXPLOSIVE' | 'REGEN' | 'SHIELD' | 'UNBREAKABLE' | 'BOSS_CORE' | 'BOSS_SHIELD';
-
-interface Brick {
-  id: string;
-  x: number;
-  y: number;
-  width: number;
-  height: number;
-  color: string;
-  type: BrickType;
-  durability: number;
-  maxDurability: number;
-  scoreValue: number;
-  destroyed: boolean;
-  hitFlashTime: number; // impact flash timer in frames
-  shieldActive?: boolean; // For shield bricks
-}
+type PowerUpType = 'WIDE_PADDLE' | 'MULTI_BALL' | 'FIRE_BALL' | 'EXTRA_LIFE' | 'SLOW_MOTION' | 'SCORE_BOOST' | 'BOTTOM_SHIELD' | 'MAGNET';
+type BrickType = BirdKind;
+type Brick = BirdEntity;
 
 interface BallTrail {
   x: number;
@@ -189,10 +197,12 @@ export default function GamePage() {
 
   // Endless Mode specific states
   const [infiniteWave, setInfiniteWave] = useState<number>(1);
+  const [infiniteTheme, setInfiniteTheme] = useState<GameThemeId>('sunny');
   const [infiniteRebuildTime, setInfiniteRebuildTime] = useState<number>(12); // seconds
   const [rebuildCountdown, setRebuildCountdown] = useState<number>(12); // real-time visual
   const [isRebuilding, setIsRebuilding] = useState<boolean>(false);
   const [gamePlayMode, setGamePlayMode] = useState<'challenge' | 'infinite'>('challenge');
+  const [hudMood, setHudMood] = useState<{ mood: MascotExpression; text: string }>({ mood: 'jump', text: 'READY! ✨' });
 
   // Boss Stage Intros
   const [showBossIntro, setShowBossIntro] = useState<boolean>(false);
@@ -314,11 +324,18 @@ export default function GamePage() {
   const ballsRef = useRef<Ball[]>([]);
   const bricksRef = useRef<Brick[]>([]);
   const powerUpsRef = useRef<PowerUp[]>([]);
+  const skyDropsRef = useRef<SkyDrop[]>([]);
+  const birdProjectilesRef = useRef<BirdProjectile[]>([]);
+  const weatherRef = useRef<WeatherParticle[]>(createWeatherParticles(55, GAME_WIDTH, GAME_HEIGHT));
   const particlesRef = useRef<Particle[]>([]);
   const fragmentsRef = useRef<BrickFragment[]>([]);
   const floatTextsRef = useRef<FloatingText[]>([]);
   const shakeTimerRef = useRef<number>(0);
   const comboRef = useRef<number>(0);
+  const frameTickRef = useRef<number>(0);
+  const skyDropSpawnTickRef = useRef<number>(180);
+  const mascotMoodRef = useRef<MascotExpression>('jump');
+  const moodTimerRef = useRef<number | null>(null);
   const keysRef = useRef<{ left: boolean; right: boolean }>({ left: false, right: false });
   const sessionStartTimeRef = useRef<number>(0);
   
@@ -327,6 +344,8 @@ export default function GamePage() {
   const isFireballRef = useRef<boolean>(false);
   const isScoreBoostRef = useRef<boolean>(false);
   const hasBottomShieldRef = useRef<boolean>(false);
+  const isMagnetRef = useRef<boolean>(false);
+  const isSlowMotionRef = useRef<boolean>(false);
 
   // Current session ID & level refs
   const activeSessionIdRef = useRef<string | null>(null);
@@ -359,7 +378,38 @@ export default function GamePage() {
     return ctx;
   }, []);
 
-  const playSound = useCallback((type: 'bounce' | 'brick' | 'powerup' | 'life' | 'gameover' | 'victory' | 'boss_hit' | 'explosive') => {
+  const setMascotMood = useCallback((mood: MascotExpression, text: string, durationMs = 1100) => {
+    mascotMoodRef.current = mood;
+    setHudMood({ mood, text });
+    if (moodTimerRef.current) window.clearTimeout(moodTimerRef.current);
+    if (durationMs > 0) {
+      moodTimerRef.current = window.setTimeout(() => {
+        const restMood: MascotExpression = isFireballRef.current ? 'fire' : 'jump';
+        mascotMoodRef.current = restMood;
+        setHudMood({ mood: restMood, text: restMood === 'fire' ? 'FIRE DASH! 🔥' : 'FLYING! ✨' });
+      }, durationMs);
+    }
+  }, []);
+
+  const playSound = useCallback((
+    type:
+      | 'bounce'
+      | 'brick'
+      | 'powerup'
+      | 'life'
+      | 'gameover'
+      | 'victory'
+      | 'boss_hit'
+      | 'explosive'
+      | 'jump'
+      | 'bird_hit'
+      | 'coin'
+      | 'shield'
+      | 'hurt'
+      | 'sad_weep'
+      | 'achievement'
+      | 'bird_attack'
+  ) => {
     if (!soundEnabled) return;
     const ctx = initAudio();
     if (!ctx) return;
@@ -369,30 +419,93 @@ export default function GamePage() {
     masterGain.gain.setValueAtTime(0.18, now);
     masterGain.connect(ctx.destination);
 
-    if (type === 'bounce') {
+    if (type === 'bounce' || type === 'jump') {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
       osc.type = 'triangle';
-      osc.frequency.setValueAtTime(261.63, now); // C4
-      osc.frequency.exponentialRampToValueAtTime(130.81, now + 0.08); // C3
-      gain.gain.setValueAtTime(0.4, now);
+      osc.frequency.setValueAtTime(type === 'jump' ? 290 : 261.63, now);
+      osc.frequency.exponentialRampToValueAtTime(type === 'jump' ? 540 : 130.81, now + 0.09);
+      gain.gain.setValueAtTime(0.38, now);
+      gain.gain.linearRampToValueAtTime(0.01, now + 0.09);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.095);
+    } else if (type === 'brick' || type === 'bird_hit') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = type === 'bird_hit' ? 'sine' : 'square';
+      osc.frequency.setValueAtTime(type === 'bird_hit' ? 680 : 329.63, now);
+      osc.frequency.exponentialRampToValueAtTime(type === 'bird_hit' ? 360 : 164.81, now + 0.08);
+      gain.gain.setValueAtTime(0.3, now);
       gain.gain.linearRampToValueAtTime(0.01, now + 0.08);
       osc.connect(gain);
       gain.connect(masterGain);
       osc.start(now);
-      osc.stop(now + 0.08);
-    } else if (type === 'brick') {
+      osc.stop(now + 0.085);
+    } else if (type === 'coin') {
+      [987.77, 1318.51].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.06);
+        gain.gain.setValueAtTime(0.26, now + i * 0.06);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.06 + 0.14);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now + i * 0.06);
+        osc.stop(now + i * 0.06 + 0.15);
+      });
+    } else if (type === 'shield') {
+      [523.25, 659.25, 987.77].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + i * 0.03);
+        gain.gain.setValueAtTime(0.22, now + i * 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.03 + 0.18);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now + i * 0.03);
+        osc.stop(now + i * 0.03 + 0.19);
+      });
+    } else if (type === 'hurt') {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = 'square';
-      osc.frequency.setValueAtTime(329.63, now); // E4
-      osc.frequency.exponentialRampToValueAtTime(164.81, now + 0.06); // E3
-      gain.gain.setValueAtTime(0.3, now);
-      gain.gain.linearRampToValueAtTime(0.01, now + 0.06);
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.linearRampToValueAtTime(95, now + 0.18);
+      gain.gain.setValueAtTime(0.45, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
       osc.connect(gain);
       gain.connect(masterGain);
       osc.start(now);
-      osc.stop(now + 0.06);
+      osc.stop(now + 0.2);
+    } else if (type === 'sad_weep') {
+      [349.23, 311.13, 261.63].forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + i * 0.14);
+        gain.gain.setValueAtTime(0.28, now + i * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + i * 0.14 + 0.22);
+        osc.connect(gain);
+        gain.connect(masterGain);
+        osc.start(now + i * 0.14);
+        osc.stop(now + i * 0.14 + 0.23);
+      });
+    } else if (type === 'bird_attack') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(520, now);
+      osc.frequency.exponentialRampToValueAtTime(210, now + 0.07);
+      gain.gain.setValueAtTime(0.14, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.08);
+      osc.connect(gain);
+      gain.connect(masterGain);
+      osc.start(now);
+      osc.stop(now + 0.085);
     } else if (type === 'explosive') {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
@@ -456,7 +569,7 @@ export default function GamePage() {
         osc.start(now + idx * 0.12);
         osc.stop(now + idx * 0.12 + 0.25);
       });
-    } else if (type === 'victory') {
+    } else if (type === 'victory' || type === 'achievement') {
       [523.25, 659.25, 783.99, 1046.50].forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -737,14 +850,19 @@ export default function GamePage() {
       setBossHealth(coreHp);
       setMaxBossHealth(coreHp);
 
-      // 1. Core Boss Brick at Top Center
+      // 1. Core Boss Bird at Top Center
       bricks.push({
         id: 'boss_core',
-        x: (GAME_WIDTH - 240) / 2,
-        y: BRICK_TOP_OFFSET + 40,
-        width: 240,
-        height: 55,
-        color: '#f43f5e', // Hot pink-red core
+        x: (GAME_WIDTH - 220) / 2,
+        y: BRICK_TOP_OFFSET + 36,
+        baseY: BRICK_TOP_OFFSET + 36,
+        width: 220,
+        height: 62,
+        vx: 2.0,
+        bobPhase: 0,
+        wingPhase: 0,
+        attackCooldown: 140,
+        color: '#f43f5e',
         type: 'BOSS_CORE',
         durability: coreHp,
         maxDurability: coreHp,
@@ -753,20 +871,25 @@ export default function GamePage() {
         hitFlashTime: 0
       });
 
-      bossPositionXRef.current = (GAME_WIDTH - 240) / 2;
+      bossPositionXRef.current = (GAME_WIDTH - 220) / 2;
 
-      // 2. Shield bricks protecting the boss core (Strong & Unbreakable)
+      // 2. Shield guardian birds protecting boss core
       for (let c = 0; c < cols; c++) {
         const shieldX = BRICK_PADDING + c * (brickWidth + BRICK_PADDING);
-        // Only spawn shield bricks close to center
         if (c >= 2 && c <= cols - 3) {
+          const sy = BRICK_TOP_OFFSET + 124;
           bricks.push({
             id: `boss_shield_${c}`,
             x: shieldX,
-            y: BRICK_TOP_OFFSET + 120,
+            y: sy,
+            baseY: sy,
             width: brickWidth,
             height: BRICK_HEIGHT,
-            color: '#a855f7', // Purple shields
+            vx: 1.5,
+            bobPhase: c * 0.5,
+            wingPhase: c * 0.7,
+            attackCooldown: 240 + c * 35,
+            color: '#a855f7',
             type: 'BOSS_SHIELD',
             durability: 3,
             maxDurability: 3,
@@ -777,13 +900,19 @@ export default function GamePage() {
         }
       }
 
-      // 3. Floating unbreakable support columns
+      // 3. Iron Wing escorts
+      const unbrY = BRICK_TOP_OFFSET + 50;
       bricks.push({
         id: 'unbr_l',
         x: BRICK_PADDING + 80,
-        y: BRICK_TOP_OFFSET + 50,
+        y: unbrY,
+        baseY: unbrY,
         width: 80,
         height: BRICK_HEIGHT,
+        vx: 1.2,
+        bobPhase: 0.4,
+        wingPhase: 0.4,
+        attackCooldown: 99999,
         color: '#475569',
         type: 'UNBREAKABLE',
         durability: 999,
@@ -792,13 +921,18 @@ export default function GamePage() {
         destroyed: false,
         hitFlashTime: 0
       });
-      
+
       bricks.push({
         id: 'unbr_r',
         x: GAME_WIDTH - BRICK_PADDING - 160,
-        y: BRICK_TOP_OFFSET + 50,
+        y: unbrY,
+        baseY: unbrY,
         width: 80,
         height: BRICK_HEIGHT,
+        vx: -1.2,
+        bobPhase: 1.4,
+        wingPhase: 1.4,
+        attackCooldown: 99999,
         color: '#475569',
         type: 'UNBREAKABLE',
         durability: 999,
@@ -812,16 +946,18 @@ export default function GamePage() {
       return;
     }
 
-    // NORMAL CHALLENGE LEVEL DESIGN
+    const baseFlySpeed = 0.75 + Math.min(1.6, level.id * 0.11);
+
+    // NORMAL FLYING BIRD FLOCK DESIGN
     for (let r = 0; r < rows; r++) {
+      const rowDir = r % 2 === 0 ? 1 : -1;
       for (let c = 0; c < cols; c++) {
-        // Special brick selections
-        const isGolden = Math.random() < 0.05; // 5% gold
-        const isExplosive = !isGolden && Math.random() < 0.08; // 8% explosive
+        const isGolden = Math.random() < 0.05;
+        const isExplosive = !isGolden && Math.random() < 0.08;
         const isUnbreakable = !isGolden && !isExplosive && (level.difficulty === 'Expert' || level.difficulty === 'Master' || level.difficulty === 'Legend') && r === 0 && (c === 1 || c === cols - 2);
         const isRegen = !isGolden && !isExplosive && !isUnbreakable && Math.random() < 0.06;
         const isShield = !isGolden && !isExplosive && !isUnbreakable && !isRegen && Math.random() < 0.05;
-        const isPower = !isGolden && !isExplosive && !isUnbreakable && !isRegen && !isShield && Math.random() < 0.12; // 12% power-up bricks
+        const isPower = !isGolden && !isExplosive && !isUnbreakable && !isRegen && !isShield && Math.random() < 0.12;
 
         let bType: BrickType = 'NORMAL';
         let durability = 1;
@@ -831,51 +967,56 @@ export default function GamePage() {
         if (isUnbreakable) {
           bType = 'UNBREAKABLE';
           durability = 999;
-          color = '#475569'; // grey slate
+          color = '#475569';
           scoreVal = 0;
         } else if (isGolden) {
           bType = 'GOLDEN';
-          color = '#fbbf24'; // Metallic Gold
+          color = '#fbbf24';
           scoreVal = 500;
         } else if (isExplosive) {
           bType = 'EXPLOSIVE';
-          color = '#f97316'; // Neon Orange
+          color = '#f97316';
           scoreVal = 200;
         } else if (isRegen) {
           bType = 'REGEN';
-          color = '#ec4899'; // Hot Pink
+          color = '#ec4899';
           durability = 2;
           scoreVal = 250;
         } else if (isShield) {
           bType = 'SHIELD';
-          color = '#3b82f6'; // Bright Cyber Blue
+          color = '#3b82f6';
           durability = 2;
           scoreVal = 300;
         } else if (isPower) {
           bType = 'POWER';
-          color = '#10b981'; // Vivid Green
+          color = '#10b981';
           scoreVal = 150;
         } else {
-          // Normal brick durability scaling by row
           if (r === 0 && level.rows > 3) {
             bType = 'STRONG';
             durability = 3;
-            color = '#ef4444'; // Red
+            color = '#ef4444';
             scoreVal = 300;
           } else if (r === 1 && level.rows > 4) {
             bType = 'STRONG';
             durability = 2;
-            color = '#a855f7'; // Purple
+            color = '#a855f7';
             scoreVal = 200;
           }
         }
 
+        const by = BRICK_TOP_OFFSET + r * (BRICK_HEIGHT + BRICK_PADDING);
         bricks.push({
-          id: `brick_${r}_${c}`,
+          id: `bird_${r}_${c}`,
           x: BRICK_PADDING + c * (brickWidth + BRICK_PADDING),
-          y: BRICK_TOP_OFFSET + r * (BRICK_HEIGHT + BRICK_PADDING),
+          y: by,
+          baseY: by,
           width: brickWidth,
           height: BRICK_HEIGHT,
+          vx: rowDir * (baseFlySpeed + (r % 2) * 0.2),
+          bobPhase: c * 0.6 + r * 0.4,
+          wingPhase: (c + r) * 0.85,
+          attackCooldown: 180 + Math.floor(Math.random() * 340),
           color,
           type: bType,
           durability,
@@ -890,24 +1031,22 @@ export default function GamePage() {
     bricksRef.current = bricks;
   }, []);
 
-  // Initialize Endless Mode Bricks Wave
+  // Initialize Endless Mode Flying Birds Wave
   const initEndlessBricks = useCallback((waveIndex: number) => {
     const bricks: Brick[] = [];
     const cols = 9;
     const rows = Math.min(6, 3 + Math.floor(waveIndex / 4));
     const totalPaddingX = BRICK_PADDING * (cols + 1);
     const brickWidth = (GAME_WIDTH - totalPaddingX) / cols;
-
-    // Difficulty params scaling
-    const speedDifficulty = Math.min(10, 1 + Math.floor(waveIndex / 5));
+    const baseFlySpeed = 0.85 + Math.min(1.8, waveIndex * 0.14);
 
     for (let r = 0; r < rows; r++) {
+      const rowDir = r % 2 === 0 ? 1 : -1;
       for (let c = 0; c < cols; c++) {
-        // Special blocks logic
         const rand = Math.random();
         let bType: BrickType = 'NORMAL';
         let durability = 1;
-        let color = '#3b82f6'; // Light Blue
+        let color = '#38bdf8';
         let scoreVal = 100;
 
         if (rand < 0.05) {
@@ -944,12 +1083,18 @@ export default function GamePage() {
           scoreVal = durability * 100;
         }
 
+        const by = BRICK_TOP_OFFSET + r * (BRICK_HEIGHT + BRICK_PADDING);
         bricks.push({
-          id: `endless_${r}_${c}_w${waveIndex}`,
+          id: `endless_bird_${r}_${c}_w${waveIndex}`,
           x: BRICK_PADDING + c * (brickWidth + BRICK_PADDING),
-          y: BRICK_TOP_OFFSET + r * (BRICK_HEIGHT + BRICK_PADDING),
+          y: by,
+          baseY: by,
           width: brickWidth,
           height: BRICK_HEIGHT,
+          vx: rowDir * (baseFlySpeed + (r % 2) * 0.2),
+          bobPhase: c * 0.65 + r * 0.35,
+          wingPhase: (c + r) * 0.9,
+          attackCooldown: 160 + Math.floor(Math.random() * 320),
           color,
           type: bType,
           durability,
@@ -1070,10 +1215,14 @@ export default function GamePage() {
     ];
 
     powerUpsRef.current = [];
+    skyDropsRef.current = [];
+    birdProjectilesRef.current = [];
     particlesRef.current = [];
     fragmentsRef.current = [];
     floatTextsRef.current = [];
     comboRef.current = 0;
+    frameTickRef.current = 0;
+    skyDropSpawnTickRef.current = 150;
     
     setScore(0);
     setCombo(0);
@@ -1083,12 +1232,19 @@ export default function GamePage() {
     isFireballRef.current = false;
     isScoreBoostRef.current = false;
     hasBottomShieldRef.current = false;
+    isMagnetRef.current = false;
+    isSlowMotionRef.current = false;
+    setMascotMood('jump', 'LET\'S GO! ✨', 1200);
+
+    const activeTheme: GameThemeId = gamePlayMode === 'challenge' ? levelObj.theme : infiniteTheme;
+    prefetchThemeBackground(activeTheme);
     
     if (powerupTimerRef.current) clearInterval(powerupTimerRef.current);
 
     requestFullscreenAndLandscape();
     setScreen('PLAYING');
     initAudio();
+    playSound('jump');
   };
 
   const startRebuildCountdown = (sec: number) => {
@@ -1212,7 +1368,7 @@ export default function GamePage() {
     if (brickType === 'POWER') rollChance = 1.0; // 100% drop on POWER brick
 
     if (Math.random() < rollChance) {
-      const types: PowerUpType[] = ['WIDE_PADDLE', 'MULTI_BALL', 'FIRE_BALL', 'EXTRA_LIFE', 'SLOW_MOTION', 'SCORE_BOOST', 'BOTTOM_SHIELD'];
+      const types: PowerUpType[] = ['WIDE_PADDLE', 'MULTI_BALL', 'FIRE_BALL', 'EXTRA_LIFE', 'SLOW_MOTION', 'SCORE_BOOST', 'BOTTOM_SHIELD', 'MAGNET'];
       const chosen = types[Math.floor(Math.random() * types.length)];
       const colors: Record<PowerUpType, string> = {
         WIDE_PADDLE: '#06b6d4', // Cyan
@@ -1221,13 +1377,14 @@ export default function GamePage() {
         EXTRA_LIFE: '#10b981', // Emerald green
         SLOW_MOTION: '#3b82f6', // Indigo blue
         SCORE_BOOST: '#f59e0b', // Gold-amber
-        BOTTOM_SHIELD: '#00f0ff' // Light neon
+        BOTTOM_SHIELD: '#00f0ff', // Light neon
+        MAGNET: '#ec4899', // Magnet Pink
       };
 
       powerUpsRef.current.push({
         x,
         y,
-        vy: 3.2, 
+        vy: 3.0, 
         type: chosen,
         width: 32,
         height: 32,
@@ -1237,16 +1394,17 @@ export default function GamePage() {
   };
 
   const applyPowerUp = (type: PowerUpType) => {
-    playSound('powerup');
+    playSound(type === 'BOTTOM_SHIELD' ? 'shield' : type === 'EXTRA_LIFE' ? 'life' : 'powerup');
     triggerHaptic(60);
     setActivePowerUp(type);
-    setPowerupDurationLeft(100); // 100%
+    setPowerupDurationLeft(100);
     
     spawnFloatText(type.replace('_', ' '), paddleRef.current.x + paddleRef.current.width / 2, GAME_HEIGHT - 85, '#00f0ff');
 
     if (type === 'EXTRA_LIFE') {
       setLives(prev => Math.min(6, prev + 1));
-      setActivePowerUp(null); // Instant
+      setMascotMood('celebrate', 'EXTRA HEART! ❤️', 1200);
+      setActivePowerUp(null);
     } else if (type === 'WIDE_PADDLE') {
       const currentWidth = gamePlayMode === 'challenge' ? activeLevel.paddleWidth : 170;
       paddleRef.current.targetWidth = currentWidth * 1.5;
@@ -1254,11 +1412,13 @@ export default function GamePage() {
         paddleRef.current.targetWidth = currentWidth;
       });
     } else if (type === 'SLOW_MOTION') {
+      isSlowMotionRef.current = true;
       ballsRef.current.forEach(b => {
         b.vx *= 0.65;
         b.vy *= 0.65;
       });
       startPowerupDurationTimer(8000, () => {
+        isSlowMotionRef.current = false;
         ballsRef.current.forEach(b => {
           b.vx /= 0.65;
           b.vy /= 0.65;
@@ -1266,17 +1426,26 @@ export default function GamePage() {
       });
     } else if (type === 'FIRE_BALL') {
       isFireballRef.current = true;
+      setMascotMood('fire', 'FIRE DASH! 🔥', 8000);
       startPowerupDurationTimer(8000, () => {
         isFireballRef.current = false;
       });
     } else if (type === 'SCORE_BOOST') {
       isScoreBoostRef.current = true;
+      setMascotMood('celebrate', '2X BOOST! ⭐', 1400);
       startPowerupDurationTimer(9000, () => {
         isScoreBoostRef.current = false;
       });
     } else if (type === 'BOTTOM_SHIELD') {
       hasBottomShieldRef.current = true;
-      setActivePowerUp(null); // instant shield activation
+      setMascotMood('celebrate', 'SHIELD UP! 🛡️', 1200);
+      setActivePowerUp(null);
+    } else if (type === 'MAGNET') {
+      isMagnetRef.current = true;
+      setMascotMood('celebrate', 'MAGNET ON! 🧲', 1200);
+      startPowerupDurationTimer(9000, () => {
+        isMagnetRef.current = false;
+      });
     } else if (type === 'MULTI_BALL') {
       const active = ballsRef.current.filter(b => b.active);
       if (active.length > 0) {
@@ -1287,8 +1456,36 @@ export default function GamePage() {
         ];
         ballsRef.current.push(...newBalls);
       }
-      setActivePowerUp(null); // instant
+      setMascotMood('celebrate', 'MASCOT CLONES! 👥', 1200);
+      setActivePowerUp(null);
     }
+  };
+
+  const applySkyDrop = (drop: SkyDrop) => {
+    const cx = drop.x + drop.width / 2;
+    const cy = drop.y + drop.height / 2;
+    triggerBurst(cx, cy, drop.color, 10);
+
+    if (drop.kind === 'COIN') {
+      playSound('coin');
+      const bonus = isScoreBoostRef.current ? 200 : 100;
+      setScore(prev => prev + bonus);
+      spawnFloatText(`🪙 +${bonus}`, cx, cy - 10, '#fbbf24');
+      setMascotMood('celebrate', 'COIN! 🪙', 900);
+      return;
+    }
+
+    const kindMap: Record<Exclude<SkyDropKind, 'COIN'>, PowerUpType> = {
+      HEART: 'EXTRA_LIFE',
+      SHIELD: 'BOTTOM_SHIELD',
+      MAGNET: 'MAGNET',
+      FIRE_DASH: 'FIRE_BALL',
+      STAR_BOOST: 'SCORE_BOOST',
+      CLONE_SQUAD: 'MULTI_BALL',
+      SNOW_FREEZE: 'SLOW_MOTION',
+      WIDE_PADDLE: 'WIDE_PADDLE',
+    };
+    applyPowerUp(kindMap[drop.kind]);
   };
 
   const startPowerupDurationTimer = (duration: number, onEnd: () => void) => {
@@ -1384,108 +1581,6 @@ export default function GamePage() {
     });
   };
 
-  // Draw 3D Brick bevel borders
-  const drawBrick3D = (ctx: CanvasRenderingContext2D, b: Brick) => {
-    const x = b.x;
-    const y = b.y;
-    const w = b.width;
-    const h = b.height;
-    
-    // Draw brick shadow
-    ctx.fillStyle = 'rgba(0,0,0,0.38)';
-    ctx.fillRect(x + 5, y + 5, w, h);
-
-    // If gold brick, draw shine sweep
-    if (b.type === 'GOLDEN') {
-      const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-      grad.addColorStop(0, '#fbbf24');
-      grad.addColorStop(0.3, '#fef08a'); // gold center shine
-      grad.addColorStop(0.5, '#f59e0b');
-      grad.addColorStop(1, '#d97706');
-      ctx.fillStyle = grad;
-    } else {
-      ctx.fillStyle = b.color;
-    }
-
-    ctx.fillRect(x, y, w, h);
-
-    // If hit flash is active
-    if (b.hitFlashTime > 0) {
-      ctx.fillStyle = 'rgba(255, 255, 255, 0.72)';
-      ctx.fillRect(x, y, w, h);
-      return;
-    }
-
-    // Top Bevel Highlight (Light source top-left)
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.28)';
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + w, y);
-    ctx.lineTo(x + w - 4, y + 4);
-    ctx.lineTo(x + 4, y + 4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Left Bevel Highlight
-    ctx.beginPath();
-    ctx.moveTo(x, y);
-    ctx.lineTo(x + 4, y + 4);
-    ctx.lineTo(x + 4, y + h - 4);
-    ctx.lineTo(x, y + h);
-    ctx.closePath();
-    ctx.fill();
-
-    // Bottom Bevel Shading (Dark shadow)
-    ctx.fillStyle = 'rgba(0, 0, 0, 0.42)';
-    ctx.beginPath();
-    ctx.moveTo(x, y + h);
-    ctx.lineTo(x + 4, y + h - 4);
-    ctx.lineTo(x + w - 4, y + h - 4);
-    ctx.lineTo(x + w, y + h);
-    ctx.closePath();
-    ctx.fill();
-
-    // Right Bevel Shading
-    ctx.beginPath();
-    ctx.moveTo(x + w, y);
-    ctx.lineTo(x + w, y + h);
-    ctx.lineTo(x + w - 4, y + h - 4);
-    ctx.lineTo(x + w - 4, y + 4);
-    ctx.closePath();
-    ctx.fill();
-
-    // Shield brick glows
-    if (b.type === 'SHIELD') {
-      ctx.strokeStyle = '#60a5fa';
-      ctx.lineWidth = 2;
-      ctx.strokeRect(x - 2, y - 2, w + 4, h + 4);
-    }
-
-    // Render cracks based on durability damage ratio
-    if (b.durability < b.maxDurability && b.maxDurability > 1) {
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.6)';
-      ctx.lineWidth = 2.0;
-      ctx.beginPath();
-      const cx = x + w / 2;
-      const cy = y + h / 2;
-
-      // Crack lines branching from center
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(x + w * 0.2, y + h * 0.25);
-      ctx.moveTo(cx, cy);
-      ctx.lineTo(x + w * 0.8, y + h * 0.75);
-
-      if (b.durability === 1 && b.maxDurability === 3) {
-        // Additional extensive cracking
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(x + w * 0.85, y + h * 0.15);
-        ctx.moveTo(cx, cy);
-        ctx.lineTo(x + w * 0.15, y + h * 0.85);
-      }
-      ctx.stroke();
-    }
-  };
-
   // Main Canvas Render & Physics Loops
   useEffect(() => {
     if (screen !== 'PLAYING') {
@@ -1502,12 +1597,22 @@ export default function GamePage() {
     lastFpsTimeRef.current = performance.now();
     frameCountRef.current = 0;
 
+    const themeOrder: GameThemeId[] = ['sunny', 'snow', 'sunset', 'aurora', 'storm'];
+    const startThemeIdx = Math.max(0, themeOrder.indexOf(infiniteTheme));
+    const currentThemeId: GameThemeId =
+      gamePlayMode === 'challenge'
+        ? activeLevel.theme
+        : themeOrder[(startThemeIdx + infiniteWave - 1) % themeOrder.length];
+    prefetchThemeBackground(currentThemeId);
+
     const gameLoop = (timestamp: number) => {
       if (!previousTimestamp) previousTimestamp = timestamp;
       
       // Delta-time scaling to avoid drops / tab background jumps
       const delta = Math.min((timestamp - previousTimestamp) / 16.666, 1.8); 
       previousTimestamp = timestamp;
+      frameTickRef.current += delta;
+      const tick = frameTickRef.current;
 
       // FPS calculation
       frameCountRef.current++;
@@ -1543,47 +1648,98 @@ export default function GamePage() {
         ctx.translate(shakeX, shakeY);
       }
 
-      // Background Navy color
-      ctx.fillStyle = '#060913';
-      ctx.fillRect(0, 0, GAME_WIDTH, GAME_HEIGHT);
+      // 1. Draw Themed Sky + Online Lightweight Background Image + Weather
+      drawThemedBackground(
+        ctx,
+        currentThemeId,
+        GAME_WIDTH,
+        GAME_HEIGHT,
+        tick,
+        weatherRef.current,
+        perfQuality,
+        delta
+      );
 
-      // Draw cyber Grid lines
-      ctx.strokeStyle = 'rgba(6, 182, 212, 0.025)';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < GAME_WIDTH; x += 60) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, GAME_HEIGHT);
-        ctx.stroke();
-      }
-      for (let y = 0; y < GAME_HEIGHT; y += 60) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(GAME_WIDTH, y);
-        ctx.stroke();
-      }
-
-      // Move Boss (if Boss stage is active)
+      // 2. Move Flying Birds (Left <-> Right patrol + gentle sine wave + Boss swoop + Bird Attacks)
       const isBossLevel = gamePlayMode === 'challenge' && activeLevel.id % 5 === 0;
+      const flySpeedScale = isSlowMotionRef.current ? 0.55 : 1.0;
+
       if (isBossLevel) {
-        // Move boss core left & right
-        const coreBrick = bricksRef.current.find(b => b.type === 'BOSS_CORE');
-        if (coreBrick && !coreBrick.destroyed) {
-          bossPositionXRef.current += bossDirectionRef.current * 1.5 * delta;
-          if (bossPositionXRef.current + coreBrick.width >= GAME_WIDTH - 20) {
+        const coreBird = bricksRef.current.find(b => b.type === 'BOSS_CORE');
+        if (coreBird && !coreBird.destroyed) {
+          bossPositionXRef.current += bossDirectionRef.current * 1.8 * flySpeedScale * delta;
+          if (bossPositionXRef.current + coreBird.width >= GAME_WIDTH - 20) {
             bossDirectionRef.current = -1;
           } else if (bossPositionXRef.current <= 20) {
             bossDirectionRef.current = 1;
           }
-          coreBrick.x = bossPositionXRef.current;
+          coreBird.x = bossPositionXRef.current;
+          coreBird.vx = bossDirectionRef.current * 1.8;
+          coreBird.y = coreBird.baseY + Math.sin(tick * 0.05) * 7;
         }
 
-        // Move orbiting boss shield bricks
         bricksRef.current.forEach(b => {
           if (b.type === 'BOSS_SHIELD' && !b.destroyed) {
-            b.x += bossDirectionRef.current * 1.5 * delta;
+            b.x += bossDirectionRef.current * 1.8 * flySpeedScale * delta;
+            b.vx = bossDirectionRef.current * 1.8;
+            b.y = b.baseY + Math.sin(tick * 0.07 + b.bobPhase) * 5;
           }
         });
+      }
+
+      bricksRef.current.forEach(b => {
+        if (b.destroyed) return;
+        if (!isBossLevel || (b.type !== 'BOSS_CORE' && b.type !== 'BOSS_SHIELD')) {
+          b.x += b.vx * flySpeedScale * delta;
+          if (b.x <= 12) {
+            b.x = 12;
+            b.vx = Math.abs(b.vx);
+          } else if (b.x + b.width >= GAME_WIDTH - 12) {
+            b.x = GAME_WIDTH - 12 - b.width;
+            b.vx = -Math.abs(b.vx);
+          }
+          b.y = b.baseY + Math.sin(tick * 0.06 + b.bobPhase) * 4.5;
+        }
+
+        // Periodic Bird Attacks (fair cap of 4 active projectiles)
+        const canAttack =
+          b.type === 'BOSS_CORE' ||
+          b.type === 'STRONG' ||
+          b.type === 'EXPLOSIVE' ||
+          (activeLevel.id >= 2 && b.type === 'NORMAL');
+        if (canAttack && birdProjectilesRef.current.length < 4) {
+          b.attackCooldown -= flySpeedScale * delta;
+          if (b.attackCooldown <= 0) {
+            const isBossAttacker = b.type === 'BOSS_CORE';
+            b.attackCooldown = isBossAttacker
+              ? 125 + Math.random() * 70
+              : Math.max(260, 560 - activeLevel.id * 18) + Math.random() * 240;
+
+            // Only a random subset shoots so screen stays readable
+            if (isBossAttacker || Math.random() < 0.38) {
+              birdProjectilesRef.current.push({
+                id: Math.random(),
+                x: b.x + b.width / 2,
+                y: b.y + b.height,
+                vx: (Math.random() - 0.5) * 1.2,
+                vy: (isBossAttacker ? 4.3 : 3.2) + Math.min(1.4, activeLevel.id * 0.08),
+                radius: isBossAttacker ? 9 : 6.5,
+                color: currentThemeId === 'snow' ? '#7dd3fc' : b.type === 'EXPLOSIVE' || isBossAttacker ? '#f97316' : '#f43f5e',
+                kind: currentThemeId === 'snow' ? 'ice' : isBossAttacker || b.type === 'EXPLOSIVE' ? 'ember' : 'feather',
+              });
+              playSound('bird_attack');
+            }
+          }
+        }
+      });
+
+      // 3. Random Sky Drops spawning across the sky (Hearts, Shields, Coins, Magnets, Fire, etc.)
+      skyDropSpawnTickRef.current -= delta;
+      if (skyDropSpawnTickRef.current <= 0) {
+        skyDropSpawnTickRef.current = 240 + Math.random() * 140;
+        if (skyDropsRef.current.length < 4) {
+          skyDropsRef.current.push(createRandomSkyDrop(GAME_WIDTH));
+        }
       }
 
       // Move Paddle
@@ -1597,10 +1753,11 @@ export default function GamePage() {
       
       pad.width += (pad.targetWidth - pad.width) * 0.08 * delta;
       pad.x += (pad.targetX - pad.x) * 0.20 * delta; 
+      const paddleY = GAME_HEIGHT - PADDLE_HEIGHT - 8;
 
       // Bottom Laser Safety Shield
       if (hasBottomShieldRef.current) {
-        ctx.strokeStyle = 'rgba(0, 240, 255, 0.75)';
+        ctx.strokeStyle = 'rgba(0, 240, 255, 0.8)';
         ctx.shadowColor = '#00f0ff';
         ctx.shadowBlur = 15;
         ctx.lineWidth = 4;
@@ -1608,10 +1765,10 @@ export default function GamePage() {
         ctx.moveTo(0, GAME_HEIGHT - 6);
         ctx.lineTo(GAME_WIDTH, GAME_HEIGHT - 6);
         ctx.stroke();
-        ctx.shadowBlur = 0; // reset
+        ctx.shadowBlur = 0;
       }
 
-      // Update Balls & Trails
+      // Update Mascot Balls & Trails
       const balls = ballsRef.current;
       let activeBallCount = 0;
 
@@ -1619,13 +1776,11 @@ export default function GamePage() {
         if (!ball.active) return;
         activeBallCount++;
 
-        // Add coordinate to trail history
         ball.trail.push({ x: ball.x, y: ball.y });
         if (ball.trail.length > 8) {
           ball.trail.shift();
         }
 
-        // Substepping physics at high speed to prevent wall tunneling
         const stepsCount = ball.speed > 9.5 ? 2 : 1;
         const subVx = (ball.vx * delta) / stepsCount;
         const subVy = (ball.vy * delta) / stepsCount;
@@ -1634,7 +1789,7 @@ export default function GamePage() {
           ball.x += subVx;
           ball.y += subVy;
 
-          // Collision: Left/Right walls
+          // Wall collisions
           if (ball.x - BALL_RADIUS <= 0) {
             ball.x = BALL_RADIUS;
             ball.vx = Math.abs(ball.vx);
@@ -1645,59 +1800,68 @@ export default function GamePage() {
             playSound('bounce');
           }
 
-          // Collision: Top boundary
           if (ball.y - BALL_RADIUS <= 0) {
             ball.y = BALL_RADIUS;
             ball.vy = Math.abs(ball.vy);
             playSound('bounce');
           }
 
-          // Collision: Bottom boundary (safety shield vs out of bounds)
+          // Bottom boundary (shield vs lost mascot)
           if (ball.y + BALL_RADIUS >= GAME_HEIGHT - 8) {
             if (hasBottomShieldRef.current) {
               ball.y = GAME_HEIGHT - 12 - BALL_RADIUS;
               ball.vy = -Math.abs(ball.vy);
-              hasBottomShieldRef.current = false; // destroy shield
-              playSound('bounce');
+              hasBottomShieldRef.current = false;
+              playSound('shield');
               triggerHaptic(40);
-              spawnFloatText('SHIELD BROKEN', ball.x, GAME_HEIGHT - 20, '#00f0ff');
+              setMascotMood('sad', 'SHIELD BROKEN! 😢', 1200);
+              spawnFloatText('SHIELD SAVED YOU!', ball.x, GAME_HEIGHT - 24, '#00f0ff');
               break;
             } else {
               ball.active = false;
-              triggerBurst(ball.x, GAME_HEIGHT - 12, '#ef4444', 8);
+              triggerBurst(ball.x, GAME_HEIGHT - 12, '#ef4444', 10);
               break;
             }
           }
 
-          // Collision: Paddle
-          const paddleY = GAME_HEIGHT - PADDLE_HEIGHT - 8;
+          // Paddle Bounce -> Jump Animation + Sound
           if (
             ball.y + BALL_RADIUS >= paddleY &&
             ball.y - BALL_RADIUS <= paddleY + PADDLE_HEIGHT &&
-            ball.x >= pad.x &&
-            ball.x <= pad.x + pad.width &&
+            ball.x + BALL_RADIUS * 0.4 >= pad.x &&
+            ball.x - BALL_RADIUS * 0.4 <= pad.x + pad.width &&
             ball.vy > 0
           ) {
             const relativeHit = (ball.x - (pad.x + pad.width / 2)) / (pad.width / 2);
-            const maxAngle = Math.PI / 2.6; // Max bounce angle
-            const bounceAngle = relativeHit * maxAngle;
+            const maxAngle = Math.PI / 2.6;
+            const bounceAngle = Math.max(-maxAngle, Math.min(maxAngle, relativeHit * maxAngle));
             
             ball.vx = ball.speed * Math.sin(bounceAngle);
             ball.vy = -ball.speed * Math.cos(bounceAngle);
+
+            // Magnet gently nudges jump toward surviving birds
+            if (isMagnetRef.current) {
+              const targetBird = bricksRef.current.find(br => !br.destroyed && br.type !== 'UNBREAKABLE');
+              if (targetBird) {
+                const dx = targetBird.x + targetBird.width / 2 - ball.x;
+                ball.vx += Math.sign(dx) * 1.1;
+              }
+            }
             
-            playSound('bounce');
+            playSound('jump');
             triggerHaptic(20);
+            if (!isFireballRef.current) {
+              setMascotMood('jump', 'JUMP! ✨', 700);
+            }
             break;
           }
 
-          // Collision: Bricks
+          // Collision: Mascot kills/hits Flying Birds
           const bricks = bricksRef.current;
-          let activeBricksLeft = 0;
 
           for (let bIdx = 0; bIdx < bricks.length; bIdx++) {
             const b = bricks[bIdx];
             if (b.destroyed) continue;
-            if (b.type !== 'UNBREAKABLE') activeBricksLeft++;
 
             const closestX = Math.max(b.x, Math.min(ball.x, b.x + b.width));
             const closestY = Math.max(b.y, Math.min(ball.y, b.y + b.height));
@@ -1706,36 +1870,32 @@ export default function GamePage() {
             const dist = Math.sqrt(distX * distX + distY * distY);
 
             if (dist < BALL_RADIUS) {
-              b.hitFlashTime = 4; // Flash overlay timer
+              b.hitFlashTime = 4;
 
               if (b.type !== 'UNBREAKABLE') {
-                // If boss hit, handle core damage
                 if (b.type === 'BOSS_CORE') {
                   b.durability--;
                   setBossHealth(b.durability);
                   playSound('boss_hit');
                   triggerHaptic(40);
                   triggerBurst(ball.x, ball.y, '#f43f5e', 7);
+                  setMascotMood('celebrate', 'BOSS HIT! ⚡', 900);
 
                   if (b.durability <= 0) {
                     b.destroyed = true;
                     if (!isGameEndingRef.current) {
                       isGameEndingRef.current = true;
                       if (animationIdRef.current) cancelAnimationFrame(animationIdRef.current);
-                      // Mega Boss explosion
                       triggerFragments(b.x, b.y, b.width, b.height, '#f43f5e');
                       triggerBurst(b.x + b.width / 2, b.y + b.height / 2, '#ef4444', 35);
-                      
+                      setMascotMood('celebrate', 'BOSS DEFEATED! 🏆', 2500);
                       setScore(prev => prev + 5000);
-                      spawnFloatText('+5000 BOSS DEFEAT!', b.x + b.width / 2, b.y, '#f43f5e');
-                      playSound('victory');
-                      
-                      // Win game
+                      spawnFloatText('+5000 BOSS BIRD KO!', b.x + b.width / 2, b.y, '#f43f5e');
+                      playSound('achievement');
                       setTimeout(() => handleVictory(true), 600);
                     }
                   }
                   
-                  // Reflect ball
                   if (!isFireballRef.current) {
                     if (Math.abs(distX) > Math.abs(distY)) ball.vx = -ball.vx;
                     else ball.vy = -ball.vy;
@@ -1743,7 +1903,6 @@ export default function GamePage() {
                   break;
                 }
 
-                // Normal brick hit
                 if (isFireballRef.current) {
                   b.durability = 0;
                 } else {
@@ -1752,29 +1911,29 @@ export default function GamePage() {
 
                 if (b.durability <= 0) {
                   b.destroyed = true;
-                  
-                  // realistic physical fragments splits
                   triggerFragments(b.x, b.y, b.width, b.height, b.color);
                   triggerBurst(b.x + b.width / 2, b.y + b.height / 2, b.color, 12);
-                  
-                  // Spawn dropping items
                   maybeSpawnPowerUp(b.x + b.width / 2, b.y + b.height / 2, b.type);
-
-                  if (b.type === 'GOLDEN') {
-                    setGoldBricksBrokenCount(prev => prev + 1);
-                    playSound('victory');
-                  } else if (b.type === 'EXPLOSIVE') {
-                    // Explode adjacent
-                    triggerExplosionDamage(b);
-                  } else {
-                    playSound('brick');
-                  }
 
                   comboRef.current++;
                   setCombo(comboRef.current);
                   setMaxCombo(prev => Math.max(prev, comboRef.current));
 
-                  // Calculate score multiplier
+                  if (b.type === 'GOLDEN') {
+                    setGoldBricksBrokenCount(prev => prev + 1);
+                    playSound('coin');
+                    setMascotMood('celebrate', 'GOLDEN BIRD! 🪙', 1100);
+                  } else if (b.type === 'EXPLOSIVE') {
+                    triggerExplosionDamage(b);
+                    setMascotMood('celebrate', 'BOOM KO! 💥', 1100);
+                  } else if (comboRef.current > 0 && comboRef.current % 5 === 0) {
+                    playSound('achievement');
+                    setMascotMood('celebrate', `ACHIEVEMENT x${comboRef.current}! 🏆`, 1300);
+                  } else {
+                    playSound('bird_hit');
+                    setMascotMood('celebrate', 'BIRD KO! 🤩', 800);
+                  }
+
                   const scoreMultiplier = isScoreBoostRef.current ? 2 : 1;
                   const comboMultiplier = 1 + Math.floor(comboRef.current / 4) * 0.5;
                   const points = Math.floor(b.scoreValue * comboMultiplier * scoreMultiplier);
@@ -1782,32 +1941,29 @@ export default function GamePage() {
                   setScore(prev => prev + points);
                   spawnFloatText(`+${points}`, b.x + b.width / 2, b.y, b.color);
 
-                  // Screen shake
                   if (b.type === 'GOLDEN' && perfQuality !== 'LOW') {
                     shakeTimerRef.current = 10;
                   }
 
-                  // Check remaining breakable bricks immediately upon destroying a brick
                   if (gamePlayMode === 'challenge' && !isBossLevel && !isGameEndingRef.current) {
                     const remainingBreakable = bricks.filter(br => !br.destroyed && br.type !== 'UNBREAKABLE').length;
                     if (remainingBreakable === 0) {
                       isGameEndingRef.current = true;
                       if (animationIdRef.current) cancelAnimationFrame(animationIdRef.current);
-                      playSound('victory');
+                      playSound('achievement');
+                      setMascotMood('celebrate', 'STAGE CLEAR! 🏆', 2000);
                       setTimeout(() => handleVictory(false), 300);
                     }
                   }
                 } else {
                   triggerBurst(ball.x, ball.y, b.color, 5);
-                  playSound('bounce');
+                  playSound('bird_hit');
                 }
               } else {
-                // Unbreakable brick hit sparks
                 triggerBurst(ball.x, ball.y, '#94a3b8', 6);
                 playSound('bounce');
               }
 
-              // Reflect ball if not fireball pierce
               if (!isFireballRef.current) {
                 if (Math.abs(distX) > Math.abs(distY)) {
                   ball.vx = -ball.vx;
@@ -1819,13 +1975,13 @@ export default function GamePage() {
             }
           }
 
-          // Check level victory fallback
           if (gamePlayMode === 'challenge' && !isBossLevel && !isGameEndingRef.current) {
             const remainingBreakable = bricks.filter(br => !br.destroyed && br.type !== 'UNBREAKABLE').length;
             if (remainingBreakable === 0) {
               isGameEndingRef.current = true;
               if (animationIdRef.current) cancelAnimationFrame(animationIdRef.current);
-              playSound('victory');
+              playSound('achievement');
+              setMascotMood('celebrate', 'STAGE CLEAR! 🏆', 2000);
               setTimeout(() => handleVictory(false), 300);
               break;
             }
@@ -1833,7 +1989,7 @@ export default function GamePage() {
         }
       });
 
-      // Handle ball lives checks
+      // Handle Mascot lives & Sad/Weep expressions
       if (activeBallCount === 0) {
         comboRef.current = 0;
         setCombo(0);
@@ -1842,9 +1998,10 @@ export default function GamePage() {
         setLives(prev => {
           const next = prev - 1;
           if (next <= 0) {
+            setMascotMood('weep', 'WEEP! 😭', 2000);
+            playSound('sad_weep');
             handleGameOver();
           } else {
-            // Respawn ball
             const speed = gamePlayMode === 'challenge' 
               ? activeLevel.ballSpeed 
               : 5.5 + Math.min(4.0, (infiniteWave - 1) * 0.35);
@@ -1865,113 +2022,232 @@ export default function GamePage() {
             isFireballRef.current = false;
             isScoreBoostRef.current = false;
             hasBottomShieldRef.current = false;
-            playSound('life');
+            isMagnetRef.current = false;
+            isSlowMotionRef.current = false;
+            playSound('sad_weep');
+            setMascotMood(next === 1 ? 'weep' : 'sad', next === 1 ? 'LAST HEART! 😭' : 'MISSED! 😢', 1400);
           }
           return next;
         });
       }
 
-      // Update Power-ups
-      const powerUps = powerUpsRef.current;
-      powerUps.forEach((pu, idx) => {
-        pu.y += pu.vy * delta;
+      // Update Bird Attack Projectiles
+      const projectiles = birdProjectilesRef.current;
+      for (let i = projectiles.length - 1; i >= 0; i--) {
+        const bp = projectiles[i];
+        bp.x += bp.vx * flySpeedScale * delta;
+        bp.y += bp.vy * flySpeedScale * delta;
 
-        // Collect powerup
+        // Mid-air parry by flying Mascot
+        const parried = balls.some(ball => {
+          if (!ball.active) return false;
+          const dist = Math.hypot(ball.x - bp.x, ball.y - bp.y);
+          return dist < BALL_RADIUS + bp.radius + 3;
+        });
+        if (parried) {
+          playSound('bounce');
+          setScore(prev => prev + 30);
+          triggerBurst(bp.x, bp.y, '#22d3ee', 6);
+          spawnFloatText('+30 PARRY!', bp.x, bp.y - 8, '#22d3ee');
+          setMascotMood('celebrate', 'NICE PARRY! ✨', 750);
+          projectiles.splice(i, 1);
+          continue;
+        }
+
+        // Hit Paddle -> Hurt Mascot unless Bottom Shield protects
+        if (
+          bp.y + bp.radius >= paddleY &&
+          bp.y - bp.radius <= paddleY + PADDLE_HEIGHT &&
+          bp.x >= pad.x &&
+          bp.x <= pad.x + pad.width
+        ) {
+          projectiles.splice(i, 1);
+          if (hasBottomShieldRef.current) {
+            hasBottomShieldRef.current = false;
+            playSound('shield');
+            triggerBurst(bp.x, paddleY, '#00f0ff', 8);
+            spawnFloatText('ATTACK BLOCKED!', bp.x, paddleY - 12, '#00f0ff');
+            setMascotMood('sad', 'SHIELD CRACKED! 😢', 1100);
+          } else {
+            playSound('hurt');
+            triggerHaptic(90);
+            if (perfQuality !== 'LOW') shakeTimerRef.current = 10;
+            triggerBurst(bp.x, paddleY, '#ef4444', 10);
+            spawnFloatText('-1 ❤️ BIRD ATTACK!', bp.x, paddleY - 14, '#ef4444');
+            setMascotMood('hurt', 'OUCH! BIRD ATTACK! 😣', 1100);
+            setLives(prev => {
+              const next = prev - 1;
+              if (next <= 0) {
+                setMascotMood('weep', 'WEEP! 😭', 2000);
+                playSound('sad_weep');
+                handleGameOver();
+              }
+              return next;
+            });
+          }
+          continue;
+        }
+
+        if (bp.y > GAME_HEIGHT + 20) {
+          projectiles.splice(i, 1);
+        }
+      }
+
+      // Update Random Sky Drops (Collectible by Mascot OR Paddle)
+      const skyDrops = skyDropsRef.current;
+      for (let i = skyDrops.length - 1; i >= 0; i--) {
+        const drop = skyDrops[i];
+        drop.wobblePhase += 0.08 * delta;
+        drop.x += (drop.vx + Math.sin(drop.wobblePhase) * 0.5) * delta;
+        drop.y += drop.vy * delta;
+
+        if (isMagnetRef.current) {
+          const targetX = pad.x + pad.width / 2 - drop.width / 2;
+          drop.x += Math.sign(targetX - drop.x) * 2.1 * delta;
+        }
+
+        const dropCx = drop.x + drop.width / 2;
+        const dropCy = drop.y + drop.height / 2;
+
+        const caughtByPaddle =
+          drop.y + drop.height >= paddleY &&
+          drop.y <= paddleY + PADDLE_HEIGHT &&
+          dropCx >= pad.x - 6 &&
+          dropCx <= pad.x + pad.width + 6;
+
+        const caughtByMascot = balls.some(ball => {
+          if (!ball.active) return false;
+          return Math.hypot(ball.x - dropCx, ball.y - dropCy) < BALL_RADIUS + drop.width * 0.55;
+        });
+
+        if (caughtByPaddle || caughtByMascot) {
+          applySkyDrop(drop);
+          skyDrops.splice(i, 1);
+          continue;
+        }
+
+        if (drop.y > GAME_HEIGHT + 30) {
+          skyDrops.splice(i, 1);
+        }
+      }
+
+      // Update bird-dropped Power-ups
+      const powerUps = powerUpsRef.current;
+      for (let idx = powerUps.length - 1; idx >= 0; idx--) {
+        const pu = powerUps[idx];
+        pu.y += pu.vy * delta;
+        if (isMagnetRef.current) {
+          const targetX = pad.x + pad.width / 2 - pu.width / 2;
+          pu.x += Math.sign(targetX - pu.x) * 2.0 * delta;
+        }
+
         if (
           pu.y + pu.height >= GAME_HEIGHT - PADDLE_HEIGHT - 8 &&
           pu.y <= GAME_HEIGHT - 8 &&
-          pu.x >= pad.x &&
+          pu.x + pu.width >= pad.x &&
           pu.x <= pad.x + pad.width
         ) {
           applyPowerUp(pu.type);
           powerUps.splice(idx, 1);
-          return;
+          continue;
         }
 
         if (pu.y > GAME_HEIGHT) {
           powerUps.splice(idx, 1);
         }
-      });
+      }
 
       // Update Particles
       const particles = particlesRef.current;
-      particles.forEach((p, idx) => {
+      for (let idx = particles.length - 1; idx >= 0; idx--) {
+        const p = particles[idx];
         p.x += p.vx * delta;
         p.y += p.vy * delta;
         p.alpha -= p.decay * delta;
-        if (p.alpha <= 0) {
-          particles.splice(idx, 1);
-        }
-      });
+        if (p.alpha <= 0) particles.splice(idx, 1);
+      }
 
       // Update Debris physical fragments with gravity
       const fragments = fragmentsRef.current;
-      fragments.forEach((f, idx) => {
-        f.vy += 0.25 * delta; // Gravity physics
+      for (let idx = fragments.length - 1; idx >= 0; idx--) {
+        const f = fragments[idx];
+        f.vy += 0.25 * delta;
         f.x += f.vx * delta;
         f.y += f.vy * delta;
         f.rotation += f.rotVelocity * delta;
         f.alpha -= f.decay * delta;
-        if (f.alpha <= 0) {
-          fragments.splice(idx, 1);
-        }
-      });
+        if (f.alpha <= 0) fragments.splice(idx, 1);
+      }
 
       // Update Float text popups
       const fTexts = floatTextsRef.current;
-      fTexts.forEach((ft, idx) => {
+      for (let idx = fTexts.length - 1; idx >= 0; idx--) {
+        const ft = fTexts[idx];
         ft.y -= 1.0 * delta;
         ft.alpha -= 0.024 * delta;
-        if (ft.alpha <= 0) {
-          fTexts.splice(idx, 1);
-        }
-      });
+        if (ft.alpha <= 0) fTexts.splice(idx, 1);
+      }
 
       // --- RENDERING CANVAS DRAW CALLS ---
-      // Draw Paddle
-      ctx.shadowColor = activePowerUp ? '#a855f7' : '#06b6d4';
+      // Draw Paddle (Springboard for Mascot)
+      ctx.shadowColor = isMagnetRef.current ? '#ec4899' : activePowerUp ? '#a855f7' : '#06b6d4';
       ctx.shadowBlur = perfQuality === 'LOW' ? 0 : 12;
-      ctx.fillStyle = activePowerUp ? '#a855f7' : '#06b6d4';
+      ctx.fillStyle = isMagnetRef.current ? '#ec4899' : activePowerUp ? '#a855f7' : '#06b6d4';
       ctx.beginPath();
-      ctx.roundRect(pad.x, GAME_HEIGHT - PADDLE_HEIGHT - 8, pad.width, PADDLE_HEIGHT, 8);
+      ctx.roundRect(pad.x, paddleY, pad.width, PADDLE_HEIGHT, 10);
       ctx.fill();
-      ctx.shadowBlur = 0; // reset
+      ctx.shadowBlur = 0;
+      ctx.fillStyle = 'rgba(255,255,255,0.35)';
+      ctx.beginPath();
+      ctx.roundRect(pad.x + 10, paddleY + 4, Math.max(12, pad.width - 20), 4, 3);
+      ctx.fill();
 
-      // Draw Bricks 3D
+      // Draw Flying Birds
       bricksRef.current.forEach(b => {
         if (b.destroyed) return;
-        if (b.hitFlashTime > 0) {
-          b.hitFlashTime--;
-        }
-        drawBrick3D(ctx, b);
+        if (b.hitFlashTime > 0) b.hitFlashTime--;
+        drawFlyingBird(ctx, b, tick);
       });
 
-      // Draw Ball trails and core sphere
-      balls.forEach(ball => {
-        if (!ball.active) return;
-        
-        // Draw trailing buffer shadow paths (Disabled on Low Quality)
-        if (perfQuality !== 'LOW') {
-          ball.trail.forEach((t, i) => {
-            const trailAlpha = (i / ball.trail.length) * 0.22;
-            ctx.fillStyle = isFireballRef.current ? `rgba(239, 68, 68, ${trailAlpha})` : `rgba(255, 255, 255, ${trailAlpha})`;
-            ctx.beginPath();
-            ctx.arc(t.x, t.y, BALL_RADIUS * 0.8, 0, Math.PI * 2);
-            ctx.fill();
-          });
-        }
-
-        // Core sphere
-        ctx.fillStyle = isFireballRef.current ? '#ef4444' : '#ffffff';
-        ctx.shadowColor = isFireballRef.current ? '#ef4444' : '#00f0ff';
-        ctx.shadowBlur = perfQuality === 'LOW' ? 0 : 16;
+      // Draw Bird Attack Projectiles
+      projectiles.forEach(bp => {
+        ctx.save();
+        ctx.fillStyle = bp.color;
+        ctx.shadowColor = bp.color;
+        ctx.shadowBlur = perfQuality === 'LOW' ? 0 : 10;
         ctx.beginPath();
-        ctx.arc(ball.x, ball.y, BALL_RADIUS, 0, Math.PI * 2);
+        ctx.arc(bp.x, bp.y, bp.radius, 0, Math.PI * 2);
         ctx.fill();
-        ctx.shadowBlur = 0; // reset
+        ctx.fillStyle = '#ffffff';
+        ctx.beginPath();
+        ctx.arc(bp.x, bp.y - 1.5, bp.radius * 0.4, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
       });
 
-      // Draw falling Power-ups
+      // Draw Sky Drops (Hearts, Shields, Coins, Magnets...)
+      skyDrops.forEach(drop => {
+        const cx = drop.x + drop.width / 2;
+        const cy = drop.y + drop.height / 2;
+        ctx.save();
+        ctx.fillStyle = 'rgba(15, 23, 42, 0.72)';
+        ctx.strokeStyle = drop.color;
+        ctx.lineWidth = 2.2;
+        ctx.shadowColor = drop.color;
+        ctx.shadowBlur = perfQuality === 'LOW' ? 0 : 10;
+        ctx.beginPath();
+        ctx.arc(cx, cy, drop.width / 2, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+        ctx.font = '18px sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(drop.emoji, cx, cy + 1);
+        ctx.restore();
+      });
+
+      // Draw bird-dropped Power-ups
       powerUps.forEach(pu => {
         ctx.fillStyle = pu.color;
         ctx.shadowColor = pu.color;
@@ -1988,7 +2264,34 @@ export default function GamePage() {
         ctx.fillText(pu.type[0], pu.x + pu.width / 2, pu.y + pu.height / 2);
       });
 
-      // Draw debris physical fragments with rotation
+      // Draw Mascot Balls & Ghost Trails
+      balls.forEach(ball => {
+        if (!ball.active) return;
+
+        if (perfQuality !== 'LOW') {
+          ball.trail.forEach((t, i) => {
+            const trailAlpha = (i / ball.trail.length) * 0.25;
+            ctx.fillStyle = isFireballRef.current ? `rgba(249, 115, 22, ${trailAlpha})` : `rgba(165, 243, 252, ${trailAlpha})`;
+            ctx.beginPath();
+            ctx.arc(t.x, t.y, BALL_RADIUS * 0.65, 0, Math.PI * 2);
+            ctx.fill();
+          });
+        }
+
+        drawMascotBall(
+          ctx,
+          ball.x,
+          ball.y,
+          BALL_RADIUS,
+          mascotMoodRef.current,
+          isFireballRef.current,
+          hasBottomShieldRef.current,
+          tick,
+          ball.vx
+        );
+      });
+
+      // Draw debris physical fragments
       fragments.forEach(f => {
         ctx.save();
         ctx.globalAlpha = f.alpha;
@@ -2016,11 +2319,12 @@ export default function GamePage() {
         ctx.globalAlpha = ft.alpha;
         ctx.fillStyle = ft.color;
         ctx.font = 'bold 18px monospace';
+        ctx.textAlign = 'center';
         ctx.fillText(ft.text, ft.x, ft.y);
         ctx.restore();
       });
 
-      ctx.restore(); // Camera shake translate restore
+      ctx.restore();
       animationIdRef.current = requestAnimationFrame(gameLoop);
     };
 
@@ -2029,7 +2333,7 @@ export default function GamePage() {
     return () => {
       if (animationIdRef.current) cancelAnimationFrame(animationIdRef.current);
     };
-  }, [screen, activeLevel, playSound, initLevelBricks, initEndlessBricks, gamePlayMode, infiniteWave, perfQuality]);
+  }, [screen, activeLevel, infiniteTheme, playSound, setMascotMood, initLevelBricks, initEndlessBricks, gamePlayMode, infiniteWave, perfQuality]);
 
   const handleVictory = async (bossCompleted = false) => {
     if (animationIdRef.current) cancelAnimationFrame(animationIdRef.current);
@@ -2332,12 +2636,41 @@ export default function GamePage() {
           
           <div style={{ textAlign: 'center', maxWidth: '600px', marginBottom: '24px', width: '100%', boxSizing: 'border-box' }}>
             <span style={{ display: 'inline-block', background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(168, 85, 247, 0.1))', border: '1px solid rgba(6,182,212,0.2)', padding: '4px 12px', borderRadius: '12px', fontSize: '9px', fontWeight: 700, letterSpacing: '1px', color: '#22d3ee', textTransform: 'uppercase', marginBottom: '8px' }}>
-              GAMIFIED LEARNING ARCADE
+              MASCOT SKY ARCADE
             </span>
-            <h2 style={{ fontSize: 'clamp(20px, 5vw, 28px)', fontWeight: 900, background: 'linear-gradient(to right, #00f0ff, #c084fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: '0 0 6px 0' }}>Brick Breaker Challenge</h2>
+            <h2 style={{ fontSize: 'clamp(20px, 5vw, 28px)', fontWeight: 900, background: 'linear-gradient(to right, #00f0ff, #c084fc)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', margin: '0 0 6px 0' }}>Mascot Sky Breaker</h2>
             <p style={{ fontSize: '12px', color: '#94a3b8', lineHeight: 1.4, margin: '0 0 14px 0' }}>
-              Defeat bosses, collect falling powers, and conquer the global leaderboards!
+              Launch your Mascot to defeat flying birds, dodge bird attacks, and catch sky hearts, shields & coins!
             </p>
+
+            {/* Sky Theme Selector for Endless / Quick Inspect */}
+            <div style={{ display: 'flex', justifyContent: 'center', gap: '6px', flexWrap: 'wrap', margin: '0 auto 12px auto' }}>
+              {(Object.keys(THEME_CONFIGS) as GameThemeId[]).map((tid) => {
+                const t = THEME_CONFIGS[tid];
+                const selected = infiniteTheme === tid;
+                return (
+                  <button
+                    key={tid}
+                    onClick={() => {
+                      setInfiniteTheme(tid);
+                      prefetchThemeBackground(tid);
+                    }}
+                    style={{
+                      background: selected ? 'rgba(6, 182, 212, 0.18)' : 'rgba(255,255,255,0.03)',
+                      border: selected ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid rgba(255,255,255,0.06)',
+                      borderRadius: '9999px',
+                      color: selected ? '#22d3ee' : '#94a3b8',
+                      fontSize: '10px',
+                      fontWeight: 800,
+                      padding: '4px 10px',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    {t.emoji} {t.label}
+                  </button>
+                );
+              })}
+            </div>
 
             {/* Performance Quality Selector */}
             <div style={{ display: 'flex', justifyContent: 'center', gap: '8px', background: 'rgba(255,255,255,0.02)', padding: '4px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.05)', maxWidth: '240px', margin: '0 auto' }}>
@@ -2446,6 +2779,9 @@ export default function GamePage() {
                       </span>
                       <span style={{ fontSize: '9px', background: level.difficulty === 'Easy' ? 'rgba(16,185,129,0.1)' : level.difficulty === 'Medium' ? 'rgba(245,158,11,0.1)' : 'rgba(239,68,68,0.1)', border: level.difficulty === 'Easy' ? '1px solid rgba(16,185,129,0.2)' : level.difficulty === 'Medium' ? '1px solid rgba(245,158,11,0.2)' : '1px solid rgba(239,68,68,0.2)', padding: '1px 6px', borderRadius: '6px', color: level.difficulty === 'Easy' ? '#34d399' : level.difficulty === 'Medium' ? '#fbbf24' : '#f87171', fontWeight: 700 }}>
                         {level.difficulty}
+                      </span>
+                      <span style={{ fontSize: '9px', background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.08)', padding: '1px 6px', borderRadius: '6px', color: '#cbd5e1', fontWeight: 700 }}>
+                        {THEME_CONFIGS[level.theme].emoji} {THEME_CONFIGS[level.theme].label}
                       </span>
                     </div>
                     <div style={{ fontSize: '14px', fontWeight: 800, marginTop: '2px', color: isLocked ? '#94a3b8' : 'white' }}>
@@ -2638,11 +2974,38 @@ export default function GamePage() {
               </div>
             </div>
  
-            {/* Score & Combo */}
-            <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+            {/* Score, Mood & Combo */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
               <div style={{ textAlign: 'center' }}>
                 <span style={{ display: 'block', fontSize: '8px', color: '#94a3b8', fontWeight: 800 }}>SCORE</span>
                 <span style={{ fontSize: '15px', fontWeight: 900, color: 'var(--neon-cyan, #06b6d4)' }}>{score}</span>
+              </div>
+
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  background:
+                    hudMood.mood === 'hurt' || hudMood.mood === 'sad' || hudMood.mood === 'weep'
+                      ? 'rgba(239, 68, 68, 0.16)'
+                      : hudMood.mood === 'celebrate'
+                      ? 'rgba(250, 204, 21, 0.18)'
+                      : 'rgba(6, 182, 212, 0.14)',
+                  border:
+                    hudMood.mood === 'hurt' || hudMood.mood === 'sad' || hudMood.mood === 'weep'
+                      ? '1px solid rgba(239, 68, 68, 0.35)'
+                      : hudMood.mood === 'celebrate'
+                      ? '1px solid rgba(250, 204, 21, 0.4)'
+                      : '1px solid rgba(6, 182, 212, 0.3)',
+                  padding: '2px 8px',
+                  borderRadius: '9999px',
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  color: '#f8fafc',
+                }}
+              >
+                <span>{hudMood.text}</span>
               </div>
               
               {combo > 1 && (
@@ -2677,7 +3040,9 @@ export default function GamePage() {
             {/* Level & Settings Controls */}
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
               <span style={{ fontSize: '11px', fontWeight: 900 }}>
-                {gamePlayMode === 'challenge' ? `LVL ${activeLevel.id}` : '♾️ ENDLESS'}
+                {gamePlayMode === 'challenge'
+                  ? `${THEME_CONFIGS[activeLevel.theme].emoji} LVL ${activeLevel.id}`
+                  : `${THEME_CONFIGS[(['sunny', 'snow', 'sunset', 'aurora', 'storm'] as GameThemeId[])[(Math.max(0, ['sunny', 'snow', 'sunset', 'aurora', 'storm'].indexOf(infiniteTheme)) + infiniteWave - 1) % 5]].emoji} ♾️ ENDLESS`}
               </span>
               
               <div style={{ display: 'flex', gap: '4px' }}>
@@ -2735,9 +3100,9 @@ export default function GamePage() {
             {/* Boss Intro Animation layer */}
             {showBossIntro && (
               <div style={{ position: 'absolute', inset: 0, display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'rgba(7, 10, 20, 0.4)', zIndex: 9, pointerEvents: 'none', animation: 'pulseGlow 1.2s infinite' }}>
-                <span style={{ fontSize: '13px', fontWeight: 900, color: '#f43f5e', letterSpacing: '3px' }}>⚠️ BOSS LEVEL WARNING ⚠️</span>
-                <h1 style={{ fontSize: '28px', fontWeight: 950, color: 'white', margin: '4px 0', textShadow: '0 0 10px #f43f5e' }}>THE BRICK GUARDIAN</h1>
-                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Destroy the core. Survive the arena.</span>
+                <span style={{ fontSize: '13px', fontWeight: 900, color: '#f43f5e', letterSpacing: '3px' }}>⚠️ BOSS SKY WARNING ⚠️</span>
+                <h1 style={{ fontSize: '28px', fontWeight: 950, color: 'white', margin: '4px 0', textShadow: '0 0 10px #f43f5e' }}>THE SKY BOSS CONDOR</h1>
+                <span style={{ fontSize: '11px', color: '#94a3b8' }}>Defeat the Condor Boss & dodge its attacks!</span>
               </div>
             )}
 
@@ -2861,10 +3226,10 @@ export default function GamePage() {
             )}
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-              {activeLevelRef.current.id < LEVELS.length ? (
+              {activeLevel.id < LEVELS.length ? (
                 <button 
                   onClick={() => {
-                    const nextId = activeLevelRef.current.id + 1;
+                    const nextId = activeLevel.id + 1;
                     const next = LEVELS.find(l => l.id === nextId);
                     if (next) {
                       selectLevelForPlay(next);
@@ -2884,7 +3249,7 @@ export default function GamePage() {
                     boxShadow: '0 0 15px rgba(16,185,129,0.25)',
                   }}
                 >
-                  NEXT LEVEL ({activeLevelRef.current.id + 1})
+                  NEXT LEVEL ({activeLevel.id + 1})
                 </button>
               ) : (
                 <div style={{ color: '#facc15', fontWeight: 800, fontSize: '14px', marginBottom: '8px' }}>
