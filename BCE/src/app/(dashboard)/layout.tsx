@@ -6,6 +6,7 @@ import Navbar from '@/components/layout/Navbar';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import { signOut } from '@/features/auth/actions/auth';
 import { updateStreak } from '@/features/gamification/actions/gamification';
+import { getIstDateKey } from '@/lib/utils';
 import { 
   DynamicPwaRegister as PwaRegister,
   DynamicPwaUpdateToast as PwaUpdateToast,
@@ -54,17 +55,19 @@ export default async function DashboardLayout({
     );
   }
 
-  // Optimize: Only update streak and check badges if it's a new day
-  const now = new Date();
-  const lastActive = profile.last_active_at ? new Date(profile.last_active_at) : null;
-  const isSameDay = lastActive && 
-                    lastActive.getDate() === now.getDate() && 
-                    lastActive.getMonth() === now.getMonth() && 
-                    lastActive.getFullYear() === now.getFullYear();
-
-  if (!isSameDay) {
-    // Fire and forget so we don't block the layout render
-    updateStreak(user.id).catch(console.error);
+  // Continuous IST daily streak check — runs only once per IST calendar day
+  const todayIst = getIstDateKey(new Date());
+  const lastActiveIst = profile.last_active_at ? getIstDateKey(profile.last_active_at) : null;
+  if (lastActiveIst !== todayIst || (profile.streak_days || 0) < 1) {
+    try {
+      const streakRes = await updateStreak(user.id);
+      if (streakRes.streakDays > 0) {
+        profile.streak_days = streakRes.streakDays;
+        profile.total_active_days = streakRes.totalActiveDays;
+      }
+    } catch (err) {
+      console.error('Streak update failed:', err);
+    }
   }
 
   return (

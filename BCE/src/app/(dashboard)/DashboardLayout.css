@@ -429,25 +429,152 @@ body.agent-drawer-open .sidebar-wrapper {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
-  padding: 6px 0 8px;
+  padding: 8px 0 12px;
 }
 
-.companion-floating-stage {
-  display: inline-flex;
+.companion-spread-grid {
+  width: 100%;
+  max-width: 1080px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+  align-items: center;
+  gap: 1.5rem;
+}
+
+.companion-wing {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+}
+
+.companion-wing--left {
+  align-items: flex-end;
+}
+
+.companion-wing--right {
+  align-items: flex-start;
+}
+
+/* Staggered organic left/right spread */
+.companion-wing--left .companion-float-pos-1 {
+  margin-right: 12px;
+}
+.companion-wing--left .companion-float-pos-2 {
+  margin-right: 54px;
+  animation-delay: 0.45s;
+}
+.companion-wing--left .companion-float-pos-3 {
+  margin-right: 46px;
+  animation-delay: 0.9s;
+}
+.companion-wing--left .companion-float-pos-4 {
+  margin-right: 10px;
+  animation-delay: 1.35s;
+}
+
+.companion-wing--right .companion-float-pos-1 {
+  margin-left: 12px;
+  animation-delay: 0.25s;
+}
+.companion-wing--right .companion-float-pos-2 {
+  margin-left: 54px;
+  animation-delay: 0.7s;
+}
+.companion-wing--right .companion-float-pos-3 {
+  margin-left: 46px;
+  animation-delay: 1.15s;
+}
+.companion-wing--right .companion-float-pos-4 {
+  margin-left: 10px;
+  animation-delay: 1.6s;
+}
+
+.companion-center-arena {
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 1.5rem;
-  max-width: 100%;
+  gap: 10px;
 }
 
-.companion-quick-links {
+.companion-character-badges {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  max-width: 100%;
+  gap: 7px;
+  max-width: 310px;
+}
+
+.companion-badge-orb {
+  width: 30px;
+  height: 30px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  text-decoration: none;
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(250, 204, 21, 0.36);
+  box-shadow: 0 4px 12px rgba(2, 6, 23, 0.28);
+  transition: transform 0.2s ease, border-color 0.2s ease;
+}
+
+.companion-badge-orb:hover {
+  transform: translateY(-2px) scale(1.1);
+  border-color: rgba(250, 204, 21, 0.75);
+}
+
+.companion-badge-chip {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: transform 0.2s ease;
+}
+
+.companion-badge-chip:hover {
+  transform: translateY(-2px);
+}
+
+.companion-badge-chip--streak {
+  color: #fb923c;
+  background: rgba(249, 115, 22, 0.14);
+  border: 1px solid rgba(249, 115, 22, 0.4);
+}
+
+.companion-badge-chip--badges {
+  color: #fde047;
+  background: rgba(234, 179, 8, 0.12);
+  border: 1px solid rgba(234, 179, 8, 0.35);
+}
+
+.companion-live-dot--violet {
+  background: #c084fc;
+  box-shadow: 0 0 8px #c084fc;
+}
+
+.companion-mini-pill--flame {
+  color: #fb923c;
+  background: rgba(249, 115, 22, 0.12);
+  border: 1px solid rgba(249, 115, 22, 0.36);
+}
+.companion-mini-pill--flame:hover {
+  border-color: rgba(249, 115, 22, 0.68);
+  box-shadow: 0 12px 28px rgba(249, 115, 22, 0.22);
+}
+
+[data-theme='light'] .companion-mini-pill--flame {
+  background: rgba(255, 255, 255, 0.9);
+  color: #ea580c;
 }
 
 .companion-mini-pill {
@@ -709,10 +836,33 @@ body.agent-drawer-open .sidebar-wrapper {
   50% { transform: translateY(-3px); }
 }
 
-@media (max-width: 768px) {
-  .companion-floating-stage {
-    gap: 0.65rem;
+@media (max-width: 900px) {
+  .companion-spread-grid {
+    grid-template-columns: 1fr;
+    gap: 1rem;
+  }
+
+  .companion-center-arena {
+    order: -1;
+  }
+
+  .companion-wing {
+    flex-direction: row;
     flex-wrap: wrap;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .companion-wing--left .companion-float-pos-1,
+  .companion-wing--left .companion-float-pos-2,
+  .companion-wing--left .companion-float-pos-3,
+  .companion-wing--left .companion-float-pos-4,
+  .companion-wing--right .companion-float-pos-1,
+  .companion-wing--right .companion-float-pos-2,
+  .companion-wing--right .companion-float-pos-3,
+  .companion-wing--right .companion-float-pos-4 {
+    margin: 0;
   }
 
   .companion-mascot-svg {

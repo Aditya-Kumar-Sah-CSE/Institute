@@ -6,7 +6,8 @@ import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import type { LeaderboardEntry, LevelName } from '@/types';
 import Card from '@/components/ui/Card';
 import XPBar from '@/components/shared/XPBar';
-import { User } from 'lucide-react';
+import BadgeDisplay from '@/components/shared/BadgeDisplay';
+import { Flame, Trophy, User } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import StudentAppShowcase from '@/features/leaderboard/components/StudentAppShowcase';
 
@@ -25,10 +26,34 @@ export default async function LeaderboardPage({
   const params = await searchParams;
   const filter = params.filter || 'global';
 
-  let userProfile = null;
+  let userProfile: any = null;
+  let allBadges: any[] = [];
+  let earnedBadges: any[] = [];
+  let currentUserRank: number | null = null;
   if (user) {
-    const { data: p } = await supabase.from('profiles').select('*').eq('id', user.id).single();
+    const [
+      { data: p },
+      { data: allB },
+      { data: earnedB },
+    ] = await Promise.all([
+      supabase.from('profiles').select('*').eq('id', user.id).single(),
+      supabase.from('badges').select('*').order('created_at', { ascending: true }),
+      supabase.from('user_badges').select('*, badge:badges(*)').eq('user_id', user.id),
+    ]);
     userProfile = p;
+    allBadges = allB || [];
+    earnedBadges = earnedB || [];
+    if (p) {
+      const { count: higherXpCount } = await supabase
+        .from('profiles')
+        .select('id', { count: 'exact', head: true })
+        .eq('role', 'student')
+        .neq('email', SUPER_ADMIN_EMAIL)
+        .eq('is_verified', true)
+        .not('last_login_at', 'is', null)
+        .gt('xp', p.xp || 0);
+      currentUserRank = (higherXpCount || 0) + 1;
+    }
   }
   const isShowcaseAdmin = userProfile && ['admin', 'super_admin', 'instructor', 'developer'].includes(userProfile.role);
 
@@ -185,18 +210,58 @@ export default async function LeaderboardPage({
       </div>
 
       {userProfile && (
-        <Card variant="glass" padding="lg">
-          <h2
-            style={{
-              fontSize: 'var(--text-lg)',
-              fontWeight: 700,
-              margin: '0 0 var(--space-md) 0',
-              color: 'var(--text-primary)',
-            }}
-          >
-            Current Progress
-          </h2>
-          <XPBar xp={userProfile.xp || 0} size="lg" />
+        <Card variant="glass" padding="lg" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
+          <div>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: 'var(--space-md)' }}>
+              <h2 style={{ fontSize: 'var(--text-lg)', fontWeight: 700, margin: 0, color: 'var(--text-primary)' }}>
+                Current Progress
+              </h2>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                {currentUserRank !== null && (
+                  <span style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    padding: '4px 12px',
+                    borderRadius: '9999px',
+                    fontSize: '12px',
+                    fontWeight: 800,
+                    background: 'rgba(245, 158, 11, 0.14)',
+                    border: '1px solid rgba(245, 158, 11, 0.38)',
+                    color: '#fbbf24',
+                  }}>
+                    <Trophy size={13} /> Rank #{currentUserRank}
+                  </span>
+                )}
+                <span style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '4px 12px',
+                  borderRadius: '9999px',
+                  fontSize: '12px',
+                  fontWeight: 800,
+                  background: 'rgba(249, 115, 22, 0.14)',
+                  border: '1px solid rgba(249, 115, 22, 0.38)',
+                  color: '#fb923c',
+                }}>
+                  <Flame size={13} /> {userProfile.streak_days || 0} Day Streak
+                </span>
+              </div>
+            </div>
+            <XPBar xp={userProfile.xp || 0} size="lg" />
+          </div>
+
+          {allBadges.length > 0 && (
+            <div style={{ borderTop: '1px solid var(--glass-border, rgba(255,255,255,0.08))', paddingTop: 'var(--space-md)' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 'var(--space-sm)' }}>
+                <span style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-secondary)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+                  Badges ({earnedBadges.length}/{allBadges.length})
+                </span>
+              </div>
+              <BadgeDisplay allBadges={allBadges} earnedBadges={earnedBadges} />
+            </div>
+          )}
         </Card>
       )}
 

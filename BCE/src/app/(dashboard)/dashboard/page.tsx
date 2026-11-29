@@ -2,6 +2,8 @@ import { createClient, getUser } from '@/lib/supabase/server';
 import { getNotices } from '@/features/notices/actions';
 import { getDashboardPolls } from '@/features/courses/actions/polls';
 import { getGlobalPolls } from '@/features/polls/actions';
+import { resolveBattleStatus } from '@/features/code-arena/utils/battleUtils';
+import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import DashboardCompanionHub from './components/DashboardCompanionHub';
 import AddGoalDashboardCard from '@/features/goals/components/AddGoalDashboardCard';
 import DashboardContestCard from './components/DashboardContestCard';
@@ -124,8 +126,14 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
         <AddGoalDashboardCard initialGoal={activeGoal} />
       </div>
 
-      <Suspense fallback={<div className="skeleton-dash" style={{ height: '152px', borderRadius: '22px' }}></div>}>
-        <DeferredActivityHub courseIds={enrolledCourseIds} />
+      <Suspense fallback={<div className="skeleton-dash" style={{ height: '240px', borderRadius: '22px' }}></div>}>
+        <DeferredActivityHub
+          userId={user.id}
+          userXp={profile.xp || 0}
+          streakDays={profile.streak_days || 0}
+          totalActiveDays={profile.total_active_days || 0}
+          courseIds={enrolledCourseIds}
+        />
       </Suspense>
     </div>
   );
@@ -133,11 +141,33 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
 
 // ── DEFERRED ASYNC HUB FOR FAST FIRST-SCREEN LOADING ──
 
-async function DeferredActivityHub({ courseIds }: { courseIds: string[] }) {
+async function DeferredActivityHub({
+  userId,
+  userXp,
+  streakDays,
+  totalActiveDays,
+  courseIds,
+}: {
+  userId: string;
+  userXp: number;
+  streakDays: number;
+  totalActiveDays: number;
+  courseIds: string[];
+}) {
   const supabase = await createClient();
   const now = new Date();
 
-  const [globalPolls, coursePollsRes, globalNotices, courseNoticesRes] = await Promise.all([
+  const [
+    globalPolls,
+    coursePollsRes,
+    globalNotices,
+    courseNoticesRes,
+    battlesRes,
+    higherRankRes,
+    earnedBadgesRes,
+    totalBadgesRes,
+    freshProfileRes,
+  ] = await Promise.all([
     getGlobalPolls({ activeOnly: true, limit: 50 }),
     courseIds.length > 0 ? getDashboardPolls(courseIds) : Promise.resolve({ data: [] as any[] }),
     getNotices(50),
@@ -147,6 +177,30 @@ async function DeferredActivityHub({ courseIds }: { courseIds: string[] }) {
           .select('id', { count: 'exact', head: true })
           .in('course_id', courseIds)
       : Promise.resolve({ count: 0 }),
+    supabase
+      .from('coding_battles')
+      .select('id, status, start_time, end_time, duration_minutes')
+      .not('status', 'in', '("COMPLETED","CANCELLED")')
+      .limit(50),
+    supabase
+      .from('profiles')
+      .select('id', { count: 'exact', head: true })
+      .eq('role', 'student')
+      .neq('email', SUPER_ADMIN_EMAIL)
+      .eq('is_verified', true)
+      .not('last_login_at', 'is', null)
+      .gt('xp', userXp),
+    supabase
+      .from('user_badges')
+      .select('id, badge:badges(id, name, icon, description)')
+      .eq('user_id', userId)
+      .limit(8),
+    supabase.from('badges').select('id', { count: 'exact', head: true }),
+    supabase
+      .from('profiles')
+      .select('streak_days, total_active_days')
+      .eq('id', userId)
+      .maybeSingle(),
   ]);
 
   const activeGlobalPollsCount = (globalPolls || []).filter(
@@ -159,10 +213,30 @@ async function DeferredActivityHub({ courseIds }: { courseIds: string[] }) {
   const globalNoticesCount = Array.isArray(globalNotices) ? globalNotices.length : 0;
   const courseNoticesCount = (courseNoticesRes as any)?.count || 0;
 
+  const activeBattlesCount = ((battlesRes as any)?.data || []).filter((battle: any) => {
+    const resolved = resolveBattleStatus(battle);
+    return resolved === 'LIVE' || resolved === 'UPCOMING';
+  }).length;
+
+  const leaderboardRank = ((higherRankRes as any)?.count || 0) + 1;
+  const badges = ((earnedBadgesRes as any)?.data || [])
+    .map((row: any) => (Array.isArray(row.badge) ? row.badge[0] : row.badge))
+    .filter(Boolean);
+  const totalBadgesCount = (totalBadgesRes as any)?.count || badges.length;
+
+  const finalStreakDays = (freshProfileRes as any)?.data?.streak_days ?? streakDays;
+  const finalTotalDays = (freshProfileRes as any)?.data?.total_active_days ?? totalActiveDays;
+
   return (
     <DashboardCompanionHub
       activePollsCount={activeGlobalPollsCount + activeCoursePollsCount}
       noticesCount={globalNoticesCount + courseNoticesCount}
+      leaderboardRank={leaderboardRank}
+      activeBattlesCount={activeBattlesCount}
+      streakDays={finalStreakDays}
+      totalActiveDays={finalTotalDays}
+      earnedBadges={badges}
+      totalBadgesCount={totalBadgesCount}
     />
   );
 }

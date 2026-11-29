@@ -108,3 +108,22 @@ export function truncateText(text: string, maxLength = 12): string {
   if (!text || text.length <= maxLength) return text;
   return `${text.slice(0, maxLength).trimEnd()}...`;
 }
+
+const istDayFormatter = new Intl.DateTimeFormat('en-CA', {
+  timeZone: 'Asia/Kolkata',
+  year: 'numeric',
+  month: '2-digit',
+  day: '2-digit',
+});
+
+/** Returns YYYY-MM-DD in Asia/Kolkata (IST) for consistent daily streak rollover. */
+export function getIstDateKey(date: Date | string | number): string {
+  return istDayFormatter.format(new Date(date));
+}
+
+/** Returns today's and yesterday's YYYY-MM-DD keys in Asia/Kolkata (IST). */
+export function getIstDayWindow(now: Date = new Date()): { todayKey: string; yesterdayKey: string } {
+  const todayKey = getIstDateKey(now);
+  const yesterdayKey = getIstDateKey(now.getTime() - 24 * 60 * 60 * 1000);
+  return { todayKey, yesterdayKey };
+}

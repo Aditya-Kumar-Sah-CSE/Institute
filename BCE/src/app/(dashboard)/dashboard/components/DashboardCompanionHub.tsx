@@ -4,9 +4,11 @@ import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import {
   ArrowUpRight,
+  Award,
   BarChart3,
   BellRing,
   Code2,
+  Flame,
   Sparkles,
   Swords,
   Terminal,
@@ -14,9 +16,22 @@ import {
   User,
 } from 'lucide-react';
 
+interface CompanionBadgeItem {
+  id: string;
+  name: string;
+  icon: string;
+  description?: string | null;
+}
+
 interface DashboardCompanionHubProps {
   activePollsCount: number;
   noticesCount: number;
+  leaderboardRank: number;
+  activeBattlesCount: number;
+  streakDays: number;
+  totalActiveDays: number;
+  earnedBadges: CompanionBadgeItem[];
+  totalBadgesCount: number;
 }
 
 type HoveredItem =
@@ -27,25 +42,19 @@ type HoveredItem =
   | 'compiler'
   | 'profile'
   | 'coding-profile'
+  | 'streak'
+  | 'badges'
   | null;
-
-const QUICK_LINKS: {
-  id: Exclude<HoveredItem, 'polls' | 'notices' | null>;
-  label: string;
-  href: string;
-  tone: 'gold' | 'violet' | 'sky' | 'rose' | 'teal';
-  Icon: React.ElementType;
-}[] = [
-  { id: 'leaderboard', label: 'Leaderboard', href: '/leaderboard', tone: 'gold', Icon: Trophy },
-  { id: 'battle', label: 'Join Battle', href: '/code-arena', tone: 'violet', Icon: Swords },
-  { id: 'compiler', label: 'Compiler', href: '/code-arena/compiler', tone: 'sky', Icon: Terminal },
-  { id: 'profile', label: 'Profile', href: '/profile', tone: 'rose', Icon: User },
-  { id: 'coding-profile', label: 'Coding Profile', href: '/code-arena/profile', tone: 'teal', Icon: Code2 },
-];
 
 export default function DashboardCompanionHub({
   activePollsCount,
   noticesCount,
+  leaderboardRank,
+  activeBattlesCount,
+  streakDays,
+  totalActiveDays,
+  earnedBadges,
+  totalBadgesCount,
 }: DashboardCompanionHubProps) {
   const mascotRef = useRef<SVGSVGElement | null>(null);
   const leftPupilRef = useRef<SVGGElement | null>(null);
@@ -123,7 +132,6 @@ export default function DashboardCompanionHub({
       const svg = mascotRef.current;
       if (!svg) return;
       const rect = svg.getBoundingClientRect();
-      // Face center sits roughly at 50% width, 42% height
       const faceX = rect.left + rect.width * 0.5;
       const faceY = rect.top + rect.height * 0.42;
 
@@ -161,269 +169,367 @@ export default function DashboardCompanionHub({
       : hoveredTile === 'notices'
       ? 'Check latest notices!'
       : hoveredTile === 'leaderboard'
-      ? 'Check your rank 🏆'
+      ? `You are Rank #${leaderboardRank} 🏆`
       : hoveredTile === 'battle'
-      ? 'Ready to duel? ⚔️'
+      ? activeBattlesCount > 0
+        ? `${activeBattlesCount} active battle${activeBattlesCount === 1 ? '' : 's'} live! ⚔️`
+        : 'Create or join a battle! ⚔️'
       : hoveredTile === 'compiler'
       ? 'Open Cloud IDE 💻'
       : hoveredTile === 'profile'
       ? 'View your profile ✨'
       : hoveredTile === 'coding-profile'
       ? 'Inspect coding stats ⚡'
+      : hoveredTile === 'streak'
+      ? `${streakDays} continuous day${streakDays === 1 ? '' : 's'} 🔥`
+      : hoveredTile === 'badges'
+      ? `${earnedBadges.length}/${totalBadgesCount} badges unlocked 🏅`
       : isHovered
       ? 'Hii! Ready to learn? ✨'
       : totalUpdates > 0
       ? `${totalUpdates} live update${totalUpdates === 1 ? '' : 's'} waiting`
+      : streakDays > 0
+      ? `${streakDays}d continuous streak 🔥`
       : 'All caught up ✨';
 
+  const visibleOrbitBadges = earnedBadges.slice(0, 5);
+
   return (
-    <section className="companion-hub-wrapper" aria-label="Activity Updates & Mascot">
-      <div className="companion-floating-stage">
-        {/* Left: Compact 4rem x 2rem Floating Active Polls Pill */}
-        <Link
-          href="/polls"
-          className="companion-mini-pill companion-mini-pill--polls"
-          title="View all active global & course polls"
-          aria-label={`Active Polls: ${activePollsCount}. Click to view all polls.`}
-          onMouseEnter={() => setHoveredTile('polls')}
-          onMouseLeave={() => setHoveredTile(null)}
-        >
-          {activePollsCount > 0 && <span className="companion-live-dot" aria-hidden="true" />}
-          <BarChart3 size={13} />
-          <span className="companion-mini-label">Polls</span>
-          <span className="companion-mini-count">{activePollsCount}</span>
-          <ArrowUpRight size={12} className="companion-mini-arrow" />
-        </Link>
-
-        {/* Center: Lightweight 2D Cozy Forest Spirit Mascot with Mouse Eye Tracking */}
-        <div
-          className={`companion-mascot-stage ${isHovered ? 'is-hovered' : ''}`}
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-        >
-          <div className="companion-speech-pill">
-            <Sparkles size={11} />
-            <span>{moodLine}</span>
-          </div>
-
-          <svg
-            ref={mascotRef}
-            viewBox="0 0 140 136"
-            className="companion-mascot-svg"
-            role="img"
-            aria-label="Cozy study companion watching your cursor"
+    <section className="companion-hub-wrapper" aria-label="Activity Hub, Mascot, Streak & Badges">
+      <div className="companion-spread-grid">
+        {/* LEFT FLOATING WING */}
+        <div className="companion-wing companion-wing--left">
+          <Link
+            href="/polls"
+            className="companion-mini-pill companion-mini-pill--polls companion-float-pos-1"
+            title="View all active global & course polls"
+            onMouseEnter={() => setHoveredTile('polls')}
+            onMouseLeave={() => setHoveredTile(null)}
           >
-            <defs>
-              <linearGradient id="spiritBodyGrad" x1="0%" y1="0%" x2="10%" y2="100%">
-                <stop offset="0%" stopColor="#85796f" />
-                <stop offset="65%" stopColor="#6c6158" />
-                <stop offset="100%" stopColor="#584e47" />
-              </linearGradient>
-              <linearGradient id="spiritBellyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
-                <stop offset="0%" stopColor="#f5ecdc" />
-                <stop offset="100%" stopColor="#e6d6bc" />
-              </linearGradient>
-              <linearGradient id="spiritLeafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-                <stop offset="0%" stopColor="#7ecb89" />
-                <stop offset="100%" stopColor="#4c995b" />
-              </linearGradient>
-            </defs>
+            {activePollsCount > 0 && <span className="companion-live-dot" aria-hidden="true" />}
+            <BarChart3 size={13} />
+            <span className="companion-mini-label">Polls</span>
+            <span className="companion-mini-count">{activePollsCount}</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
 
-            {/* Ambient ground shadow */}
-            <ellipse cx="70" cy="126" rx="38" ry="6" fill="rgba(0, 0, 0, 0.28)" />
+          <Link
+            href="/leaderboard"
+            className="companion-mini-pill companion-mini-pill--gold companion-float-pos-2"
+            title={`Your Leaderboard Rank: #${leaderboardRank}`}
+            onMouseEnter={() => setHoveredTile('leaderboard')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            <Trophy size={13} />
+            <span className="companion-mini-label">Leaderboard</span>
+            <span className="companion-mini-count">#{leaderboardRank}</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
 
-            {/* Sparkles */}
-            <path
-              d="M116 98 L118 103 L123 105 L118 107 L116 112 L114 107 L109 105 L114 103 Z"
-              fill="#fde68a"
-              stroke="#5c4d3c"
-              strokeWidth="1"
-              className="companion-sparkle"
-            />
-            <circle cx="24" cy="36" r="2.2" fill="#a5f3fc" className="companion-sparkle-dot" />
+          <Link
+            href="/code-arena"
+            className="companion-mini-pill companion-mini-pill--violet companion-float-pos-3"
+            title="Join active coding battles"
+            onMouseEnter={() => setHoveredTile('battle')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            {activeBattlesCount > 0 && <span className="companion-live-dot companion-live-dot--violet" aria-hidden="true" />}
+            <Swords size={13} />
+            <span className="companion-mini-label">Join Battle</span>
+            <span className="companion-mini-count">{activeBattlesCount}</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
 
-            {/* Feet */}
-            <ellipse cx="47" cy="119" rx="11" ry="6" fill="#efe2cc" stroke="#3b332d" strokeWidth="2.4" />
-            <ellipse cx="93" cy="119" rx="11" ry="6" fill="#efe2cc" stroke="#3b332d" strokeWidth="2.4" />
+          <Link
+            href="/code-arena/compiler"
+            className="companion-mini-pill companion-mini-pill--sky companion-float-pos-4"
+            title="Open Cloud Compiler"
+            onMouseEnter={() => setHoveredTile('compiler')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            <Terminal size={13} />
+            <span className="companion-mini-label">Compiler</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
+        </div>
 
-            {/* Left Ear & Right Ear */}
-            <path
-              d="M39 40 C35 22, 41 14, 48 20 C52 24, 54 31, 54 36 Z"
-              fill="url(#spiritBodyGrad)"
-              stroke="#3b332d"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-            />
-            <path
-              d="M101 40 C105 22, 99 14, 92 20 C88 24, 86 31, 86 36 Z"
-              fill="url(#spiritBodyGrad)"
-              stroke="#3b332d"
-              strokeWidth="2.5"
-              strokeLinejoin="round"
-            />
+        {/* CENTER 2X MASCOT + CONTINUOUS STREAK + BADGES AROUND CHARACTER */}
+        <div className="companion-center-arena">
+          <div
+            className={`companion-mascot-stage ${isHovered ? 'is-hovered' : ''}`}
+            onMouseEnter={() => setIsHovered(true)}
+            onMouseLeave={() => setIsHovered(false)}
+          >
+            <div className="companion-speech-pill">
+              <Sparkles size={11} />
+              <span>{moodLine}</span>
+            </div>
 
-            {/* Leaf perched on head */}
-            <g className="companion-leaf-group">
+            <svg
+              ref={mascotRef}
+              viewBox="0 0 140 136"
+              className="companion-mascot-svg"
+              role="img"
+              aria-label="Cozy study companion watching your cursor"
+            >
+              <defs>
+                <linearGradient id="spiritBodyGrad" x1="0%" y1="0%" x2="10%" y2="100%">
+                  <stop offset="0%" stopColor="#85796f" />
+                  <stop offset="65%" stopColor="#6c6158" />
+                  <stop offset="100%" stopColor="#584e47" />
+                </linearGradient>
+                <linearGradient id="spiritBellyGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#f5ecdc" />
+                  <stop offset="100%" stopColor="#e6d6bc" />
+                </linearGradient>
+                <linearGradient id="spiritLeafGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#7ecb89" />
+                  <stop offset="100%" stopColor="#4c995b" />
+                </linearGradient>
+              </defs>
+
+              <ellipse cx="70" cy="126" rx="38" ry="6" fill="rgba(0, 0, 0, 0.28)" />
+
               <path
-                d="M70 28 C70 28, 66 13, 81 9 C84 22, 75 28, 70 28 Z"
-                fill="url(#spiritLeafGrad)"
-                stroke="#354b38"
-                strokeWidth="2"
+                d="M116 98 L118 103 L123 105 L118 107 L116 112 L114 107 L109 105 L114 103 Z"
+                fill="#fde68a"
+                stroke="#5c4d3c"
+                strokeWidth="1"
+                className="companion-sparkle"
+              />
+              <circle cx="24" cy="36" r="2.2" fill="#a5f3fc" className="companion-sparkle-dot" />
+
+              <ellipse cx="47" cy="119" rx="11" ry="6" fill="#efe2cc" stroke="#3b332d" strokeWidth="2.4" />
+              <ellipse cx="93" cy="119" rx="11" ry="6" fill="#efe2cc" stroke="#3b332d" strokeWidth="2.4" />
+
+              <path
+                d="M39 40 C35 22, 41 14, 48 20 C52 24, 54 31, 54 36 Z"
+                fill="url(#spiritBodyGrad)"
+                stroke="#3b332d"
+                strokeWidth="2.5"
                 strokeLinejoin="round"
               />
-              <path d="M70 27 L77 14" stroke="#354b38" strokeWidth="1.4" strokeLinecap="round" />
-            </g>
-
-            {/* Left Arm (resting) */}
-            <path
-              d="M27 72 C17 78, 17 92, 27 92 C31 92, 33 88, 33 83"
-              fill="#6a5f56"
-              stroke="#3b332d"
-              strokeWidth="2.4"
-              strokeLinecap="round"
-            />
-
-            {/* Right Arm (waving) */}
-            <g className="companion-wave-arm">
               <path
-                d="M111 66 C121 56, 128 58, 124 69 C120 76, 114 78, 110 77"
-                fill="#73675e"
+                d="M101 40 C105 22, 99 14, 92 20 C88 24, 86 31, 86 36 Z"
+                fill="url(#spiritBodyGrad)"
+                stroke="#3b332d"
+                strokeWidth="2.5"
+                strokeLinejoin="round"
+              />
+
+              <g className="companion-leaf-group">
+                <path
+                  d="M70 28 C70 28, 66 13, 81 9 C84 22, 75 28, 70 28 Z"
+                  fill="url(#spiritLeafGrad)"
+                  stroke="#354b38"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <path d="M70 27 L77 14" stroke="#354b38" strokeWidth="1.4" strokeLinecap="round" />
+              </g>
+
+              <path
+                d="M27 72 C17 78, 17 92, 27 92 C31 92, 33 88, 33 83"
+                fill="#6a5f56"
                 stroke="#3b332d"
                 strokeWidth="2.4"
                 strokeLinecap="round"
               />
-            </g>
 
-            {/* Chubby Spirit Body */}
-            <path
-              d="M70 28 C44 28, 25 52, 25 84 C25 110, 42 121, 70 121 C98 121, 115 110, 115 84 C115 52, 96 28, 70 28 Z"
-              fill="url(#spiritBodyGrad)"
-              stroke="#3b332d"
-              strokeWidth="2.6"
-            />
-
-            {/* Subtle top highlight */}
-            <path
-              d="M46 37 C56 32, 82 32, 93 38"
-              fill="none"
-              stroke="rgba(255,255,255,0.16)"
-              strokeWidth="3"
-              strokeLinecap="round"
-            />
-
-            {/* Warm Cream Belly */}
-            <ellipse
-              cx="70"
-              cy="91"
-              rx="32"
-              ry="26"
-              fill="url(#spiritBellyGrad)"
-              stroke="#5c4f44"
-              strokeWidth="1.6"
-            />
-
-            {/* Belly Chevrons */}
-            <g fill="none" stroke="#5b5046" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-              <path d="M52 79 L56 75 L60 79" />
-              <path d="M66 77 L70 73 L74 77" />
-              <path d="M80 79 L84 75 L88 79" />
-              <path d="M59 89 L63 85 L67 89" />
-              <path d="M73 89 L77 85 L81 89" />
-            </g>
-
-            {/* Face Group (subtle parallax + mouse-tracking eyes) */}
-            <g ref={headTiltRef}>
-              {/* Whiskers */}
-              <g stroke="#3b332d" strokeWidth="1.6" strokeLinecap="round" opacity="0.85">
-                <line x1="19" y1="59" x2="36" y2="61" />
-                <line x1="17" y1="65" x2="35" y2="65" />
-                <line x1="20" y1="71" x2="36" y2="69" />
-                <line x1="104" y1="61" x2="121" y2="59" />
-                <line x1="105" y1="65" x2="123" y2="65" />
-                <line x1="104" y1="69" x2="120" y2="71" />
+              <g className="companion-wave-arm">
+                <path
+                  d="M111 66 C121 56, 128 58, 124 69 C120 76, 114 78, 110 77"
+                  fill="#73675e"
+                  stroke="#3b332d"
+                  strokeWidth="2.4"
+                  strokeLinecap="round"
+                />
               </g>
 
-              {/* Rosy Cheeks */}
-              <ellipse cx="42" cy="64" rx="5.5" ry="3.2" fill="#e09a8b" opacity="0.6" />
-              <ellipse cx="98" cy="64" rx="5.5" ry="3.2" fill="#e09a8b" opacity="0.6" />
-
-              {/* Left Eye */}
-              <g
-                style={{
-                  transformOrigin: '52px 52px',
-                  transform: isBlinking ? 'scaleY(0.1)' : 'scaleY(1)',
-                  transition: 'transform 90ms ease',
-                }}
-              >
-                <circle cx="52" cy="52" r="8.6" fill="#ffffff" stroke="#3b332d" strokeWidth="2.1" />
-                <g ref={leftPupilRef}>
-                  <circle cx="52" cy="52" r="4.6" fill="#2d241e" />
-                  <circle cx="50.5" cy="50.3" r="1.6" fill="#ffffff" />
-                </g>
-              </g>
-
-              {/* Right Eye */}
-              <g
-                style={{
-                  transformOrigin: '88px 52px',
-                  transform: isBlinking ? 'scaleY(0.1)' : 'scaleY(1)',
-                  transition: 'transform 90ms ease',
-                }}
-              >
-                <circle cx="88" cy="52" r="8.6" fill="#ffffff" stroke="#3b332d" strokeWidth="2.1" />
-                <g ref={rightPupilRef}>
-                  <circle cx="88" cy="52" r="4.6" fill="#2d241e" />
-                  <circle cx="86.5" cy="50.3" r="1.6" fill="#ffffff" />
-                </g>
-              </g>
-
-              {/* Nose & Cute Mouth */}
-              <ellipse cx="70" cy="58.5" rx="3.4" ry="2.1" fill="#3b332d" />
               <path
-                d="M66.5 63 C68 64.5, 72 64.5, 73.5 63"
-                fill="none"
+                d="M70 28 C44 28, 25 52, 25 84 C25 110, 42 121, 70 121 C98 121, 115 110, 115 84 C115 52, 96 28, 70 28 Z"
+                fill="url(#spiritBodyGrad)"
                 stroke="#3b332d"
-                strokeWidth="1.6"
+                strokeWidth="2.6"
+              />
+
+              <path
+                d="M46 37 C56 32, 82 32, 93 38"
+                fill="none"
+                stroke="rgba(255,255,255,0.16)"
+                strokeWidth="3"
                 strokeLinecap="round"
               />
-            </g>
-          </svg>
+
+              <ellipse
+                cx="70"
+                cy="91"
+                rx="32"
+                ry="26"
+                fill="url(#spiritBellyGrad)"
+                stroke="#5c4f44"
+                strokeWidth="1.6"
+              />
+
+              <g fill="none" stroke="#5b5046" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M52 79 L56 75 L60 79" />
+                <path d="M66 77 L70 73 L74 77" />
+                <path d="M80 79 L84 75 L88 79" />
+                <path d="M59 89 L63 85 L67 89" />
+                <path d="M73 89 L77 85 L81 89" />
+              </g>
+
+              <g ref={headTiltRef}>
+                <g stroke="#3b332d" strokeWidth="1.6" strokeLinecap="round" opacity="0.85">
+                  <line x1="19" y1="59" x2="36" y2="61" />
+                  <line x1="17" y1="65" x2="35" y2="65" />
+                  <line x1="20" y1="71" x2="36" y2="69" />
+                  <line x1="104" y1="61" x2="121" y2="59" />
+                  <line x1="105" y1="65" x2="123" y2="65" />
+                  <line x1="104" y1="69" x2="120" y2="71" />
+                </g>
+
+                <ellipse cx="42" cy="64" rx="5.5" ry="3.2" fill="#e09a8b" opacity="0.6" />
+                <ellipse cx="98" cy="64" rx="5.5" ry="3.2" fill="#e09a8b" opacity="0.6" />
+
+                <g
+                  style={{
+                    transformOrigin: '52px 52px',
+                    transform: isBlinking ? 'scaleY(0.1)' : 'scaleY(1)',
+                    transition: 'transform 90ms ease',
+                  }}
+                >
+                  <circle cx="52" cy="52" r="8.6" fill="#ffffff" stroke="#3b332d" strokeWidth="2.1" />
+                  <g ref={leftPupilRef}>
+                    <circle cx="52" cy="52" r="4.6" fill="#2d241e" />
+                    <circle cx="50.5" cy="50.3" r="1.6" fill="#ffffff" />
+                  </g>
+                </g>
+
+                <g
+                  style={{
+                    transformOrigin: '88px 52px',
+                    transform: isBlinking ? 'scaleY(0.1)' : 'scaleY(1)',
+                    transition: 'transform 90ms ease',
+                  }}
+                >
+                  <circle cx="88" cy="52" r="8.6" fill="#ffffff" stroke="#3b332d" strokeWidth="2.1" />
+                  <g ref={rightPupilRef}>
+                    <circle cx="88" cy="52" r="4.6" fill="#2d241e" />
+                    <circle cx="86.5" cy="50.3" r="1.6" fill="#ffffff" />
+                  </g>
+                </g>
+
+                <ellipse cx="70" cy="58.5" rx="3.4" ry="2.1" fill="#3b332d" />
+                <path
+                  d="M66.5 63 C68 64.5, 72 64.5, 73.5 63"
+                  fill="none"
+                  stroke="#3b332d"
+                  strokeWidth="1.6"
+                  strokeLinecap="round"
+                />
+              </g>
+            </svg>
+          </div>
+
+          {/* Badges + Continuous Streak Bar Orbiting Around Character */}
+          <div className="companion-character-badges">
+            <Link
+              href="/leaderboard"
+              className="companion-badge-chip companion-badge-chip--streak"
+              title={`${streakDays} continuous day streak · ${totalActiveDays} total active days`}
+              onMouseEnter={() => setHoveredTile('streak')}
+              onMouseLeave={() => setHoveredTile(null)}
+            >
+              <Flame size={13} />
+              <span>{streakDays}d Streak</span>
+            </Link>
+
+            {visibleOrbitBadges.map((b) => (
+              <Link
+                key={b.id}
+                href="/leaderboard"
+                className="companion-badge-orb"
+                title={`${b.name}${b.description ? ` — ${b.description}` : ''}`}
+                onMouseEnter={() => setHoveredTile('badges')}
+                onMouseLeave={() => setHoveredTile(null)}
+              >
+                {b.icon.startsWith('http') ? (
+                  <img src={b.icon} alt={b.name} width={18} height={18} style={{ objectFit: 'contain' }} />
+                ) : (
+                  <span>{b.icon}</span>
+                )}
+              </Link>
+            ))}
+
+            <Link
+              href="/leaderboard"
+              className="companion-badge-chip companion-badge-chip--badges"
+              title="View all your earned & locked badges on Leaderboard"
+              onMouseEnter={() => setHoveredTile('badges')}
+              onMouseLeave={() => setHoveredTile(null)}
+            >
+              <Award size={13} />
+              <span>
+                {earnedBadges.length}/{totalBadgesCount} Badges
+              </span>
+            </Link>
+          </div>
         </div>
 
-        {/* Right: Compact 4rem x 2rem Floating Notices Pill */}
-        <Link
-          href="/notices"
-          className="companion-mini-pill companion-mini-pill--notices"
-          title="View all global & course notices"
-          aria-label={`Notices: ${noticesCount}. Click to view all notices.`}
-          onMouseEnter={() => setHoveredTile('notices')}
-          onMouseLeave={() => setHoveredTile(null)}
-        >
-          <BellRing size={13} />
-          <span className="companion-mini-label">Notice</span>
-          <span className="companion-mini-count">{noticesCount}</span>
-          <ArrowUpRight size={12} className="companion-mini-arrow" />
-        </Link>
-      </div>
-
-      {/* Bottom: Matching Floating Quick-Nav Pills */}
-      <div className="companion-quick-links" role="navigation" aria-label="Quick Dashboard Shortcuts">
-        {QUICK_LINKS.map(({ id, label, href, tone, Icon }, index) => (
+        {/* RIGHT FLOATING WING */}
+        <div className="companion-wing companion-wing--right">
           <Link
-            key={id}
-            href={href}
-            className={`companion-mini-pill companion-mini-pill--${tone}`}
-            style={{ animationDelay: `${0.25 * (index + 1)}s` }}
-            onMouseEnter={() => setHoveredTile(id)}
+            href="/notices"
+            className="companion-mini-pill companion-mini-pill--notices companion-float-pos-1"
+            title="View all global & course notices"
+            onMouseEnter={() => setHoveredTile('notices')}
             onMouseLeave={() => setHoveredTile(null)}
           >
-            <Icon size={13} />
-            <span className="companion-mini-label">{label}</span>
+            <BellRing size={13} />
+            <span className="companion-mini-label">Notice</span>
+            <span className="companion-mini-count">{noticesCount}</span>
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
-        ))}
+
+          <Link
+            href="/profile"
+            className="companion-mini-pill companion-mini-pill--rose companion-float-pos-2"
+            title="View your student profile"
+            onMouseEnter={() => setHoveredTile('profile')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            <User size={13} />
+            <span className="companion-mini-label">Profile</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
+
+          <Link
+            href="/code-arena/profile"
+            className="companion-mini-pill companion-mini-pill--teal companion-float-pos-3"
+            title="Open synced coding profile"
+            onMouseEnter={() => setHoveredTile('coding-profile')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            <Code2 size={13} />
+            <span className="companion-mini-label">Coding Profile</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
+
+          <Link
+            href="/leaderboard"
+            className="companion-mini-pill companion-mini-pill--flame companion-float-pos-4"
+            title={`${streakDays} continuous day streak · ${totalActiveDays} total active days`}
+            onMouseEnter={() => setHoveredTile('streak')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            <Flame size={13} />
+            <span className="companion-mini-label">Day Streak</span>
+            <span className="companion-mini-count">{streakDays}</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
+        </div>
       </div>
     </section>
   );
 }
-
