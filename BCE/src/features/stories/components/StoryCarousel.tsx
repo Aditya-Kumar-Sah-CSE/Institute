@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Image from 'next/image';
-import { Plus, User } from 'lucide-react';
+import { Plus, User, Play } from 'lucide-react';
 import { fetchStoryFeed } from '@/features/stories/actions/stories';
 import { createClient } from '@/lib/supabase/client';
 import type { Story, StoryItem } from '@/types/database';
@@ -19,6 +19,12 @@ export default function StoryCarousel({ currentUserId, currentUserAvatar }: { cu
   const [feed, setFeed] = useState<StoryFeedData>({ myStory: null, activeStories: [] });
   const [loading, setLoading] = useState(true);
   const [userAvatar, setUserAvatar] = useState<string | null>(currentUserAvatar || null);
+  const [brokenUrls, setBrokenUrls] = useState<Record<string, boolean>>({});
+
+  const markUrlBroken = (url?: string | null) => {
+    if (!url) return;
+    setBrokenUrls((prev) => (prev[url] ? prev : { ...prev, [url]: true }));
+  };
   
   // Internal State
   const [composeOpen, setComposeOpen] = useState(false);
@@ -133,16 +139,66 @@ export default function StoryCarousel({ currentUserId, currentUserAvatar }: { cu
               }
             }}
           >
-             {/* Thumbnail background logic if exist */}
+             {/* Thumbnail background logic without mounting heavy video elements in carousel */}
              {(() => {
-               const myAvatar = userAvatar || feed.myStory?.profile?.avatar_url || currentUserAvatar;
+               const myAvatarRaw = userAvatar || feed.myStory?.profile?.avatar_url || currentUserAvatar;
+               const myAvatar = myAvatarRaw && !brokenUrls[myAvatarRaw] ? myAvatarRaw : null;
+               const myFirstItem = hasMyStory ? feed.myStory?.items?.[0] : undefined;
+               const myStoryThumb =
+                 myFirstItem?.media_type === 'image'
+                   ? myFirstItem.media_url
+                   : myFirstItem?.media_type === 'video'
+                   ? myFirstItem.thumbnail_url
+                   : null;
+               const validStoryThumb = myStoryThumb && !brokenUrls[myStoryThumb] ? myStoryThumb : null;
+
                return (
                  <>
-                   {(hasMyStory && feed.myStory?.items?.[0]?.media_url && feed.myStory.items[0].media_type === 'image') ? (
-                      <Image src={feed.myStory.items[0].media_url} alt="My Progress" fill className="object-cover opacity-80" style={{ objectFit: 'cover', opacity: 0.8 }} unoptimized />
+                   {validStoryThumb ? (
+                      <Image
+                        src={validStoryThumb}
+                        alt="My Progress"
+                        fill
+                        sizes="105px"
+                        className="object-cover opacity-80"
+                        style={{ objectFit: 'cover', opacity: 0.8 }}
+                        decoding="async"
+                        onError={() => markUrlBroken(validStoryThumb)}
+                        unoptimized
+                      />
                    ) : myAvatar ? (
-                      <Image src={myAvatar} alt="My Avatar" fill className="object-cover opacity-60 backdrop-blur-sm grayscale-[30%]" style={{ objectFit: 'cover', opacity: 0.6, filter: 'blur(4px) grayscale(30%)' }} unoptimized />
+                      <Image
+                        src={myAvatar}
+                        alt="My Avatar"
+                        fill
+                        sizes="105px"
+                        className="object-cover opacity-60 backdrop-blur-sm grayscale-[30%]"
+                        style={{ objectFit: 'cover', opacity: 0.6, filter: 'blur(4px) grayscale(30%)' }}
+                        decoding="async"
+                        onError={() => markUrlBroken(myAvatar)}
+                        unoptimized
+                      />
                    ) : null}
+                   {myFirstItem?.media_type === 'video' && (
+                     <div
+                       style={{
+                         position: 'absolute',
+                         top: '0.5rem',
+                         right: '0.5rem',
+                         width: '22px',
+                         height: '22px',
+                         borderRadius: '50%',
+                         background: 'rgba(0,0,0,0.65)',
+                         display: 'flex',
+                         alignItems: 'center',
+                         justifyContent: 'center',
+                         zIndex: 15,
+                         border: '1px solid rgba(255,255,255,0.25)',
+                       }}
+                     >
+                       <Play size={11} className="text-white fill-white" style={{ marginLeft: '1px' }} />
+                     </div>
+                   )}
                    <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent z-0" style={{ position: 'absolute', inset: 0, background: 'linear-gradient(to top, rgba(0,0,0,0.8), transparent)', zIndex: 0 }}></div>
 
                     {/* Avatar Area */}
@@ -165,7 +221,16 @@ export default function StoryCarousel({ currentUserId, currentUserAvatar }: { cu
                       >
                         <div style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-card)' }}>
                           {myAvatar ? (
-                             <Image src={myAvatar} alt="My Avatar" fill style={{ objectFit: 'cover', borderRadius: '50%' }} unoptimized />
+                             <Image
+                               src={myAvatar}
+                               alt="My Avatar"
+                               fill
+                               sizes="40px"
+                               style={{ objectFit: 'cover', borderRadius: '50%' }}
+                               decoding="async"
+                               onError={() => markUrlBroken(myAvatar)}
+                               unoptimized
+                             />
                           ) : (
                              <User size={20} className="text-slate-500" />
                           )}
@@ -203,15 +268,65 @@ export default function StoryCarousel({ currentUserId, currentUserAvatar }: { cu
                   setViewerActive(true);
                 }}
               >
-                {/* Background Media */}
-                {(firstItem?.media_url && firstItem.media_type === 'image') ? (
-                  <Image src={firstItem.media_url} alt="Progress" fill className="object-cover" unoptimized />
-                ) : firstItem?.media_type === 'video' && firstItem.media_url ? (
-                  <video src={firstItem.media_url} className="w-full h-full object-cover opacity-90" muted playsInline />
-                ) : story.profile?.avatar_url ? (
-                  <Image src={story.profile.avatar_url} alt="Avatar Fallback" fill className="object-cover opacity-40 blur-sm grayscale-[50%]" unoptimized />
-                ) : (
-                  <div className="w-full h-full bg-gradient-to-br from-slate-700 to-slate-900" />
+                {/* Background Media: never pre-load <video> decoders inside the horizontal strip */}
+                {(() => {
+                  const previewUrl =
+                    firstItem?.media_type === 'image'
+                      ? firstItem.media_url
+                      : firstItem?.media_type === 'video'
+                      ? firstItem.thumbnail_url
+                      : null;
+                  const validPreview = previewUrl && !brokenUrls[previewUrl] ? previewUrl : null;
+                  const validStoryAvatar =
+                    story.profile?.avatar_url && !brokenUrls[story.profile.avatar_url]
+                      ? story.profile.avatar_url
+                      : null;
+
+                  return validPreview ? (
+                    <Image
+                      src={validPreview}
+                      alt="Progress"
+                      fill
+                      sizes="105px"
+                      className="object-cover"
+                      decoding="async"
+                      onError={() => markUrlBroken(validPreview)}
+                      unoptimized
+                    />
+                  ) : validStoryAvatar ? (
+                    <Image
+                      src={validStoryAvatar}
+                      alt="Avatar Fallback"
+                      fill
+                      sizes="105px"
+                      className="object-cover opacity-40 blur-sm grayscale-[50%]"
+                      decoding="async"
+                      onError={() => markUrlBroken(validStoryAvatar)}
+                      unoptimized
+                    />
+                  ) : (
+                    <div className="w-full h-full bg-gradient-to-br from-slate-700 to-slate-900" />
+                  );
+                })()}
+                {firstItem?.media_type === 'video' && (
+                  <div
+                    style={{
+                      position: 'absolute',
+                      top: '0.5rem',
+                      right: '0.5rem',
+                      width: '22px',
+                      height: '22px',
+                      borderRadius: '50%',
+                      background: 'rgba(0,0,0,0.65)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      zIndex: 15,
+                      border: '1px solid rgba(255,255,255,0.25)',
+                    }}
+                  >
+                    <Play size={11} className="text-white fill-white" style={{ marginLeft: '1px' }} />
+                  </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent z-0"></div>
                 
@@ -233,8 +348,17 @@ export default function StoryCarousel({ currentUserId, currentUserAvatar }: { cu
                      }}
                    >
                      <div style={{ width: '100%', height: '100%', borderRadius: '50%', overflow: 'hidden', position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'var(--bg-card)' }}>
-                       {story.profile?.avatar_url ? (
-                         <Image src={story.profile.avatar_url} alt="avatar" fill style={{ objectFit: 'cover', borderRadius: '50%' }} unoptimized />
+                       {story.profile?.avatar_url && !brokenUrls[story.profile.avatar_url] ? (
+                         <Image
+                           src={story.profile.avatar_url}
+                           alt="avatar"
+                           fill
+                           sizes="40px"
+                           style={{ objectFit: 'cover', borderRadius: '50%' }}
+                           decoding="async"
+                           onError={() => markUrlBroken(story.profile?.avatar_url)}
+                           unoptimized
+                         />
                        ) : (
                          <User size={20} className="text-slate-500" />
                        )}

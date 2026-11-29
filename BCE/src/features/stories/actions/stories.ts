@@ -6,13 +6,86 @@ import type { Story, StoryItem, StoryPrivacyLevel, StoryMediaType } from '@/type
 
 // ─── Constants ──────────────────────────────────────────────────────────────
 const STORY_BUCKET = 'story_media';
-const MAX_FILE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB
+const MAX_VIDEO_SIZE_BYTES = 50 * 1024 * 1024; // 50 MB via direct signed upload
+const MAX_IMAGE_SIZE_BYTES = 20 * 1024 * 1024; // 20 MB before/after compression
 const ALLOWED_MIME_TYPES = [
   'image/jpeg', 'image/png', 'image/webp', 'image/gif',
   'video/mp4', 'video/webm', 'video/quicktime',
 ];
 
 import { uploadSingleFileWithFallback } from '@/lib/storage-service';
+
+async function ensureStoryBucket(adminSb: Awaited<ReturnType<typeof createAdminClient>>) {
+  try {
+    const { error } = await adminSb.storage.getBucket(STORY_BUCKET);
+    if (error) {
+      await adminSb.storage.createBucket(STORY_BUCKET, {
+        public: true,
+        fileSizeLimit: MAX_VIDEO_SIZE_BYTES,
+      });
+    }
+  } catch {
+    // Ignore non-fatal bucket metadata lookup failures
+  }
+}
+
+/**
+ * Generates a short-lived signed upload URL directly to Supabase Storage so bulky
+ * videos and images upload directly from the browser without hitting Next.js 5MB
+ * Server Action limits or buffering large files in serverless memory.
+ */
+export async function createStorySignedUploadUrl(params: {
+  filename: string;
+  mimeType: string;
+  fileSize: number;
+}): Promise<{
+  path: string;
+  token: string;
+  publicUrl: string;
+  mediaType: StoryMediaType;
+}> {
+  const supabase = await createClient();
+  const { data: userData } = await supabase.auth.getUser();
+  if (!userData?.user) throw new Error('Not authenticated');
+
+  const { filename, mimeType, fileSize } = params;
+  if (!ALLOWED_MIME_TYPES.includes(mimeType)) {
+    throw new Error(`File type "${mimeType}" is not allowed.`);
+  }
+
+  const isVideo = mimeType.startsWith('video/');
+  const maxBytes = isVideo ? MAX_VIDEO_SIZE_BYTES : MAX_IMAGE_SIZE_BYTES;
+  if (!fileSize || fileSize > maxBytes) {
+    const limitMb = Math.round(maxBytes / (1024 * 1024));
+    throw new Error(`File is too large. Maximum for ${isVideo ? 'videos' : 'images'} is ${limitMb}MB.`);
+  }
+
+  const adminSb = await createAdminClient();
+  await ensureStoryBucket(adminSb);
+
+  const rawExt = filename.split('.').pop()?.toLowerCase() || (isVideo ? 'mp4' : 'webp');
+  const safeExt = rawExt.replace(/[^a-z0-9]/g, '') || 'bin';
+  const filePath = `${userData.user.id}/${crypto.randomUUID()}-${Date.now()}.${safeExt}`;
+
+  const { data, error } = await adminSb.storage
+    .from(STORY_BUCKET)
+    .createSignedUploadUrl(filePath);
+
+  if (error || !data?.token) {
+    throw new Error(error?.message || 'Failed to prepare direct upload.');
+  }
+
+  const {
+    data: { publicUrl },
+  } = adminSb.storage.from(STORY_BUCKET).getPublicUrl(filePath);
+
+  return {
+    path: filePath,
+    token: data.token,
+    publicUrl,
+    mediaType: isVideo ? 'video' : 'image',
+  };
+}
 
 // ─── Server-Side Upload Action ───────────────────────────────────────────────
 /**

@@ -43,8 +43,14 @@ export async function GET(
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
-    // Ownership check: only the file owner can access it
-    if (fileRecord.user_id !== user.id) {
+    // Ownership / community visibility check:
+    // Profile Images and Activity History (Progress stories) are shared with authenticated users;
+    // all other Drive files remain strictly private to owner / admin / developer.
+    const isSharedSocialAsset =
+      fileRecord.category === 'Profile Image' ||
+      fileRecord.category === 'Activity History';
+
+    if (fileRecord.user_id !== user.id && !isSharedSocialAsset) {
       // Check if requester is admin
       const { data: profile } = await adminSb
         .from('profiles')
@@ -79,15 +85,23 @@ export async function GET(
       accessToken = newToken;
     }
 
-    // 3. Stream file from Google Drive
+    // 3. Stream file from Google Drive (supporting Range headers for fast video seeking/buffering)
+    const driveFetchHeaders: Record<string, string> = {
+      Authorization: `Bearer ${accessToken}`,
+    };
+    const rangeHeader = request.headers.get('range');
+    if (rangeHeader) {
+      driveFetchHeaders['Range'] = rangeHeader;
+    }
+
     const driveRes = await fetch(
       `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
       {
-        headers: { Authorization: `Bearer ${accessToken}` },
+        headers: driveFetchHeaders,
       }
     );
 
-    if (!driveRes.ok) {
+    if (!driveRes.ok && driveRes.status !== 206) {
       const errText = await driveRes.text();
       console.error(`[/api/drive/files/${fileId}] Google Drive fetch error:`, errText);
       return NextResponse.json({ error: 'Failed to fetch file from Google Drive' }, { status: 502 });
@@ -98,7 +112,8 @@ export async function GET(
 
     const headers: Record<string, string> = {
       'Content-Type': fileRecord.mime_type || driveRes.headers.get('Content-Type') || 'application/octet-stream',
-      'Cache-Control': 'private, max-age=3600',
+      'Cache-Control': isSharedSocialAsset ? 'private, max-age=86400' : 'private, max-age=3600',
+      'Accept-Ranges': 'bytes',
     };
 
     if (forceDownload) {
@@ -111,11 +126,15 @@ export async function GET(
     if (contentLength) {
       headers['Content-Length'] = contentLength;
     }
+    const contentRange = driveRes.headers.get('Content-Range');
+    if (contentRange) {
+      headers['Content-Range'] = contentRange;
+    }
 
     // Stream the response
     const body = driveRes.body;
-    return new NextResponse(body as any, {
-      status: 200,
+    return new NextResponse(body as unknown as BodyInit, {
+      status: driveRes.status === 206 ? 206 : 200,
       headers,
     });
   } catch (err: any) {

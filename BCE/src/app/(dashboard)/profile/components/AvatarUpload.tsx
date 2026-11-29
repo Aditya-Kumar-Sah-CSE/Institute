@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation';
 import Modal from '@/components/ui/Modal';
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/shared/UserAvatar';
+import { compressImageFile } from '@/lib/media-compression';
 import { User } from 'lucide-react';
 
 interface AvatarUploadProps {
@@ -26,9 +27,9 @@ export default function AvatarUpload({ userId, currentAvatarUrl, name }: AvatarU
     const file = e.target.files?.[0];
     if (!file) return;
 
-    // Validate size (2MB max)
-    if (file.size > 2 * 1024 * 1024) {
-      setError('Image must be less than 2MB');
+    // Validate max raw input size (20MB) before client-side compression
+    if (file.size > 20 * 1024 * 1024) {
+      setError('Image must be less than 20MB');
       return;
     }
 
@@ -42,9 +43,15 @@ export default function AvatarUpload({ userId, currentAvatarUrl, name }: AvatarU
       setIsUploading(true);
       setError(null);
       setIsPreviewOpen(false); // Close preview if open
-      
+
+      // Downscale & compress bulky phone camera photos cleanly before uploading
+      const optimizedAvatar = await compressImageFile(file, {
+        maxDimension: 512,
+        maxBytes: 350 * 1024,
+      });
+
       const formData = new FormData();
-      formData.append('file', file);
+      formData.append('file', optimizedAvatar);
       
       const result = await uploadAvatarToServer(formData);
       

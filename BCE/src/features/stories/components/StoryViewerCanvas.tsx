@@ -70,6 +70,18 @@ export default function StoryViewerCanvas({
   
   const isMyStory = activeStory?.user_id === currentUserId;
 
+  // Release hardware video decoder memory immediately when changing slides or closing viewer
+  useEffect(() => {
+    const vid = videoRef.current;
+    return () => {
+      if (vid) {
+        vid.pause();
+        vid.removeAttribute('src');
+        vid.load();
+      }
+    };
+  }, [currentItem?.id]);
+
   // Next/Prev Logic
   const goToNext = useCallback(() => {
     if (showEmojiPicker || viewsOpen) return;
@@ -421,40 +433,36 @@ export default function StoryViewerCanvas({
             onPointerUp={() => setIsPaused(false)}
             onPointerLeave={() => setIsPaused(false)}
           >
-             {/* Ambient backdrop to eliminate harsh empty bars without stretching the main media */}
-             {currentItem.media_url && (
-               <div 
-                 style={{ 
-                   position: 'absolute', 
-                   inset: -20, 
-                   filter: 'blur(35px) brightness(0.55)', 
-                   transform: 'scale(1.2)', 
-                   pointerEvents: 'none', 
-                   zIndex: 1,
-                   overflow: 'hidden'
-                 }}
-               >
-                 {currentItem.media_type === 'video' ? (
-                   <video 
-                     src={currentItem.media_url} 
-                     autoPlay 
-                     playsInline 
-                     muted 
-                     loop 
-                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
-                   />
-                 ) : (
+             {/* Ambient backdrop without mounting a second duplicate <video> decoder */}
+             {(() => {
+               const backdropUrl =
+                 currentItem.media_type === 'image'
+                   ? currentItem.media_url
+                   : currentItem.thumbnail_url;
+               if (!backdropUrl) return null;
+               return (
+                 <div 
+                   style={{ 
+                     position: 'absolute', 
+                     inset: -20, 
+                     filter: 'blur(35px) brightness(0.55)', 
+                     transform: 'scale(1.2)', 
+                     pointerEvents: 'none', 
+                     zIndex: 1,
+                     overflow: 'hidden'
+                   }}
+                 >
                    <Image 
-                     src={currentItem.media_url} 
+                     src={backdropUrl} 
                      alt="" 
                      fill 
                      style={{ objectFit: 'cover' }} 
                      unoptimized 
                      priority
                    />
-                 )}
-               </div>
-             )}
+                 </div>
+               );
+             })()}
 
              {/* Main Foreground Media: Perfectly centered, never stretched, preserves natural aspect ratio */}
              {currentItem.media_type === 'video' && currentItem.media_url ? (
@@ -462,6 +470,8 @@ export default function StoryViewerCanvas({
                  <video 
                    ref={videoRef}
                    src={currentItem.media_url}
+                   poster={currentItem.thumbnail_url || undefined}
+                   preload="metadata"
                    autoPlay
                    playsInline
                    muted={isAudioMuted}

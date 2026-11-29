@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { User } from 'lucide-react';
 
@@ -14,6 +14,11 @@ interface UserAvatarProps {
 
 export default function UserAvatar({ url, name, size = 40, className, style }: UserAvatarProps) {
   const [error, setError] = useState(false);
+
+  useEffect(() => {
+    setError(false);
+  }, [url]);
+
   const initial = name ? name.trim().charAt(0).toUpperCase() : null;
 
   return (
@@ -44,6 +49,7 @@ export default function UserAvatar({ url, name, size = 40, className, style }: U
           fill 
           sizes={`${size}px`}
           style={{ objectFit: 'cover' }}
+          decoding="async"
           onError={() => setError(true)}
           unoptimized={true}
         />

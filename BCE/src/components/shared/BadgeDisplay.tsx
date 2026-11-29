@@ -25,7 +25,7 @@ export default function BadgeDisplay({ allBadges, earnedBadges, compact = false,
   const [isSharing, setIsSharing] = useState(false);
   const [isAddingToStory, setIsAddingToStory] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
-  const [isExpanded, setIsExpanded] = useState(false);
+  const [showStaticGrid, setShowStaticGrid] = useState(false);
   const popupRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -262,52 +262,117 @@ export default function BadgeDisplay({ allBadges, earnedBadges, compact = false,
     </div>
   ) : null;
 
-  const badgesToShow = isExpanded ? allBadges : allBadges.slice(0, 6);
+  const renderBadgeCard = (badge: Badge, keyPrefix: string) => {
+    const isEarned = earnedIds.has(badge.id);
+    const displayName = badge.name.length > 18 ? badge.name.substring(0, 18) + '...' : badge.name;
+    return (
+      <div
+        key={`${keyPrefix}-${badge.id}`}
+        onClick={() => isEarned && handleOpenBadge(badge)}
+        className={`badge-item ${isEarned ? 'badge-earned' : 'badge-locked'}`}
+        style={{ cursor: isEarned ? 'pointer' : 'default' }}
+        title={`${badge.name}: ${badge.description || ''}`}
+      >
+        {badge.icon.startsWith('http') ? (
+          <Image
+            src={badge.icon}
+            alt={badge.name}
+            width={56}
+            height={56}
+            className="badge-icon"
+            style={{ objectFit: 'contain' }}
+            decoding="async"
+            unoptimized
+          />
+        ) : (
+          <span className="badge-icon">{badge.icon}</span>
+        )}
+        {!compact && <span className="badge-name">{displayName}</span>}
+      </div>
+    );
+  };
+
+  // Prioritize earned badges near the front while keeping every badge in the cyclical loop
+  const orderedBadges = [...allBadges].sort((a, b) => {
+    const aEarned = earnedIds.has(a.id) ? 0 : 1;
+    const bEarned = earnedIds.has(b.id) ? 0 : 1;
+    return aEarned - bEarned;
+  });
+
+  const mobileRowOne = orderedBadges.filter((_, idx) => idx % 2 === 0);
+  const mobileRowTwo = orderedBadges.filter((_, idx) => idx % 2 === 1);
+  const desktopDurationSec = Math.max(24, orderedBadges.length * 1.45);
+  const mobileDurationSec = Math.max(20, Math.ceil(orderedBadges.length / 2) * 1.45);
 
   return (
     <>
-      <div className={`badge-display ${compact ? 'badge-compact' : ''} ${className}`}>
-        {badgesToShow.map((badge) => {
-          const isEarned = earnedIds.has(badge.id);
-          const displayName = badge.name.length > 18 ? badge.name.substring(0, 18) + '...' : badge.name;
-          return (
-            <div
-              key={badge.id}
-              onClick={() => isEarned && handleOpenBadge(badge)}
-              className={`badge-item ${isEarned ? 'badge-earned' : 'badge-locked'}`}
-              style={{ cursor: isEarned ? 'pointer' : 'default' }}
-              title={`${badge.name}: ${badge.description || ''}`}
-            >
-              {badge.icon.startsWith('http') ? (
-                <Image src={badge.icon} alt={badge.name} width={56} height={56} className="badge-icon" style={{ objectFit: 'contain' }} />
-              ) : (
-                <span className="badge-icon">{badge.icon}</span>
-              )}
-              {!compact && <span className="badge-name">{displayName}</span>}
+      {compact || showStaticGrid || allBadges.length <= 4 ? (
+        <div className={`badge-display ${compact ? 'badge-compact' : ''} ${className}`}>
+          {orderedBadges.map((badge) => renderBadgeCard(badge, 'grid'))}
+        </div>
+      ) : (
+        <div className={`badge-marquee-section ${className}`}>
+          {/* Desktop / Tablet: single smooth cyclical row across all badges */}
+          <div className="badge-marquee-desktop">
+            <div className="badge-marquee-viewport">
+              <div
+                className="badge-marquee-track"
+                style={{ '--marquee-duration': `${desktopDurationSec}s` } as React.CSSProperties}
+              >
+                {orderedBadges.map((badge) => renderBadgeCard(badge, 'desk-a'))}
+                {orderedBadges.map((badge) => renderBadgeCard(badge, 'desk-b'))}
+              </div>
             </div>
-          );
-        })}
-      </div>
+          </div>
 
-      {allBadges.length > 6 && (
-        <div style={{ display: 'flex', justifyContent: 'center', marginTop: 'var(--space-md)' }}>
-          <button 
-            onClick={() => setIsExpanded(!isExpanded)}
+          {/* Mobile: 2 smooth cyclical rows across all badges */}
+          <div className="badge-marquee-mobile">
+            <div className="badge-marquee-viewport">
+              <div
+                className="badge-marquee-track"
+                style={{ '--marquee-duration': `${mobileDurationSec}s` } as React.CSSProperties}
+              >
+                {mobileRowOne.map((badge) => renderBadgeCard(badge, 'mob1-a'))}
+                {mobileRowOne.map((badge) => renderBadgeCard(badge, 'mob1-b'))}
+              </div>
+            </div>
+            {mobileRowTwo.length > 0 && (
+              <div className="badge-marquee-viewport">
+                <div
+                  className="badge-marquee-track badge-marquee-track-reverse"
+                  style={{ '--marquee-duration': `${Math.round(mobileDurationSec * 1.08)}s` } as React.CSSProperties}
+                >
+                  {mobileRowTwo.map((badge) => renderBadgeCard(badge, 'mob2-a'))}
+                  {mobileRowTwo.map((badge) => renderBadgeCard(badge, 'mob2-b'))}
+                </div>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+
+      {!compact && allBadges.length > 4 && (
+        <div className="badge-marquee-controls" style={{ marginTop: 'var(--space-sm)' }}>
+          <span className="badge-marquee-hint">
+            Tap any unlocked badge to celebrate • Hover or press to pause
+          </span>
+          <button
+            type="button"
+            onClick={() => setShowStaticGrid((prev) => !prev)}
             style={{
               background: 'transparent',
               border: '1px solid var(--glass-border)',
               color: 'var(--text-secondary)',
-              padding: '6px 16px',
+              padding: '5px 14px',
               borderRadius: 'var(--radius-full)',
-              fontSize: 'var(--text-sm)',
+              fontSize: '12px',
               cursor: 'pointer',
               transition: 'all 0.2s ease',
-              marginTop: '4px'
             }}
             onMouseOver={(e) => { e.currentTarget.style.color = 'var(--text-primary)'; e.currentTarget.style.background = 'var(--bg-elevated)'; }}
             onMouseOut={(e) => { e.currentTarget.style.color = 'var(--text-secondary)'; e.currentTarget.style.background = 'transparent'; }}
           >
-            {isExpanded ? 'Show Less' : `Show More (${allBadges.length - 6} Locked)`}
+            {showStaticGrid ? 'Auto Marquee' : `View All Grid (${allBadges.length})`}
           </button>
         </div>
       )}

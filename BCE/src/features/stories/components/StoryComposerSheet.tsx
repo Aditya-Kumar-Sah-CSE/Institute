@@ -9,7 +9,8 @@ import {
   Bold, Italic, Underline, AlignLeft, AlignCenter, AlignRight, Type as FontIcon 
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
-import { uploadStoryMedia, createStoryItem } from '@/features/stories/actions/stories';
+import { createStorySignedUploadUrl, uploadStoryMedia, createStoryItem } from '@/features/stories/actions/stories';
+import { compressImageFile, extractVideoThumbnail } from '@/lib/media-compression';
 
 interface StoryComposerSheetProps {
   isOpen: boolean;
@@ -18,7 +19,8 @@ interface StoryComposerSheetProps {
 }
 
 const ALLOWED_TYPES = ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'video/mp4', 'video/webm', 'video/quicktime'];
-const MAX_SIZE_MB = 20;
+const MAX_VIDEO_SIZE_MB = 50;
+const MAX_IMAGE_SIZE_MB = 25;
 
 const TEXT_BG_GRADIENTS = [
   'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
@@ -61,6 +63,8 @@ interface MediaDraft {
   id: string;
   file: File;
   previewUrl: string;
+  thumbPreviewUrl?: string | null;
+  thumbnailFile?: File | null;
   caption: string;
   type: string;
 }
@@ -105,12 +109,29 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
   
   const fileInputRef = useRef<HTMLInputElement>(null);
 
+  const mediaDraftsRef = useRef<MediaDraft[]>([]);
+  useEffect(() => {
+    mediaDraftsRef.current = mediaDrafts;
+  }, [mediaDrafts]);
+
   useEffect(() => {
     setIsMounted(true);
+    return () => {
+      mediaDraftsRef.current.forEach((d) => {
+        URL.revokeObjectURL(d.previewUrl);
+        if (d.thumbPreviewUrl) URL.revokeObjectURL(d.thumbPreviewUrl);
+      });
+    };
   }, []);
+
+  const revokeDraftUrls = (draft: MediaDraft) => {
+    URL.revokeObjectURL(draft.previewUrl);
+    if (draft.thumbPreviewUrl) URL.revokeObjectURL(draft.thumbPreviewUrl);
+  };
 
   const handleClose = () => {
     if (isUploading) return;
+    mediaDrafts.forEach(revokeDraftUrls);
     setMode('choose');
     setTextContent('');
     setError(null);
@@ -120,7 +141,7 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
     onClose();
   };
 
-  const handleFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = Array.from(e.target.files || []);
     if (!files.length) return;
     setError(null);
@@ -132,18 +153,32 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
         return;
       }
       const isVideo = file.type.startsWith('video/');
-      const limitMb = isVideo ? 10 : 20;
+      const limitMb = isVideo ? MAX_VIDEO_SIZE_MB : MAX_IMAGE_SIZE_MB;
       if (file.size > limitMb * 1024 * 1024) {
         setError(`File "${file.name}" is too large. Maximum is ${limitMb}MB.`);
         return;
       }
-      newDrafts.push({
-        id: Math.random().toString(36).substring(2, 9),
-        file,
-        previewUrl: URL.createObjectURL(file),
-        caption: '',
-        type: file.type.startsWith('video/') ? 'video' : 'image'
-      });
+
+      if (isVideo) {
+        const thumbFile = await extractVideoThumbnail(file, 540);
+        newDrafts.push({
+          id: Math.random().toString(36).substring(2, 9),
+          file,
+          previewUrl: URL.createObjectURL(file),
+          thumbnailFile: thumbFile,
+          thumbPreviewUrl: thumbFile ? URL.createObjectURL(thumbFile) : null,
+          caption: '',
+          type: 'video',
+        });
+      } else {
+        newDrafts.push({
+          id: Math.random().toString(36).substring(2, 9),
+          file,
+          previewUrl: URL.createObjectURL(file),
+          caption: '',
+          type: 'image',
+        });
+      }
     }
 
     setMediaDrafts(prev => [...prev, ...newDrafts]);
@@ -153,6 +188,8 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
 
   const handleRemoveMedia = (id: string) => {
     setMediaDrafts(prev => {
+      const removed = prev.find(m => m.id === id);
+      if (removed) revokeDraftUrls(removed);
       const filtered = prev.filter(m => m.id !== id);
       if (filtered.length === 0) setMode('choose');
       return filtered;
@@ -164,6 +201,44 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
 
   const handleUpdateMediaCaption = (id: string, caption: string) => {
     setMediaDrafts(prev => prev.map(m => m.id === id ? { ...m, caption } : m));
+  };
+
+  const uploadMediaDirectOrFallback = async (
+    supabase: ReturnType<typeof createClient>,
+    fileToUpload: File
+  ): Promise<{ url: string; mediaType: 'image' | 'video' | 'text' }> => {
+    try {
+      const signed = await createStorySignedUploadUrl({
+        filename: fileToUpload.name,
+        mimeType: fileToUpload.type || 'application/octet-stream',
+        fileSize: fileToUpload.size,
+      });
+
+      const { error: signedUploadErr } = await supabase.storage
+        .from('story_media')
+        .uploadToSignedUrl(signed.path, signed.token, fileToUpload, {
+          contentType: fileToUpload.type || 'application/octet-stream',
+          cacheControl: '31536000',
+          upsert: true,
+        });
+
+      if (signedUploadErr) {
+        throw new Error(signedUploadErr.message);
+      }
+
+      return { url: signed.publicUrl, mediaType: signed.mediaType };
+    } catch (directErr) {
+      // Fallback to server action only when payload stays safely under Next.js 5MB body limit
+      if (fileToUpload.size <= 4 * 1024 * 1024) {
+        const formData = new FormData();
+        formData.append('file', fileToUpload);
+        const uploadRes = await uploadStoryMedia(formData);
+        if (uploadRes?.url) {
+          return { url: uploadRes.url, mediaType: uploadRes.mediaType };
+        }
+      }
+      throw directErr;
+    }
   };
 
   const handlePostAllMedia = async () => {
@@ -181,18 +256,30 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
       for (let i = 0; i < mediaDrafts.length; i++) {
         setUploadProgress({ current: i + 1, total: mediaDrafts.length });
         const draft = mediaDrafts[i];
-        
-        const formData = new FormData();
-        formData.append('file', draft.file);
 
-        const uploadRes = await uploadStoryMedia(formData);
-        if (!uploadRes || !uploadRes.url) {
-          throw new Error('Failed to upload story media.');
+        const preparedFile =
+          draft.type === 'image'
+            ? await compressImageFile(draft.file, { maxDimension: 1440, maxBytes: 900 * 1024 })
+            : draft.file;
+
+        const uploadRes = await uploadMediaDirectOrFallback(supabase, preparedFile);
+
+        let uploadedThumbUrl: string | null = null;
+        if (draft.type === 'video') {
+          const thumbFile = draft.thumbnailFile || (await extractVideoThumbnail(draft.file, 540));
+          if (thumbFile) {
+            try {
+              const thumbUpload = await uploadMediaDirectOrFallback(supabase, thumbFile);
+              uploadedThumbUrl = thumbUpload.url;
+            } catch {
+              // Video thumbnail is best-effort; do not block story creation if thumb fails
+            }
+          }
         }
 
         await createStoryItem({
           mediaUrl: uploadRes.url,
-          thumbnailUrl: null,
+          thumbnailUrl: uploadedThumbUrl,
           mediaType: uploadRes.mediaType,
           caption: draft.caption.trim(),
         });
@@ -383,7 +470,7 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
                   />
 
                   <p style={{ textAlign: 'center', fontSize: '0.75rem', color: '#94a3b8', marginTop: '0.75rem' }}>
-                    Images & videos up to {MAX_SIZE_MB}MB · Select multiple items · Disappears after 24h
+                    Images auto-compressed (up to {MAX_IMAGE_SIZE_MB}MB) · Videos up to {MAX_VIDEO_SIZE_MB}MB · 24h
                   </p>
                 </>
               ) : mode === 'gallery_preview' ? (
@@ -393,7 +480,14 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
                   {mediaDrafts[activeMediaIndex] && (
                     <div style={{ position: 'relative', width: '100%', height: '14rem', borderRadius: '1rem', overflow: 'hidden', marginBottom: '1rem', backgroundColor: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                       {mediaDrafts[activeMediaIndex].type === 'video' ? (
-                        <video src={mediaDrafts[activeMediaIndex].previewUrl} controls style={{ width: '100%', height: '100%', objectFit: 'contain' }} />
+                        <video
+                          src={mediaDrafts[activeMediaIndex].previewUrl}
+                          poster={mediaDrafts[activeMediaIndex].thumbPreviewUrl || undefined}
+                          preload="metadata"
+                          playsInline
+                          controls
+                          style={{ width: '100%', height: '100%', objectFit: 'contain' }}
+                        />
                       ) : (
                         <NextImage src={mediaDrafts[activeMediaIndex].previewUrl} alt="Preview" fill style={{ objectFit: 'contain' }} unoptimized />
                       )}
@@ -455,7 +549,17 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
                             boxShadow: activeMediaIndex === idx ? '0 0 10px rgba(34, 211, 238, 0.4)' : 'none',
                           }}
                         >
-                          <NextImage src={draft.previewUrl} alt="Thumb" fill style={{ objectFit: 'cover' }} unoptimized />
+                          {draft.type === 'video' ? (
+                            draft.thumbPreviewUrl ? (
+                              <NextImage src={draft.thumbPreviewUrl} alt="Video thumb" fill style={{ objectFit: 'cover' }} unoptimized />
+                            ) : (
+                              <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #1e293b, #0f172a)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#22d3ee', fontSize: '18px' }}>
+                                ▶
+                              </div>
+                            )
+                          ) : (
+                            <NextImage src={draft.previewUrl} alt="Thumb" fill style={{ objectFit: 'cover' }} unoptimized />
+                          )}
                           <span style={{ position: 'absolute', bottom: '2px', right: '4px', fontSize: '10px', color: 'white', fontWeight: 'bold', textShadow: '0 1px 3px black' }}>
                             #{idx + 1}
                           </span>
