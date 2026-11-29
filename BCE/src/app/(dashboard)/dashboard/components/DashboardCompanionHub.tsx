@@ -2,12 +2,46 @@
 
 import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
-import { ArrowUpRight, BarChart3, BellRing, Sparkles } from 'lucide-react';
+import {
+  ArrowUpRight,
+  BarChart3,
+  BellRing,
+  Code2,
+  Sparkles,
+  Swords,
+  Terminal,
+  Trophy,
+  User,
+} from 'lucide-react';
 
 interface DashboardCompanionHubProps {
   activePollsCount: number;
   noticesCount: number;
 }
+
+type HoveredItem =
+  | 'polls'
+  | 'notices'
+  | 'leaderboard'
+  | 'battle'
+  | 'compiler'
+  | 'profile'
+  | 'coding-profile'
+  | null;
+
+const QUICK_LINKS: {
+  id: Exclude<HoveredItem, 'polls' | 'notices' | null>;
+  label: string;
+  href: string;
+  tone: 'gold' | 'violet' | 'sky' | 'rose' | 'teal';
+  Icon: React.ElementType;
+}[] = [
+  { id: 'leaderboard', label: 'Leaderboard', href: '/leaderboard', tone: 'gold', Icon: Trophy },
+  { id: 'battle', label: 'Join Battle', href: '/code-arena', tone: 'violet', Icon: Swords },
+  { id: 'compiler', label: 'Compiler', href: '/code-arena/compiler', tone: 'sky', Icon: Terminal },
+  { id: 'profile', label: 'Profile', href: '/profile', tone: 'rose', Icon: User },
+  { id: 'coding-profile', label: 'Coding Profile', href: '/code-arena/profile', tone: 'teal', Icon: Code2 },
+];
 
 export default function DashboardCompanionHub({
   activePollsCount,
@@ -23,7 +57,7 @@ export default function DashboardCompanionHub({
 
   const [isHovered, setIsHovered] = useState(false);
   const [isBlinking, setIsBlinking] = useState(false);
-  const [hoveredTile, setHoveredTile] = useState<'polls' | 'notices' | null>(null);
+  const [hoveredTile, setHoveredTile] = useState<HoveredItem>(null);
 
   // Periodic natural blink
   useEffect(() => {
@@ -126,6 +160,16 @@ export default function DashboardCompanionHub({
       ? 'Jump into active polls!'
       : hoveredTile === 'notices'
       ? 'Check latest notices!'
+      : hoveredTile === 'leaderboard'
+      ? 'Check your rank 🏆'
+      : hoveredTile === 'battle'
+      ? 'Ready to duel? ⚔️'
+      : hoveredTile === 'compiler'
+      ? 'Open Cloud IDE 💻'
+      : hoveredTile === 'profile'
+      ? 'View your profile ✨'
+      : hoveredTile === 'coding-profile'
+      ? 'Inspect coding stats ⚡'
       : isHovered
       ? 'Hii! Ready to learn? ✨'
       : totalUpdates > 0
@@ -360,6 +404,24 @@ export default function DashboardCompanionHub({
           <span className="companion-mini-count">{noticesCount}</span>
           <ArrowUpRight size={12} className="companion-mini-arrow" />
         </Link>
+      </div>
+
+      {/* Bottom: Matching Floating Quick-Nav Pills */}
+      <div className="companion-quick-links" role="navigation" aria-label="Quick Dashboard Shortcuts">
+        {QUICK_LINKS.map(({ id, label, href, tone, Icon }, index) => (
+          <Link
+            key={id}
+            href={href}
+            className={`companion-mini-pill companion-mini-pill--${tone}`}
+            style={{ animationDelay: `${0.25 * (index + 1)}s` }}
+            onMouseEnter={() => setHoveredTile(id)}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            <Icon size={13} />
+            <span className="companion-mini-label">{label}</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
+        ))}
       </div>
     </section>
   );

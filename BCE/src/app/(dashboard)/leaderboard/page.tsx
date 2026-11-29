@@ -5,6 +5,7 @@ import FacultySection from '@/features/courses/components/FacultySection';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import type { LeaderboardEntry, LevelName } from '@/types';
 import Card from '@/components/ui/Card';
+import XPBar from '@/components/shared/XPBar';
 import { User } from 'lucide-react';
 import dynamic from 'next/dynamic';
 import StudentAppShowcase from '@/features/leaderboard/components/StudentAppShowcase';
@@ -182,6 +183,22 @@ export default async function LeaderboardPage({
       <div className="page-header" style={{ marginBottom: 0 }}>
         <h1 className="text-gradient" style={{ margin: 0 }}>Hall of Fame</h1>
       </div>
+
+      {userProfile && (
+        <Card variant="glass" padding="lg">
+          <h2
+            style={{
+              fontSize: 'var(--text-lg)',
+              fontWeight: 700,
+              margin: '0 0 var(--space-md) 0',
+              color: 'var(--text-primary)',
+            }}
+          >
+            Current Progress
+          </h2>
+          <XPBar xp={userProfile.xp || 0} size="lg" />
+        </Card>
+      )}
 
       <div style={{ marginTop: 0 }}>
          {<StoryCarousel currentUserId={user?.id} currentUserAvatar={user?.user_metadata?.avatar_url} />}
