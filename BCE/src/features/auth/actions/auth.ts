@@ -85,7 +85,7 @@ export async function signUp(formData: FormData) {
     const siteUrl = await resolveSiteUrl();
     const implicitAuth = createImplicitAuthClient();
 
-    const { error } = await implicitAuth.auth.signUp({
+    const { data, error } = await implicitAuth.auth.signUp({
       email,
       password,
       options: {
@@ -102,6 +102,13 @@ export async function signUp(formData: FormData) {
         };
       }
       return { error: error.message };
+    }
+
+    // Supabase returns an empty identities array (without error) and sends NO email if the user already exists
+    if (data?.user && Array.isArray(data.user.identities) && data.user.identities.length === 0) {
+      return {
+        error: 'An account with this email already exists. Please sign in or use Forgot Password.',
+      };
     }
   
     // Profile creation is handled automatically by the Supabase database trigger 'handle_new_user'
@@ -139,10 +146,12 @@ export async function resendVerificationEmail(email: string) {
     return { error: 'Too many requests. Please try again later.' };
   }
 
-  const supabase = await createClient();
+  const db = process.env.SUPABASE_SERVICE_ROLE_KEY
+    ? await createAdminClient()
+    : await createClient();
 
   // 4. Check if account is already verified in profiles
-  const { data: profile } = await supabase
+  const { data: profile } = await db
     .from('profiles')
     .select('is_verified')
     .eq('email', normalizedEmail)
@@ -150,8 +159,7 @@ export async function resendVerificationEmail(email: string) {
 
   if (profile?.is_verified) {
     return {
-      success: true,
-      message: 'If this account requires verification, a verification email has been sent.',
+      error: 'This email is already verified! Please go to Sign In.',
     };
   }
 
@@ -168,13 +176,11 @@ export async function resendVerificationEmail(email: string) {
 
   if (error) {
     if (error.status === 429 || error.message?.toLowerCase().includes('rate limit')) {
-      return { error: 'Please wait before requesting another email.' };
+      return { error: 'Please wait a minute before requesting another verification email.' };
     }
     console.error('[resendVerificationEmail] Supabase resend error:', error.message);
-    // Generic safe response to prevent email enumeration or internal error leakage
     return {
-      success: true,
-      message: 'If this account requires verification, a verification email has been sent.',
+      error: error.message || 'Could not send verification email. Please check SMTP settings or try again.',
     };
   }
 
