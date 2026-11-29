@@ -14,7 +14,7 @@
 }
 
 .xp-bar-has-mascot .xp-bar-labels {
-  margin-bottom: 30px;
+  margin-bottom: 78px;
 }
 
 .xp-bar-level-group {
@@ -109,7 +109,12 @@
 }
 
 .xp-bar-has-mascot .xp-bar-tooltip {
-  bottom: calc(100% + 44px);
+  bottom: calc(100% + 82px);
+}
+
+.xp-bar-tooltip-mascot {
+  border-color: rgba(251, 191, 36, 0.55);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45), 0 0 14px rgba(251, 191, 36, 0.3);
 }
 
 .xp-bar-active .xp-bar-tooltip,
@@ -118,17 +123,18 @@
   transform: translateX(-50%) translateY(0) scale(1);
 }
 
-/* Running / Dancing / Celebrating Mini Mascot */
+/* Running / Dancing / Celebrating 2x Mascot */
 .xp-bar-mascot {
   position: absolute;
-  bottom: calc(100% - 3px);
-  width: 38px;
-  height: 38px;
+  bottom: calc(100% - 4px);
+  width: 76px;
+  height: 76px;
   transform: translateX(-50%);
   transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1);
-  pointer-events: none;
+  pointer-events: auto;
+  cursor: pointer;
   z-index: 15;
-  filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.45));
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.48));
 }
 
 .xp-mascot-svg {
@@ -433,16 +439,16 @@
 
 @media (max-width: 640px) {
   .xp-bar-has-mascot .xp-bar-labels {
-    margin-bottom: 26px;
+    margin-bottom: 66px;
   }
 
   .xp-bar-mascot {
-    width: 32px;
-    height: 32px;
+    width: 64px;
+    height: 64px;
   }
 
   .xp-bar-has-mascot .xp-bar-tooltip {
-    bottom: calc(100% + 38px);
+    bottom: calc(100% + 70px);
   }
 
   .xp-bar-tooltip {

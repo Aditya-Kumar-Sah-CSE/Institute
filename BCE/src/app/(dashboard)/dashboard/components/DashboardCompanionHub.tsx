@@ -240,7 +240,7 @@ export default function DashboardCompanionHub({
       : hoveredTile === 'badges'
       ? `${earnedBadges.length}/${totalBadgesCount} badges unlocked 🏅`
       : isHovered
-      ? 'Hii! Ready to learn? ✨'
+      ? 'Hii! I am Mascot 👋'
       : totalUpdates > 0
       ? `${totalUpdates} live update${totalUpdates === 1 ? '' : 's'} waiting`
       : streakDays > 0

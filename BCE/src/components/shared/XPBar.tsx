@@ -25,6 +25,7 @@ export default function XPBar({ xp = 0, showLabel = true, size = 'md', className
   const [displayProgress, setDisplayProgress] = useState(0);
   const [isRunning, setIsRunning] = useState(true);
   const [isActive, setIsActive] = useState(false);
+  const [isMascotHovered, setIsMascotHovered] = useState(false);
   const [isCelebrating, setIsCelebrating] = useState(false);
   const [pulseSeq, setPulseSeq] = useState(0);
   const celebrateTimerRef = useRef<number | null>(null);
@@ -75,7 +76,10 @@ export default function XPBar({ xp = 0, showLabel = true, size = 'md', className
     <div
       className={`xp-bar-container xp-bar-${size} ${showMascot ? 'xp-bar-has-mascot' : ''} ${isActive ? 'xp-bar-active' : ''} ${className}`}
       onMouseEnter={() => setIsActive(true)}
-      onMouseLeave={() => setIsActive(false)}
+      onMouseLeave={() => {
+        setIsActive(false);
+        setIsMascotHovered(false);
+      }}
     >
       {showLabel && (
         <div className="xp-bar-labels">
@@ -112,21 +116,40 @@ export default function XPBar({ xp = 0, showLabel = true, size = 'md', className
         {/* Interactive floating callout pill above the mascot */}
         {showLabel && (
           <div
-            className="xp-bar-tooltip"
+            className={`xp-bar-tooltip ${isMascotHovered ? 'xp-bar-tooltip-mascot' : ''}`}
             style={{ left: `${Math.min(82, Math.max(18, displayProgress))}%` }}
           >
-            {isMaxLevel
+            {isMascotHovered
+              ? 'Hii! I am Mascot 👋'
+              : isMaxLevel
               ? `Max Level • ${safeXP.toLocaleString('en-US')} XP`
               : `${roundedPercent}% • ${remainingXP.toLocaleString('en-US')} XP to ${nextLevelLabel}`}
           </div>
         )}
 
-        {/* Running / Dancing / Celebrating Mini Mascot riding the progress tip */}
+        {/* Running / Dancing / Celebrating 2x Mascot riding the progress tip */}
         {showMascot && (
           <div
             className={`xp-bar-mascot xp-mascot-${mascotMood}`}
-            style={{ left: `${Math.min(96, Math.max(4, displayProgress))}%` }}
-            aria-hidden="true"
+            style={{ left: `${Math.min(93, Math.max(7, displayProgress))}%` }}
+            onMouseEnter={() => setIsMascotHovered(true)}
+            onMouseLeave={() => setIsMascotHovered(false)}
+            onTouchStart={() => setIsMascotHovered(true)}
+            onClick={(e) => {
+              e.stopPropagation();
+              setIsMascotHovered(true);
+              handleInteractivePulse();
+            }}
+            role="button"
+            tabIndex={0}
+            aria-label="Hii! I am Mascot"
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                setIsMascotHovered(true);
+                handleInteractivePulse();
+              }
+            }}
           >
             {(mascotMood === 'celebrating' || isActive) && (
               <span className="xp-mascot-confetti-spark">✨</span>
