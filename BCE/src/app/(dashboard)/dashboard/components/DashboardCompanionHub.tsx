@@ -63,10 +63,14 @@ export default function DashboardCompanionHub({
   const targetOffsetRef = useRef({ x: 0, y: 0 });
   const currentOffsetRef = useRef({ x: 0, y: 0 });
   const rafRef = useRef<number | null>(null);
+  const lastPointerMoveRef = useRef<number>(0);
 
   const [isHovered, setIsHovered] = useState(false);
   const [isBlinking, setIsBlinking] = useState(false);
+  const [isTapped, setIsTapped] = useState(false);
+  const [tapMessageIndex, setTapMessageIndex] = useState<number | null>(null);
   const [hoveredTile, setHoveredTile] = useState<HoveredItem>(null);
+  const tapTimerRef = useRef<number | null>(null);
 
   // Periodic natural blink
   useEffect(() => {
@@ -87,7 +91,7 @@ export default function DashboardCompanionHub({
     };
   }, []);
 
-  // Smooth zero-rerender eye tracking via requestAnimationFrame
+  // Smooth zero-rerender eye tracking (mouse + touch tap + gentle idle glance on mobile)
   useEffect(() => {
     const prefersReduced =
       typeof window !== 'undefined' &&
@@ -128,23 +132,32 @@ export default function DashboardCompanionHub({
       }
     };
 
-    const handlePointerMove = (e: PointerEvent | MouseEvent) => {
+    const lookAtPoint = (clientX: number, clientY: number) => {
       const svg = mascotRef.current;
       if (!svg) return;
       const rect = svg.getBoundingClientRect();
       const faceX = rect.left + rect.width * 0.5;
       const faceY = rect.top + rect.height * 0.42;
 
-      const deltaX = e.clientX - faceX;
-      const deltaY = e.clientY - faceY;
+      const deltaX = clientX - faceX;
+      const deltaY = clientY - faceY;
       const dist = Math.hypot(deltaX, deltaY);
       const maxOffset = 4.1;
       const scale = dist > 0 ? Math.min(1, dist / 160) : 0;
       const nx = dist > 0 ? (deltaX / dist) * maxOffset * scale : 0;
       const ny = dist > 0 ? (deltaY / dist) * maxOffset * scale : 0;
 
+      lastPointerMoveRef.current = Date.now();
       targetOffsetRef.current = { x: nx, y: ny };
       startTick();
+    };
+
+    const handlePointerMove = (e: PointerEvent | MouseEvent) => {
+      lookAtPoint(e.clientX, e.clientY);
+    };
+
+    const handlePointerDown = (e: PointerEvent) => {
+      lookAtPoint(e.clientX, e.clientY);
     };
 
     const handlePointerLeave = () => {
@@ -152,19 +165,61 @@ export default function DashboardCompanionHub({
       startTick();
     };
 
+    // Subtle curious idle eye glances for touch/mobile devices when cursor isn't moving
+    const glancePoints = [
+      { x: -2.8, y: -0.8 },
+      { x: 0, y: 0 },
+      { x: 2.8, y: -0.6 },
+      { x: 0, y: 1.6 },
+      { x: -2.2, y: 1.2 },
+      { x: 0, y: 0 },
+    ];
+    let glanceIdx = 0;
+    const idleInterval = window.setInterval(() => {
+      if (Date.now() - lastPointerMoveRef.current < 2600) return;
+      targetOffsetRef.current = glancePoints[glanceIdx % glancePoints.length];
+      glanceIdx += 1;
+      startTick();
+    }, 2400);
+
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
+    window.addEventListener('pointerdown', handlePointerDown, { passive: true });
     document.addEventListener('mouseleave', handlePointerLeave);
 
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
+      window.removeEventListener('pointerdown', handlePointerDown);
       document.removeEventListener('mouseleave', handlePointerLeave);
+      window.clearInterval(idleInterval);
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
+      if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current);
     };
   }, []);
 
+  const tapCheers = [
+    streakDays > 0 ? `${streakDays}d streak! Keep going 🔥` : 'Start your streak today! 🔥',
+    `Rank #${leaderboardRank} on Leaderboard 🏆`,
+    activeBattlesCount > 0 ? `${activeBattlesCount} live battle waiting ⚔️` : 'Challenge friends in Battles ⚔️',
+    `${earnedBadges.length}/${totalBadgesCount} badges unlocked 🏅`,
+    'Tap any pill around me! ✨',
+  ];
+
+  const handleMascotTap = () => {
+    setIsTapped(false);
+    window.requestAnimationFrame(() => setIsTapped(true));
+    setTapMessageIndex((prev) => (prev === null ? 0 : (prev + 1) % tapCheers.length));
+    if (tapTimerRef.current !== null) window.clearTimeout(tapTimerRef.current);
+    tapTimerRef.current = window.setTimeout(() => {
+      setIsTapped(false);
+      setTapMessageIndex(null);
+    }, 2400);
+  };
+
   const totalUpdates = activePollsCount + noticesCount;
   const moodLine =
-    hoveredTile === 'polls'
+    tapMessageIndex !== null
+      ? tapCheers[tapMessageIndex]
+      : hoveredTile === 'polls'
       ? 'Jump into active polls!'
       : hoveredTile === 'notices'
       ? 'Check latest notices!'
@@ -190,13 +245,20 @@ export default function DashboardCompanionHub({
       ? `${totalUpdates} live update${totalUpdates === 1 ? '' : 's'} waiting`
       : streakDays > 0
       ? `${streakDays}d continuous streak 🔥`
-      : 'All caught up ✨';
+      : 'Tap me or explore ✨';
 
   const visibleOrbitBadges = earnedBadges.slice(0, 5);
 
   return (
     <section className="companion-hub-wrapper" aria-label="Activity Hub, Mascot, Streak & Badges">
       <div className="companion-spread-grid">
+        {/* TOP ROW: Dedicated Speech Pill (Zero overlap with left/right wings) */}
+        <div className="companion-speech-row">
+          <div className="companion-speech-pill">
+            <Sparkles size={11} />
+            <span>{moodLine}</span>
+          </div>
+        </div>
         {/* LEFT FLOATING WING */}
         <div className="companion-wing companion-wing--left">
           <Link
@@ -256,14 +318,20 @@ export default function DashboardCompanionHub({
         {/* CENTER 2X MASCOT + CONTINUOUS STREAK + BADGES AROUND CHARACTER */}
         <div className="companion-center-arena">
           <div
-            className={`companion-mascot-stage ${isHovered ? 'is-hovered' : ''}`}
+            role="button"
+            tabIndex={0}
+            aria-label="Tap study companion for reaction"
+            className={`companion-mascot-stage ${isHovered ? 'is-hovered' : ''} ${isTapped ? 'is-tapped' : ''}`}
             onMouseEnter={() => setIsHovered(true)}
             onMouseLeave={() => setIsHovered(false)}
+            onClick={handleMascotTap}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                handleMascotTap();
+              }
+            }}
           >
-            <div className="companion-speech-pill">
-              <Sparkles size={11} />
-              <span>{moodLine}</span>
-            </div>
 
             <svg
               ref={mascotRef}
@@ -422,10 +490,10 @@ export default function DashboardCompanionHub({
 
                 <ellipse cx="70" cy="58.5" rx="3.4" ry="2.1" fill="#3b332d" />
                 <path
-                  d="M66.5 63 C68 64.5, 72 64.5, 73.5 63"
+                  d={isTapped ? 'M65 62 Q70 68 75 62' : 'M66.5 63 C68 64.5, 72 64.5, 73.5 63'}
                   fill="none"
                   stroke="#3b332d"
-                  strokeWidth="1.6"
+                  strokeWidth="1.7"
                   strokeLinecap="round"
                 />
               </g>

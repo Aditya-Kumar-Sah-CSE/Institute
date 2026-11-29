@@ -438,10 +438,19 @@ body.agent-drawer-open .sidebar-wrapper {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
   grid-template-areas:
+    "speech speech speech"
     "left center right"
     "left badges right";
   align-items: center;
-  gap: 10px 1.5rem;
+  gap: 14px 2rem;
+}
+
+.companion-speech-row {
+  grid-area: speech;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  width: 100%;
 }
 
 .companion-wing {
@@ -749,23 +758,28 @@ body.agent-drawer-open .sidebar-wrapper {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding-top: 22px;
+  padding: 4px 10px;
   cursor: pointer;
   user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.companion-mascot-stage.is-tapped .companion-mascot-svg {
+  animation: companionTapSpring 0.55s cubic-bezier(0.175, 0.885, 0.32, 1.275) !important;
+}
+
+.companion-mascot-stage.is-tapped .companion-wave-arm {
+  animation: companionWave 0.38s ease-in-out infinite alternate !important;
 }
 
 .companion-speech-pill {
-  position: absolute;
-  top: 0;
-  left: 50%;
-  transform: translateX(-50%);
   white-space: nowrap;
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 4px 10px;
+  padding: 5px 12px;
   border-radius: 9999px;
-  font-size: 11px;
+  font-size: 11.5px;
   font-weight: 700;
   color: var(--neon-cyan);
   background: rgba(6, 182, 212, 0.12);
@@ -843,19 +857,28 @@ body.agent-drawer-open .sidebar-wrapper {
   50% { transform: translateY(-3px); }
 }
 
+@keyframes companionTapSpring {
+  0% { transform: scale(1); }
+  28% { transform: scale(1.12, 0.88); }
+  55% { transform: scale(0.92, 1.1) translateY(-6px); }
+  78% { transform: scale(1.04, 0.96); }
+  100% { transform: scale(1); }
+}
+
 @media (max-width: 900px) {
   .companion-spread-grid {
     grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
     grid-template-areas:
+      "speech speech speech"
       "left center right"
       "badges badges badges";
-    gap: 12px 6px;
+    gap: 14px 10px;
     align-items: center;
   }
 
   .companion-wing {
     flex-direction: column;
-    gap: 8px;
+    gap: 10px;
   }
 
   .companion-wing--left {
@@ -878,24 +901,24 @@ body.agent-drawer-open .sidebar-wrapper {
   }
 
   .companion-mascot-stage {
-    padding-top: 22px;
+    padding: 4px 6px;
   }
 
   .companion-speech-pill {
-    font-size: 9.5px;
-    padding: 2px 8px;
+    font-size: 10.5px;
+    padding: 4px 10px;
   }
 
   .companion-mascot-svg {
-    width: 82px;
-    height: 82px;
+    width: 80px;
+    height: 80px;
   }
 
   .companion-mini-pill {
     min-width: 0;
     max-width: 100%;
-    height: 26px;
-    padding: 0 7px;
+    height: 27px;
+    padding: 0 8px;
     font-size: 10px;
     gap: 4px;
   }
@@ -919,22 +942,27 @@ body.agent-drawer-open .sidebar-wrapper {
 
   .companion-character-badges {
     max-width: 100%;
-    gap: 6px;
+    gap: 7px;
+    margin-top: 2px;
   }
 }
 
 @media (max-width: 400px) {
   .companion-spread-grid {
-    gap: 10px 4px;
+    gap: 12px 6px;
+  }
+
+  .companion-mascot-stage {
+    padding: 2px 4px;
   }
 
   .companion-mascot-svg {
-    width: 72px;
-    height: 72px;
+    width: 70px;
+    height: 70px;
   }
 
   .companion-mini-pill {
-    height: 24px;
+    height: 25px;
     padding: 0 6px;
     font-size: 9.5px;
     gap: 3px;
