@@ -13,10 +13,29 @@ export default async function NoticesPage() {
 
   if (!user) return null;
 
-  const [notices, { data: profile }] = await Promise.all([
+  const [globalNotices, { data: profile }, { data: enrollments }] = await Promise.all([
     getNotices(),
     supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    supabase.from('enrollments').select('course_id').eq('user_id', user.id).eq('status', 'approved'),
   ]);
+
+  const enrolledCourseIds = (enrollments || []).map((e: any) => e.course_id).filter(Boolean);
+  const { data: courseNotices } = enrolledCourseIds.length > 0
+    ? await supabase
+        .from('course_notices')
+        .select('id, course_id, title, content, created_by, created_at, profiles:created_by(name, role, email), courses:course_id(title)')
+        .in('course_id', enrolledCourseIds)
+        .order('created_at', { ascending: false })
+        .limit(50)
+    : { data: [] as any[] };
+
+  const notices = [
+    ...((globalNotices as any[]) || []).map((notice: any) => ({ ...notice, noticeScope: 'Global' })),
+    ...((courseNotices as any[]) || []).map((notice: any) => {
+      const course = Array.isArray(notice.courses) ? notice.courses[0] : notice.courses;
+      return { ...notice, author_id: notice.created_by, noticeScope: course?.title || 'Enrolled course' };
+    }),
+  ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime());
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xl)' }}>
@@ -25,7 +44,7 @@ export default async function NoticesPage() {
           All Notices
         </h1>
         <p className="text-secondary" style={{ fontSize: 'var(--text-lg)' }}>
-          Stay updated with the latest announcements from instructors.
+          Stay updated with the latest institute &amp; course announcements.
         </p>
       </div>
 

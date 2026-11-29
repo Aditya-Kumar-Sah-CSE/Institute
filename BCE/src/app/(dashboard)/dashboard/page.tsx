@@ -1,19 +1,13 @@
 import { createClient, getUser } from '@/lib/supabase/server';
-import Link from 'next/link';
 import { getNotices } from '@/features/notices/actions';
-import type { Notice } from '@/features/notices/components/NoticeBoard';
 import { getDashboardPolls } from '@/features/courses/actions/polls';
 import { getGlobalPolls } from '@/features/polls/actions';
-import DashboardGlobalPolls from './components/DashboardGlobalPolls';
-import dynamic from 'next/dynamic';
+import DashboardCompanionHub from './components/DashboardCompanionHub';
 import AddGoalDashboardCard from '@/features/goals/components/AddGoalDashboardCard';
 import DashboardContestCard from './components/DashboardContestCard';
 import DashboardSheetsCard from '@/features/code-arena/components/DashboardSheetsCard';
 import DashboardCourseCard, { type DashboardCourseSummary } from '@/features/courses/components/DashboardCourseCard';
 import { Suspense } from 'react';
-
-const NoticeBoard = dynamic(() => import('@/features/notices/components/NoticeBoard'), { loading: () => <div className="skeleton-dash" style={{ height: '300px', borderRadius: '12px' }}></div> });
-const DashboardPolls = dynamic(() => import('./components/DashboardPolls'), { loading: () => <div className="skeleton-dash" style={{ height: '200px', borderRadius: '12px' }}></div> });
 
 export default async function DashboardPage(props: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const searchParams = await props.searchParams;
@@ -130,69 +124,45 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
         <AddGoalDashboardCard initialGoal={activeGoal} />
       </div>
 
-      <div className="dashboard-bottom-row">
-        <Suspense fallback={<div className="skeleton-dash" style={{ height: '220px', borderRadius: '12px' }}></div>}>
-          <DeferredGlobalPolls userId={user.id} role={profile?.role || 'student'} email={profile?.email} />
-        </Suspense>
-        <Suspense fallback={<div className="skeleton-dash" style={{ height: '220px', borderRadius: '12px' }}></div>}>
-          <DeferredDashboardPolls userId={user.id} courseIds={enrolledCourseIds} />
-        </Suspense>
-        <Suspense fallback={<div className="skeleton-dash" style={{ height: '300px', borderRadius: '12px' }}></div>}>
-          <DeferredNotices userId={user.id} userRole={profile?.role} courseIds={enrolledCourseIds} />
-        </Suspense>
-      </div>
+      <Suspense fallback={<div className="skeleton-dash" style={{ height: '152px', borderRadius: '22px' }}></div>}>
+        <DeferredActivityHub courseIds={enrolledCourseIds} />
+      </Suspense>
     </div>
   );
 }
 
-// ── DEFERRED ASYNC COMPONENTS FOR FAST FIRST-SCREEN LOADING ──
+// ── DEFERRED ASYNC HUB FOR FAST FIRST-SCREEN LOADING ──
 
-async function DeferredGlobalPolls({ userId, role, email }: { userId: string; role: string; email?: string }) {
-  const globalPolls = await getGlobalPolls({ activeOnly: true, limit: 10 });
-  const activeGlobalPolls = (globalPolls || []).filter(
-    (poll: any) => !poll.expires_at || new Date(poll.expires_at) >= new Date()
-  );
-
-  if (!activeGlobalPolls || activeGlobalPolls.length === 0) return null;
-  return <DashboardGlobalPolls polls={activeGlobalPolls} currentUserId={userId} currentUserRole={role} currentUserEmail={email} />;
-}
-
-async function DeferredDashboardPolls({ userId, courseIds }: { userId: string; courseIds: string[] }) {
-  if (courseIds.length === 0) return null;
-
-  const { data: dashboardPolls } = await getDashboardPolls(courseIds);
-  if (!dashboardPolls || dashboardPolls.length === 0) return null;
-  return <DashboardPolls polls={dashboardPolls} currentUserId={userId} />;
-}
-
-async function DeferredNotices({ userId, userRole, courseIds }: { userId: string; userRole?: string; courseIds: string[] }) {
+async function DeferredActivityHub({ courseIds }: { courseIds: string[] }) {
   const supabase = await createClient();
-  const [globalNotices, { data: courseNotices }] = await Promise.all([
-    getNotices(10),
+  const now = new Date();
+
+  const [globalPolls, coursePollsRes, globalNotices, courseNoticesRes] = await Promise.all([
+    getGlobalPolls({ activeOnly: true, limit: 50 }),
+    courseIds.length > 0 ? getDashboardPolls(courseIds) : Promise.resolve({ data: [] as any[] }),
+    getNotices(50),
     courseIds.length > 0
       ? supabase
           .from('course_notices')
-          .select('id, course_id, title, content, created_by, created_at, profiles:created_by(name, role, email), courses:course_id(title)')
+          .select('id', { count: 'exact', head: true })
           .in('course_id', courseIds)
-          .order('created_at', { ascending: false })
-          .limit(10)
-      : Promise.resolve({ data: [] as any[] }),
+      : Promise.resolve({ count: 0 }),
   ]);
-  const notices = [
-    ...((globalNotices as any[]) || []).map((notice: any) => ({ ...notice, noticeScope: 'Global' })),
-    ...((courseNotices as any[]) || []).map((notice: any) => {
-      const course = Array.isArray(notice.courses) ? notice.courses[0] : notice.courses;
-      return { ...notice, author_id: notice.created_by, noticeScope: course?.title || 'Enrolled course' };
-    }),
-  ].sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()).slice(0, 6);
-  if (notices.length === 0) return null;
+
+  const activeGlobalPollsCount = (globalPolls || []).filter(
+    (poll: any) => !poll.expires_at || new Date(poll.expires_at) >= now
+  ).length;
+  const activeCoursePollsCount = ((coursePollsRes as any)?.data || []).filter(
+    (poll: any) => !poll.expires_at || new Date(poll.expires_at) >= now
+  ).length;
+
+  const globalNoticesCount = Array.isArray(globalNotices) ? globalNotices.length : 0;
+  const courseNoticesCount = (courseNoticesRes as any)?.count || 0;
+
   return (
-    <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-sm)', marginBottom: 'var(--space-lg)' }}>
-        <h2 style={{ fontSize: 'var(--text-2xl)', margin: 0 }}>Recent Notices</h2>
-        <Link href="/notices" style={{ color: 'var(--neon-cyan)', fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-semibold)', whiteSpace: 'nowrap' }}>View all notices →</Link>
-      </div>
-      <NoticeBoard notices={notices as Notice[]} currentUserId={userId} currentUserRole={userRole} />
-    </div>
+    <DashboardCompanionHub
+      activePollsCount={activeGlobalPollsCount + activeCoursePollsCount}
+      noticesCount={globalNoticesCount + courseNoticesCount}
+    />
   );
 }

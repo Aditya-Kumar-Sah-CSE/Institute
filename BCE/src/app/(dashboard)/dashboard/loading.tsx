@@ -25,24 +25,8 @@ export default function DashboardLoading() {
           ))}
         </div>
 
-        {/* Continue Learning Skeleton */}
-        <div style={{ marginTop: 'var(--space-2xl)' }}>
-          <div style={{ height: '28px', width: '200px', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '6px', marginBottom: 'var(--space-lg)', animation: 'pulse 1.5s infinite ease-in-out' }} />
-          <div style={{ height: '200px', width: '100%', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', animation: 'pulse 1.5s infinite ease-in-out' }} />
-        </div>
-
-        {/* Bottom Row Skeleton */}
-        <div className="dashboard-bottom-row">
-          <div className="dashboard-bottom-col">
-            <div style={{ height: '28px', width: '150px', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '6px', marginBottom: 'var(--space-lg)', animation: 'pulse 1.5s infinite ease-in-out' }} />
-            <div style={{ height: '300px', width: '100%', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', animation: 'pulse 1.5s infinite ease-in-out' }} />
-          </div>
-          
-          <div className="dashboard-bottom-col">
-             <div style={{ height: '28px', width: '150px', backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: '6px', marginBottom: 'var(--space-lg)', animation: 'pulse 1.5s infinite ease-in-out', opacity: 0 }} />
-             <div style={{ height: '400px', width: '100%', backgroundColor: 'rgba(255,255,255,0.02)', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.05)', animation: 'pulse 1.5s infinite ease-in-out' }} />
-          </div>
-        </div>
+        {/* Floating Companion Hub Skeleton */}
+        <div style={{ height: '152px', width: '100%', backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: '22px', border: '1px solid rgba(255,255,255,0.06)', animation: 'pulse 1.5s infinite ease-in-out' }} />
 
       </div>
       <style>{`
