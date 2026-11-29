@@ -228,11 +228,13 @@
 }
 
 .badge-progress-bar-bg {
+  position: relative;
   height: 4px;
   background: rgba(255, 255, 255, 0.05);
   border-radius: 2px;
-  overflow: hidden;
+  overflow: visible;
   width: 100%;
+  margin-top: 6px;
 }
 
 .badge-progress-bar-fg {

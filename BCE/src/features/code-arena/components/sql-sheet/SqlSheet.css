@@ -198,11 +198,13 @@
 }
 
 .sql-progress-track {
+  position: relative;
   width: 100%;
   height: 10px;
   border-radius: 999px;
   background: var(--bg-secondary, #e2e8f0);
-  overflow: hidden;
+  overflow: visible;
+  margin-top: 6px;
   margin-bottom: 16px;
 }
 

@@ -13,7 +13,7 @@ import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import { getIcon } from '@/lib/icon-mapper';
 import { signOut } from '@/features/auth/actions/auth';
 import { isAdminRole, isInstructorRole } from '@/lib/role-utils';
-import { MoreVertical, ArrowLeft, Smartphone, Monitor, Bot, Sliders, ChevronDown } from 'lucide-react';
+import { Menu, ArrowLeft, Smartphone, Monitor, Bot, Sliders, ChevronDown } from 'lucide-react';
 
 const ITEM_GROUPS: Record<string, string> = {
   'Dashboard': 'Overview',
@@ -29,6 +29,7 @@ const ITEM_GROUPS: Record<string, string> = {
   'Administration': 'Study',
   'Submissions': 'Study',
   'Review Submissions': 'Study',
+  'Coding Club': 'Study',
   
   'Code Arena': 'Coding',
   'Coding Sheets': 'Coding',
@@ -42,6 +43,7 @@ const ITEM_GROUPS: Record<string, string> = {
   'Notices': 'General',
   'Feedback': 'General',
   'Profile': 'General',
+  'Settings': 'General',
   'Super Admin': 'General',
 };
 
@@ -57,7 +59,7 @@ interface NavbarProps {
 
 export default function Navbar({ title, companyName, companyLogo, profile, currentView = 'student' }: NavbarProps) {
   const [isMenuOpen, setIsMenuOpen] = React.useState(false);
-  const [expandedGroups, setExpandedGroups] = React.useState<Record<string, boolean>>({ Study: false, Coding: false, Games: false, General: false });
+  const [activeGroup, setActiveGroup] = React.useState<string | null>(null);
 
   const pathname = usePathname();
   const router = useRouter();
@@ -313,6 +315,16 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
         {mounted && profile && (
           <div className="desktop-agent-buttons" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <button 
+              type="button"
+              onClick={() => window.dispatchEvent(new Event('toggleSidebar'))}
+              className="nav-toggle-sidebar-btn desktop-only-btn"
+              style={{ padding: '6px', background: 'none', border: 'none', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
+              title="Toggle Menu Sidebar"
+            >
+              <Menu size={20} />
+            </button>
+
+            <button 
               type="button" 
               className="nav-agent-btn"
               onClick={() => window.dispatchEvent(new Event('toggleSmartAgentDrawer'))}
@@ -320,16 +332,6 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
             >
               <Bot size={14} style={{ color: 'var(--neon-cyan)' }} />
               <span>Smart Agent</span>
-            </button>
-
-            <button 
-              type="button"
-              onClick={() => window.dispatchEvent(new Event('toggleSidebar'))}
-              className="nav-toggle-sidebar-btn desktop-only-btn"
-              style={{ padding: '8px', background: 'var(--bg-card)', border: '1px solid var(--border-default)', borderRadius: '8px', color: 'var(--text-primary)', cursor: 'pointer', display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-              title="Toggle Menu Sidebar"
-            >
-              <MoreVertical size={18} />
             </button>
 
             <div className="theme-toggle-nav-item">
@@ -374,6 +376,7 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
                 {GROUP_ORDER.map((groupName, idx) => {
                   const itemsInGroup = menuItems.filter(item => (ITEM_GROUPS[item.label] || 'General') === groupName);
                   if (itemsInGroup.length === 0) return null;
+                  const isGroupOpen = groupName === 'Overview' || activeGroup === groupName;
 
                   return (
                     <React.Fragment key={groupName}>
@@ -384,22 +387,39 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
                         <button
                           type="button"
                           className="mobile-group-title mobile-group-toggle"
-                          aria-expanded={expandedGroups[groupName]}
-                          onClick={() => setExpandedGroups(current => ({ ...current, [groupName]: !current[groupName] }))}
+                          aria-expanded={isGroupOpen}
+                          onClick={() => setActiveGroup(current => (current === groupName ? null : groupName))}
                         >
                           {groupName}
-                          <ChevronDown size={15} style={{ transform: expandedGroups[groupName] ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 160ms ease' }} />
+                          <ChevronDown size={15} style={{ transform: isGroupOpen ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 200ms ease' }} />
                         </button>
                       )}
-                      {(groupName === 'Overview' || expandedGroups[groupName]) && itemsInGroup.map((item) => (
-                        <Link
-                          key={item.href}
-                          href={item.href}
-                          onClick={() => setIsMenuOpen(false)}
-                        >
-                          {getIcon(item.icon, { size: 16, className: 'mobile-nav-icon' })} {item.label}
-                        </Link>
-                      ))}
+                      {groupName === 'Overview' ? (
+                        itemsInGroup.map((item) => (
+                          <Link
+                            key={item.href}
+                            href={item.href}
+                            onClick={() => setIsMenuOpen(false)}
+                          >
+                            {getIcon(item.icon, { size: 16, className: 'mobile-nav-icon' })} {item.label}
+                          </Link>
+                        ))
+                      ) : (
+                        <div className={`mobile-accordion-panel ${isGroupOpen ? 'is-open' : ''}`} aria-hidden={!isGroupOpen}>
+                          <div className="mobile-accordion-inner">
+                            {itemsInGroup.map((item) => (
+                              <Link
+                                key={item.href}
+                                href={item.href}
+                                onClick={() => setIsMenuOpen(false)}
+                                tabIndex={isGroupOpen ? undefined : -1}
+                              >
+                                {getIcon(item.icon, { size: 16, className: 'mobile-nav-icon' })} {item.label}
+                              </Link>
+                            ))}
+                          </div>
+                        </div>
+                      )}
                     </React.Fragment>
                   );
                 })}

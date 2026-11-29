@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import Button from '@/components/ui/Button';
 import UserAvatar from '@/components/shared/UserAvatar';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { getDifficultyColor } from '@/lib/utils';
 import { enrollInCourseFormAction, reapplyEnrollmentFormAction } from '@/features/courses/actions/enroll';
 import LeaveCourseButton from '@/features/courses/components/LeaveCourseButton';
@@ -376,6 +377,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
                     </div>
                     <div className="progress-bar-container">
                       <div className="progress-fill" style={{ width: `${Math.round((enrollment.progress || 0) * 100)}%` }} />
+                      <ProgressBarMascot percent={Math.round((enrollment.progress || 0) * 100)} />
                     </div>
                     <span className="progress-value">{Math.round((enrollment.progress || 0) * 100)}% Complete</span>
                   </div>

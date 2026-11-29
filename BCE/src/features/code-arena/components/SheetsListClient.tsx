@@ -14,6 +14,7 @@ import Modal from '@/components/ui/Modal';
 import { getBatchSheetRatingStats } from '../actions/sheet-reviews';
 import { useLivePageContext } from '@/features/analytics/context/LivePageContext';
 import './CodeArena.css';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 type CodingSheet = {
   id: string;
@@ -307,12 +308,12 @@ export default function SheetsListClient({
 
                   {/* Progress tracker bar — only show when enrolled */}
                   {isEnrolled && totalProblems > 0 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '8px' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 'bold' }}>
                         <span style={{ color: 'var(--text-secondary)' }}>PROGRESS</span>
                         <span style={{ color: isCompleted ? '#22c55e' : 'var(--neon-cyan)' }}>{progressPct}% ({solvedProblems}/{totalProblems})</span>
                       </div>
-                      <div style={{ width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'hidden' }}>
+                      <div style={{ position: 'relative', width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'visible', marginTop: '4px' }}>
                         <div 
                           style={{ 
                             width: `${progressPct}%`, 
@@ -322,6 +323,7 @@ export default function SheetsListClient({
                             transition: 'width 0.4s ease'
                           }} 
                         />
+                        <ProgressBarMascot percent={progressPct} />
                       </div>
                     </div>
                   )}

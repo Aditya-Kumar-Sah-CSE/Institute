@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useEffect, useId, useRef, useState } from 'react';
+import ProgressBarMascot from './ProgressBarMascot';
 import './XPBar.css';
 import { getXPProgress, getXPForNextLevel } from '@/lib/utils';
 
@@ -249,8 +250,9 @@ export default function XPBar({ xp = 0, showLabel = true, size = 'md', className
           <div className="xp-bar-glow" />
           <div className="xp-bar-shimmer" />
           {pulseSeq > 0 && <div key={pulseSeq} className="xp-bar-surge" />}
-          {displayProgress > 1 && <span className="xp-bar-tip" aria-hidden="true" />}
+          {displayProgress > 1 && showMascot && <span className="xp-bar-tip" aria-hidden="true" />}
         </div>
+        {!showMascot && <ProgressBarMascot percent={displayProgress} size="xs" />}
       </div>
 
       {showLabel && (

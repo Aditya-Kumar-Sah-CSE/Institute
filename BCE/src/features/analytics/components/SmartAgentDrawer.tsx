@@ -7,6 +7,7 @@ import Link from 'next/link';
 import { useSmartAgentSession } from '../context/SmartAgentSessionContext';
 import DualAudioVisualizer from './DualAudioVisualizer';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { 
   X, Send, Mic, MicOff, Bot, User, ArrowRight, RefreshCw, 
   ExternalLink, AlertTriangle, Terminal, HelpCircle, Loader2, Volume2, VolumeX, Square, Trash2, CheckCircle2, AlertCircle, Maximize2, Minimize2, Database, ChevronDown, ChevronUp
@@ -187,7 +188,7 @@ function AgentActionPlanCard({ plan }: { plan: any }) {
       </div>
 
       {/* Progress bar */}
-      <div style={{ width: '100%', height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '2px', marginBottom: '10px', overflow: 'hidden' }}>
+      <div style={{ position: 'relative', width: '100%', height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '2px', marginTop: '6px', marginBottom: '10px', overflow: 'visible' }}>
         <div style={{
           width: `${progressPct}%`,
           height: '100%',
@@ -195,6 +196,7 @@ function AgentActionPlanCard({ plan }: { plan: any }) {
           borderRadius: '2px',
           transition: 'width 0.4s ease-out'
         }} />
+        <ProgressBarMascot percent={progressPct} />
       </div>
 
       {/* Steps */}

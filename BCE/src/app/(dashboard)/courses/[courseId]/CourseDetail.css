@@ -215,10 +215,11 @@
 }
 
 .progress-bar-container {
+  position: relative;
   height: 8px;
   background: var(--bg-primary);
   border-radius: var(--radius-full);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .progress-fill {

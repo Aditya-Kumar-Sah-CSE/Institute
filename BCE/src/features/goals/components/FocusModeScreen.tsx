@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from 'react';
 import { Play, Pause, Square, Target, CheckCircle } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 interface FocusSession {
   id: string;
@@ -134,11 +135,13 @@ export default function FocusModeScreen({ activeSession, activeGoalText, onCompl
           </div>
 
           {/* Progress Bar */}
-          <div style={{ width: '100%', height: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '6px', overflow: 'hidden', marginTop: '20px' }}>
+          <div style={{ position: 'relative', width: '100%', height: '12px', background: 'rgba(255,255,255,0.05)', borderRadius: '6px', overflow: 'visible', marginTop: '20px' }}>
              <div style={{ 
                 height: '100%', width: `${pct}%`, background: 'linear-gradient(90deg, var(--neon-cyan), var(--neon-purple))',
+                borderRadius: '6px',
                 transition: 'width 1s linear'
              }} />
+             <ProgressBarMascot percent={pct} size="sm" />
           </div>
           
           <div style={{ display: 'flex', gap: '20px', marginTop: '40px' }}>

@@ -47,6 +47,7 @@ import {
 } from '@/features/code-arena/data/sqlSheetReference';
 import '@/features/code-arena/components/CodeArena.css';
 import './SqlSheet.css';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 interface LeaderboardRow {
   userId: string;
@@ -525,6 +526,7 @@ export default function SqlSheetDetailClient({
 
           <div className="sql-progress-track">
             <div className="sql-progress-fill" style={{ width: `${stats.pct}%` }} />
+            <ProgressBarMascot percent={stats.pct} />
           </div>
 
           <div className="sql-breakdown-pills">

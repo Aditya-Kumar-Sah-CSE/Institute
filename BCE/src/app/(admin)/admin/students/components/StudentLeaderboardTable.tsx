@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import LevelBadge from '@/components/shared/LevelBadge';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { formatDistanceToNow } from 'date-fns';
 import { Search, ShieldAlert, Code, CheckCircle, UserCheck, Shield } from 'lucide-react';
 import { deleteStudent, deleteEnrollment, makeAdmin, makeFaculty, makeStudent, makeDeveloper } from '@/features/admin/actions/adminActions';
@@ -432,8 +433,9 @@ export default function StudentLeaderboardTable({ students, isInstructor, curren
 
                   <td data-label="Overall Progress" style={{ padding: 'var(--space-md) var(--space-sm)' }}>
                     <div className="td-content progress-container" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)', width: '100%' }}>
-                      <div style={{ flex: 1, height: '6px', background: 'var(--bg-input)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
-                        <div style={{ height: '100%', width: `${Math.round(studentProgress * 100)}%`, background: 'var(--gradient-xp)' }} />
+                      <div style={{ position: 'relative', flex: 1, height: '6px', background: 'var(--bg-input)', borderRadius: 'var(--radius-full)', overflow: 'visible' }}>
+                        <div style={{ height: '100%', width: `${Math.round(studentProgress * 100)}%`, background: 'var(--gradient-xp)', borderRadius: 'var(--radius-full)' }} />
+                        <ProgressBarMascot percent={Math.round(studentProgress * 100)} />
                       </div>
                       <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>{Math.round(studentProgress * 100)}%</span>
                     </div>
@@ -612,8 +614,9 @@ export default function StudentLeaderboardTable({ students, isInstructor, curren
                           </span>
                           
                           <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-xs)', flex: 1, minWidth: '120px' }}>
-                            <div style={{ flex: 1, height: '4px', background: 'var(--bg-input)', borderRadius: 'var(--radius-full)', overflow: 'hidden' }}>
-                              <div style={{ height: '100%', width: `${Math.round(enr.progress * 100)}%`, background: 'var(--gradient-xp)' }} />
+                            <div style={{ position: 'relative', flex: 1, height: '4px', background: 'var(--bg-input)', borderRadius: 'var(--radius-full)', overflow: 'visible' }}>
+                              <div style={{ height: '100%', width: `${Math.round(enr.progress * 100)}%`, background: 'var(--gradient-xp)', borderRadius: 'var(--radius-full)' }} />
+                              <ProgressBarMascot percent={Math.round(enr.progress * 100)} />
                             </div>
                             <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)', minWidth: '32px' }}>{Math.round(enr.progress * 100)}%</span>
                           </div>

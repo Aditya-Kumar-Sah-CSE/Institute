@@ -63,7 +63,7 @@ export default function DashboardContestCard() {
 
   return (
     <Link href="/code-arena" style={{ textDecoration: 'none' }} title="View coding contests">
-      <Card variant="glass" padding="lg" className="stat-card hover-lift" style={{ height: '100%', boxSizing: 'border-box' }}>
+      <Card variant="glass" padding="lg" className="stat-card stat-card--centered hover-lift" style={{ height: '100%', boxSizing: 'border-box' }}>
         <div className="stat-card-icon" style={{ background: 'transparent', borderRadius: 0 }}>
           <img
             src="https://api.iconify.design/fluent-color/trophy-24.svg"
@@ -77,7 +77,7 @@ export default function DashboardContestCard() {
           <div className="stat-card-value" style={{ color: 'var(--neon-gold)', fontSize: '1.2rem', fontWeight: 800 }}>Contest</div>
           <div className="text-secondary stat-card-label">{loading ? 'Loading contests…' : contest ? `${getPlatformName(contest.platform)} · ${contest.title}` : 'No upcoming CC / CF / GFG contest'}</div>
           {contest && now > 0 && (
-            <div className="stat-card-meta" style={{ display: 'flex', alignItems: 'center', gap: 5, marginTop: 5, color: isLive ? 'var(--neon-lime)' : 'var(--neon-cyan)', fontSize: 'var(--text-xs)', fontWeight: 700 }}>
+            <div className="stat-card-meta" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 3, color: isLive ? 'var(--neon-lime)' : 'var(--neon-cyan)', fontSize: 'var(--text-xs)', fontWeight: 700 }}>
               <Clock3 size={13} />
               {isLive ? 'Ends in' : 'Starts in'} {formatTimeLeft(timeLeft)}
             </div>

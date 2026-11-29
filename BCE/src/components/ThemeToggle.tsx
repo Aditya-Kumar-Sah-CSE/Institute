@@ -2,10 +2,9 @@
 
 import { useTheme } from "next-themes";
 import { useEffect, useState } from "react";
-import { Sun, Moon } from "lucide-react";
 
 export function ThemeToggle() {
-  const { theme, setTheme } = useTheme();
+  const { theme, resolvedTheme, setTheme } = useTheme();
   const [mounted, setMounted] = useState(false);
 
   // Avoid hydration mismatch by waiting for mount
@@ -14,42 +13,45 @@ export function ThemeToggle() {
   }, []);
 
   if (!mounted) {
-    return <div style={{ width: "36px", height: "36px" }} />; // Placeholder to stop layout shift
+    return <div style={{ width: "26px", height: "26px" }} />; // Placeholder to stop layout shift
   }
+
+  const isDark = (resolvedTheme || theme) === 'dark';
+  const iconSrc = isDark
+    ? 'https://api.iconify.design/line-md/sunny-filled-loop.svg?color=%23fbbf24'
+    : 'https://api.iconify.design/line-md/moon-filled-alt-loop.svg?color=%236366f1';
 
   return (
     <button
-      onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
+      type="button"
+      onClick={() => setTheme(isDark ? 'light' : 'dark')}
       style={{
-        padding: "var(--space-2)",
-        borderRadius: "var(--radius-lg)",
-        background: "var(--glass-bg)",
-        border: "1px solid var(--glass-border)",
+        padding: 0,
+        margin: 0,
+        background: "transparent",
+        border: "none",
+        boxShadow: "none",
         display: "flex",
         alignItems: "center",
         justifyContent: "center",
         cursor: "pointer",
-        transition: "all var(--transition-normal)",
+        transition: "transform 0.25s ease",
+        width: "26px",
+        height: "26px",
       }}
-      className="theme-toggle-btn group hover:bg-glass-bg-hover focus-visible:ring-2 focus-visible:ring-border-focus"
+      className="theme-toggle-btn"
       aria-label="Toggle Theme"
-      title="Toggle Theme"
+      title={isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}
+      onMouseEnter={(e) => { e.currentTarget.style.transform = 'scale(1.15) rotate(12deg)'; }}
+      onMouseLeave={(e) => { e.currentTarget.style.transform = 'scale(1) rotate(0deg)'; }}
     >
-      {theme === 'dark' ? (
-        <Sun 
-          color="var(--accent-warning)" 
-          size={20} 
-          style={{ transition: "transform var(--transition-bounce)" }}
-          className="group-hover:rotate-45 group-hover:scale-110" 
-        />
-      ) : (
-        <Moon 
-          color="var(--text-primary)" 
-          size={20} 
-          style={{ transition: "transform var(--transition-bounce)" }}
-          className="group-hover:-rotate-12 group-hover:scale-110" 
-        />
-      )}
+      <img
+        src={iconSrc}
+        alt={isDark ? 'Sun' : 'Moon'}
+        width={24}
+        height={24}
+        style={{ display: 'block', pointerEvents: 'none' }}
+      />
     </button>
   );
 }

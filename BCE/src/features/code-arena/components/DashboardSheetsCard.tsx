@@ -78,7 +78,7 @@ export default function DashboardSheetsCard() {
       className="stat-card hover-lift" 
       style={{ 
         position: 'relative', 
-        minHeight: '130px', 
+        minHeight: '108px', 
         display: 'flex', 
         flexDirection: 'column', 
         justifyContent: 'space-between',

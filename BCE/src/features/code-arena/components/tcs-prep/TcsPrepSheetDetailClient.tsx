@@ -57,6 +57,7 @@ import '@/features/code-arena/components/CodeArena.css';
 import '../sql-sheet/SqlSheet.css';
 import '../aptitude-sheet/AptitudeSheet.css';
 import './TcsPrepSheet.css';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 interface LeaderboardRow {
   userId: string;
@@ -576,6 +577,7 @@ export default function TcsPrepSheetDetailClient({
 
           <div className="sql-progress-track">
             <div className="sql-progress-fill" style={{ width: `${stats.pct}%` }} />
+            <ProgressBarMascot percent={stats.pct} />
           </div>
 
           <div className="sql-breakdown-pills">

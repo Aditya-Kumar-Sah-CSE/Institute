@@ -328,7 +328,7 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
         style={{ textDecoration: 'none', cursor: 'pointer' }} 
         title={activeSession ? "Resume Focus Session" : "Manage Daily Routine"}
       >
-        <Card variant="glass" padding="lg" className="stat-card hover-lift">
+        <Card variant="glass" padding="lg" className="stat-card stat-card--centered hover-lift">
           <div suppressHydrationWarning className="stat-card-icon" style={{ background: 'transparent', borderRadius: 0 }}>
             <img
               src="https://api.iconify.design/fluent-color/clock-24.svg"
@@ -339,7 +339,7 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
             />
           </div>
           <div className="stat-card-content">
-            <div className="stat-card-value" style={{ color: 'var(--neon-cyan)', fontSize: '1.2rem', fontWeight: 800, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', display: 'flex', alignItems: 'center' }}>
+            <div className="stat-card-value" style={{ color: 'var(--neon-cyan)', fontSize: '1.15rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
               {activeSession ? (
                 <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
                    <span style={{ fontSize: '13px', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text-main)' }}>{activeSession.task_name || 'Active Focus'}</span>
@@ -349,13 +349,13 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
                 </div>
               ) : routines.length > 0 ? (
                 dueTask ? (
-                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '3px', alignItems: 'center', textAlign: 'center' }}>
+                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'center', textAlign: 'center' }}>
                     <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-                      <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '200px' }}>
+                      <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
                         {dueTask.task_name}
                       </span>
                     </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '9.5px', color: 'var(--text-muted)', alignItems: 'center', textAlign: 'center' }}>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '9.5px', color: 'var(--text-muted)', alignItems: 'center', textAlign: 'center' }}>
                       <span>Task {taskIdx + 1} of {sortedRoutines.length}</span>
                       <span style={{ color: isOverdue ? 'var(--neon-magenta)' : 'var(--neon-cyan)', fontWeight: 'bold' }}>
                         {formatTime12h(dueTask.time_slot)} &bull; {statusText}

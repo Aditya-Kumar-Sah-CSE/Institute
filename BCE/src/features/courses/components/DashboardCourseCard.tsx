@@ -4,6 +4,7 @@ import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { Play, ArrowRight, BookOpen } from 'lucide-react';
 import Card from '@/components/ui/Card';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { truncateText } from '@/lib/utils';
 import {
   COURSE_UPDATED_EVENT,
@@ -78,7 +79,7 @@ export default function DashboardCourseCard({
       className="stat-card hover-lift"
       style={{
         position: 'relative',
-        minHeight: '130px',
+        minHeight: '108px',
         display: 'flex',
         flexDirection: 'column',
         justifyContent: 'space-between',
@@ -156,12 +157,13 @@ export default function DashboardCourseCard({
       {totalLessons > 0 && (
         <div
           style={{
+            position: 'relative',
             width: '100%',
             height: '3px',
             background: 'rgba(255, 255, 255, 0.06)',
             borderRadius: '999px',
-            overflow: 'hidden',
-            marginTop: '8px',
+            overflow: 'visible',
+            marginTop: '14px',
           }}
         >
           <div
@@ -175,6 +177,7 @@ export default function DashboardCourseCard({
               transition: 'width 0.35s ease',
             }}
           />
+          <ProgressBarMascot percent={Math.max(4, progressPct)} />
         </div>
       )}
 

@@ -43,6 +43,7 @@ import type {
 } from '@/features/code-arena/data/roadmapSheetTypes';
 import '@/features/code-arena/components/CodeArena.css';
 import './RoadmapSheet.css';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 interface LeaderboardRow {
   userId: string;
@@ -618,6 +619,7 @@ export default function RoadmapSheetDetailClient({
 
           <div className="rm-progress-track">
             <div className="rm-progress-fill" style={{ width: `${stats.pct}%` }} />
+            <ProgressBarMascot percent={stats.pct} />
           </div>
 
           <div className="rm-kpi-grid">

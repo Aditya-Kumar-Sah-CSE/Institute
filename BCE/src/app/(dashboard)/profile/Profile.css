@@ -271,11 +271,12 @@
 }
 
 .progress-bar-small {
+  position: relative;
   flex: 1;
   height: 6px;
   background: var(--bg-primary);
   border-radius: var(--radius-full);
-  overflow: hidden;
+  overflow: visible;
 }
 
 .progress-fill-small {

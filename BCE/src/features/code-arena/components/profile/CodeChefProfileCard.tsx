@@ -3,6 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import { RefreshCw, ExternalLink, CheckCircle2, TrendingUp, Target, Award, Key, Unlink, Star, ChefHat, ChevronDown } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 export default function CodeChefProfileCard({ account, isOwnProfile = true }: { account: any; isOwnProfile?: boolean }) {
   const router = useRouter();
@@ -357,6 +358,7 @@ export default function CodeChefProfileCard({ account, isOwnProfile = true }: { 
                         backgroundColor: d.color,
                       }} 
                     />
+                    <ProgressBarMascot percent={d.pct} />
                   </div>
                 </div>
               ))}

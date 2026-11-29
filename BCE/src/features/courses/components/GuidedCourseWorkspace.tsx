@@ -32,6 +32,7 @@ import {
   Zap,
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { CodeBlockWrapper } from '@/components/ui/MarkdownRenderer';
 import LessonView from '@/features/courses/components/LessonView';
 import AssignmentCard from '@/features/courses/components/AssignmentCard';
@@ -1059,6 +1060,7 @@ export default function GuidedCourseWorkspace({
             </div>
             <div className="gcw-progress-track">
               <div className="gcw-progress-fill" style={{ width: `${coursePct}%` }} />
+              <ProgressBarMascot percent={coursePct} />
             </div>
           </div>
 
@@ -1069,6 +1071,7 @@ export default function GuidedCourseWorkspace({
             </div>
             <div className="gcw-progress-track">
               <div className="gcw-progress-fill step-fill" style={{ width: `${stepPct}%` }} />
+              <ProgressBarMascot percent={stepPct} />
             </div>
           </div>
         </div>

@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import Link from 'next/link';
 import { CheckCircle2, ChevronDown, ChevronRight, Lock, Play, Zap } from 'lucide-react';
 import Card from '@/components/ui/Card';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { useLivePageContext } from '@/features/analytics/context/LivePageContext';
 import './CurriculumListClient.css';
 
@@ -106,6 +107,7 @@ export default function CurriculumListClient({
           </div>
           <div className="curriculum-progress-track">
             <div className="curriculum-progress-fill" style={{ width: `${pct}%` }} />
+            <ProgressBarMascot percent={pct} />
           </div>
         </div>
 

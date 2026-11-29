@@ -5,6 +5,7 @@ import ReactDOM from 'react-dom';
 import { Play, Pause, RotateCcw, X, Target, Minimize2, ExternalLink } from 'lucide-react';
 import { useFocusMode } from '../hooks/useFocusMode';
 import '../styles/focus-mode.css';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 interface FocusModeWindowProps {
   activeSession: any;
@@ -277,6 +278,7 @@ export default function FocusModeWindow({ activeSession, onComplete, onExit }: F
               className="focus-window-progress-fill" 
               style={{ width: `${progressPct}%` }}
             />
+            <ProgressBarMascot percent={progressPct} />
           </div>
         )}
 

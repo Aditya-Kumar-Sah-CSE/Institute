@@ -1,5 +1,6 @@
 "use client";
 import React, { useState } from 'react';
+import ProgressBarMascot from './ProgressBarMascot';
 
 export default function EnrolledCoursesList({ enrollments }: { enrollments: any[] }) {
   const [isExpanded, setIsExpanded] = useState(false);
@@ -23,6 +24,7 @@ export default function EnrolledCoursesList({ enrollments }: { enrollments: any[
               <div className="enrollment-progress">
                 <div className="progress-bar-small">
                   <div className="progress-fill-small" style={{ width: `${Math.round(enr.progress * 100)}%` }} />
+                  <ProgressBarMascot percent={Math.round(enr.progress * 100)} />
                 </div>
                 <span className="progress-text">{Math.round(enr.progress * 100)}%</span>
               </div>

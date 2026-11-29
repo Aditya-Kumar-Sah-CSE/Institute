@@ -5,6 +5,7 @@ import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import { refreshStudentAnalyticsAction } from '../actions/student';
 import type { Student360Profile } from '../services/student-intelligence';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { Activity, Award, BookOpen, CheckCircle2, Clock3, RotateCw, Trophy } from 'lucide-react';
 
 interface LearningIntelligenceClientProps {
@@ -150,8 +151,9 @@ export default function LearningIntelligenceClient({ initialProfile }: LearningI
                 <div style={{ marginTop: 10, color: 'var(--text-primary)', fontSize: '1.4rem', fontWeight: 800, overflowWrap: 'anywhere' }}>{metric.value}</div>
                 <div className="text-secondary" style={{ marginTop: 4, fontSize: 'var(--text-xs)' }}>{metric.detail}</div>
                 {metric.progressValue !== undefined && metric.progressValue !== null && (
-                  <div role="progressbar" aria-label={`${metric.label} ${metric.progressValue}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={metric.progressValue} style={{ height: 5, marginTop: 10, overflow: 'hidden', borderRadius: 999, background: 'var(--bg-elevated)' }}>
+                  <div role="progressbar" aria-label={`${metric.label} ${metric.progressValue}%`} aria-valuemin={0} aria-valuemax={100} aria-valuenow={metric.progressValue} style={{ position: 'relative', height: 5, marginTop: 14, overflow: 'visible', borderRadius: 999, background: 'var(--bg-elevated)' }}>
                     <div style={{ height: '100%', width: `${Math.max(0, Math.min(100, metric.progressValue))}%`, background: metric.color, borderRadius: 999 }} />
+                    <ProgressBarMascot percent={Math.max(0, Math.min(100, metric.progressValue))} />
                   </div>
                 )}
               </div>

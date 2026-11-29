@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { calculateProfileCompletion, ProfileCompletionResult } from '@/lib/profile-completion';
 import { Profile } from '@/types/database';
 import Card from '@/components/ui/Card';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { CheckCircle2, Circle, ChevronDown, ChevronUp, Award } from 'lucide-react';
 
 interface ProfileCompletionCardProps {
@@ -82,7 +83,7 @@ export default function ProfileCompletionCard({ profile }: ProfileCompletionCard
         </div>
 
         {/* Progress Bar */}
-        <div style={{ width: '100%', height: '8px', borderRadius: '4px', background: 'rgba(0, 0, 0, 0.3)', overflow: 'hidden' }}>
+        <div style={{ position: 'relative', width: '100%', height: '8px', borderRadius: '4px', background: 'rgba(0, 0, 0, 0.3)', overflow: 'visible', marginTop: '4px' }}>
           <div 
             style={{ 
               width: `${percentage}%`, 
@@ -92,6 +93,7 @@ export default function ProfileCompletionCard({ profile }: ProfileCompletionCard
               transition: 'width 0.6s cubic-bezier(0.4, 0, 0.2, 1)' 
             }} 
           />
+          <ProgressBarMascot percent={percentage} />
         </div>
 
         {/* Expandable Checklist */}

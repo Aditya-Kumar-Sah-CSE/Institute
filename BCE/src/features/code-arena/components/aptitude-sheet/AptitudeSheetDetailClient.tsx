@@ -50,6 +50,7 @@ import type {
 import '@/features/code-arena/components/CodeArena.css';
 import '../sql-sheet/SqlSheet.css';
 import './AptitudeSheet.css';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 interface LeaderboardRow {
   userId: string;
@@ -529,6 +530,7 @@ export default function AptitudeSheetDetailClient({
 
           <div className="sql-progress-track">
             <div className="sql-progress-fill" style={{ width: `${stats.pct}%` }} />
+            <ProgressBarMascot percent={stats.pct} />
           </div>
 
           <div className="sql-breakdown-pills">

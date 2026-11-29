@@ -114,7 +114,7 @@
   height: 6px;
   background: rgba(255, 255, 255, 0.05);
   border-radius: 3px;
-  overflow: hidden;
+  overflow: visible;
   margin-top: 14px;
   position: relative;
 }

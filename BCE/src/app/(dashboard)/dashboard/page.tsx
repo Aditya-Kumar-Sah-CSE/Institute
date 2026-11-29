@@ -193,8 +193,7 @@ async function DeferredActivityHub({
     supabase
       .from('user_badges')
       .select('id, badge:badges(id, name, icon, description)')
-      .eq('user_id', userId)
-      .limit(8),
+      .eq('user_id', userId),
     supabase.from('badges').select('id', { count: 'exact', head: true }),
     supabase
       .from('profiles')

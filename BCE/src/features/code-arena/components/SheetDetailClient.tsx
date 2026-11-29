@@ -22,6 +22,7 @@ import { calculateMotivationalAnalytics } from '../lib/motivational-engine';
 import { SolvedStatusMap } from '@/lib/coding-platforms/solved-matcher';
 import { useLivePageContext } from '@/features/analytics/context/LivePageContext';
 import './CodeArena.css';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 type Problem = {
   id: string;
@@ -834,7 +835,7 @@ export default function SheetDetailClient({
                       {solvedProblems}/{totalProblems}
                     </span>
                   </div>
-                  <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden' }}>
+                  <div style={{ position: 'relative', width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'visible', marginTop: '6px' }}>
                     <div 
                       style={{ 
                         width: `${progressPct}%`, 
@@ -844,17 +845,18 @@ export default function SheetDetailClient({
                         transition: 'width 0.4s ease'
                       }} 
                     />
+                    <ProgressBarMascot percent={progressPct} />
                   </div>
                </div>
             ) : (
-               <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+               <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '8px' }}>
                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '11px', fontWeight: 'bold' }}>
                    <span style={{ color: 'var(--text-secondary)' }}>TOTAL PROGRESS</span>
                    <span style={{ color: isCompleted ? '#22c55e' : 'var(--neon-cyan)' }}>
                      {progressPct}% ({solvedProblems}/{totalProblems})
                    </span>
                  </div>
-                 <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'hidden' }}>
+                 <div style={{ position: 'relative', width: '100%', height: '8px', background: 'rgba(255,255,255,0.05)', borderRadius: '4px', overflow: 'visible', marginTop: '4px' }}>
                    <div 
                      style={{ 
                        width: `${progressPct}%`, 
@@ -864,6 +866,7 @@ export default function SheetDetailClient({
                        transition: 'width 0.4s ease'
                      }} 
                    />
+                   <ProgressBarMascot percent={progressPct} />
                  </div>
                </div>
             )}
@@ -1743,7 +1746,7 @@ export default function SheetDetailClient({
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '120px' }}>
-                    <div style={{ flex: 1, height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', overflow: 'hidden' }}>
+                    <div style={{ position: 'relative', flex: 1, height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', overflow: 'visible' }}>
                       <div
                         style={{
                           width: `${pct}%`,
@@ -1752,6 +1755,7 @@ export default function SheetDetailClient({
                           borderRadius: '3px',
                         }}
                       />
+                      <ProgressBarMascot percent={pct} />
                     </div>
                     <span style={{ fontSize: '11px', fontWeight: 800, color: isPerfect ? '#22c55e' : 'var(--neon-cyan)' }}>
                       {solver.solvedCount}

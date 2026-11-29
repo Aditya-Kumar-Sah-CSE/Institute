@@ -63,9 +63,16 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstallable, setIsInstallable] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(true);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [isNavWrapped, setIsNavWrapped] = useState(false);
-  const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({ Study: false, Coding: false, Games: false, General: false });
+  const [activeGroup, setActiveGroup] = useState<string | null>(null);
+
+  useEffect(() => {
+    // Keep desktop sidebar open by default each load; on narrow mobile screens avoid covering the viewport
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      setIsCollapsed(true);
+    }
+  }, []);
 
   useEffect(() => {
     if (isCollapsed) {
@@ -330,6 +337,7 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
         {GROUP_ORDER.map((groupName) => {
           const itemsInGroup = navItems.filter(item => ITEM_GROUPS[item.label] === groupName);
           if (itemsInGroup.length === 0) return null;
+          const isGroupOpen = groupName === 'Overview' || activeGroup === groupName;
 
           return (
             <React.Fragment key={groupName}>
@@ -338,31 +346,54 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
                   <hr className="sidebar-divider" />
                   <button
                     type="button"
-                    className="sidebar-group-title"
-                    aria-expanded={expandedGroups[groupName]}
-                    onClick={() => setExpandedGroups(current => ({ ...current, [groupName]: !current[groupName] }))}
+                    className="sidebar-group-title sidebar-group-toggle"
+                    aria-expanded={isGroupOpen}
+                    onClick={() => setActiveGroup(current => (current === groupName ? null : groupName))}
                     style={{ width: '100%', display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'none', border: 0, textAlign: 'left', cursor: 'pointer' }}
                   >
                     {groupName}
-                    <ChevronDown size={14} style={{ transform: expandedGroups[groupName] ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 160ms ease' }} />
+                    <ChevronDown size={14} style={{ transform: isGroupOpen ? 'rotate(0deg)' : 'rotate(-90deg)', transition: 'transform 200ms ease' }} />
                   </button>
                 </>
               )}
-              {(groupName === 'Overview' || expandedGroups[groupName]) && itemsInGroup.map((item) => (
-                <Link
-                  key={item.href}
-                  href={item.href}
-                  className={`sidebar-nav-item ${pathname === item.href ? 'active' : ''}`}
-                  onClick={handleNavClick}
-                  suppressHydrationWarning
-                >
-                  <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }} suppressHydrationWarning>
-                    <span className="sidebar-nav-icon" suppressHydrationWarning>{getIcon(item.icon, { className: 'w-5 h-5' })}</span>
+              {groupName === 'Overview' ? (
+                itemsInGroup.map((item) => (
+                  <Link
+                    key={item.href}
+                    href={item.href}
+                    className={`sidebar-nav-item ${pathname === item.href ? 'active' : ''}`}
+                    onClick={handleNavClick}
+                    suppressHydrationWarning
+                  >
+                    <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }} suppressHydrationWarning>
+                      <span className="sidebar-nav-icon" suppressHydrationWarning>{getIcon(item.icon, { className: 'w-5 h-5' })}</span>
+                    </div>
+                    <span className="sidebar-nav-label" suppressHydrationWarning>{item.label}</span>
+                    {pathname === item.href && <span className="sidebar-nav-indicator" suppressHydrationWarning />}
+                  </Link>
+                ))
+              ) : (
+                <div className={`sidebar-accordion-panel ${isGroupOpen ? 'is-open' : ''}`} aria-hidden={!isGroupOpen}>
+                  <div className="sidebar-accordion-inner">
+                    {itemsInGroup.map((item) => (
+                      <Link
+                        key={item.href}
+                        href={item.href}
+                        className={`sidebar-nav-item ${pathname === item.href ? 'active' : ''}`}
+                        onClick={handleNavClick}
+                        tabIndex={isGroupOpen ? undefined : -1}
+                        suppressHydrationWarning
+                      >
+                        <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }} suppressHydrationWarning>
+                          <span className="sidebar-nav-icon" suppressHydrationWarning>{getIcon(item.icon, { className: 'w-5 h-5' })}</span>
+                        </div>
+                        <span className="sidebar-nav-label" suppressHydrationWarning>{item.label}</span>
+                        {pathname === item.href && <span className="sidebar-nav-indicator" suppressHydrationWarning />}
+                      </Link>
+                    ))}
                   </div>
-                  <span className="sidebar-nav-label" suppressHydrationWarning>{item.label}</span>
-                  {pathname === item.href && <span className="sidebar-nav-indicator" suppressHydrationWarning />}
-                </Link>
-              ))}
+                </div>
+              )}
             </React.Fragment>
           );
         })}

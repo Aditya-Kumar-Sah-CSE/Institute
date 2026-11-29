@@ -3,6 +3,7 @@
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { BarChart2, Users, Trophy, CheckCircle2, AlertTriangle, Clock, ArrowLeft } from 'lucide-react';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 
 interface BattleAnalyticsViewProps {
   battle: any;
@@ -156,11 +157,12 @@ export default function BattleAnalyticsView({
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                         <div
                           style={{
+                            position: 'relative',
                             width: '80px',
                             height: '6px',
                             background: 'rgba(255,255,255,0.1)',
                             borderRadius: '3px',
-                            overflow: 'hidden',
+                            overflow: 'visible',
                           }}
                         >
                           <div
@@ -168,8 +170,10 @@ export default function BattleAnalyticsView({
                               width: `${p.solveRate}%`,
                               height: '100%',
                               background: 'var(--neon-cyan)',
+                              borderRadius: '3px',
                             }}
                           />
+                          <ProgressBarMascot percent={p.solveRate} />
                         </div>
                         <span style={{ fontWeight: 700, fontSize: 'var(--text-xs)' }}>{p.solveRate}%</span>
                       </div>

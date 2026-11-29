@@ -70,7 +70,8 @@
   height: 6px;
   background: var(--bg-input);
   border-radius: var(--radius-full);
-  overflow: hidden;
+  overflow: visible;
+  position: relative;
 }
 
 .course-progress-fill {

@@ -4,6 +4,7 @@ import React, { useEffect, useState } from 'react';
 import { RefreshCw, ExternalLink, Cloud, CheckCircle, LogOut, ArrowRight, AlertCircle, HelpCircle, ChevronDown, ChevronUp } from 'lucide-react';
 import { getUserStorageUsage, StorageUsageResult } from '@/features/profile/actions/storage';
 import { getGoogleDriveStatus, disconnectGoogleDrive, migrateExistingFilesToDrive, GoogleDriveStatusResult } from '@/features/profile/actions/google-drive';
+import ProgressBarMascot from './ProgressBarMascot';
 
 interface StorageUsageIndicatorProps {
   userId?: string;
@@ -203,7 +204,8 @@ export default function StorageUsageIndicator({
             height: '8px',
             background: 'var(--interactive-hover)',
             borderRadius: '4px',
-            overflow: 'hidden',
+            overflow: 'visible',
+            marginTop: '6px',
             marginBottom: '14px',
           }}
         >
@@ -216,6 +218,7 @@ export default function StorageUsageIndicator({
               transition: 'width 0.6s ease',
             }}
           />
+          <ProgressBarMascot percent={Math.max(percentage, 2)} />
         </div>
 
         {/* Action Buttons Row */}

@@ -247,7 +247,14 @@ export default function DashboardCompanionHub({
       ? `${streakDays}d continuous streak 🔥`
       : 'Tap me or explore ✨';
 
-  const visibleOrbitBadges = earnedBadges.slice(0, 5);
+  const visibleOrbitBadges = earnedBadges;
+  // Repeat earned badges inside each half so even 1-4 earned badges form a continuous cyclic marquee with no blank gap
+  const badgeRepeatCount = visibleOrbitBadges.length > 0 ? Math.max(1, Math.ceil(8 / visibleOrbitBadges.length)) : 0;
+  const marqueeHalfBadges =
+    badgeRepeatCount > 0
+      ? Array.from({ length: badgeRepeatCount }, () => visibleOrbitBadges).flat()
+      : [];
+  const marqueeDurationSec = Math.max(10, marqueeHalfBadges.length * 2.1);
 
   return (
     <section className="companion-hub-wrapper" aria-label="Activity Hub, Mascot, Streak & Badges">
@@ -514,22 +521,51 @@ export default function DashboardCompanionHub({
             <span>{streakDays}d Streak</span>
           </Link>
 
-          {visibleOrbitBadges.map((b) => (
-            <Link
-              key={b.id}
-              href="/leaderboard"
-              className="companion-badge-orb"
-              title={`${b.name}${b.description ? ` — ${b.description}` : ''}`}
-              onMouseEnter={() => setHoveredTile('badges')}
-              onMouseLeave={() => setHoveredTile(null)}
-            >
-              {b.icon.startsWith('http') ? (
-                <img src={b.icon} alt={b.name} width={18} height={18} style={{ objectFit: 'contain' }} />
-              ) : (
-                <span>{b.icon}</span>
-              )}
-            </Link>
-          ))}
+          {/* Badge marquee — all earned badges in cyclic scroll */}
+          {marqueeHalfBadges.length > 0 && (
+            <div className="companion-badge-marquee-wrap">
+              <div
+                className="companion-badge-marquee-track"
+                style={{ animationDuration: `${marqueeDurationSec}s` }}
+              >
+                {marqueeHalfBadges.map((b, idx) => (
+                  <Link
+                    key={`${b.id}-${idx}`}
+                    href="/leaderboard"
+                    className="companion-badge-orb"
+                    title={`${b.name}${b.description ? ` — ${b.description}` : ''}`}
+                    onMouseEnter={() => setHoveredTile('badges')}
+                    onMouseLeave={() => setHoveredTile(null)}
+                  >
+                    {b.icon.startsWith('http') ? (
+                      <img src={b.icon} alt={b.name} width={18} height={18} style={{ objectFit: 'contain' }} />
+                    ) : (
+                      <span>{b.icon}</span>
+                    )}
+                  </Link>
+                ))}
+                {/* Duplicate half for seamless cyclic loop */}
+                {marqueeHalfBadges.map((b, idx) => (
+                  <Link
+                    key={`dup-${b.id}-${idx}`}
+                    href="/leaderboard"
+                    className="companion-badge-orb"
+                    title={`${b.name}${b.description ? ` — ${b.description}` : ''}`}
+                    aria-hidden="true"
+                    tabIndex={-1}
+                    onMouseEnter={() => setHoveredTile('badges')}
+                    onMouseLeave={() => setHoveredTile(null)}
+                  >
+                    {b.icon.startsWith('http') ? (
+                      <img src={b.icon} alt={b.name} width={18} height={18} style={{ objectFit: 'contain' }} />
+                    ) : (
+                      <span>{b.icon}</span>
+                    )}
+                  </Link>
+                ))}
+              </div>
+            </div>
+          )}
 
           <Link
             href="/leaderboard"

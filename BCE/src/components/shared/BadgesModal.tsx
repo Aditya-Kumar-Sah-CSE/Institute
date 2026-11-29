@@ -18,6 +18,7 @@ import {
   Loader2
 } from 'lucide-react';
 import './BadgesModal.css';
+import ProgressBarMascot from './ProgressBarMascot';
 
 interface BadgesModalProps {
   isOpen: boolean;
@@ -215,6 +216,7 @@ export default function BadgesModal({ isOpen, onClose }: BadgesModalProps) {
                               className="badge-progress-bar-fg" 
                               style={{ width: `${percentage}%` }}
                             />
+                            <ProgressBarMascot percent={percentage} />
                           </div>
                         </div>
                       ) : (

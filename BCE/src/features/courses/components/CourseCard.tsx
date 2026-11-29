@@ -8,6 +8,7 @@ import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Modal from '@/components/ui/Modal';
 import { BadgeCheck, Share2, Star } from 'lucide-react';
+import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import { getDifficultyColor } from '@/lib/utils';
 import { enrollInCourse, getTopEnrolledStudents } from '@/features/courses/actions/enroll';
 import { getCourseReviewsData } from '@/features/courses/actions/reviews';
@@ -172,6 +173,7 @@ export default function CourseCard({ course, progress, status, certificateId, in
                           className="course-progress-fill" 
                           style={{ width: `${Math.round(progress * 100)}%` }}
                         />
+                        <ProgressBarMascot percent={Math.round(progress * 100)} />
                       </div>
                     </div>
                   )

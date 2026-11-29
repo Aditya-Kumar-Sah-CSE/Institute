@@ -2445,10 +2445,12 @@
 }
 
 .diff-progress-track {
+  position: relative;
   background: rgba(255,255,255,0.04);
   border-radius: var(--radius-full);
   height: 6px;
-  overflow: hidden;
+  overflow: visible;
+  margin-top: 6px;
 }
 
 .diff-progress-fill {
