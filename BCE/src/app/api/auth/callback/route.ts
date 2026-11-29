@@ -79,8 +79,15 @@ export async function GET(request: Request) {
 
       return NextResponse.redirect(`${origin}${safeRedirect}`);
     } else if (error) {
-      const isExpiredOrInvalid = error.message?.toLowerCase().includes('expired') || error.message?.toLowerCase().includes('invalid');
-      const errorMsg = isExpiredOrInvalid
+      const lowerMsg = error.message?.toLowerCase() || '';
+      const isPkceMismatch = lowerMsg.includes('pkce') || lowerMsg.includes('code verifier');
+      if (isPkceMismatch && !isRecoveryFlow) {
+        return NextResponse.redirect(`${origin}${baseUrl || ''}/verify-email?pkce_hint=1`);
+      }
+      const isExpiredOrInvalid = lowerMsg.includes('expired') || lowerMsg.includes('invalid');
+      const errorMsg = isPkceMismatch
+        ? 'This reset link was opened in a different browser or app. Please request a fresh reset link below.'
+        : isExpiredOrInvalid
         ? isRecoveryFlow
           ? 'Password reset link has expired or is invalid. Please request a new reset link.'
           : 'Verification link has expired or is invalid. Please request a new link below.'

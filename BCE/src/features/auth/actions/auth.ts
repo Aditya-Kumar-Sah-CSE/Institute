@@ -1,11 +1,27 @@
 'use server';
 
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
 import { normalizeRole } from '@/lib/role-utils';
 import { redirect } from 'next/navigation';
 import { getLevelFromXP } from '@/lib/utils';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { revalidatePath } from 'next/cache';
+
+function createImplicitAuthClient() {
+  return createSupabaseJsClient(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+    {
+      auth: {
+        flowType: 'implicit',
+        persistSession: false,
+        autoRefreshToken: false,
+        detectSessionInUrl: false,
+      },
+    }
+  );
+}
 
 
 async function resolveSiteUrl(): Promise<string> {
@@ -28,8 +44,6 @@ async function resolveSiteUrl(): Promise<string> {
 }
 
 export async function signUp(formData: FormData) {
-  const supabase = await createClient();
-
   const name = formData.get('name') as string;
   const email = formData.get('email') as string;
   const password = formData.get('password') as string;
@@ -67,15 +81,16 @@ export async function signUp(formData: FormData) {
 
     redirect('/login?message=Account created successfully (Local Auto-Confirmed). Please sign in.');
   } else {
-    // Production: standard signup flow requiring email confirmation
+    // Production: standard signup flow requiring email confirmation (implicit flow works across devices/browsers without PKCE verifier cookies)
     const siteUrl = await resolveSiteUrl();
-  
-    const { error } = await supabase.auth.signUp({
+    const implicitAuth = createImplicitAuthClient();
+
+    const { error } = await implicitAuth.auth.signUp({
       email,
       password,
       options: {
         data: { name, institute_id, graduation_period },
-        emailRedirectTo: `${siteUrl}/api/auth/callback`,
+        emailRedirectTo: `${siteUrl}/verify-email`,
       },
     });
   
@@ -90,9 +105,6 @@ export async function signUp(formData: FormData) {
     }
   
     // Profile creation is handled automatically by the Supabase database trigger 'handle_new_user'
-    // Sign out the user so they must manually sign in as per requested flow
-    await supabase.auth.signOut();
-  
     redirect(`/verify-email?email=${encodeURIComponent(email)}`);
   }
 }
@@ -143,10 +155,15 @@ export async function resendVerificationEmail(email: string) {
     };
   }
 
-  // 5. Trigger Supabase Auth resend email (uses Supabase Custom SMTP -> Brevo)
-  const { error } = await supabase.auth.resend({
+  // 5. Trigger Supabase Auth resend email (uses Supabase Custom SMTP -> Brevo, implicit flow works across devices)
+  const siteUrl = await resolveSiteUrl();
+  const implicitAuth = createImplicitAuthClient();
+  const { error } = await implicitAuth.auth.resend({
     type: 'signup',
     email: normalizedEmail,
+    options: {
+      emailRedirectTo: `${siteUrl}/verify-email`,
+    },
   });
 
   if (error) {
@@ -263,7 +280,6 @@ export async function signOut() {
 }
 
 export async function resetPasswordRequest(formData: FormData) {
-  const supabase = await createClient();
   const email = (formData.get('email') as string)?.trim();
   
   if (!email) {
@@ -271,7 +287,8 @@ export async function resetPasswordRequest(formData: FormData) {
   }
 
   const siteUrl = await resolveSiteUrl();
-  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+  const implicitAuth = createImplicitAuthClient();
+  const { error } = await implicitAuth.auth.resetPasswordForEmail(email, {
     redirectTo: `${siteUrl}/reset-password`,
   });
 

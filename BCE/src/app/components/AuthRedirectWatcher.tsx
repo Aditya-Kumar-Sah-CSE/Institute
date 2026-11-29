@@ -28,8 +28,14 @@ export default function AuthRedirectWatcher() {
 
     if (hasRecoveryOrError) {
       router.replace(`/reset-password${search}${hash}`);
+      return;
+    }
+
+    if (hashParams.has('access_token') || hashParams.get('type') === 'signup' || hashParams.get('type') === 'email') {
+      router.replace(`/verify-email${search}${hash}`);
     }
   }, [router]);
 
   return null;
 }
+

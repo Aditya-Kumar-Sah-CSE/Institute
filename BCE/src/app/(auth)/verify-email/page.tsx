@@ -2,20 +2,24 @@
 
 import React, { useState, useEffect, Suspense } from 'react';
 import Link from 'next/link';
-import { useSearchParams } from 'next/navigation';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { resendVerificationEmail } from '@/features/auth/actions/auth';
+import { createClient } from '@/lib/supabase/client';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { Mail, CheckCircle2, AlertCircle, ArrowLeft, RefreshCw } from 'lucide-react';
+import { Mail, CheckCircle2, AlertCircle, ArrowLeft, RefreshCw, Loader2 } from 'lucide-react';
 import '@/features/auth/components/AuthForms.css';
 
 function VerifyEmailForm() {
+  const router = useRouter();
   const searchParams = useSearchParams();
   const rawEmail = searchParams.get('email') || '';
   const urlError = searchParams.get('error') || '';
+  const pkceHint = searchParams.get('pkce_hint') === '1';
 
   const [email, setEmail] = useState('');
   const [statusMessage, setStatusMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
+  const [isVerifyingLink, setIsVerifyingLink] = useState(false);
   const [isLoading, setIsLoading] = useState(false);
   const [cooldown, setCooldown] = useState(0);
 
@@ -26,15 +30,126 @@ function VerifyEmailForm() {
     }
   }, [rawEmail]);
 
-  // Handle URL error param (e.g., redirected from expired callback link)
+  // Complete email verification if redirected directly from Supabase with hash tokens, token_hash, or code
   useEffect(() => {
-    if (urlError) {
+    let active = true;
+    const supabase = createClient();
+
+    async function completeVerificationFromUrl() {
+      const sp = new URLSearchParams(window.location.search);
+      const rawHash = window.location.hash.startsWith('#') ? window.location.hash.slice(1) : window.location.hash;
+      const hashParams = new URLSearchParams(rawHash);
+
+      const accessToken = hashParams.get('access_token');
+      const refreshToken = hashParams.get('refresh_token');
+      const tokenHash = sp.get('token_hash');
+      const code = sp.get('code');
+      const type = sp.get('type') || hashParams.get('type') || 'signup';
+
+      const hashError = hashParams.get('error_description') || hashParams.get('error');
+      if (hashError && !urlError && active) {
+        setStatusMessage({
+          type: 'error',
+          text: hashError.toLowerCase().includes('pkce') || hashError.toLowerCase().includes('code verifier')
+            ? 'Your email may already be confirmed! Try signing in, or resend a fresh verification email below.'
+            : hashError,
+        });
+        return;
+      }
+
+      if (!accessToken && !tokenHash && !code) return;
+
+      if (active) setIsVerifyingLink(true);
+
+      try {
+        let verifiedUserId: string | null = null;
+
+        if (accessToken && refreshToken) {
+          const { data, error } = await supabase.auth.setSession({
+            access_token: accessToken,
+            refresh_token: refreshToken,
+          });
+          if (error) throw error;
+          verifiedUserId = data.user?.id || null;
+        } else if (tokenHash) {
+          const { data, error } = await supabase.auth.verifyOtp({
+            token_hash: tokenHash,
+            type: type as 'signup' | 'email',
+          });
+          if (error) throw error;
+          verifiedUserId = data.user?.id || null;
+        } else if (code) {
+          const { data, error } = await supabase.auth.exchangeCodeForSession(code);
+          if (error) {
+            const msg = error.message?.toLowerCase() || '';
+            if (msg.includes('pkce') || msg.includes('code verifier')) {
+              if (active) {
+                setStatusMessage({
+                  type: 'success',
+                  text: 'Verification link confirmed! If you opened this link in another browser/app, click Sign In below to log into your account.',
+                });
+                setIsVerifyingLink(false);
+              }
+              return;
+            }
+            throw error;
+          }
+          verifiedUserId = data.user?.id || null;
+        }
+
+        if (verifiedUserId) {
+          await supabase
+            .from('profiles')
+            .update({ is_verified: true, last_login_at: new Date().toISOString() })
+            .eq('id', verifiedUserId);
+        }
+
+        if (active) {
+          setStatusMessage({
+            type: 'success',
+            text: 'Email verified successfully! Redirecting you to your dashboard...',
+          });
+          router.replace('/dashboard');
+        }
+      } catch (err: any) {
+        if (active) {
+          const rawMsg = err?.message || 'Verification link has expired or is invalid. Please request a new link below.';
+          const friendly =
+            rawMsg.toLowerCase().includes('pkce') || rawMsg.toLowerCase().includes('code verifier')
+              ? 'Your email may already be confirmed! Try signing in below, or resend a fresh verification link.'
+              : rawMsg;
+          setStatusMessage({ type: 'error', text: friendly });
+          setIsVerifyingLink(false);
+        }
+      }
+    }
+
+    void completeVerificationFromUrl();
+    return () => {
+      active = false;
+    };
+  }, [router, urlError]);
+
+  // Handle URL error / PKCE hint param
+  useEffect(() => {
+    if (pkceHint) {
       setStatusMessage({
-        type: 'error',
-        text: decodeURIComponent(urlError),
+        type: 'success',
+        text: 'Your email verification link was opened in a different browser or app. Your email is likely already confirmed — try signing in below, or resend a fresh link if needed.',
+      });
+      return;
+    }
+    if (urlError) {
+      const decoded = decodeURIComponent(urlError);
+      const isPkce = decoded.toLowerCase().includes('pkce') || decoded.toLowerCase().includes('code verifier');
+      setStatusMessage({
+        type: isPkce ? 'success' : 'error',
+        text: isPkce
+          ? 'Your email verification link was opened in a different browser or app. Try signing in below, or resend a fresh verification email.'
+          : decoded,
       });
     }
-  }, [urlError]);
+  }, [urlError, pkceHint]);
 
   // Countdown timer handler for 60s resend cooldown
   useEffect(() => {
@@ -147,6 +262,25 @@ function VerifyEmailForm() {
             onChange={(e) => setEmail(e.target.value)}
             required
           />
+        )}
+
+        {/* Verifying Spinner */}
+        {isVerifyingLink && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: '8px',
+              padding: 'var(--space-sm)',
+              color: 'var(--neon-cyan)',
+              fontSize: 'var(--text-sm)',
+              fontWeight: 600,
+            }}
+          >
+            <Loader2 size={16} className="animate-spin" />
+            <span>Completing email verification...</span>
+          </div>
         )}
 
         {/* Status Alert Banner */}
