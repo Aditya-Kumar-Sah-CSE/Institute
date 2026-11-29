@@ -209,6 +209,10 @@ export default async function LeaderboardPage({
         <h1 className="text-gradient" style={{ margin: 0 }}>Hall of Fame</h1>
       </div>
 
+      <div style={{ marginTop: 0 }}>
+         {<StoryCarousel currentUserId={user?.id} currentUserAvatar={user?.user_metadata?.avatar_url} />}
+      </div>
+
       {userProfile && (
         <Card variant="glass" padding="lg" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)' }}>
           <div>
@@ -264,10 +268,6 @@ export default async function LeaderboardPage({
           )}
         </Card>
       )}
-
-      <div style={{ marginTop: 0 }}>
-         {<StoryCarousel currentUserId={user?.id} currentUserAvatar={user?.user_metadata?.avatar_url} />}
-      </div>
 
       <StudentAppShowcase
         approvedApps={approvedApps || []}

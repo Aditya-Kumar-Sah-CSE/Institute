@@ -82,3 +82,31 @@
 .badge-locked:hover {
   opacity: 0.6;
 }
+
+@media (max-width: 640px) {
+  .badge-display {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .badge-item {
+    width: 100%;
+    height: auto;
+    min-height: 78px;
+    padding: 8px 6px;
+    gap: 4px;
+  }
+
+  .badge-icon {
+    font-size: 26px !important;
+    width: 28px !important;
+    height: 28px !important;
+    margin-bottom: 2px;
+  }
+
+  .badge-name {
+    font-size: 10px !important;
+    line-height: 1.2 !important;
+  }
+}
