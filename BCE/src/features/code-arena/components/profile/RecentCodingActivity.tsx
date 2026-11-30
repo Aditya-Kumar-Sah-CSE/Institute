@@ -158,11 +158,22 @@ export default function RecentCodingActivity({
   return (
     <div className="recent-activity-section">
       <div className="recent-activity-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-        <h3>
+        <h3 style={{ margin: 0 }}>
           <Activity size={18} />
           <span>Recent Activity</span>
         </h3>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+        <div
+          className="recent-activity-controls"
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: '8px',
+            maxWidth: '100%',
+            minWidth: 0,
+            flex: isExpanded ? '1 1 100%' : '0 0 auto',
+            justifyContent: isExpanded ? 'space-between' : 'flex-end',
+          }}
+        >
           {isExpanded && (
             <div className="activity-tabs" style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
               {filters.map((f) => {
@@ -239,7 +250,7 @@ export default function RecentCodingActivity({
                     </div>
                     <div className="activity-details">
                       <span className="activity-problem">{activity.problemName}</span>
-                      <div className="activity-meta" style={{ gap: '6px', alignItems: 'center' }}>
+                      <div className="activity-meta" style={{ gap: '6px', alignItems: 'center', flexWrap: 'wrap' }}>
                         <span
                           className="activity-platform"
                           style={{

@@ -1803,7 +1803,13 @@
   display: flex;
   flex-direction: column;
   gap: var(--space-xl);
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
   animation: profileSlideUp 0.4s ease-out;
+  container-type: inline-size;
+  container-name: coding-profile;
 }
 
 /* ===== HERO SECTION ===== */
@@ -1811,15 +1817,20 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
-  padding: var(--space-xl) calc(var(--space-xl) + 4px);
+  flex-wrap: wrap;
+  gap: var(--space-lg);
+  padding: var(--space-xl);
   background: linear-gradient(135deg, rgba(6,182,212,0.06) 0%, rgba(124,58,237,0.06) 50%, rgba(236,72,153,0.04) 100%);
   border: 1px solid rgba(6,182,212,0.15);
   border-radius: var(--radius-lg);
   backdrop-filter: blur(16px);
   position: relative;
-  overflow: visible;
+  overflow-x: clip;
+  overflow-y: visible;
   z-index: 3;
   min-height: 160px;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .profile-hero-calendar-section {
@@ -1828,14 +1839,17 @@
   gap: 8px;
   background: rgba(255, 255, 255, 0.01);
   border: 1px solid rgba(255, 255, 255, 0.05);
-  padding: 24px 16px 12px 16px;
+  padding: 14px 14px 10px 14px;
   border-radius: var(--radius-lg);
-  max-width: 750px;
+  flex: 0 1 375px;
+  max-width: 375px;
   width: 100%;
-  margin: 0 20px;
+  min-width: 0;
+  margin: 0;
   position: relative;
   z-index: 3;
   overflow: visible;
+  box-sizing: border-box;
 }
 
 /* Floating gradient orbs */
@@ -1871,6 +1885,8 @@
   gap: var(--space-lg);
   position: relative;
   z-index: 1;
+  flex: 1 1 260px;
+  min-width: 0;
 }
 
 .profile-hero-avatar {
@@ -1902,12 +1918,15 @@
   gap: 4px;
   position: relative;
   z-index: 1;
+  min-width: 0;
+  flex: 1 1 auto;
 }
 
 .hero-name-row {
   display: flex;
   align-items: center;
   gap: 8px;
+  min-width: 0;
 }
 
 .profile-hero-name {
@@ -1916,6 +1935,8 @@
   margin: 0;
   color: var(--text-primary);
   letter-spacing: -0.3px;
+  line-height: 1.2;
+  overflow-wrap: break-word;
 }
 
 .hero-sparkle-icon {
@@ -1997,7 +2018,12 @@
 
 .profile-hero-actions {
   display: flex;
-  gap: 10px;
+  flex-direction: column;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-width: 150px;
+  align-items: stretch;
+  justify-content: center;
   position: relative;
   z-index: 1;
 }
@@ -2005,14 +2031,17 @@
 .hero-action-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 10px 20px;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 14px;
+  min-height: 34px;
   border-radius: var(--radius-md);
-  font-size: var(--text-sm);
+  font-size: 12px;
   font-weight: 700;
   transition: all 0.25s ease;
   text-decoration: none;
   white-space: nowrap;
+  box-sizing: border-box;
 }
 
 .hero-action-btn.primary {
@@ -2041,26 +2070,33 @@
 /* ===== GRIDS ===== */
 .profile-grid-container {
   display: grid;
-  grid-template-columns: 2.2fr 1fr;
+  grid-template-columns: minmax(0, 2.2fr) minmax(260px, 1fr);
   gap: var(--space-xl);
   align-items: start;
+  width: 100%;
 }
 
 .profile-main-column {
   display: flex;
   flex-direction: column;
   gap: var(--space-xl);
+  min-width: 0;
+}
+
+.profile-side-column {
+  min-width: 0;
 }
 
 .platform-cards-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--space-lg);
 }
 
 /* ===== COMPETITIVE OVERVIEW ===== */
 .competitive-overview-section {
   animation: profileSlideUp 0.5s ease-out;
+  min-width: 0;
 }
 
 .section-heading-row {
@@ -2086,7 +2122,7 @@
 
 .overview-cards-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-md);
 }
 
@@ -2094,14 +2130,15 @@
   background: var(--glass-card-bg);
   border: 1px solid var(--glass-card-border);
   border-radius: var(--radius-md);
-  padding: var(--space-md) var(--space-lg);
+  padding: var(--space-md);
   display: flex;
   align-items: center;
-  gap: var(--space-md);
+  gap: var(--space-sm);
   transition: all 0.3s ease;
   animation: profileSlideUp 0.5s ease-out both;
   position: relative;
   overflow: hidden;
+  min-width: 0;
 }
 
 .overview-stat-card::before {
@@ -2114,6 +2151,7 @@
 }
 
 .overview-stat-card.glow-cyan::before { background: radial-gradient(ellipse at center, rgba(6,182,212,0.08), transparent 70%); }
+.overview-stat-card.glow-gold::before { background: radial-gradient(ellipse at center, rgba(245,158,11,0.08), transparent 70%); }
 .overview-stat-card.glow-purple::before { background: radial-gradient(ellipse at center, rgba(124,58,237,0.08), transparent 70%); }
 .overview-stat-card.glow-yellow::before { background: radial-gradient(ellipse at center, rgba(234,179,8,0.08), transparent 70%); }
 .overview-stat-card.glow-orange::before { background: radial-gradient(ellipse at center, rgba(255,126,103,0.08), transparent 70%); }
@@ -2146,13 +2184,22 @@
   font-size: var(--text-xl);
   font-weight: 800;
   line-height: 1.2;
+  word-break: break-word;
 }
 
 .stat-content .stat-label {
   font-size: 11px;
   color: var(--text-muted);
-  white-space: nowrap;
+  line-height: 1.3;
   font-weight: 500;
+}
+
+.stat-content .stat-sub-meta {
+  font-size: 10px;
+  color: var(--neon-gold, #fbbf24);
+  font-weight: 600;
+  opacity: 0.85;
+  line-height: 1.2;
 }
 
 /* ===== PLATFORM CARDS ===== */
@@ -2166,6 +2213,9 @@
   overflow: hidden;
   transition: all 0.3s ease;
   animation: profileSlideUp 0.5s ease-out both;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
 }
 
 .platform-profile-card:hover {
@@ -2193,6 +2243,8 @@
   display: flex;
   justify-content: space-between;
   align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 
 .platform-title {
@@ -2200,6 +2252,8 @@
   align-items: center;
   gap: 10px;
   flex-wrap: wrap;
+  min-width: 0;
+  flex: 1 1 180px;
 }
 
 .platform-icon-badge {
@@ -2231,6 +2285,7 @@
   display: flex;
   flex-direction: column;
   gap: 1px;
+  min-width: 0;
 }
 
 .platform-title h3 {
@@ -2242,6 +2297,11 @@
 .platform-handle {
   font-size: 12px;
   color: var(--text-secondary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+  display: block;
 }
 
 .connected-mark {
@@ -2254,6 +2314,7 @@
   padding: 2px 8px;
   border-radius: var(--radius-full);
   font-weight: 600;
+  flex-shrink: 0;
 }
 
 .not-connected-badge {
@@ -2264,12 +2325,15 @@
   border-radius: var(--radius-full);
   font-weight: 600;
   border: 1px solid var(--glass-border);
+  white-space: nowrap;
 }
 
 .platform-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: wrap;
+  flex-shrink: 0;
 }
 
 .icon-action-btn {
@@ -2333,8 +2397,40 @@
   padding: var(--space-lg);
 }
 
-.platform-stats-grid.three-col { grid-template-columns: repeat(3, 1fr); }
-.platform-stats-grid.four-col { grid-template-columns: repeat(4, 1fr); }
+.platform-stats-grid.three-col { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.platform-stats-grid.four-col { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+
+.leetcode-contest-charts-section {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 16px;
+  padding: 16px 20px;
+  border-top: 1px solid var(--glass-border);
+  background: rgba(255, 255, 255, 0.005);
+}
+
+.leetcode-chart-left {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+}
+
+.leetcode-contest-metrics-row {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
+.leetcode-chart-right {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 0;
+  border-left: 1px solid var(--glass-border);
+  padding-left: 16px;
+}
 
 .stat-box {
   display: flex;
@@ -2344,6 +2440,7 @@
   padding: var(--space-sm);
   border-radius: var(--radius-sm);
   transition: background 0.2s;
+  min-width: 0;
 }
 
 .stat-box:hover {
@@ -2687,9 +2784,9 @@
 .activity-lang { font-family: var(--font-mono); font-size: 10px; }
 .activity-time { color: var(--text-muted); font-size: 10px; }
 
-/* ===== RESPONSIVE ===== */
-@media screen and (max-width: 1200px) {
-  .overview-cards-grid { grid-template-columns: repeat(2, 1fr); }
+/* ===== RESPONSIVE (VIEWPORT + CONTAINER QUERIES) ===== */
+@media screen and (max-width: 1280px) {
+  .overview-cards-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 @media screen and (max-width: 1024px) {
@@ -2698,30 +2795,12 @@
 
 @media screen and (max-width: 768px) {
   .code-arena-profile-page {
-    padding: 0 4px;
+    padding: 0 2px;
     width: 100%;
     max-width: 100%;
     box-sizing: border-box;
     overflow-x: hidden;
     gap: var(--space-md, 16px);
-  }
-
-  .profile-hero-container {
-    flex-direction: column;
-    align-items: stretch;
-    gap: var(--space-md);
-    padding: 16px 14px;
-    min-height: auto;
-    width: 100%;
-    box-sizing: border-box;
-  }
-  
-  .profile-hero-calendar-section {
-    margin: 8px 0;
-    max-width: 100%;
-    width: 100%;
-    padding: 12px 10px 8px 10px;
-    box-sizing: border-box;
   }
 
   .calendar-scroll-wrapper {
@@ -2730,33 +2809,16 @@
     -webkit-overflow-scrolling: touch;
   }
 
-  .profile-hero-actions {
-    width: 100% !important;
-    min-width: 0 !important;
-    flex-direction: row !important;
-    flex-wrap: wrap;
-    gap: 8px !important;
-  }
-  
-  .profile-hero-actions > * {
-    flex: 1 1 calc(50% - 4px);
-    min-width: 120px;
-  }
-  
-  .platform-cards-grid { grid-template-columns: 1fr; }
-  .overview-cards-grid { grid-template-columns: repeat(2, 1fr); }
-  .platform-stats-grid.four-col { grid-template-columns: repeat(2, 1fr); }
-
-  .recent-activity-header {
-    flex-direction: column !important;
-    align-items: flex-start !important;
-    gap: 10px !important;
+  .recent-activity-controls {
+    min-width: 0;
+    max-width: 100%;
   }
 
   .activity-tabs {
     display: flex !important;
     overflow-x: auto !important;
-    width: 100% !important;
+    flex: 1 1 auto;
+    min-width: 0;
     max-width: 100% !important;
     flex-wrap: nowrap !important;
     padding-bottom: 4px !important;
@@ -2769,72 +2831,158 @@
   }
 }
 
-@media screen and (max-width: 480px) {
-  .profile-hero-actions {
-    width: 100% !important;
-    flex-direction: column !important;
-    gap: 6px !important;
+@container coding-profile (max-width: 1120px) {
+  .overview-cards-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .hero-action-btn { justify-content: center; width: 100% !important; }
-  
+}
+
+@container coding-profile (max-width: 940px) {
+  .profile-grid-container {
+    grid-template-columns: 1fr;
+  }
+}
+
+@container coding-profile (max-width: 900px) {
+  .profile-hero-container {
+    gap: var(--space-md);
+    padding: var(--space-lg);
+  }
+
+  .profile-hero-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    flex: 1 1 100%;
+    min-width: 0;
+    justify-content: flex-start;
+  }
+
+  .profile-hero-actions > * {
+    flex: 1 1 150px;
+  }
+}
+
+@container coding-profile (max-width: 680px) {
+  .profile-hero-container {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 14px;
+    min-height: auto;
+  }
+
   .profile-hero-content {
-    flex-direction: row !important;
-    align-items: center !important;
-    gap: 12px !important;
+    flex: 0 0 auto;
+  }
+
+  .profile-hero-calendar-section {
+    max-width: 375px;
+    width: 100%;
+    margin: 4px auto;
+    flex: 0 0 auto;
+  }
+
+  .platform-cards-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .leetcode-contest-charts-section {
+    grid-template-columns: 1fr;
+    padding: 14px 16px;
+  }
+
+  .leetcode-chart-right {
+    border-left: none;
+    padding-left: 0;
+    border-top: 1px solid var(--glass-border);
+    padding-top: 12px;
+  }
+
+  .platform-stats-grid.four-col {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container coding-profile (max-width: 480px) {
+  .profile-hero-container {
+    padding: 14px 12px;
+    gap: 14px;
+  }
+
+  .profile-hero-content {
+    gap: 12px;
+    align-items: center;
   }
 
   .profile-hero-avatar {
-    width: 64px !important;
-    height: 64px !important;
-    flex-shrink: 0;
+    width: 68px;
+    height: 68px;
   }
 
   .profile-hero-name {
-    font-size: 1.25rem !important;
+    font-size: 1.25rem;
   }
 
   .profile-hero-badges {
-    flex-wrap: wrap;
     gap: 4px;
   }
 
   .profile-badge {
-    font-size: 10px !important;
-    padding: 2px 6px !important;
+    font-size: 10px;
+    padding: 2px 6px;
   }
-  
-  .platform-cards-grid { grid-template-columns: 1fr; }
-  .platform-title { flex-direction: row; align-items: center; gap: 8px; flex-wrap: wrap; }
-  
+
+  .profile-hero-calendar-section {
+    max-width: 100%;
+    margin: 0;
+    padding: 12px 10px 8px 10px;
+  }
+
+  .profile-hero-actions {
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .profile-hero-actions > * {
+    flex: 1 1 auto;
+    width: 100%;
+  }
+
   .platform-stats-grid,
   .platform-stats-grid.three-col,
   .platform-stats-grid.four-col {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 8px !important;
-    padding: 10px 12px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    padding: 10px 12px;
   }
-  
+
   .overview-cards-grid {
-    grid-template-columns: repeat(2, 1fr) !important;
-    gap: 8px !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
   }
+
   .overview-stat-card {
-    padding: 10px 8px !important;
-    gap: 8px !important;
+    padding: 10px 8px;
+    gap: 8px;
   }
+
   .stat-icon-wrapper {
-    width: 34px !important;
-    height: 34px !important;
-    border-radius: 8px !important;
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
   }
+
   .stat-content .stat-value {
-    font-size: 1.1rem !important;
+    font-size: 1.1rem;
   }
+
   .stat-content .stat-label {
-    font-size: 9px !important;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
+    font-size: 9.5px;
+  }
+}
+
+@container coding-profile (max-width: 340px) {
+  .overview-cards-grid {
+    grid-template-columns: 1fr;
   }
 }
 
@@ -2846,25 +2994,6 @@
     max-width: calc(100vw - 440px);
     overflow-x: hidden;
     transition: max-width 0.25s ease;
-  }
-
-  body.agent-drawer-open .profile-hero-container {
-    flex-wrap: wrap;
-    gap: var(--space-md);
-  }
-
-  body.agent-drawer-open .profile-hero-calendar-section {
-    max-width: 100%;
-    margin: 8px 0;
-  }
-
-  body.agent-drawer-open .profile-hero-actions {
-    flex-direction: column;
-    min-width: 120px;
-  }
-
-  body.agent-drawer-open .profile-grid-container {
-    grid-template-columns: 1fr;
   }
 }
 

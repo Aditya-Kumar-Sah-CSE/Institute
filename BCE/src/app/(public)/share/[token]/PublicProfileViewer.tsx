@@ -17,19 +17,20 @@ export default function PublicProfileViewer({ profile, isCodingProfile = false, 
   return (
     <div style={{
       maxWidth: '540px',
-      width: '100%',
-      margin: '40px auto',
+      width: 'calc(100% - 24px)',
+      margin: 'clamp(16px, 4vw, 40px) auto',
       background: 'rgba(15, 23, 42, 0.4)',
       border: '1px solid var(--glass-border)',
       borderRadius: '16px',
-      padding: '32px',
+      padding: 'clamp(18px, 4vw, 32px)',
+      boxSizing: 'border-box',
       boxShadow: '0 20px 40px rgba(0,0,0,0.5)',
       display: 'flex',
       flexDirection: 'column',
       gap: '24px'
     }}>
       {/* Top Header Card */}
-      <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
         <div style={{
           width: '64px', height: '64px', borderRadius: '50%',
           background: 'rgba(6, 182, 212, 0.1)', border: '2px solid var(--neon-cyan)',

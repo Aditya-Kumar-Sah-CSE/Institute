@@ -244,12 +244,13 @@ export default function LeetCodeProfileCard({ account, isOwnProfile = true }: { 
                   </div>
                 )}
 
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div className="platform-connect-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <input
                     type="text"
                     className="hub-search-input"
                     style={{
-                      flex: 1,
+                      flex: '1 1 180px',
+                      minWidth: 0,
                       padding: '8px 12px',
                       fontSize: 'var(--text-sm)',
                       background: 'var(--bg-card)',
@@ -393,17 +394,10 @@ export default function LeetCodeProfileCard({ account, isOwnProfile = true }: { 
           
           {/* Contest Performance Charts Block */}
           {hasContestData ? (
-            <div className="leetcode-contest-charts-section" style={{
-              display: 'grid',
-              gridTemplateColumns: '1fr 1fr',
-              gap: '16px',
-              padding: '16px 20px',
-              borderTop: '1px solid var(--glass-border)',
-              background: 'rgba(255, 255, 255, 0.005)',
-            }}>
+            <div className="leetcode-contest-charts-section">
               {/* Left Side: Contest Rating, Ranking, Attended + Line Chart */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0 }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', gap: '8px' }}>
+              <div className="leetcode-chart-left">
+                <div className="leetcode-contest-metrics-row">
                   <div>
                     <span style={{ fontSize: '10px', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Contest Rating</span>
                     <strong style={{ fontSize: '18px', color: '#ffa116', fontWeight: 800 }}>{rating.toLocaleString()}</strong>
@@ -473,7 +467,7 @@ export default function LeetCodeProfileCard({ account, isOwnProfile = true }: { 
               </div>
 
               {/* Right Side: Top % + Distribution Bar Chart */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', minWidth: 0, borderLeft: '1px solid var(--glass-border)', paddingLeft: '16px' }}>
+              <div className="leetcode-chart-right">
                 <div>
                   <span style={{ fontSize: '10px', color: 'var(--text-muted)', display: 'block', textTransform: 'uppercase', fontWeight: 700 }}>Top</span>
                   <strong style={{ fontSize: '18px', color: '#ffa116', fontWeight: 800 }}>{topPercentage ? `${topPercentage}%` : '—'}</strong>

@@ -171,12 +171,13 @@ export default function CodeChefProfileCard({ account, isOwnProfile = true }: { 
                   </div>
                 )}
 
-                <div style={{ display: 'flex', gap: '8px' }}>
+                <div className="platform-connect-row" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                   <input
                     type="text"
                     className="hub-search-input"
                     style={{
-                      flex: 1,
+                      flex: '1 1 180px',
+                      minWidth: 0,
                       padding: '8px 12px',
                       fontSize: 'var(--text-sm)',
                       background: 'var(--bg-card)',

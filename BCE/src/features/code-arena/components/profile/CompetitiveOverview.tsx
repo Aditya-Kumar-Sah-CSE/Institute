@@ -21,10 +21,10 @@ const statCards = [
 ];
 
 export default function CompetitiveOverview({ bceSolved, cfRating, lcSolved, ccRating, ccMaxRating, ccStars }: CompetitiveOverviewProps) {
-  const ccDisplay = ccRating != null 
-    ? `${ccRating}${ccMaxRating ? ` (Max: ${ccMaxRating})` : ''}` 
-    : ccStars 
-    ? ccStars 
+  const ccDisplay = ccRating != null
+    ? ccRating
+    : ccStars
+    ? ccStars
     : '—';
 
   const values: Record<string, string | number> = {
@@ -32,6 +32,13 @@ export default function CompetitiveOverview({ bceSolved, cfRating, lcSolved, ccR
     cc: ccDisplay,
     cf: cfRating ?? '—',
     lc: lcSolved ?? '—',
+  };
+
+  const subLabels: Record<string, string | null> = {
+    bce: null,
+    cc: ccRating != null && ccMaxRating ? `Max: ${ccMaxRating}` : null,
+    cf: null,
+    lc: null,
   };
 
   return (
@@ -44,6 +51,7 @@ export default function CompetitiveOverview({ bceSolved, cfRating, lcSolved, ccR
       <div className="overview-cards-grid">
         {statCards.map((card, idx) => {
           const Icon = card.icon;
+          const subLabel = subLabels[card.key];
           return (
             <div 
               key={card.key} 
@@ -58,6 +66,7 @@ export default function CompetitiveOverview({ bceSolved, cfRating, lcSolved, ccR
                   {values[card.key]}
                 </span>
                 <span className="stat-label">{card.label}</span>
+                {subLabel && <span className="stat-sub-meta">{subLabel}</span>}
               </div>
             </div>
           );

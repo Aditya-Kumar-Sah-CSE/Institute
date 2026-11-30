@@ -13,7 +13,7 @@ import XPBar from '@/components/shared/XPBar';
 import LevelBadge from '@/components/shared/LevelBadge';
 import Modal from '@/components/ui/Modal';
 import type { Profile } from '@/types';
-import { LogOut, User, Download, X, MoreVertical, ChevronRight, ChevronDown, ChevronLeft, Crown, Smartphone, Monitor } from 'lucide-react';
+import { LogOut, User, Download, X, ChevronRight, ChevronDown, ChevronLeft, Crown } from 'lucide-react';
 import { signOut } from '@/features/auth/actions/auth';
 
 const ITEM_GROUPS: Record<string, string> = {
@@ -83,79 +83,6 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
       document.body.classList.remove('sidebar-is-collapsed');
     }
   }, [isCollapsed]);
-
-  const [isLandscape, setIsLandscape] = useState(false);
-  const [isStandalone, setIsStandalone] = useState(false);
-  
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      const isStandaloneMode = window.matchMedia('(display-mode: standalone)').matches || (window.navigator as any).standalone;
-      setIsStandalone(isStandaloneMode);
-
-      if (window.screen?.orientation) {
-        setIsLandscape(window.screen.orientation.type.includes('landscape'));
-        const handleOrientationChange = () => {
-          setIsLandscape(window.screen.orientation.type.includes('landscape'));
-        };
-        window.screen.orientation.addEventListener('change', handleOrientationChange);
-        return () => window.screen.orientation.removeEventListener('change', handleOrientationChange);
-      }
-    }
-  }, []);
-
-  const toggleOrientation = async () => {
-    try {
-      if (!isLandscape) {
-        // Attempt fullscreen first (required by many browsers for orientation lock)
-        if (document.documentElement.requestFullscreen && !document.fullscreenElement) {
-          try {
-            await document.documentElement.requestFullscreen();
-          } catch (fsErr) {
-            console.warn('Fullscreen request failed:', fsErr);
-            // Non-fatal, might still work in PWA mode
-          }
-        }
-        
-        if (window.screen && window.screen.orientation && 'lock' in window.screen.orientation) {
-          try {
-            await (window.screen.orientation as any).lock('landscape');
-            setIsLandscape(true);
-          } catch (lockErr: any) {
-            console.warn('Orientation lock failed:', lockErr);
-            if (lockErr.name === 'NotSupportedError' || lockErr.name === 'SecurityError') {
-              alert('Rotate Display is not supported on this device/browser in this mode.');
-            } else {
-              alert(`Could not rotate display: ${lockErr.message}`);
-            }
-          }
-        } else {
-          alert('Display rotation is not supported by your browser.');
-        }
-      } else {
-        // Unlock Orientation
-        if (window.screen && window.screen.orientation && 'unlock' in window.screen.orientation) {
-          try {
-            (window.screen.orientation as any).unlock();
-          } catch (unlockErr) {
-            console.warn('Orientation unlock failed:', unlockErr);
-          }
-        }
-        
-        // Exit Fullscreen
-        if (document.fullscreenElement && document.exitFullscreen) {
-          try {
-            await document.exitFullscreen();
-          } catch (fsErr) {
-            console.warn('Exit fullscreen failed:', fsErr);
-          }
-        }
-        setIsLandscape(false);
-      }
-    } catch (e: any) {
-      console.error('Unexpected error in toggleOrientation:', e);
-      alert(`Unexpected error: ${e.message}`);
-    }
-  };
 
   useEffect(() => {
     const toggleHandler = () => setIsCollapsed(prev => !prev);
@@ -447,12 +374,6 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
           <button suppressHydrationWarning type="button" onClick={handleInstallClick} className="sidebar-nav-item" style={{ color: 'var(--neon-lime)', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px' }}>
             <span className="sidebar-nav-icon"><Download className="w-5 h-5" /></span>
             <span className="sidebar-nav-label">Install App</span>
-          </button>
-        )}
-        {isStandalone && (
-          <button suppressHydrationWarning type="button" onClick={toggleOrientation} className="sidebar-nav-item" style={{ borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px' }}>
-            <span className="sidebar-nav-icon">{isLandscape ? <Monitor className="w-5 h-5" /> : <Smartphone className="w-5 h-5" />}</span>
-            <span className="sidebar-nav-label">Rotate Display</span>
           </button>
         )}
         <form action={signOut}>

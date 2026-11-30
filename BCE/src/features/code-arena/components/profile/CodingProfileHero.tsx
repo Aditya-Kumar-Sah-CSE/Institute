@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { User, Flame, CheckCircle2, TerminalSquare, Swords, Calendar } from 'lucide-react';
+import { User, Flame, CheckCircle2, TerminalSquare, Swords, Calendar, Share2, Check } from 'lucide-react';
 import type { Profile } from '@/types';
 
 interface CodingProfileHeroProps {
@@ -176,9 +176,9 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
       
       {/* 12-Month Solving Contribution Calendar Grid */}
       <div className="profile-hero-calendar-section">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '2px' }}>
-          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-            <Calendar size={13} style={{ color: 'var(--neon-emerald)' }} /> Activity Grid 
+        <div className="profile-hero-calendar-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '6px 10px', marginBottom: '2px' }}>
+          <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--text-secondary)', display: 'inline-flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap' }}>
+            <Calendar size={13} style={{ color: 'var(--neon-emerald)', flexShrink: 0 }} /> Activity Grid 
             <select
               value={selectedPeriod}
               onChange={(e) => setSelectedPeriod(e.target.value)}
@@ -190,7 +190,7 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
                 fontSize: '9px',
                 fontWeight: 700,
                 padding: '2px 4px',
-                marginLeft: '8px',
+                marginLeft: '4px',
                 outline: 'none',
                 cursor: 'pointer',
               }}
@@ -201,7 +201,7 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
               ))}
             </select>
           </span>
-          <div style={{ display: 'flex', gap: '6px', fontSize: '9px', color: 'var(--text-muted)', fontWeight: 600, alignItems: 'center', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', gap: '5px', fontSize: '9px', color: 'var(--text-muted)', fontWeight: 600, alignItems: 'center', flexWrap: 'wrap' }}>
             <span>SL</span>
             <span style={{ color: 'var(--neon-cyan)' }}>■</span>
             <span>CF</span>
@@ -217,7 +217,7 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
 
         {/* Contribution Calendar Grid */}
         <div className="calendar-scroll-wrapper" style={{ width: '100%', overflowX: 'auto', WebkitOverflowScrolling: 'touch', paddingTop: '16px', paddingBottom: '4px' }}>
-          <div className="contribution-calendar-grid" style={{ display: 'flex', gap: '4px', minWidth: '450px' }}>
+          <div className="contribution-calendar-grid" style={{ display: 'flex', gap: '4px', width: 'max-content' }}>
             {weeks.map((week, wIdx) => {
               // Find month label if it's the start of a month
               const firstCell = week.find(c => c !== undefined);
@@ -225,7 +225,7 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
               const monthName = firstCell ? firstCell.dateObj.toLocaleString('default', { month: 'short' }) : '';
 
               return (
-                <div key={wIdx} style={{ display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative' }}>
+                <div key={wIdx} style={{ display: 'flex', flexDirection: 'column', gap: '4px', position: 'relative', flexShrink: 0 }}>
                   {showMonthLabel && (
                     <span style={{
                       position: 'absolute',
@@ -331,74 +331,34 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
         }
       `}</style>
       
-      <div className="profile-hero-actions" style={{
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '8px',
-        minWidth: '150px',
-        alignItems: 'stretch',
-        justifyContent: 'center',
-      }}>
+      <div className="profile-hero-actions">
         {isOwnProfile ? (
           <>
-            <button 
-              onClick={handleShare} 
+            <button
+              type="button"
+              onClick={handleShare}
               className="hero-action-btn secondary"
               style={{
-                background: copied ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                borderColor: copied ? '#22c55e' : 'var(--glass-border)',
-                color: copied ? '#22c55e' : 'var(--text-main)',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: '6px',
+                background: copied ? 'rgba(34, 197, 94, 0.15)' : undefined,
+                borderColor: copied ? '#22c55e' : undefined,
+                color: copied ? '#22c55e' : undefined,
                 cursor: 'pointer',
-                padding: '6px 12px',
-                fontSize: '11px',
-                height: '32px',
-                width: '100%',
               }}
             >
-              {copied ? 'Copied! ✓' : 'Share Profile 🔗'}
+              {copied ? <Check size={13} /> : <Share2 size={13} />}
+              {copied ? 'Copied!' : 'Share Profile'}
             </button>
-            <Link href="/code-arena/problems" className="hero-action-btn primary" style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              fontSize: '11px',
-              height: '32px',
-              width: '100%',
-            }}>
+            <Link href="/code-arena/problems" className="hero-action-btn primary">
               <TerminalSquare size={13} />
               Problem Hub
             </Link>
-            <Link href="/code-arena" className="hero-action-btn secondary" style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              padding: '6px 12px',
-              fontSize: '11px',
-              height: '32px',
-              width: '100%',
-            }}>
+            <Link href="/code-arena" className="hero-action-btn secondary">
               <Swords size={13} />
               Coding Battles
             </Link>
           </>
         ) : (
-          <Link href="/code-arena/profile" className="hero-action-btn primary" style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            gap: '6px',
-            padding: '6px 12px',
-            fontSize: '11px',
-            height: '32px',
-            width: '100%',
-          }}>
+          <Link href="/code-arena/profile" className="hero-action-btn primary">
             Back to My Profile
           </Link>
         )}
