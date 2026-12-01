@@ -24,6 +24,6 @@ class WorkspaceFileOut(BaseModel):
 
 class UpsertWorkspaceFileRequest(StrictRequestSchema):
     path: str = Field(min_length=1, max_length=180)
-    kind: Literal["file", "dir"] = "file"
+    kind: Literal["file", "dir", "directory"] = "file"
     content: str = Field(default="", max_length=200_000)
 

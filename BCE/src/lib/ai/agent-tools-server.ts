@@ -2997,6 +2997,9 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
       if (typeof window !== 'undefined') {
         return { success: false, message: 'Terminal is only available on the server side.' };
       }
+      if ((process.env.VERCEL === '1' || process.env.NODE_ENV === 'production') && process.env.ENABLE_LOCAL_COMPANION_IN_CLOUD !== 'true') {
+        return { success: false, message: 'Terminal execution is disabled in cloud or production deployments unless explicitly enabled.' };
+      }
       try {
         const execAsync = promisify(exec);
         const cmd = (args.command || '').trim();

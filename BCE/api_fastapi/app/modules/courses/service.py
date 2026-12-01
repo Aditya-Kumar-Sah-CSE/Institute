@@ -161,34 +161,35 @@ async def complete_lesson_transactional(
             if not lesson or lesson["is_deleted"] or not lesson["is_published"]:
                 raise ApiError(status.HTTP_404_NOT_FOUND, "NOT_FOUND", "Lesson not found.")
 
-            existing = await conn.fetchrow(
-                "SELECT id, completed FROM public.lesson_progress WHERE user_id = $1 AND lesson_id = $2",
+            inserted_or_updated = await conn.fetchrow(
+                """
+                INSERT INTO public.lesson_progress (user_id, lesson_id, completed, completed_at)
+                VALUES ($1, $2, true, NOW())
+                ON CONFLICT (user_id, lesson_id) DO NOTHING
+                RETURNING id
+                """,
                 profile.id,
                 lesson_id,
             )
-            if existing and existing["completed"]:
-                return LessonCompleteOut(
-                    lesson_id=lesson_id,
-                    completed=True,
-                    awarded_xp=0,
-                    already_completed=True,
-                )
-
             xp_reward = max(0, int(lesson["xp_reward"] or 0))
-            if existing:
-                await conn.execute(
-                    "UPDATE public.lesson_progress SET completed = true, completed_at = NOW() WHERE id = $1",
-                    existing["id"],
-                )
-            else:
-                await conn.execute(
+            if not inserted_or_updated:
+                promoted = await conn.fetchrow(
                     """
-                    INSERT INTO public.lesson_progress (user_id, lesson_id, completed, completed_at)
-                    VALUES ($1, $2, true, NOW())
+                    UPDATE public.lesson_progress
+                    SET completed = true, completed_at = NOW()
+                    WHERE user_id = $1 AND lesson_id = $2 AND COALESCE(completed, false) = false
+                    RETURNING id
                     """,
                     profile.id,
                     lesson_id,
                 )
+                if not promoted:
+                    return LessonCompleteOut(
+                        lesson_id=lesson_id,
+                        completed=True,
+                        awarded_xp=0,
+                        already_completed=True,
+                    )
 
             if xp_reward > 0:
                 await conn.execute("SELECT public.increment_profile_xp($1, $2)", profile.id, xp_reward)

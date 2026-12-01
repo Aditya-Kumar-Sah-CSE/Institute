@@ -1280,7 +1280,9 @@ export default function CodeEditor({
   const workspaceSectionRef = useRef<HTMLElement>(null);
   const workspaceBodyRef = useRef<HTMLDivElement>(null);
   const editorWidthPctRef = useRef(editorWidthPct);
-  editorWidthPctRef.current = editorWidthPct;
+  useEffect(() => {
+    editorWidthPctRef.current = editorWidthPct;
+  }, [editorWidthPct]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1336,7 +1338,9 @@ export default function CodeEditor({
   const [isResizingConsoleVsTestcases, setIsResizingConsoleVsTestcases] = useState<boolean>(false);
   const consoleParentContainerRef = useRef<HTMLDivElement>(null);
   const consoleVsTestcasesSplitRef = useRef(consoleVsTestcasesSplit);
-  consoleVsTestcasesSplitRef.current = consoleVsTestcasesSplit;
+  useEffect(() => {
+    consoleVsTestcasesSplitRef.current = consoleVsTestcasesSplit;
+  }, [consoleVsTestcasesSplit]);
 
   useEffect(() => {
     const saved = localStorage.getItem('bce:code-editor-console-testcase-split');

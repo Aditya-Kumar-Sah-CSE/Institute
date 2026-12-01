@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
-import { assertNotSuperAdminTarget, canAssignRole, isSuperAdmin, SUPER_ADMIN_EMAIL } from '@/lib/super-admin';
-import { isAdminRole } from '@/lib/role-utils';
+import { canAssignRole, isSuperAdmin, isSuperAdminEmail } from '@/lib/super-admin';
+import { isAdminRole, isSuperAdminRole } from '@/lib/role-utils';
 import { logAuditAction } from '@/lib/audit-logger';
 
 export async function PATCH(
@@ -33,8 +33,8 @@ export async function PATCH(
       .eq('id', targetUserId)
       .single();
 
-    // IMMUTABILITY GUARD: Admin CANNOT modify Super Admin account
-    if (targetUser?.email && targetUser.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+    // IMMUTABILITY GUARD: Admin CANNOT modify Super Admin account (verified by email OR role)
+    if (isSuperAdminEmail(targetUser?.email) || isSuperAdminRole(targetUser?.role)) {
       return NextResponse.json(
         { error: 'Only the Platform Owner can modify this account.' },
         { status: 403 }
@@ -102,12 +102,12 @@ export async function DELETE(
     const adminSupabase = await createAdminClient();
     const { data: targetUser } = await adminSupabase
       .from('profiles')
-      .select('email')
+      .select('email, role')
       .eq('id', targetUserId)
       .single();
 
-    // IMMUTABILITY GUARD: Admin CANNOT delete Super Admin account
-    if (targetUser?.email && targetUser.email.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()) {
+    // IMMUTABILITY GUARD: Admin CANNOT delete Super Admin account (verified by email OR role)
+    if (isSuperAdminEmail(targetUser?.email) || isSuperAdminRole(targetUser?.role)) {
       return NextResponse.json(
         { error: 'Only the Platform Owner can modify this account.' },
         { status: 403 }

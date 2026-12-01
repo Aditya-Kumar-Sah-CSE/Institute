@@ -89,7 +89,8 @@ export async function requireSuperAdmin() {
     throw err;
   }
 
-  let userRole = normalizeRole(user.user_metadata?.role);
+  // Fail closed: never trust user_metadata.role on missing or failed profiles lookup
+  let userRole = 'student';
 
   try {
     const adminSupabase = await createAdminClient();
@@ -138,7 +139,8 @@ export async function requireAdmin() {
     throw err;
   }
 
-  let userRole = normalizeRole(user.user_metadata?.role);
+  // Fail closed: never trust user_metadata.role on missing or failed profiles lookup
+  let userRole = 'student';
 
   try {
     const adminSupabase = await createAdminClient();

@@ -10,6 +10,7 @@ from app.core.dependencies import (
     AuthenticatedProfile,
     clear_profile_cache,
     get_db_manager,
+    normalize_role,
     rate_limit,
     require_admin,
 )
@@ -157,7 +158,7 @@ async def update_user_role(
 
         target_email = (target["email"] or "").strip().lower()
         owner_email = settings.super_admin_email.strip().lower()
-        if (target["role"] in {"super_admin", "superadmin", "platform_owner"}) or (owner_email and target_email == owner_email):
+        if normalize_role(target["role"]) == "super_admin" or (owner_email and target_email == owner_email):
             raise ApiError(
                 status.HTTP_403_FORBIDDEN,
                 "FORBIDDEN_SUPER_ADMIN_IMMUTABLE",

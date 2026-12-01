@@ -8,7 +8,7 @@ class Settings(BaseSettings):
     """Fail-closed environment configuration for SmartLearn FastAPI backend."""
 
     model_config = SettingsConfigDict(
-        env_file=(".env", "../.env"),
+        env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
@@ -61,6 +61,9 @@ class Settings(BaseSettings):
         if self.db_pool_min_size > self.db_pool_max_size:
             raise ValueError("db_pool_min_size cannot exceed db_pool_max_size")
 
+        if self.app_env in {"production", "staging"} and "*" in self.allowed_origins:
+            raise ValueError(f"Wildcard '*' CORS origin is forbidden in {self.app_env}")
+
         if self.app_env == "production":
             missing: list[str] = []
             if not self.supabase_url:
@@ -71,8 +74,6 @@ class Settings(BaseSettings):
                 missing.append("ENCRYPTION_SECRET")
             if not self.super_admin_email:
                 missing.append("SUPER_ADMIN_EMAIL")
-            if "*" in self.allowed_origins:
-                raise ValueError("Wildcard '*' CORS origin is forbidden in production")
             if missing:
                 raise ValueError(
                     f"Missing mandatory production security configuration: {', '.join(missing)}"

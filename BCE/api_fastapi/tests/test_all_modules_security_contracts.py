@@ -65,9 +65,14 @@ class _MultiModuleFakeConn:
             if args[0] == self._lesson_id and args[1] == self._course_id:
                 return {"id": self._lesson_id, "xp_reward": 30, "is_published": True, "is_deleted": False}
             return None
-        if "FROM public.lesson_progress" in query:
+        if "INSERT INTO public.lesson_progress" in query:
             key = (args[0], args[1])
-            return {"id": uuid4(), "completed": True} if key in self.completed_lessons else None
+            if key in self.completed_lessons:
+                return None
+            self.completed_lessons.add(key)
+            return {"id": uuid4()}
+        if "UPDATE public.lesson_progress" in query:
+            return None
         if "UPDATE public.notifications" in query:
             nid, uid = args
             if nid == self._notif_id and uid == self._notif_owner:
@@ -195,6 +200,7 @@ def _make_fixture():
     u_other = uuid4()
     u_admin = uuid4()
     u_owner = uuid4()
+    u_root = uuid4()
     notif_id = uuid4()
     lesson_id = uuid4()
     course_id = uuid4()
@@ -240,6 +246,16 @@ def _make_fixture():
             "xp": 9999,
             "created_at": dt.datetime.now(dt.timezone.utc),
         },
+        u_root: {
+            "id": u_root,
+            "email": "root-alias@example.com",
+            "name": "Root Admin",
+            "role": "Root_Admin",
+            "status": "approved",
+            "institution_id": None,
+            "xp": 9000,
+            "created_at": dt.datetime.now(dt.timezone.utc),
+        },
     }
     conn = _MultiModuleFakeConn(profiles, u_student, notif_id, lesson_id, course_id)
     app.state.db = _MultiFakeDb(conn)
@@ -248,6 +264,7 @@ def _make_fixture():
         "other": u_other,
         "admin": u_admin,
         "owner": u_owner,
+        "root": u_root,
         "notif_id": notif_id,
         "lesson_id": lesson_id,
         "course_id": course_id,
@@ -347,7 +364,7 @@ def test_runtimes_path_traversal_and_strict_games_and_admin_immutability():
     assert ok_game.status_code == 201
     assert ok_game.json()["data"]["host_id"] == str(ids["student"])
 
-    # Admin cannot escalate user to super_admin (422 strict enum) & cannot mutate platform owner (403)
+    # Admin cannot escalate user to super_admin (422 strict enum) & cannot mutate platform owner / root_admin alias (403)
     owner_demote = client.patch(
         f"/api/v1/admin/users/{ids['owner']}/role",
         json={"role": "student"},
@@ -355,6 +372,14 @@ def test_runtimes_path_traversal_and_strict_games_and_admin_immutability():
     )
     assert owner_demote.status_code == 403
     assert owner_demote.json()["error"]["code"] == "FORBIDDEN_SUPER_ADMIN_IMMUTABLE"
+
+    root_demote = client.patch(
+        f"/api/v1/admin/users/{ids['root']}/role",
+        json={"role": "student"},
+        headers={"Authorization": f"Bearer {tok_admin}"},
+    )
+    assert root_demote.status_code == 403
+    assert root_demote.json()["error"]["code"] == "FORBIDDEN_SUPER_ADMIN_IMMUTABLE"
 
     # Admin updates normal student role and audit log records it
     promote = client.patch(

@@ -74,6 +74,7 @@ async def upsert_workspace_file(
     content: str,
 ) -> WorkspaceFileOut:
     safe_path = sanitize_workspace_path(raw_path)
+    normalized_kind = "directory" if kind == "dir" else kind
     if db.pool is None:
         raise ApiError(status.HTTP_503_SERVICE_UNAVAILABLE, "DATABASE_UNAVAILABLE", "Database unavailable.")
 
@@ -88,7 +89,7 @@ async def upsert_workspace_file(
             """,
             profile.id,
             safe_path,
-            kind,
+            normalized_kind,
             content,
         )
     return WorkspaceFileOut(

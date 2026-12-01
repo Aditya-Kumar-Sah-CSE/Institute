@@ -159,7 +159,7 @@ async def create_game_session(
         if payload.game_type == "tic_tac_toe"
         else {"hostWins": 0, "guestWins": 0, "round": 1}
     )
-    initial_status = "active" if payload.mode == "bot" else "waiting"
+    initial_status = "playing" if payload.mode == "bot" else "waiting"
 
     async with db.connection() as conn:
         row = await conn.fetchrow(

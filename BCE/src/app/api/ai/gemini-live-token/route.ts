@@ -20,8 +20,6 @@ export async function POST() {
       apiKey = userBYOK.provider.apiKey;
     } else if (process.env.GEMINI_API_KEY) {
       apiKey = process.env.GEMINI_API_KEY;
-    } else if (process.env.NEXT_PUBLIC_GEMINI_API_KEY) {
-      apiKey = process.env.NEXT_PUBLIC_GEMINI_API_KEY;
     }
 
     if (!apiKey) {

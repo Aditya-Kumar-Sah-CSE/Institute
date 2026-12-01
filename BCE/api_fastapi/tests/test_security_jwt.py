@@ -46,6 +46,16 @@ def test_settings_production_fail_closed():
             allowed_origins=["*"],
         )
 
+    with pytest.raises(ValueError, match="Wildcard"):
+        Settings(
+            app_env="staging",
+            allowed_origins=["*"],
+        )
+
+
+def test_settings_env_file_does_not_load_parent_dotenv():
+    assert Settings.model_config.get("env_file") == ".env"
+
 
 def test_es256_jwks_verification_passes():
     private_key = ec.generate_private_key(ec.SECP256R1())

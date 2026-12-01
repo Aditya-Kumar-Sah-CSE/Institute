@@ -1,3 +1,4 @@
+import json
 from uuid import UUID
 from fastapi import APIRouter, Depends, Query
 
@@ -11,6 +12,17 @@ from app.core.dependencies import (
 from app.core.logging import request_id_ctx
 from app.modules.lab.schemas import LabTemplateOut, SqlQuestionOut
 from app.shared.schemas.base import Envelope
+
+
+def _decode_json_field(value: object) -> object:
+    if isinstance(value, str):
+        stripped = value.strip()
+        if stripped.startswith(("{", "[")):
+            try:
+                return json.loads(stripped)
+            except json.JSONDecodeError:
+                return value
+    return value
 
 router = APIRouter(prefix="/lab", tags=["lab"])
 
@@ -80,8 +92,8 @@ async def get_sql_questions(
             section=r["section"],
             difficulty=r["difficulty"],
             question=r["question"],
-            options=r["options"],
-            basic_concepts=r["basic_concepts"],
+            options=_decode_json_field(r["options"]),
+            basic_concepts=_decode_json_field(r["basic_concepts"]),
         )
         for r in rows
     ]

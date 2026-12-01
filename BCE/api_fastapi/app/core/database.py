@@ -55,21 +55,26 @@ class DatabaseManager:
             logger.info("PostgreSQL asyncpg pool closed cleanly.")
 
     @asynccontextmanager
-    async def connection(self) -> AsyncIterator[asyncpg.Connection]:
+    async def connection(self, timeout: float = 5.0) -> AsyncIterator[asyncpg.Connection]:
         if self._pool is None:
             raise RuntimeError("Database pool is not initialized.")
-        async with self._pool.acquire() as conn:
+        async with self._pool.acquire(timeout=timeout) as conn:
             yield conn
 
     @asynccontextmanager
-    async def scoped_user_transaction(self, user_id: str, claims: dict[str, Any]) -> AsyncIterator[asyncpg.Connection]:
+    async def scoped_user_transaction(
+        self,
+        user_id: str,
+        claims: dict[str, Any],
+        timeout: float = 5.0,
+    ) -> AsyncIterator[asyncpg.Connection]:
         """
         Acquires a pooled connection inside an explicit transaction and applies transaction-local
         (`is_local=true`) JWT claims so RLS helpers see caller identity without leaking across requests.
         """
         if self._pool is None:
             raise RuntimeError("Database pool is not initialized.")
-        async with self._pool.acquire() as conn:
+        async with self._pool.acquire(timeout=timeout) as conn:
             async with conn.transaction():
                 await conn.execute(
                     "SELECT set_config('request.jwt.claim.sub', $1, true), "
