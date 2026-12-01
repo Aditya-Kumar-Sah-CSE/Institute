@@ -171,27 +171,38 @@ export async function POST(request: Request) {
       }
 
       case 'mkdir': {
-        if (args.length < 2) {
+        const dirArgs = args.slice(1).filter((a) => a !== '-p');
+        if (dirArgs.length < 1) {
           return NextResponse.json({ stdout: '', stderr: 'mkdir: missing operand\n', exitCode: 1, cwd });
         }
         let targetPath = '';
         try {
-          targetPath = resolvePath(args[1]);
+          targetPath = resolvePath(dirArgs[0]);
         } catch (e: any) {
           return NextResponse.json({ stdout: '', stderr: `mkdir: ${e.message}\n`, exitCode: 1, cwd });
         }
 
         const { exists } = await checkExists(targetPath);
         if (exists) {
-          return NextResponse.json({ stdout: '', stderr: `mkdir: cannot create directory '${args[1]}': File exists\n`, exitCode: 1, cwd });
+          if (args.includes('-p')) {
+            return NextResponse.json({ stdout: '', stderr: '', exitCode: 0, cwd });
+          }
+          return NextResponse.json({ stdout: '', stderr: `mkdir: cannot create directory '${dirArgs[0]}': File exists\n`, exitCode: 1, cwd });
         }
 
-        const { error } = await supabase
-          .from('student_workspace_files')
-          .insert({ student_id: user.id, path: targetPath, kind: 'directory', content: '' });
-
-        if (error) {
-          return NextResponse.json({ stdout: '', stderr: `mkdir: database error: ${error.message}\n`, exitCode: 1, cwd });
+        const parts = targetPath.split('/').filter(Boolean);
+        let built = '';
+        for (const seg of parts) {
+          built = built ? `${built}/${seg}` : seg;
+          const st = await checkExists(built);
+          if (!st.exists) {
+            const { error } = await supabase
+              .from('student_workspace_files')
+              .insert({ student_id: user.id, path: built, kind: 'directory', content: '' });
+            if (error) {
+              return NextResponse.json({ stdout: '', stderr: `mkdir: database error: ${error.message}\n`, exitCode: 1, cwd });
+            }
+          }
         }
 
         return NextResponse.json({ stdout: '', stderr: '', exitCode: 0, cwd });
@@ -580,8 +591,159 @@ export async function POST(request: Request) {
       }
 
       case 'python':
-      case 'python3': {
-        const srcArg = args[1];
+      case 'python3':
+      case 'pip':
+      case 'pip3': {
+        const KNOWN_PIP_PACKAGES: Record<string, { version: string; summary: string; requires: string }> = {
+          fastapi: { version: '0.116.1', summary: 'FastAPI framework, high performance, easy to learn, fast to code, ready for production', requires: 'starlette, pydantic, typing-extensions' },
+          uvicorn: { version: '0.34.0', summary: 'The lightning-fast ASGI server.', requires: 'click, h11' },
+          pydantic: { version: '2.12.5', summary: 'Data validation using Python type hints', requires: 'annotated-types, pydantic-core, typing-extensions' },
+          'pydantic-settings': { version: '2.7.1', summary: 'Settings management using Pydantic', requires: 'pydantic, python-dotenv' },
+          starlette: { version: '0.47.2', summary: 'The little ASGI library that shines.', requires: 'anyio' },
+          pyjwt: { version: '2.10.1', summary: 'JSON Web Token implementation in Python', requires: '' },
+          passlib: { version: '1.7.4', summary: 'Comprehensive password hashing framework supporting over 30 schemes', requires: '' },
+          bcrypt: { version: '4.0.1', summary: 'Modern password hashing for your software and your servers', requires: '' },
+          'argon2-cffi': { version: '23.1.0', summary: 'Argon2 for Python', requires: 'argon2-cffi-bindings' },
+          'email-validator': { version: '2.2.0', summary: 'A robust email address syntax and deliverability validation library.', requires: 'dnspython, idna' },
+          'python-multipart': { version: '0.0.20', summary: 'A streaming multipart parser for Python', requires: '' },
+          pytest: { version: '8.3.5', summary: 'pytest: simple powerful testing with Python', requires: 'iniconfig, packaging, pluggy' },
+          httpx: { version: '0.28.1', summary: 'The next generation HTTP client.', requires: 'anyio, certifi, httpcore, idna' },
+        };
+
+        const activeVenvMetaPath = resolvePath('.venv/installed.json');
+
+        const readVenvPackages = async (): Promise<Record<string, string>> => {
+          const rec = await checkExists(activeVenvMetaPath);
+          if (rec.exists && rec.content) {
+            try {
+              return JSON.parse(rec.content);
+            } catch {}
+          }
+          return { pip: '24.3.1' };
+        };
+
+        const writeVenvPackages = async (pkgs: Record<string, string>) => {
+          await supabase.from('student_workspace_files').upsert(
+            { student_id: user.id, path: activeVenvMetaPath, kind: 'file', content: JSON.stringify(pkgs, null, 2) },
+            { onConflict: 'student_id,path' }
+          );
+        };
+
+        const runPipSubcommand = async (pipArgs: string[]): Promise<NextResponse> => {
+          const sub = pipArgs[0] || '';
+          const venvRec = await checkExists(resolvePath('.venv/pyvenv.cfg'));
+          const pkgs = await readVenvPackages();
+
+          if (sub === 'install') {
+            const targets = pipArgs.slice(1).filter((t) => !t.startsWith('-'));
+            if (targets.length === 0) {
+              return NextResponse.json({ stdout: '', stderr: 'ERROR: You must give at least one requirement to install\n', exitCode: 1, cwd });
+            }
+            const installedNames: string[] = [];
+            for (const rawPkg of targets) {
+              const cleaned = rawPkg.replace(/^['"]|['"]$/g, '').split('[')[0].split('==')[0].split('>=')[0].toLowerCase();
+              const info = KNOWN_PIP_PACKAGES[cleaned];
+              const ver = info?.version || '1.0.0';
+              pkgs[cleaned] = ver;
+              installedNames.push(`${cleaned}-${ver}`);
+              if (rawPkg.includes('[bcrypt]')) {
+                pkgs['bcrypt'] = KNOWN_PIP_PACKAGES.bcrypt.version;
+                installedNames.push(`bcrypt-${pkgs.bcrypt}`);
+              }
+              if (cleaned === 'fastapi') {
+                pkgs['starlette'] = KNOWN_PIP_PACKAGES.starlette.version;
+                pkgs['pydantic'] = KNOWN_PIP_PACKAGES.pydantic.version;
+              }
+            }
+            if (venvRec.exists) {
+              await writeVenvPackages(pkgs);
+            }
+            return NextResponse.json({
+              stdout: `Collecting ${targets.join(', ')}\nSuccessfully installed ${installedNames.join(' ')}\n`,
+              stderr: '',
+              exitCode: 0,
+              cwd,
+            });
+          }
+
+          if (sub === 'freeze' || sub === 'list') {
+            const redirectIdx = pipArgs.indexOf('>');
+            const lines = Object.entries(pkgs)
+              .filter(([k]) => sub === 'list' || k !== 'pip')
+              .map(([k, v]) => (sub === 'freeze' ? `${k}==${v}` : `${k.padEnd(22)} ${v}`));
+            const outText = lines.join('\n') + (lines.length ? '\n' : '');
+            if (redirectIdx !== -1 && pipArgs[redirectIdx + 1]) {
+              const targetFile = resolvePath(pipArgs[redirectIdx + 1]);
+              await supabase.from('student_workspace_files').upsert(
+                { student_id: user.id, path: targetFile, kind: 'file', content: outText },
+                { onConflict: 'student_id,path' }
+              );
+              return NextResponse.json({ stdout: '', stderr: '', exitCode: 0, cwd });
+            }
+            return NextResponse.json({ stdout: outText || 'pip==24.3.1\n', stderr: '', exitCode: 0, cwd });
+          }
+
+          if (sub === 'show' && pipArgs[1]) {
+            const name = pipArgs[1].toLowerCase();
+            const info = KNOWN_PIP_PACKAGES[name];
+            const ver = pkgs[name] || info?.version;
+            if (!ver && !info) {
+              return NextResponse.json({ stdout: '', stderr: `WARNING: Package(s) not found: ${pipArgs[1]}\n`, exitCode: 1, cwd });
+            }
+            const outText = `Name: ${name}\nVersion: ${ver || info?.version}\nSummary: ${info?.summary || 'Python package'}\nLocation: ~/workspace/.venv/lib/python3.12/site-packages\nRequires: ${info?.requires || ''}\n`;
+            return NextResponse.json({ stdout: outText, stderr: '', exitCode: 0, cwd });
+          }
+
+          return NextResponse.json({ stdout: 'pip 24.3.1 from ~/workspace/.venv/lib/python3.12/site-packages/pip (python 3.12)\n', stderr: '', exitCode: 0, cwd });
+        };
+
+        if (primaryCmd === 'pip' || primaryCmd === 'pip3') {
+          return await runPipSubcommand(args.slice(1));
+        }
+
+        const firstArg = args[1] || '';
+        if (firstArg === '--version' || firstArg === '-V') {
+          return NextResponse.json({ stdout: 'Python 3.12.12\n', stderr: '', exitCode: 0, cwd });
+        }
+
+        if (firstArg === '-m') {
+          const modName = args[2];
+          if (modName === 'venv') {
+            const venvDir = resolvePath(args[3] || '.venv');
+            const dirsToEnsure = [venvDir, `${venvDir}/bin`, `${venvDir}/Scripts`];
+            for (const d of dirsToEnsure) {
+              const st = await checkExists(d);
+              if (!st.exists) {
+                await supabase.from('student_workspace_files').insert({ student_id: user.id, path: d, kind: 'directory', content: '' });
+              }
+            }
+            await supabase.from('student_workspace_files').upsert([
+              { student_id: user.id, path: `${venvDir}/pyvenv.cfg`, kind: 'file', content: 'home = /usr/local/bin\ninclude-system-site-packages = false\nversion = 3.12.12\n' },
+              { student_id: user.id, path: `${venvDir}/installed.json`, kind: 'file', content: JSON.stringify({ pip: '24.3.1' }, null, 2) },
+              { student_id: user.id, path: `${venvDir}/bin/activate`, kind: 'file', content: '# Virtual environment activation script\nexport VIRTUAL_ENV=~/workspace/.venv\n' },
+              { student_id: user.id, path: `${venvDir}/Scripts/activate`, kind: 'file', content: '# Windows Virtual environment activation script\n' },
+            ], { onConflict: 'student_id,path' });
+            return NextResponse.json({
+              stdout: `Created isolated Python virtual environment in ${venvDir}/ (Python 3.12.12)\nActivate with: source ${venvDir}/bin/activate (macOS/Linux) or ${venvDir}\\Scripts\\activate (Windows)\n`,
+              stderr: '',
+              exitCode: 0,
+              cwd,
+            });
+          }
+
+          if (modName === 'pip' || modName === 'pip3') {
+            return await runPipSubcommand(args.slice(3));
+          }
+        }
+
+        if (firstArg === '-c') {
+          const inlineCode = args.slice(2).join(' ');
+          const { executeCodeResiliently } = await import('@/features/code-arena/execution-engine');
+          const execRes = await executeCodeResiliently({ language: 'python', code: inlineCode, stdin });
+          return NextResponse.json({ stdout: execRes.stdout, stderr: execRes.stderr, exitCode: execRes.exitCode ?? 0, cwd });
+        }
+
+        const srcArg = firstArg;
         if (!srcArg) {
           return NextResponse.json({ stdout: '', stderr: 'python: missing script filename\n', exitCode: 1, cwd });
         }
@@ -700,6 +862,82 @@ export async function POST(request: Request) {
           const execRes = await executeCodeResiliently({ language: lang || 'cpp', code: srcCode, stdin });
 
           return NextResponse.json({ stdout: execRes.stdout, stderr: execRes.stderr, exitCode: execRes.exitCode ?? 0, cwd });
+        }
+
+        // Shell helpers: source, ., .venv activation, deactivate, openssl, grep
+        if (
+          (primaryCmd === 'source' || primaryCmd === '.') &&
+          args[1]?.includes('activate')
+        ) {
+          const venvCfg = await checkExists(resolvePath('.venv/pyvenv.cfg'));
+          if (!venvCfg.exists) {
+            return NextResponse.json({
+              stdout: '',
+              stderr: `bash: ${args[1]}: No such file or directory. Run python3 -m venv .venv first.\n`,
+              exitCode: 1,
+              cwd,
+            });
+          }
+          return NextResponse.json({
+            stdout: 'Activated virtual environment (.venv)\n',
+            stderr: '',
+            exitCode: 0,
+            cwd,
+            venvName: '.venv',
+          });
+        }
+
+        if (primaryCmd.replace(/\\/g, '/').endsWith('/Scripts/activate') || primaryCmd.replace(/\\/g, '/').endsWith('/bin/activate')) {
+          const venvCfg = await checkExists(resolvePath('.venv/pyvenv.cfg'));
+          if (!venvCfg.exists) {
+            return NextResponse.json({
+              stdout: '',
+              stderr: `${primaryCmd}: Not found. Run python3 -m venv .venv first.\n`,
+              exitCode: 1,
+              cwd,
+            });
+          }
+          return NextResponse.json({
+            stdout: 'Activated virtual environment (.venv)\n',
+            stderr: '',
+            exitCode: 0,
+            cwd,
+            venvName: '.venv',
+          });
+        }
+
+        if (primaryCmd === 'deactivate') {
+          return NextResponse.json({ stdout: 'Deactivated virtual environment.\n', stderr: '', exitCode: 0, cwd, venvName: null });
+        }
+
+        if (primaryCmd === 'openssl' && args[1] === 'rand') {
+          const { randomBytes } = await import('node:crypto');
+          const mode = args[2];
+          const len = Math.min(128, Math.max(4, parseInt(args[3] || '32', 10) || 32));
+          const buf = randomBytes(len);
+          const out = mode === '-base64' ? buf.toString('base64') : buf.toString('hex');
+          return NextResponse.json({ stdout: out + '\n', stderr: '', exitCode: 0, cwd });
+        }
+
+        if (primaryCmd === 'grep') {
+          const patArgs = args.filter((a) => a !== 'grep' && !a.startsWith('-'));
+          const pat = patArgs[0] || '';
+          const pathFilter = (patArgs[1] || '').replace(/\/+$/, '');
+          const { data: files } = await supabase
+            .from('student_workspace_files')
+            .select('path, kind, content')
+            .eq('student_id', user.id)
+            .eq('kind', 'file');
+          const matched: string[] = [];
+          const re = new RegExp(pat.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), args.includes('-i') ? 'i' : '');
+          for (const f of files || []) {
+            if (pathFilter && !f.path.startsWith(pathFilter)) continue;
+            const lines = (f.content || '').split('\n');
+            lines.forEach((line: string, idx: number) => {
+              if (re.test(line)) matched.push(`${f.path}:${idx + 1}:${line}`);
+            });
+          }
+          return NextResponse.json({ stdout: matched.join('\n') + (matched.length ? '\n' : ''), stderr: '', exitCode: 0, cwd });
         }
 
         // Unknown command

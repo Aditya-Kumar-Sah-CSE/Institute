@@ -8,7 +8,7 @@ interface SuperAdminBadgeProps {
 }
 
 export const SuperAdminBadge: React.FC<SuperAdminBadgeProps> = ({
-  email = process.env.SUPER_ADMIN_EMAIL || 'iambestadi@gmail.com',
+  email = '',
   showDetails = true,
   compact = false,
 }) => {
@@ -111,7 +111,7 @@ export const SuperAdminBadge: React.FC<SuperAdminBadgeProps> = ({
             Platform Owner
           </div>
 
-          {showDetails && (
+          {showDetails && email && (
             <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px', fontFamily: 'monospace' }}>
               {email}
             </div>

@@ -11,7 +11,7 @@ export type GuidedStepKind =
   | 'assignment'
   | 'checklist';
 
-export type WorkspaceRunMode = 'javascript' | 'html_preview' | 'none';
+export type WorkspaceRunMode = 'javascript' | 'html_preview' | 'python' | 'fastapi' | 'none';
 
 export interface GuidedStepHint {
   step: number;
@@ -24,6 +24,7 @@ export interface GuidedQaItem {
   answer?: string;
   code?: string;
   explanation?: string;
+  language?: 'javascript' | 'html' | 'python' | 'bash' | 'json' | 'sql';
 }
 
 export interface GuidedTableRow {
@@ -41,7 +42,7 @@ export interface GuidedCodeExample {
   title: string;
   code: string;
   explanation?: string;
-  language?: 'javascript' | 'html';
+  language?: 'javascript' | 'html' | 'python' | 'bash' | 'json' | 'sql';
 }
 
 export interface GuidedTestCase {
@@ -67,6 +68,7 @@ export interface GuidedLessonStep {
   codeSnippet?: string;
   starterCode?: string;
   solutionCode?: string;
+  testScript?: string;
   hints?: GuidedStepHint[];
   qaItems?: GuidedQaItem[];
   tableRows?: GuidedTableRow[];

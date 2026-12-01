@@ -1,0 +1,104 @@
+{
+  "title": "FastAPI & Python Backend Mastery",
+  "subtitle": "Zero to Production API Engineering: Python, REST, Swagger /docs, Pydantic v2, SQLite, JWT, bcrypt, Middleware, RBAC & 5 Live Backend Projects",
+  "preparedDate": "01 December 2026",
+  "language": "Python 3.12 + FastAPI + Pydantic v2 (Swagger /docs & Virtual Env Ready)",
+  "stats": {
+    "chapters": 10,
+    "projects": 5,
+    "capstone": 1,
+    "lessons": 18,
+    "mcqs": 105
+  },
+  "howToUse": [
+    "Virtual Env Practice → Create and activate .venv in Smart Terminal (python3 -m venv .venv && source .venv/bin/activate) before installing fastapi & uvicorn",
+    "Live FastAPI Studio → Edit main.py in Monaco Editor, click Run Server / Docs ▶, then test every route interactively inside Swagger UI (/docs) and ReDoc (/redoc)",
+    "Real API Verification → Click Verify API Tests ✓ on coding tasks and projects to run live TestClient assertions against your FastAPI app",
+    "Terminal & curl Muscle Memory → Run curl, sqlite3, openssl, and uvicorn commands directly in the built-in Smart Terminal",
+    "Self-Assessment → Master all 105 Volume 1 & Volume 2 MCQs in the Course MCQs tab with instant explanations"
+  ],
+  "studyPlan": [
+    {
+      "week": 1,
+      "focus": "Setup, Virtual Env (.venv), Python Fundamentals & REST Semantics",
+      "output": "Active .venv + Async Python scripts + HTTP status discipline"
+    },
+    {
+      "week": 2,
+      "focus": "HTTP Methods, FastAPI Routes, APIRouter & Live Swagger /docs",
+      "output": "Multi-router FastAPI app tested via /docs, /redoc & curl"
+    },
+    {
+      "week": 3,
+      "focus": "Requests, Headers, Forms, File Uploads, Response Models & Pydantic v2",
+      "output": "Validated Input/Output schemas with extra='forbid' & PATCH exclude_unset"
+    },
+    {
+      "week": 4,
+      "focus": "Project 1 (Notes CRUD API) & Project 2 (Todo API with SQLite)",
+      "output": "Full in-memory CRUD + Persistent SQLite API with lifespan & get_db()"
+    },
+    {
+      "week": 5,
+      "focus": "JWT Authentication, OAuth2PasswordBearer & Passlib bcrypt Hashing",
+      "output": "Signed HS256 JWT login flow wired to Swagger Authorize 🔒"
+    },
+    {
+      "week": 6,
+      "focus": "Project 3: Private Bookmark API (JWT + bcrypt + Privacy 404)",
+      "output": "Owner-isolated authenticated Bookmark backend + Tag/Logout Challenges"
+    },
+    {
+      "week": 7,
+      "focus": "Middleware, Depends(), CORS, RBAC, IDOR & Project 4: Mini Blog",
+      "output": "Role enum, require_roles() factory, timing header & ownership checks"
+    },
+    {
+      "week": 8,
+      "focus": "Project 5 (URL Shortener 307), Unified Capstone API & 105-MCQ Audit",
+      "output": "Combined multi-router production FastAPI system & full test suite"
+    }
+  ],
+  "freeResources": [
+    {
+      "name": "FastAPI Official Documentation",
+      "url": "https://fastapi.tiangolo.com/tutorial/",
+      "desc": "Step-by-step official user guide covering Path/Query params, Security, Dependencies & SQL databases"
+    },
+    {
+      "name": "Pydantic v2 Documentation",
+      "url": "https://docs.pydantic.dev/latest/",
+      "desc": "BaseModel, ConfigDict, Field validators, model_dump(), and JSON Schema specification"
+    },
+    {
+      "name": "Swagger / OpenAPI 3.1 Spec",
+      "url": "https://swagger.io/specification/",
+      "desc": "OpenAPI standard powering FastAPI /docs, Authorize modals, and automated schema validation"
+    },
+    {
+      "name": "PyJWT Documentation",
+      "url": "https://pyjwt.readthedocs.io/en/stable/",
+      "desc": "Encoding, decoding, and algorithm pinning for JSON Web Tokens in Python"
+    },
+    {
+      "name": "Python sqlite3 Standard Library",
+      "url": "https://docs.python.org/3/library/sqlite3.html",
+      "desc": "Parameterized SQL queries, Row factories, transactions, and lifespan schema setup"
+    },
+    {
+      "name": "OWASP Password Storage Cheat Sheet",
+      "url": "https://cheatsheetseries.owasp.org/cheatsheets/Password_Storage_Cheat_Sheet.html",
+      "desc": "Production security practices for bcrypt, Argon2id, salting, and work factors"
+    }
+  ],
+  "checklist": [
+    "Always isolate backend projects with python3 -m venv .venv and pin packages via requirements.txt",
+    "Never put JWT secrets or passwords in source code; load secrets from os.environ",
+    "Pin algorithms=['HS256'] in jwt.decode() and set exp claims on every issued token",
+    "Hash passwords with bcrypt/Argon2 and exclude password_hash from response_model schemas",
+    "Use ConfigDict(extra='forbid') and model_dump(exclude_unset=True) on PATCH update payloads",
+    "Verify both role (RBAC) and resource ownership server-side to block IDOR bugs",
+    "Always inspect /docs (Swagger UI) and /openapi.json to confirm clean schemas and 201/204/401/403/404/422 responses"
+  ]
+}
+

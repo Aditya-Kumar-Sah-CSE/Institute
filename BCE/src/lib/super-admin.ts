@@ -1,6 +1,6 @@
 import { normalizeRole } from './role-utils';
 
-export const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL || 'iambestadi@gmail.com';
+export const SUPER_ADMIN_EMAIL = (process.env.SUPER_ADMIN_EMAIL || '').trim();
 export const SUPER_ADMIN_ROLE = 'super_admin';
 
 export interface UserAuthContext {
@@ -16,12 +16,12 @@ export interface UserAuthContext {
  */
 export function isSuperAdmin(user?: UserAuthContext | null): boolean {
   if (!user) return false;
-  const targetEmail = (process.env.SUPER_ADMIN_EMAIL || SUPER_ADMIN_EMAIL).trim().toLowerCase();
+  const targetEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
   const normalizedEmail = user.email ? user.email.trim().toLowerCase() : '';
   const normalizedRole = normalizeRole(user.role);
 
-  if (normalizedEmail && normalizedEmail === targetEmail) return true;
-  if (normalizedRole === 'super_admin' || normalizedRole === 'superadmin' || normalizedRole === 'platform_owner') return true;
+  if (targetEmail && normalizedEmail && normalizedEmail === targetEmail) return true;
+  if (normalizedRole === 'super_admin' || normalizedRole === 'superadmin' || normalizedRole === 'platform_owner' || normalizedRole === 'root_admin') return true;
 
   return false;
 }
@@ -31,7 +31,8 @@ export function isSuperAdmin(user?: UserAuthContext | null): boolean {
  */
 export function isSuperAdminEmail(email?: string | null): boolean {
   if (!email) return false;
-  const targetEmail = (process.env.SUPER_ADMIN_EMAIL || SUPER_ADMIN_EMAIL).trim().toLowerCase();
+  const targetEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+  if (!targetEmail) return false;
   return email.trim().toLowerCase() === targetEmail;
 }
 
