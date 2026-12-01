@@ -29,6 +29,8 @@ const eslintConfig = defineConfig([
     "next-env.d.ts",
     "*.js",
     "scripts/**",
+    "fastapi-lab/**",
+    "api_fastapi/**",
   ]),
 ]);
 

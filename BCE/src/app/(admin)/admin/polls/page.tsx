@@ -23,11 +23,12 @@ export default async function AdminPollsPage() {
     .eq('id', user.id)
     .single();
 
-  const authorizedRoles = ['admin', 'developer', 'superadmin', 'super_admin'];
+  const authorizedRoles = ['admin', 'developer', 'superadmin', 'super_admin', 'platform_owner', 'root_admin'];
+  const ownerEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
   const isAuthorized = 
     profile && (
-      authorizedRoles.includes(profile.role) || 
-      profile.email?.trim().toLowerCase() === 'iambestadi@gmail.com'
+      authorizedRoles.includes(String(profile.role || '').trim().toLowerCase()) || 
+      Boolean(ownerEmail && profile.email?.trim().toLowerCase() === ownerEmail)
     );
 
   if (!isAuthorized) {

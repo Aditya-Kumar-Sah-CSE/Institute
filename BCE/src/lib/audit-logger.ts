@@ -10,15 +10,17 @@ export interface AuditLogEntry {
   ip?: string;
 }
 
+const SYSTEM_OWNER_EMAIL = process.env.SUPER_ADMIN_EMAIL || 'platform-owner@system.local';
+
 const auditLogsStore: AuditLogEntry[] = [
   {
     id: 'log-initial-system',
     actorId: 'system-root',
-    actorEmail: 'iambestadi@gmail.com',
+    actorEmail: SYSTEM_OWNER_EMAIL,
     action: 'SUPER_ADMIN_SYSTEM_INITIALIZED',
     target: 'Platform Engine',
     oldValue: null,
-    newValue: { status: 'ACTIVE', owner: 'iambestadi@gmail.com' },
+    newValue: { status: 'ACTIVE', owner: SYSTEM_OWNER_EMAIL },
     timestamp: new Date().toISOString(),
     ip: '127.0.0.1',
   },

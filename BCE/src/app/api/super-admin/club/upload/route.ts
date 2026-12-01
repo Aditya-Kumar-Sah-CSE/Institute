@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import crypto from 'node:crypto';
 import { requireAdmin } from '@/lib/super-admin';
 import { createAdminClient } from '@/lib/supabase/server';
+import { checkRateLimit } from '@/lib/rate-limit';
 
 const ALLOWED_MIME_EXT: Record<string, string> = {
   'image/png': 'png',
@@ -13,9 +14,32 @@ const ALLOWED_MIME_EXT: Record<string, string> = {
 
 const MAX_BYTES = 5 * 1024 * 1024;
 
+function matchesImageMagicBytes(buf: Buffer, ext: string): boolean {
+  if (buf.length < 12) return false;
+  if (ext === 'png') {
+    return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  }
+  if (ext === 'jpg') {
+    return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  }
+  if (ext === 'gif') {
+    const hdr = buf.subarray(0, 6).toString('ascii');
+    return hdr === 'GIF87a' || hdr === 'GIF89a';
+  }
+  if (ext === 'webp') {
+    return buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+  }
+  return false;
+}
+
 export async function POST(request: Request) {
   try {
-    await requireAdmin();
+    const admin = await requireAdmin();
+    const rl = checkRateLimit(`club_upload:${admin.id}`, 20, 60_000);
+    if (!rl.success) {
+      return NextResponse.json({ success: false, error: rl.error }, { status: 429 });
+    }
+
     const formData = await request.formData();
     const file = formData.get('file');
 
@@ -39,6 +63,12 @@ export async function POST(request: Request) {
     }
 
     const buffer = Buffer.from(await file.arrayBuffer());
+    if (!matchesImageMagicBytes(buffer, ext)) {
+      return NextResponse.json(
+        { success: false, error: 'Invalid image file signature.' },
+        { status: 400 }
+      );
+    }
     const storagePath = `club/${crypto.randomUUID()}.${ext}`;
     const db = await createAdminClient();
 

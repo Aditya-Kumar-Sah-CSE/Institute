@@ -1,8 +1,9 @@
 import { cache } from 'react';
 import { createClient, getUser } from '@/lib/supabase/server';
 import { canCreateLearningContent, normalizeRole } from '@/lib/role-utils';
+import { isSuperAdmin } from '@/lib/super-admin';
 
-export const SHEET_MASTER_CREATOR_EMAIL = 'iambestadi@gmail.com';
+export const SHEET_MASTER_CREATOR_EMAIL = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
 
 export function canManageSheet(
   actor: {
@@ -11,10 +12,9 @@ export function canManageSheet(
   },
   sheetCreatedBy?: string | null
 ): boolean {
-  const email = (actor.user?.email || '').trim().toLowerCase();
   return Boolean(
     actor.isInstructor ||
-      email === SHEET_MASTER_CREATOR_EMAIL ||
+      isSuperAdmin({ email: actor.user?.email }) ||
       (sheetCreatedBy && actor.user?.id && actor.user.id === sheetCreatedBy)
   );
 }
@@ -24,12 +24,11 @@ export const getCodeArenaActor = cache(async () => {
   if (!user) return { supabase, user: null, profile: null, isInstructor: false };
   const { data: profile } = await supabase.from('profiles').select('id, role, status, graduation_period, institution_id').eq('id', user.id).single();
   const role = normalizeRole(profile?.role);
-  const email = (user.email || '').trim().toLowerCase();
   return {
     supabase,
     user,
     profile,
-    isInstructor: canCreateLearningContent(role, profile?.status) || email === SHEET_MASTER_CREATOR_EMAIL
+    isInstructor: canCreateLearningContent(role, profile?.status) || isSuperAdmin({ email: user.email, role })
   };
 });
 

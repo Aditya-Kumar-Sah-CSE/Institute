@@ -126,14 +126,15 @@ export async function updateSession(request: NextRequest) {
   const reservedPaths = [
     'api', '_next', 'login', 'signup', 'dashboard', 'admin', 'super-admin', 'instructor',
     'apply-instructor', 'apply-institution', 'forgot-password', 'reset-password',
-    // Root-level app routes (route groups (dashboard), (admin), (instructor), (public))
+    // Root-level app routes & target Modular Monolith routes (/code, /lab, /node, /games)
+    'code', 'lab', 'node',
     'courses', 'leaderboard', 'doubts', 'notices', 'profile', 'feedbacks',
     'share-doubt', 'users', 'batch', 'certificates', 'code-arena', 'sheets', 'share',
     'games', 'settings', 'verify', 'verify-email',
     // Misc root pages & static metadata endpoints
     'admission', 'pwa-start', 'contact', 'institution-not-found', 'institution-disabled',
     'privacy', 'terms', 'latex-editor', 'student', 'polls', 'robots.txt', 'sitemap.xml',
-    'manifest.json', 'sw.js',
+    'manifest.json', 'sw.js', 'workers',
   ];
   if (!tenantSlug && firstPathSegment && !reservedPaths.includes(firstPathSegment)) {
     tenantSlug = firstPathSegment;
@@ -426,9 +427,9 @@ export async function updateSession(request: NextRequest) {
 
   // Super Admin route protection (/super-admin)
   if (pathname.startsWith('/super-admin')) {
-    const targetOwnerEmail = (process.env.SUPER_ADMIN_EMAIL || 'iambestadi@gmail.com').trim().toLowerCase();
-    const isOwnerEmail = user?.email?.trim().toLowerCase() === targetOwnerEmail;
-    const isOwnerRole = userRole === 'super_admin' || userRole === 'superadmin' || userRole === 'platform_owner';
+    const targetOwnerEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+    const isOwnerEmail = Boolean(targetOwnerEmail && user?.email?.trim().toLowerCase() === targetOwnerEmail);
+    const isOwnerRole = userRole === 'super_admin' || userRole === 'superadmin' || userRole === 'platform_owner' || userRole === 'root_admin';
 
     if (!user || (!isOwnerEmail && !isOwnerRole)) {
       return new NextResponse(

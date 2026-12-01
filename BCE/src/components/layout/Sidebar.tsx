@@ -8,7 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import './Sidebar.css';
 import { NAV_ITEMS, ADMIN_NAV_ITEMS, INSTRUCTOR_NAV_ITEMS } from '@/lib/constants';
 import { getIcon } from '@/lib/icon-mapper';
-import { isAdminRole, isInstructorRole } from '@/lib/role-utils';
+import { isAdminRole, isInstructorRole, isSuperAdminRole } from '@/lib/role-utils';
 import XPBar from '@/components/shared/XPBar';
 import LevelBadge from '@/components/shared/LevelBadge';
 import Modal from '@/components/ui/Modal';
@@ -35,6 +35,8 @@ const ITEM_GROUPS: Record<string, string> = {
   'Code Arena': 'Coding',
   'Coding Sheets': 'Coding',
   'Compiler': 'Coding',
+  'Node & Python Hub': 'Coding',
+  'SQL + LaTeX Lab': 'Coding',
   'SQL Editor': 'Coding',
   'LaTeX Editor': 'Coding',
   
@@ -141,7 +143,7 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
   // Administrative switching is handled in the sidebar footer natively instead.
   const isInstructorUser = isInstructorRole(profile.role);
   const isAdminUser = isAdminRole(profile.role);
-  const isPlatformOwner = profile?.email?.trim().toLowerCase() === 'iambestadi@gmail.com';
+  const isPlatformOwner = isSuperAdminRole(profile.role);
 
   const showSuperAdminSwitch = isPlatformOwner;
   const showStudentSwitch = currentView !== 'student';

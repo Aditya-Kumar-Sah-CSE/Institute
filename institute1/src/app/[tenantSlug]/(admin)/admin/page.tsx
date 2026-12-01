@@ -1,9 +1,0 @@
-import SharedAdminDashboard from '@/features/admin/pages/SharedAdminDashboard';
-import { getRequestContext } from '@/lib/context/requestContext';
-
-export default async function TenantAdminPage() {
-  const context = await getRequestContext();
-  return <SharedAdminDashboard context={context} />;
-}
-
-

@@ -3,14 +3,28 @@ import crypto from 'crypto';
 const ALGORITHM = 'aes-256-gcm';
 const IV_LENGTH = 12; // 12 bytes recommended for GCM
 
-function getMasterKey(): Buffer {
-  const secret = process.env.ENCRYPTION_SECRET || 
-                 process.env.SUPABASE_SERVICE_ROLE_KEY || 
-                 process.env.NEXTAUTH_SECRET || 
-                 'smart-learn-byok-master-key-default-salt-2026';
-  
-  // Use SHA-256 to ensure a 32-byte (256-bit) key
+function deriveAesKey(secret: string): Buffer {
   return crypto.createHash('sha256').update(secret).digest();
+}
+
+function getCandidateSecrets(): string[] {
+  const candidates = [
+    process.env.ENCRYPTION_SECRET,
+    process.env.NEXTAUTH_SECRET,
+    process.env.SUPABASE_SERVICE_ROLE_KEY,
+  ].filter((v): v is string => Boolean(v && v.trim()));
+
+  if (candidates.length === 0) {
+    if (process.env.NODE_ENV === 'production') {
+      throw new Error('ENCRYPTION_SECRET must be configured in production.');
+    }
+    return ['smartlearn-local-dev-byok-ephemeral-key'];
+  }
+  return Array.from(new Set(candidates));
+}
+
+function getPrimaryKey(): Buffer {
+  return deriveAesKey(getCandidateSecrets()[0]);
 }
 
 /**
@@ -21,7 +35,7 @@ export function encryptKey(plainKey: string): string {
   if (!plainKey || typeof plainKey !== 'string') {
     throw new Error('Invalid key provided for encryption');
   }
-  const key = getMasterKey();
+  const key = getPrimaryKey();
   const iv = crypto.randomBytes(IV_LENGTH);
   const cipher = crypto.createCipheriv(ALGORITHM, key, iv);
   
@@ -33,7 +47,7 @@ export function encryptKey(plainKey: string): string {
 }
 
 /**
- * Decrypts AES-256-GCM ciphertext hex string back to plain text.
+ * Decrypts AES-256-GCM ciphertext supporting secret rotation across configured keys.
  */
 export function decryptKey(cipherText: string): string {
   if (!cipherText || typeof cipherText !== 'string' || !cipherText.includes(':')) {
@@ -46,16 +60,23 @@ export function decryptKey(cipherText: string): string {
   }
   
   const [ivHex, authTagHex, encryptedHex] = parts;
-  const key = getMasterKey();
   const iv = Buffer.from(ivHex, 'hex');
   const authTag = Buffer.from(authTagHex, 'hex');
-  const decipher = crypto.createDecipheriv(ALGORITHM, key, iv);
-  
-  decipher.setAuthTag(authTag);
-  let decrypted = decipher.update(encryptedHex, 'hex', 'utf8');
-  decrypted += decipher.final('utf8');
-  
-  return decrypted;
+  const secrets = getCandidateSecrets();
+
+  let lastErr: unknown;
+  for (const secret of secrets) {
+    try {
+      const decipher = crypto.createDecipheriv(ALGORITHM, deriveAesKey(secret), iv);
+      decipher.setAuthTag(authTag);
+      let decrypted = decipher.update(encryptedHex, 'hex', 'utf8');
+      decrypted += decipher.final('utf8');
+      return decrypted;
+    } catch (err) {
+      lastErr = err;
+    }
+  }
+  throw lastErr instanceof Error ? lastErr : new Error('Failed to decrypt payload');
 }
 
 /**

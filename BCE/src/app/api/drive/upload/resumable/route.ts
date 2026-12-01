@@ -1,6 +1,24 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { getUser, createAdminClient } from '@/lib/supabase/server';
 import { refreshGoogleDriveToken } from '@/features/profile/actions/google-drive';
+import { checkRateLimit } from '@/lib/rate-limit';
+
+const MAX_DRIVE_UPLOAD_BYTES = 50 * 1024 * 1024; // 50 MB
+const BLOCKED_DRIVE_MIMES = new Set([
+  'text/html',
+  'application/xhtml+xml',
+  'image/svg+xml',
+  'application/javascript',
+  'text/javascript',
+  'application/x-msdownload',
+  'application/x-sh',
+]);
+
+function isAllowedDriveMime(mimeType: string): boolean {
+  const norm = mimeType.trim().toLowerCase().split(';')[0];
+  if (!norm || !norm.includes('/') || BLOCKED_DRIVE_MIMES.has(norm)) return false;
+  return true;
+}
 
 /**
  * POST /api/drive/upload/resumable
@@ -28,11 +46,15 @@ import { refreshGoogleDriveToken } from '@/features/profile/actions/google-drive
  */
 export async function POST(request: NextRequest) {
   try {
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
+    const user = await getUser();
 
     if (!user) {
       return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
+    const rl = checkRateLimit(`drive_upload:${user.id}`, 30, 60_000);
+    if (!rl.success) {
+      return NextResponse.json({ error: rl.error }, { status: 429 });
     }
 
     const adminSb = await createAdminClient();
@@ -62,15 +84,23 @@ export async function POST(request: NextRequest) {
 
     if (action === 'initiate') {
       const { filename, mimeType, fileSize, category } = body;
-      if (!filename || !mimeType || !fileSize) {
+      if (!filename || typeof filename !== 'string' || !mimeType || typeof mimeType !== 'string' || !fileSize) {
         return NextResponse.json({ error: 'filename, mimeType, and fileSize are required' }, { status: 400 });
       }
+      const numericSize = Number(fileSize);
+      if (!Number.isFinite(numericSize) || numericSize <= 0 || numericSize > MAX_DRIVE_UPLOAD_BYTES) {
+        return NextResponse.json({ error: 'File size must be between 1 byte and 50 MB' }, { status: 400 });
+      }
+      if (!isAllowedDriveMime(mimeType)) {
+        return NextResponse.json({ error: 'Unsupported or unsafe MIME type' }, { status: 400 });
+      }
+      const safeFilename = filename.replace(/[\\/:"*?<>|\x00-\x1f]/g, '_').slice(0, 200);
 
       const subfolders = driveRecord.subfolders || {};
       const targetFolderId = subfolders[category || 'Other'] || driveRecord.root_folder_id;
 
       const metadata = {
-        name: filename,
+        name: safeFilename,
         mimeType,
         parents: [targetFolderId],
       };

@@ -40,6 +40,18 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 
+# Python & FastAPI virtual environment lab & backend
+fastapi-lab/.venv/
+fastapi-lab/**/__pycache__/
+fastapi-lab/.pytest_cache/
+fastapi-lab/**/*.db
+api_fastapi/.venv/
+api_fastapi/**/__pycache__/
+api_fastapi/.pytest_cache/
+__pycache__/
+*.pyc
+.venv/
+
 # Redundant Scripts
 add_github_username.js
 check_submissions.js
@@ -58,3 +70,20 @@ trigger_badges.js
 trigger.js
 trigger.ts
 update_trigger.js
+
+
+# Local deployment archives
+api_fastapi.zip
+supabase.zip
+src/app/api/v1.zip
+
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+*.pyc
+
+# Environment secrets
+.env
+.env.*
+!.env.example

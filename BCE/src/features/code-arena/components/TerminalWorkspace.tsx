@@ -6,6 +6,7 @@ import 'xterm/css/xterm.css';
 // ── sessionStorage keys (scoped per-tab, never shared across tabs/users) ──
 const SS_CWD = 'bce:terminal:cwd';
 const SS_HISTORY = 'bce:terminal:history';
+const SS_VENV = 'bce:terminal:venv';
 const MAX_HISTORY = 200;
 
 function loadCwd(): string {
@@ -13,6 +14,15 @@ function loadCwd(): string {
 }
 function saveCwd(cwd: string) {
   try { sessionStorage.setItem(SS_CWD, cwd); } catch { /* noop */ }
+}
+function loadVenv(): string | null {
+  try { return sessionStorage.getItem(SS_VENV) || null; } catch { return null; }
+}
+function saveVenv(venv: string | null) {
+  try {
+    if (venv) sessionStorage.setItem(SS_VENV, venv);
+    else sessionStorage.removeItem(SS_VENV);
+  } catch { /* noop */ }
 }
 function loadHistory(): string[] {
   try {
@@ -26,16 +36,61 @@ function saveHistory(history: string[]) {
   } catch { /* noop */ }
 }
 
-interface TerminalWorkspaceProps {
-  onCommandComplete?: () => void;
+export interface LocalTerminalCommandResult {
+  handled: boolean;
+  stdout?: string;
+  stderr?: string;
+  exitCode?: number;
+  venvName?: string | null;
+  envUpdates?: Record<string, string>;
 }
 
-export default function TerminalWorkspace({ onCommandComplete }: TerminalWorkspaceProps) {
+interface TerminalWorkspaceProps {
+  onCommandComplete?: () => void;
+  onLocalCommand?: (
+    cmdLine: string,
+    ctx: { cwd: string; venvName: string | null; env: Record<string, string> }
+  ) => Promise<LocalTerminalCommandResult | null>;
+  externalCommandQueue?: { id: number; command: string } | null;
+  welcomeMode?: 'default' | 'fastapi';
+}
+
+export default function TerminalWorkspace({
+  onCommandComplete,
+  onLocalCommand,
+  externalCommandQueue,
+  welcomeMode = 'default',
+}: TerminalWorkspaceProps) {
   const terminalRef = useRef<HTMLDivElement>(null);
   const [booting, setBooting] = useState(true);
   const shellCwdRef = useRef<string>(loadCwd());
+  const venvRef = useRef<string | null>(loadVenv());
+  const envRef = useRef<Record<string, string>>({});
   const abortControllerRef = useRef<AbortController | null>(null);
   const initRef = useRef(false); // prevent double-init in StrictMode
+  const onLocalCommandRef = useRef(onLocalCommand);
+  const onCommandCompleteRef = useRef(onCommandComplete);
+  const externalRunnerRef = useRef<((cmd: string) => void) | null>(null);
+  const lastQueuedIdRef = useRef<number>(0);
+
+  useEffect(() => {
+    onLocalCommandRef.current = onLocalCommand;
+  }, [onLocalCommand]);
+
+  useEffect(() => {
+    onCommandCompleteRef.current = onCommandComplete;
+  }, [onCommandComplete]);
+
+  useEffect(() => {
+    if (
+      externalCommandQueue &&
+      externalCommandQueue.id !== lastQueuedIdRef.current &&
+      externalRunnerRef.current
+    ) {
+      lastQueuedIdRef.current = externalCommandQueue.id;
+      externalRunnerRef.current(externalCommandQueue.command);
+    }
+  }, [externalCommandQueue]);
 
   useEffect(() => {
     if (initRef.current || !terminalRef.current) return;
@@ -85,8 +140,9 @@ export default function TerminalWorkspace({ onCommandComplete }: TerminalWorkspa
       let stdinLineBuffer = '';
 
       const getPrompt = () => {
+        const venvTag = venvRef.current ? `\x1b[1;33m(${venvRef.current})\x1b[0m ` : '';
         const virtualPath = shellCwdRef.current ? `~/workspace/${shellCwdRef.current}` : '~/workspace';
-        return `\x1b[1;36m${virtualPath}\x1b[0m \x1b[1;32m$\x1b[0m `;
+        return `${venvTag}\x1b[1;36m${virtualPath}\x1b[0m \x1b[1;32m$\x1b[0m `;
       };
 
       const printPrompt = () => {
@@ -100,37 +156,70 @@ export default function TerminalWorkspace({ onCommandComplete }: TerminalWorkspa
       if (shellCwdRef.current) {
         term.writeln(`\x1b[2;37mSession restored — cwd: ~/workspace/${shellCwdRef.current}\x1b[0m`);
       }
-      term.writeln('Compile C++: \x1b[33mg++ main.cpp -o main\x1b[0m & execute: \x1b[33m./main\x1b[0m');
-      term.writeln('Compile Java: \x1b[33mjavac Main.java\x1b[0m & execute: \x1b[33mjava Main\x1b[0m');
-      term.writeln('Run Python: \x1b[33mpython solve.py\x1b[0m | Node.js: \x1b[33mnode script.js\x1b[0m');
+      if (welcomeMode === 'fastapi') {
+        term.writeln('Virtual Env: \x1b[33mpython3 -m venv .venv\x1b[0m | \x1b[33msource .venv/bin/activate\x1b[0m | \x1b[33mpip install fastapi uvicorn\x1b[0m');
+        term.writeln('FastAPI & API: \x1b[33muvicorn main:app --reload\x1b[0m | \x1b[33mcurl -i http://127.0.0.1:8000/docs\x1b[0m | \x1b[33msqlite3 todos.db ".schema"\x1b[0m');
+      } else {
+        term.writeln('Compile C++: \x1b[33mg++ main.cpp -o main\x1b[0m & execute: \x1b[33m./main\x1b[0m');
+        term.writeln('Compile Java: \x1b[33mjavac Main.java\x1b[0m & execute: \x1b[33mjava Main\x1b[0m');
+        term.writeln('Run Python: \x1b[33mpython solve.py\x1b[0m | Node.js: \x1b[33mnode script.js\x1b[0m');
+      }
       term.write(getPrompt());
 
       const executeCommand = async (cmdLine: string, stdinData: string = '') => {
         abortControllerRef.current = new AbortController();
-        
+
         try {
           term.write('\r\n\x1b[2;37mRunning...\x1b[0m\r\n');
-          
+
+          if (onLocalCommandRef.current) {
+            const localRes = await onLocalCommandRef.current(cmdLine, {
+              cwd: shellCwdRef.current,
+              venvName: venvRef.current,
+              env: envRef.current,
+            });
+            if (localRes && localRes.handled) {
+              if (localRes.envUpdates) {
+                envRef.current = { ...envRef.current, ...localRes.envUpdates };
+              }
+              if (localRes.venvName !== undefined) {
+                venvRef.current = localRes.venvName;
+                saveVenv(localRes.venvName);
+              }
+              if (localRes.stdout) {
+                term.write(localRes.stdout.replace(/\n/g, '\r\n'));
+              }
+              if (localRes.stderr) {
+                term.write(`\x1b[1;31m${localRes.stderr.replace(/\n/g, '\r\n')}\x1b[0m`);
+              }
+              return;
+            }
+          }
+
           const response = await fetch('/api/code-arena/terminal/execute', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ 
-              command: cmdLine, 
+            body: JSON.stringify({
+              command: cmdLine,
               cwd: shellCwdRef.current,
-              stdin: stdinData 
+              stdin: stdinData,
             }),
-            signal: abortControllerRef.current.signal
+            signal: abortControllerRef.current.signal,
           });
 
           if (!response.ok) {
             const errData = await response.json();
             term.write(`\x1b[1;31mError: ${errData.error || 'Server error'}\x1b[0m\r\n`);
-            printPrompt();
             return;
           }
 
           const data = await response.json();
-          
+
+          if (data.venvName !== undefined) {
+            venvRef.current = data.venvName;
+            saveVenv(data.venvName);
+          }
+
           // Print stdout
           if (data.stdout) {
             term.write(data.stdout.replace(/\n/g, '\r\n'));
@@ -147,8 +236,8 @@ export default function TerminalWorkspace({ onCommandComplete }: TerminalWorkspa
           }
 
           // Trigger file tree refresh
-          if (onCommandComplete) {
-            onCommandComplete();
+          if (onCommandCompleteRef.current) {
+            onCommandCompleteRef.current();
           }
         } catch (err: any) {
           if (err.name === 'AbortError') {
@@ -160,6 +249,16 @@ export default function TerminalWorkspace({ onCommandComplete }: TerminalWorkspa
           abortControllerRef.current = null;
           printPrompt();
         }
+      };
+
+      externalRunnerRef.current = (cmdToRun: string) => {
+        const clean = cmdToRun.trim();
+        if (!clean || abortControllerRef.current) return;
+        term.write(clean + '\r\n');
+        commandHistory.push(clean);
+        historyIndex = commandHistory.length;
+        saveHistory(commandHistory);
+        void executeCommand(clean);
       };
 
       // Terminal Key Event Handler
@@ -229,8 +328,16 @@ export default function TerminalWorkspace({ onCommandComplete }: TerminalWorkspa
             saveHistory(commandHistory); // persist history
             
             // Check if command is a code runner that might need stdin
-            const parts = cmd.split(' ');
-            const isRunner = parts[0] === 'python' || parts[0] === 'python3' || parts[0] === 'java' || parts[0] === 'node' || parts[0].startsWith('./');
+            const parts = cmd.split(/\s+/);
+            const hasNonStdinFlag =
+              parts.includes('--version') ||
+              parts.includes('-V') ||
+              parts.includes('-m') ||
+              parts.includes('-c') ||
+              welcomeMode === 'fastapi';
+            const isRunner =
+              !hasNonStdinFlag &&
+              (parts[0] === 'python' || parts[0] === 'python3' || parts[0] === 'java' || parts[0] === 'node' || parts[0].startsWith('./'));
             
             if (isRunner) {
               // Prompt user for stdin input
@@ -305,11 +412,12 @@ export default function TerminalWorkspace({ onCommandComplete }: TerminalWorkspa
 
     return () => {
       isDisposed = true;
+      externalRunnerRef.current = null;
       window.removeEventListener('resize', handleResize);
       term?.dispose();
       initRef.current = false;
     };
-  }, [onCommandComplete]);
+  }, [welcomeMode]);
 
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative', background: '#0a0a0a', padding: '8px' }}>

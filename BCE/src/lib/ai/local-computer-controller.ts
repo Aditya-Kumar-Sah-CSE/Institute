@@ -62,11 +62,12 @@ function getCompanionToken(): string {
     return process.env.SMART_LEARN_COMPANION_TOKEN;
   }
   try {
+    const cwd = /*turbopackIgnore: true*/ process.cwd();
     const candidatePaths = [
-      path.join(process.cwd(), '.smart-learn', 'companion-token'),
-      path.join(process.cwd(), '..', '.smart-learn', 'companion-token'),
-      path.join(process.cwd(), 'tools', 'smart-learn-companion', '.smart-learn', 'companion-token'),
-      path.join(process.cwd(), '..', 'tools', 'smart-learn-companion', '.smart-learn', 'companion-token')
+      path.join(cwd, '.smart-learn', 'companion-token'),
+      path.join(cwd, '..', '.smart-learn', 'companion-token'),
+      path.join(cwd, 'tools', 'smart-learn-companion', '.smart-learn', 'companion-token'),
+      path.join(cwd, '..', 'tools', 'smart-learn-companion', '.smart-learn', 'companion-token')
     ];
     for (const p of candidatePaths) {
       if (fs.existsSync(p)) {
@@ -75,7 +76,10 @@ function getCompanionToken(): string {
       }
     }
   } catch {}
-  return 'smart-learn-companion-token-default';
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('SMART_LEARN_COMPANION_TOKEN is required in production.');
+  }
+  return 'smart-learn-companion-token-dev-only';
 }
 
 export async function checkCompanionHealth(): Promise<{ connected: boolean; message: string; data?: any }> {
@@ -108,10 +112,10 @@ async function ensureCompanionRunning(): Promise<boolean> {
 
   companionSpawnPromise = (async () => {
     try {
+      const cwd = /*turbopackIgnore: true*/ process.cwd();
       const candidateScripts = [
-        path.join(process.cwd(), 'tools', 'smart-learn-companion', 'companion.js'),
-        path.join(process.cwd(), '..', 'tools', 'smart-learn-companion', 'companion.js'),
-        path.join(__dirname, '..', '..', '..', 'tools', 'smart-learn-companion', 'companion.js')
+        path.join(cwd, 'tools', 'smart-learn-companion', 'companion.js'),
+        path.join(cwd, '..', 'tools', 'smart-learn-companion', 'companion.js'),
       ];
 
       const scriptPath = candidateScripts.find((p) => fs.existsSync(p));
@@ -155,6 +159,16 @@ async function ensureCompanionRunning(): Promise<boolean> {
 export async function callLocalComputer(request: LocalComputerRequest): Promise<LocalComputerResult> {
   const reqId = 'req_' + Date.now().toString(36) + '_' + Math.random().toString(36).substring(2, 6);
   const startTime = Date.now();
+
+  if (process.env.VERCEL === '1' && process.env.ENABLE_LOCAL_COMPANION_IN_CLOUD !== 'true') {
+    return {
+      success: false,
+      requestId: reqId,
+      stage: 'CLOUD_ISOLATION_GUARD',
+      companionConnected: false,
+      message: 'Local computer companion automation is disabled in cloud serverless environments.',
+    };
+  }
 
   console.log(`[ExternalUI] REQUEST ${reqId} action=${request.action}`);
 

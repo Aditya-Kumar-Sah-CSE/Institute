@@ -37,9 +37,23 @@ import { CodeBlockWrapper } from '@/components/ui/MarkdownRenderer';
 import LessonView from '@/features/courses/components/LessonView';
 import AssignmentCard from '@/features/courses/components/AssignmentCard';
 import LessonDoubts from '@/app/(dashboard)/courses/[courseId]/[lessonId]/components/LessonDoubts';
+import FastApiDocsStudio from '@/features/courses/components/FastApiDocsStudio';
 import { registerMonacoIntelliSense, intelliSenseEditorOptions } from '@/features/code-arena/lib/monacoIntelliSense';
 import { useSmartAgentSession } from '@/features/analytics/context/SmartAgentSessionContext';
 import { recordLastCourseActivity } from '@/features/courses/lib/courseProgressTracker';
+import {
+  detectFastApiCode,
+  fastApiRuntime,
+  type PyodideBootStatus,
+  type SqliteDbSnapshot,
+  type VerifyTestsResult,
+} from '@/features/courses/lib/pyodideFastApiRuntime';
+import {
+  executeFastApiWorkspaceCommand,
+  getOfficialFastApiDoc,
+  isPythonCourseContext,
+  isRunnableTerminalCommand,
+} from '@/features/courses/lib/courseRuntimeHelpers';
 import type { Assignment, Lesson, Submission } from '@/types';
 import type { GuidedLessonStep, SidebarLessonSummary } from '../types/guided';
 import './GuidedCourseWorkspace.css';
@@ -70,9 +84,9 @@ interface GuidedCourseWorkspaceProps {
   showDoubts?: boolean;
 }
 
-type RightTab = 'console' | 'preview' | 'terminal' | 'analysis';
+type RightTab = 'console' | 'preview' | 'docs' | 'terminal' | 'analysis';
 type MobilePane = 'curriculum' | 'lesson' | 'workspace';
-type EditorRuntimeMode = 'javascript' | 'browser_js' | 'html';
+type EditorRuntimeMode = 'javascript' | 'browser_js' | 'html' | 'python' | 'fastapi';
 
 function getOfficialJsDoc(lessonTitle: string, stepTitle: string, stepSummary: string): { label: string; url: string } {
   const combined = `${lessonTitle} ${stepTitle} ${stepSummary}`.toLowerCase();
@@ -685,6 +699,17 @@ export default function GuidedCourseWorkspace({
   const [previewKey, setPreviewKey] = useState<number>(0);
   const [syncMessage, setSyncMessage] = useState<string | null>(null);
 
+  // FastAPI + Pyodide Studio state
+  const [pyStatus, setPyStatus] = useState<PyodideBootStatus>({ stage: 'idle', message: 'Python WASM runtime standing by' });
+  const [fastApiOpenApi, setFastApiOpenApi] = useState<Record<string, any> | null>(null);
+  const [fastApiDbTables, setFastApiDbTables] = useState<SqliteDbSnapshot[]>([]);
+  const [fastApiServerRunning, setFastApiServerRunning] = useState(false);
+  const [jwtSecret, setJwtSecret] = useState('smartlearn-dev-jwt-secret-change-me-32b');
+  const [verifyResult, setVerifyResult] = useState<VerifyTestsResult | null>(null);
+  const [isVerifyingTests, setIsVerifyingTests] = useState(false);
+  const [terminalCmdQueue, setTerminalCmdQueue] = useState<{ id: number; command: string } | null>(null);
+  const cmdSeqRef = useRef(0);
+
   const [aiAnalysis, setAiAnalysis] = useState<Record<string, any>>({});
   const [aiLoading, setAiLoading] = useState(false);
   const [aiQuestion, setAiQuestion] = useState('');
@@ -692,20 +717,52 @@ export default function GuidedCourseWorkspace({
   const [aiFollowupLoading, setAiFollowupLoading] = useState(false);
   const [completingLesson, setCompletingLesson] = useState(false);
 
+  const isPythonCourse = isPythonCourseContext(courseTitle, activeStep.runMode);
+
+  useEffect(() => {
+    if (!isPythonCourse) return;
+    return fastApiRuntime.subscribeStatus(setPyStatus);
+  }, [isPythonCourse]);
+
+  const handleJwtSecretChange = useCallback((val: string) => {
+    setJwtSecret(val);
+    fastApiRuntime.setEnvVar('JWT_SECRET', val || null);
+  }, []);
+
   const defaultCodeForStep =
     activeStep.starterCode ||
     activeStep.codeSnippet ||
     activeStep.examples?.[0]?.code ||
-    `// ${activeStep.title}\nconsole.log('Ready!');`;
+    (isPythonCourse
+      ? `# ${activeStep.title}\nprint("FastAPI Workspace Ready!")`
+      : `// ${activeStep.title}\nconsole.log('Ready!');`);
 
   const editorCode = codeByStep[activeStep.id] ?? defaultCodeForStep;
-  const canRenderWebPreview = hasDomCode(editorCode, editorLang);
+  const isPythonOrFastApiMode = editorLang === 'python' || editorLang === 'fastapi' || isPythonCourse;
+  const canRenderWebPreview = !isPythonOrFastApiMode && hasDomCode(editorCode, editorLang);
 
   // Sync editor mode cleanly on step transition
   useEffect(() => {
     if (steps.length === 0) return;
     const step = steps.find(s => s.id === activeStep.id);
+    const stepIsPy = isPythonCourseContext(courseTitle, step?.runMode);
     const code = codeByStepRef.current[activeStep.id] ?? (step?.starterCode || step?.codeSnippet || step?.examples?.[0]?.code || '');
+
+    if (stepIsPy) {
+      const isFastApi = step?.runMode === 'fastapi' || detectFastApiCode(code);
+      setEditorLang(isFastApi ? 'fastapi' : 'python');
+      setRightTab(isFastApi ? 'docs' : 'console');
+      setFastApiServerRunning(false);
+      setFastApiOpenApi(null);
+      setFastApiDbTables([]);
+      setVerifyResult(null);
+      setConsoleOut('');
+      setConsoleErr('');
+      setExecTimeMs(null);
+      setAiFollowupReply(null);
+      return;
+    }
+
     const isHtml = step?.runMode === 'html_preview' || isHtmlMarkup(code);
     const nextMode: EditorRuntimeMode = isHtml
       ? 'html'
@@ -718,14 +775,15 @@ export default function GuidedCourseWorkspace({
       setPreviewSrcDoc(hasBlockingModalCalls(code) ? '' : buildLiveHtmlDocument(code, nextMode));
       setPreviewKey(k => k + 1);
     } else {
-      setRightTab(prev => (prev === 'preview' ? 'console' : prev));
+      setRightTab(prev => (prev === 'preview' || prev === 'docs' ? 'console' : prev));
       setPreviewSrcDoc('');
     }
+    setVerifyResult(null);
     setConsoleOut('');
     setConsoleErr('');
     setExecTimeMs(null);
     setAiFollowupReply(null);
-  }, [activeStep.id, steps]);
+  }, [activeStep.id, steps, courseTitle]);
 
   useEffect(() => {
     if (rightTab !== 'preview' || !canRenderWebPreview || hasBlockingModalCalls(editorCode)) return;
@@ -817,6 +875,20 @@ export default function GuidedCourseWorkspace({
   }
 
   const handleLoadCodeToWorkspace = (codeToLoad: string, forceHtml = false) => {
+    if (isPythonCourse && !forceHtml) {
+      const isFastApi = activeStep.runMode === 'fastapi' || detectFastApiCode(codeToLoad);
+      setCodeByStep(prev => ({ ...prev, [activeStep.id]: codeToLoad }));
+      setEditorLang(isFastApi ? 'fastapi' : 'python');
+      setConsoleOut('');
+      setConsoleErr('');
+      setExecTimeMs(null);
+      setVerifyResult(null);
+      setRightTab(isFastApi ? 'docs' : 'console');
+      setFastApiServerRunning(false);
+      setMobilePane('workspace');
+      return;
+    }
+
     const isHtml = forceHtml || isHtmlMarkup(codeToLoad);
     const nextMode: EditorRuntimeMode = isHtml
       ? 'html'
@@ -839,7 +911,97 @@ export default function GuidedCourseWorkspace({
     setMobilePane('workspace');
   };
 
+  const handleStartFastApiServer = async (resetDb = false) => {
+    setIsRunning(true);
+    setConsoleErr('');
+    setVerifyResult(null);
+    setRightTab('docs');
+    try {
+      const res = await fastApiRuntime.startServer(editorCode, { filename: 'main.py', resetDb });
+      setExecTimeMs(Math.round(res.elapsedMs));
+      if (res.ok && res.openapi) {
+        setFastApiOpenApi(res.openapi);
+        setFastApiDbTables(res.dbTables || []);
+        setFastApiServerRunning(true);
+        const opCount = Object.keys(res.openapi.paths || {}).length;
+        const bootLog =
+          (res.stdout ? res.stdout + '\n' : '') +
+          `INFO:     Uvicorn ASGI FastAPI server ready (${res.elapsedMs}ms)\n` +
+          `INFO:     Swagger UI mounted at /docs · ReDoc at /redoc · ${opCount} paths indexed`;
+        setConsoleOut(bootLog);
+      } else {
+        setFastApiServerRunning(false);
+        setConsoleErr(res.stderr || 'Failed to start FastAPI application.');
+        setRightTab('console');
+      }
+    } catch (err: any) {
+      setFastApiServerRunning(false);
+      setConsoleErr(err?.message || 'Failed to start FastAPI runtime');
+      setRightTab('console');
+    } finally {
+      setIsRunning(false);
+    }
+  };
+
+  const handleVerifyStepTests = async () => {
+    if (!activeStep.testScript) return;
+    setIsVerifyingTests(true);
+    setConsoleErr('');
+    try {
+      const res = await fastApiRuntime.verifyTests(editorCode, activeStep.testScript);
+      setVerifyResult(res);
+      if (res.stdout) setConsoleOut(res.stdout);
+      if (res.stderr) setConsoleErr(res.stderr);
+      if (res.total > 0 && res.passed === res.total) {
+        markStepDoneLocal(activeStep.id);
+      }
+      if (!res.ok && res.stderr) {
+        setRightTab('console');
+      }
+    } catch (err: any) {
+      setConsoleErr(err?.message || 'Test verification failed');
+      setRightTab('console');
+    } finally {
+      setIsVerifyingTests(false);
+    }
+  };
+
+  const handleRunCommandInTerminal = (cmd: string) => {
+    setRightTab('terminal');
+    setMobilePane('workspace');
+    const id = ++cmdSeqRef.current;
+    setTimeout(() => {
+      setTerminalCmdQueue({ id, command: cmd });
+    }, 60);
+  };
+
   const handleRunCode = async () => {
+    if (isPythonOrFastApiMode) {
+      const shouldStartFastApi = editorLang === 'fastapi' || detectFastApiCode(editorCode);
+      if (shouldStartFastApi) {
+        await handleStartFastApiServer(false);
+        return;
+      }
+      setIsRunning(true);
+      setConsoleOut('');
+      setConsoleErr('');
+      setExecTimeMs(null);
+      setVerifyResult(null);
+      setRightTab('console');
+      try {
+        const pyRes = await fastApiRuntime.runScript(editorCode);
+        setConsoleOut(pyRes.stdout || '');
+        setConsoleErr(pyRes.stderr || '');
+        setFastApiDbTables(pyRes.dbTables || []);
+        setExecTimeMs(Math.round(pyRes.elapsedMs));
+      } catch (err: any) {
+        setConsoleErr(err?.message || 'Python execution failed');
+      } finally {
+        setIsRunning(false);
+      }
+      return;
+    }
+
     setIsRunning(true);
     setConsoleOut('');
     setConsoleErr('');
@@ -883,7 +1045,7 @@ export default function GuidedCourseWorkspace({
   const handleSyncToTerminal = async () => {
     setSyncMessage('Syncing...');
     try {
-      const targetFile = editorLang === 'html' ? 'index.html' : 'lesson.js';
+      const targetFile = editorLang === 'html' ? 'index.html' : isPythonOrFastApiMode ? 'main.py' : 'lesson.js';
       const res = await fetch('/api/code-arena/files/write', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -905,14 +1067,15 @@ export default function GuidedCourseWorkspace({
   const handleAnalyzeTopic = async () => {
     setRightTab('analysis');
     setAiLoading(true);
+    const analyzeLanguage = editorLang === 'html' ? 'html' : isPythonOrFastApiMode ? 'python' : 'javascript';
     try {
       const res = await fetch('/api/coding/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           problemTitle: `${lesson.title} — ${activeStep.title}`,
-          language: editorLang === 'html' ? 'html' : 'javascript',
-          code: editorCode || `// Concept: ${activeStep.title}\n// ${activeStep.definition || activeStep.summary}`,
+          language: analyzeLanguage,
+          code: editorCode || `# Concept: ${activeStep.title}\n# ${activeStep.definition || activeStep.summary}`,
           constraints: activeStep.analysisFocus || activeStep.definition || activeStep.summary,
           passedTests: 1,
           totalTests: 1,
@@ -934,14 +1097,15 @@ export default function GuidedCourseWorkspace({
     const q = aiQuestion.trim();
     if (!q || aiFollowupLoading) return;
     setAiFollowupLoading(true);
+    const analyzeLanguage = editorLang === 'html' ? 'html' : isPythonOrFastApiMode ? 'python' : 'javascript';
     try {
       const res = await fetch('/api/coding/analyze', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           problemTitle: `${lesson.title} — ${activeStep.title}`,
-          language: editorLang === 'html' ? 'html' : 'javascript',
-          code: editorCode || `// Concept: ${activeStep.definition || activeStep.summary}`,
+          language: analyzeLanguage,
+          code: editorCode || `# Concept: ${activeStep.definition || activeStep.summary}`,
           constraints: activeStep.analysisFocus || activeStep.definition || activeStep.summary,
           followUpQuestion: q,
           previousAnalysis: aiAnalysis[activeStep.id],
@@ -1019,7 +1183,10 @@ export default function GuidedCourseWorkspace({
   }
 
   const currentAnalysis = aiAnalysis[activeStep.id];
-  const officialDoc = getOfficialJsDoc(lesson.title, activeStep.title, activeStep.definition || activeStep.summary);
+  const officialDoc = isPythonCourse
+    ? getOfficialFastApiDoc(lesson.title, activeStep.title, activeStep.definition || activeStep.summary)
+    : getOfficialJsDoc(lesson.title, activeStep.title, activeStep.definition || activeStep.summary);
+  const defaultCodeLanguage = isPythonCourse ? 'python' : 'javascript';
   const definitionText = activeStep.definition || activeStep.summary;
   const keywords = activeStep.keywords && activeStep.keywords.length > 0 ? activeStep.keywords : [];
   const resizerStateClass =
@@ -1142,7 +1309,7 @@ export default function GuidedCourseWorkspace({
           style={{ justifyContent: 'center' }}
           onClick={() => setMobilePane('workspace')}
         >
-          IDE &amp; Preview
+          {isPythonCourse ? 'IDE & /docs' : 'IDE & Preview'}
         </button>
       </div>
 
@@ -1305,7 +1472,7 @@ export default function GuidedCourseWorkspace({
                   <span>Syntax</span>
                 </div>
                 <CodeBlockWrapper
-                  language={isHtmlMarkup(activeStep.syntax) ? 'html' : 'javascript'}
+                  language={isHtmlMarkup(activeStep.syntax) ? 'html' : defaultCodeLanguage}
                   code={activeStep.syntax}
                   margin="0"
                 />
@@ -1321,18 +1488,29 @@ export default function GuidedCourseWorkspace({
                       <span>{ex.title}</span>
                     </div>
                     <CodeBlockWrapper
-                      language={ex.language || (isHtmlMarkup(ex.code) ? 'html' : 'javascript')}
+                      language={ex.language || (isHtmlMarkup(ex.code) ? 'html' : defaultCodeLanguage)}
                       code={ex.code}
                       margin="0"
                       extraActions={
-                        <button
-                          type="button"
-                          className="gcw-icon-btn is-accent"
-                          style={{ padding: '3px 9px', fontSize: '11px' }}
-                          onClick={() => handleLoadCodeToWorkspace(ex.code, ex.language === 'html')}
-                        >
-                          <Play size={11} /> Load in IDE →
-                        </button>
+                        ex.language !== 'bash' && ex.language !== 'json' && ex.language !== 'sql' ? (
+                          <button
+                            type="button"
+                            className="gcw-icon-btn is-accent"
+                            style={{ padding: '3px 9px', fontSize: '11px' }}
+                            onClick={() => handleLoadCodeToWorkspace(ex.code, ex.language === 'html')}
+                          >
+                            <Play size={11} /> Load in IDE →
+                          </button>
+                        ) : (
+                          <button
+                            type="button"
+                            className="gcw-icon-btn is-accent"
+                            style={{ padding: '3px 9px', fontSize: '11px' }}
+                            onClick={() => handleRunCommandInTerminal(ex.code.split('\n')[0])}
+                          >
+                            <Terminal size={11} /> Run Terminal →
+                          </button>
+                        )
                       }
                     />
                     {ex.explanation && (
@@ -1346,7 +1524,7 @@ export default function GuidedCourseWorkspace({
               </div>
             ) : activeStep.codeSnippet ? (
               <CodeBlockWrapper
-                language={isHtmlMarkup(activeStep.codeSnippet) ? 'html' : 'javascript'}
+                language={isHtmlMarkup(activeStep.codeSnippet) ? 'html' : defaultCodeLanguage}
                 code={activeStep.codeSnippet}
                 margin="0"
                 extraActions={
@@ -1389,26 +1567,51 @@ export default function GuidedCourseWorkspace({
               </div>
             ) : null}
 
-            {/* 7. Verification Test Cases */}
-            {activeStep.testCases && activeStep.testCases.length > 0 && (
+            {/* 7. Verification Test Cases & Live Test Suite */}
+            {(activeStep.testCases && activeStep.testCases.length > 0 || activeStep.testScript) && (
               <div className="gcw-box">
                 <div className="gcw-box-title">
                   <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                    <FlaskConical size={13} /> Test Cases &amp; Expected Output
+                    <FlaskConical size={13} /> Test Cases &amp; Verification
                   </span>
+                  {activeStep.testScript && (
+                    <button
+                      type="button"
+                      className="gcw-icon-btn is-accent"
+                      style={{ padding: '3px 10px', fontSize: '11px' }}
+                      disabled={isVerifyingTests}
+                      onClick={handleVerifyStepTests}
+                    >
+                      <CheckCircle2 size={12} /> {isVerifyingTests ? 'Verifying…' : 'Verify API Tests ✓'}
+                    </button>
+                  )}
                 </div>
-                <div className="gcw-testcase-list">
-                  {activeStep.testCases.map((tc, i) => (
-                    <div key={i} className="gcw-testcase-row">
-                      <span className="gcw-testcase-label">{tc.label}</span>
-                      <div className="gcw-testcase-io">
-                        <span>Input: {renderInlineFormatted(tc.input)}</span>
-                        <span style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>→</span>
-                        <span className="gcw-testcase-expected">Expected: {tc.expected}</span>
-                      </div>
+                {verifyResult && (
+                  <div style={{ padding: '8px 10px', borderRadius: '6px', background: verifyResult.passed === verifyResult.total && verifyResult.total > 0 ? 'rgba(16, 185, 129, 0.12)' : 'rgba(248, 113, 113, 0.12)', border: `1px solid ${verifyResult.passed === verifyResult.total && verifyResult.total > 0 ? '#10b981' : '#f87171'}`, fontSize: '12px' }}>
+                    <strong>Tests Passed: {verifyResult.passed}/{verifyResult.total}</strong> ({verifyResult.elapsedMs}ms)
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', marginTop: '5px' }}>
+                      {verifyResult.results.map((tr, rIdx) => (
+                        <div key={rIdx} style={{ color: tr.passed ? '#10b981' : '#f87171', fontFamily: 'var(--font-code)', fontSize: '11.5px' }}>
+                          {tr.passed ? '✓' : '✗'} {tr.label}{tr.detail ? ` — ${tr.detail}` : ''}
+                        </div>
+                      ))}
                     </div>
-                  ))}
-                </div>
+                  </div>
+                )}
+                {activeStep.testCases && activeStep.testCases.length > 0 && (
+                  <div className="gcw-testcase-list">
+                    {activeStep.testCases.map((tc, i) => (
+                      <div key={i} className="gcw-testcase-row">
+                        <span className="gcw-testcase-label">{tc.label}</span>
+                        <div className="gcw-testcase-io">
+                          <span>Input: {renderInlineFormatted(tc.input)}</span>
+                          <span style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>→</span>
+                          <span className="gcw-testcase-expected">Expected: {tc.expected}</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             )}
 
@@ -1459,7 +1662,7 @@ export default function GuidedCourseWorkspace({
                 </div>
                 {revealedSolutions[activeStep.id] ? (
                   <CodeBlockWrapper
-                    language={isHtmlMarkup(activeStep.solutionCode) ? 'html' : 'javascript'}
+                    language={isHtmlMarkup(activeStep.solutionCode) ? 'html' : defaultCodeLanguage}
                     code={activeStep.solutionCode}
                     margin="0"
                     extraActions={
@@ -1485,19 +1688,37 @@ export default function GuidedCourseWorkspace({
                 <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
                   <thead>
                     <tr style={{ background: 'var(--bg-surface)', textAlign: 'left' }}>
-                      <th style={{ padding: '7px 10px', border: '1px solid var(--border-default)' }}>Item</th>
-                      <th style={{ padding: '7px 10px', border: '1px solid var(--border-default)' }}>Focus / Topic</th>
+                      <th style={{ padding: '7px 10px', border: '1px solid var(--border-default)' }}>Item / Command</th>
+                      <th style={{ padding: '7px 10px', border: '1px solid var(--border-default)' }}>Focus / Action</th>
                       <th style={{ padding: '7px 10px', border: '1px solid var(--border-default)' }}>Target / Details</th>
                     </tr>
                   </thead>
                   <tbody>
-                    {activeStep.tableRows.map((r, i) => (
-                      <tr key={i}>
-                        <td style={{ padding: '6px 10px', border: '1px solid var(--border-default)', fontWeight: 700 }}>{r.col1}</td>
-                        <td style={{ padding: '6px 10px', border: '1px solid var(--border-default)' }}>{r.col2}</td>
-                        <td style={{ padding: '6px 10px', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>{r.col3 || '-'}</td>
-                      </tr>
-                    ))}
+                    {activeStep.tableRows.map((r, i) => {
+                      const canRunCli = isPythonCourse && isRunnableTerminalCommand(r.col1);
+                      return (
+                        <tr key={i}>
+                          <td style={{ padding: '6px 10px', border: '1px solid var(--border-default)', fontWeight: 700, fontFamily: canRunCli ? 'var(--font-code)' : undefined }}>
+                            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
+                              <span style={{ wordBreak: 'break-word' }}>{r.col1}</span>
+                              {canRunCli && (
+                                <button
+                                  type="button"
+                                  className="gcw-icon-btn is-accent"
+                                  style={{ padding: '2px 7px', fontSize: '10.5px', flexShrink: 0 }}
+                                  onClick={() => handleRunCommandInTerminal(r.col1)}
+                                  title="Run command in Smart Terminal"
+                                >
+                                  <Terminal size={10} /> Run
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                          <td style={{ padding: '6px 10px', border: '1px solid var(--border-default)' }}>{r.col2}</td>
+                          <td style={{ padding: '6px 10px', border: '1px solid var(--border-default)', color: 'var(--text-secondary)' }}>{r.col3 || '-'}</td>
+                        </tr>
+                      );
+                    })}
                   </tbody>
                 </table>
               </div>
@@ -1535,7 +1756,7 @@ export default function GuidedCourseWorkspace({
                       </div>
 
                       {activeStep.kind === 'interview_output' && qa.code && (
-                        <CodeBlockWrapper language="javascript" code={qa.code} margin="0" />
+                        <CodeBlockWrapper language={qa.language || defaultCodeLanguage} code={qa.code} margin="0" />
                       )}
 
                       {isOpen && (
@@ -1543,7 +1764,7 @@ export default function GuidedCourseWorkspace({
                           {qa.answer && <StructuredArrowPoint text={`Answer → ${qa.answer}`} />}
                           {qa.explanation && <StructuredArrowPoint text={`Reason → ${qa.explanation}`} />}
                           {activeStep.kind === 'interview_coding' && qa.code && (
-                            <CodeBlockWrapper language="javascript" code={qa.code} margin="0" />
+                            <CodeBlockWrapper language={qa.language || defaultCodeLanguage} code={qa.code} margin="0" />
                           )}
                         </div>
                       )}
@@ -1632,12 +1853,12 @@ export default function GuidedCourseWorkspace({
           }}
         />
 
-        {/* PANE 3: RIGHT SMART LEARN IDE + HORIZONTAL SLIDER + TERMINAL / WEB PREVIEW / AI */}
+        {/* PANE 3: RIGHT SMART LEARN IDE + HORIZONTAL SLIDER + SWAGGER /DOCS / TERMINAL / AI */}
         <section ref={rightPaneRef} className="gcw-right-pane" style={{ width: `${rightPanePct}%` }}>
           <div className="gcw-editor-toolbar">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                <Code2 size={14} /> {editorLang === 'html' ? 'index.html' : 'practice.js'}
+                <Code2 size={14} /> {editorLang === 'html' ? 'index.html' : isPythonOrFastApiMode ? 'main.py' : 'practice.js'}
               </span>
               <select
                 value={editorLang}
@@ -1652,15 +1873,30 @@ export default function GuidedCourseWorkspace({
                       setPreviewSrcDoc(buildLiveHtmlDocument(editorCode, 'browser_js'));
                       setPreviewKey(k => k + 1);
                     }
+                  } else if (nextLang === 'fastapi') {
+                    setEditorLang('fastapi');
+                    setRightTab('docs');
+                  } else if (nextLang === 'python') {
+                    setEditorLang('python');
+                    setRightTab('console');
                   } else {
                     setEditorLang('javascript');
                   }
                 }}
                 style={{ fontSize: '11.5px', padding: '3px 8px', borderRadius: '6px', background: 'var(--bg-secondary)', border: '1px solid var(--border-default)', color: 'var(--text-primary)' }}
               >
-                <option value="javascript">Node / JavaScript</option>
-                <option value="browser_js">Browser JS (Alerts &amp; DOM)</option>
-                <option value="html">HTML / Web Preview</option>
+                {isPythonOrFastApiMode ? (
+                  <>
+                    <option value="fastapi">FastAPI Server (ASGI + /docs)</option>
+                    <option value="python">Python 3 Script</option>
+                  </>
+                ) : (
+                  <>
+                    <option value="javascript">Node / JavaScript</option>
+                    <option value="browser_js">Browser JS (Alerts &amp; DOM)</option>
+                    <option value="html">HTML / Web Preview</option>
+                  </>
+                )}
               </select>
             </div>
 
@@ -1681,6 +1917,17 @@ export default function GuidedCourseWorkspace({
               >
                 <UploadCloud size={12} /> Terminal Sync
               </button>
+              {activeStep.testScript && (
+                <button
+                  type="button"
+                  className="gcw-icon-btn is-accent"
+                  disabled={isVerifyingTests}
+                  onClick={handleVerifyStepTests}
+                  title="Run automated pytest / TestClient API checks"
+                >
+                  <CheckCircle2 size={12} /> {isVerifyingTests ? 'Testing…' : 'Verify Tests'}
+                </button>
+              )}
               <button
                 type="button"
                 className="gcw-icon-btn"
@@ -1696,7 +1943,7 @@ export default function GuidedCourseWorkspace({
                 isLoading={isRunning}
                 style={{ padding: '5px 12px', fontSize: '12px', fontWeight: 700 }}
               >
-                <Play size={12} /> Run Code
+                <Play size={12} /> {editorLang === 'fastapi' || (isPythonOrFastApiMode && detectFastApiCode(editorCode)) ? 'Run Server / Docs' : 'Run Code'}
               </Button>
             </div>
           </div>
@@ -1704,7 +1951,7 @@ export default function GuidedCourseWorkspace({
           <div className="gcw-editor-wrap">
             <Editor
               height="100%"
-              language={editorLang === 'html' ? 'html' : 'javascript'}
+              language={editorLang === 'html' ? 'html' : isPythonOrFastApiMode ? 'python' : 'javascript'}
               theme={isDarkTheme ? 'vs-dark' : 'vs'}
               value={editorCode}
               onChange={(val) => setCodeByStep(prev => ({ ...prev, [activeStep.id]: val ?? '' }))}
@@ -1720,11 +1967,11 @@ export default function GuidedCourseWorkspace({
             />
           </div>
 
-          {/* SLIDER 3: Horizontal Resizer (Up/Down) between Editor & Output / Web Preview / Smart Terminal / AI */}
+          {/* SLIDER 3: Horizontal Resizer (Up/Down) between Editor & Output / Swagger / Terminal / AI */}
           <div
             role="separator"
             aria-orientation="horizontal"
-            title="Drag up or down to resize Terminal / Preview / AI height (double-click to reset)"
+            title="Drag up or down to resize Terminal / Docs / Preview height (double-click to reset)"
             className={`gcw-h-resizer ${activeResizer === 'bottom' ? 'is-active' : ''}`}
             onMouseDown={(e) => { e.preventDefault(); setActiveResizer('bottom'); }}
             onTouchStart={() => setActiveResizer('bottom')}
@@ -1736,6 +1983,16 @@ export default function GuidedCourseWorkspace({
 
           <div className="gcw-output-pane" style={{ height: `${outputPanePct}%` }}>
             <div className="gcw-output-tabs">
+              {isPythonOrFastApiMode && (
+                <button
+                  type="button"
+                  className={`gcw-output-tab ${rightTab === 'docs' ? 'is-active' : ''}`}
+                  onClick={() => setRightTab('docs')}
+                >
+                  <Globe size={13} /> Swagger /docs
+                  {fastApiServerRunning && <span style={{ fontSize: '10px', color: '#10b981' }}>●</span>}
+                </button>
+              )}
               <button
                 type="button"
                 className={`gcw-output-tab ${rightTab === 'console' ? 'is-active' : ''}`}
@@ -1746,19 +2003,21 @@ export default function GuidedCourseWorkspace({
                   <span style={{ fontSize: '10px', color: 'var(--accent-success)' }}>({execTimeMs}ms)</span>
                 )}
               </button>
-              <button
-                type="button"
-                className={`gcw-output-tab ${rightTab === 'preview' ? 'is-active' : ''}`}
-                onClick={() => {
-                  setRightTab('preview');
-                  if (hasDomCode(editorCode, editorLang) && !hasBlockingModalCalls(editorCode)) {
-                    setPreviewSrcDoc(buildLiveHtmlDocument(editorCode, editorLang));
-                    setPreviewKey(k => k + 1);
-                  }
-                }}
-              >
-                <Globe size={13} /> Web Preview
-              </button>
+              {!isPythonOrFastApiMode && (
+                <button
+                  type="button"
+                  className={`gcw-output-tab ${rightTab === 'preview' ? 'is-active' : ''}`}
+                  onClick={() => {
+                    setRightTab('preview');
+                    if (hasDomCode(editorCode, editorLang) && !hasBlockingModalCalls(editorCode)) {
+                      setPreviewSrcDoc(buildLiveHtmlDocument(editorCode, editorLang));
+                      setPreviewKey(k => k + 1);
+                    }
+                  }}
+                >
+                  <Globe size={13} /> Web Preview
+                </button>
+              )}
               <button
                 type="button"
                 className={`gcw-output-tab ${rightTab === 'terminal' ? 'is-active' : ''}`}
@@ -1785,14 +2044,40 @@ export default function GuidedCourseWorkspace({
                 </div>
               )}
 
+              {rightTab === 'docs' && isPythonOrFastApiMode && (
+                <FastApiDocsStudio
+                  openapi={fastApiOpenApi}
+                  dbTables={fastApiDbTables}
+                  serverRunning={fastApiServerRunning}
+                  isBootingOrStarting={isRunning || (pyStatus.stage !== 'idle' && pyStatus.stage !== 'ready' && pyStatus.stage !== 'error')}
+                  statusMessage={pyStatus.message}
+                  jwtSecret={jwtSecret}
+                  onJwtSecretChange={handleJwtSecretChange}
+                  onRestartServer={handleStartFastApiServer}
+                  onLogRequest={(line) => {
+                    setConsoleOut(prev => (prev ? `${prev}\n${line}` : line));
+                    fastApiRuntime.querySqlite('todos.db', '.tables').catch(() => null);
+                  }}
+                  onRunCurlInTerminal={handleRunCommandInTerminal}
+                />
+              )}
+
               {rightTab === 'console' && (
                 <>
                   {!consoleOut && !consoleErr && !isRunning && (
                     <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-                      Click <strong>Run Code ▶</strong> above to execute JavaScript and inspect output here.
+                      {isPythonOrFastApiMode ? (
+                        <>Click <strong>Run Server / Docs ▶</strong> or <strong>Run Code ▶</strong> to run Python / FastAPI ({pyStatus.message}).</>
+                      ) : (
+                        <>Click <strong>Run Code ▶</strong> above to execute JavaScript and inspect output here.</>
+                      )}
                     </span>
                   )}
-                  {isRunning && <span style={{ fontSize: '12px', color: 'var(--accent-primary)' }}>Executing code…</span>}
+                  {isRunning && (
+                    <span style={{ fontSize: '12px', color: 'var(--accent-primary)' }}>
+                      {isPythonOrFastApiMode ? pyStatus.message : 'Executing code…'}
+                    </span>
+                  )}
                   {consoleOut && <pre className="gcw-console-pre">{consoleOut}</pre>}
                   {consoleErr && (
                     <pre className="gcw-console-pre" style={{ color: '#f87171', borderTop: consoleOut ? '1px solid var(--border-default)' : 'none', paddingTop: consoleOut ? '6px' : 0 }}>
@@ -1918,7 +2203,28 @@ export default function GuidedCourseWorkspace({
               {rightTab === 'terminal' && (
                 <div style={{ flex: 1, minHeight: '100px', height: '100%', display: 'flex', flexDirection: 'column', gap: '6px' }}>
                   <div style={{ flex: 1, minHeight: '95px', borderRadius: '6px', overflow: 'hidden', border: '1px solid var(--border-default)' }}>
-                    <TerminalWorkspace />
+                    <TerminalWorkspace
+                      welcomeMode={isPythonCourse ? 'fastapi' : 'default'}
+                      externalCommandQueue={terminalCmdQueue}
+                      onLocalCommand={
+                        isPythonCourse
+                          ? (cmdLine, ctx) =>
+                              executeFastApiWorkspaceCommand(
+                                cmdLine,
+                                ctx,
+                                editorCode,
+                                (startRes) => {
+                                  if (startRes.ok && startRes.openapi) {
+                                    setFastApiOpenApi(startRes.openapi);
+                                    setFastApiDbTables(startRes.dbTables || []);
+                                    setFastApiServerRunning(true);
+                                  }
+                                },
+                                (line) => setConsoleOut(prev => (prev ? `${prev}\n${line}` : line))
+                              )
+                          : undefined
+                      }
+                    />
                   </div>
                 </div>
               )}

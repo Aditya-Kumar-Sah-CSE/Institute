@@ -30,11 +30,12 @@ export default async function PollsPage() {
     (p: any) => !p.expires_at || new Date(p.expires_at) >= new Date()
   );
 
-  const authorizedRoles = ['admin', 'instructor', 'developer', 'superadmin', 'super_admin'];
+  const authorizedRoles = ['admin', 'instructor', 'developer', 'superadmin', 'super_admin', 'platform_owner', 'root_admin'];
+  const ownerEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
   const isAuthorized = 
     profile && (
-      authorizedRoles.includes(profile.role) || 
-      profile.email?.trim().toLowerCase() === 'iambestadi@gmail.com'
+      authorizedRoles.includes(String(profile.role || '').trim().toLowerCase()) || 
+      Boolean(ownerEmail && profile.email?.trim().toLowerCase() === ownerEmail)
     );
 
   return (

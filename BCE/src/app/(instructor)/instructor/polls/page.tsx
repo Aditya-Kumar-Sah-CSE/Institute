@@ -23,11 +23,12 @@ export default async function InstructorPollsPage() {
     .eq('id', user.id)
     .single();
 
+  const ownerEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
   const isInstructor = 
     profile && (
       (profile.role === 'instructor' && profile.status === 'active') ||
-      ['admin', 'developer', 'superadmin', 'super_admin'].includes(profile.role) ||
-      profile.email?.trim().toLowerCase() === 'iambestadi@gmail.com'
+      ['admin', 'developer', 'superadmin', 'super_admin', 'platform_owner', 'root_admin'].includes(String(profile.role || '').trim().toLowerCase()) ||
+      Boolean(ownerEmail && profile.email?.trim().toLowerCase() === ownerEmail)
     );
 
   if (!isInstructor) {
