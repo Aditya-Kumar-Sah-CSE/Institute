@@ -2,6 +2,9 @@ import { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { executeBffProxyRequest } from '@/lib/fastapi-proxy';
 
+export const dynamic = 'force-dynamic';
+export const maxDuration = 45;
+
 async function resolveCookieSessionToken(): Promise<string | null> {
   try {
     // Only forwards caller's Supabase JWT to FastAPI; all auth & RBAC verification happens in FastAPI.

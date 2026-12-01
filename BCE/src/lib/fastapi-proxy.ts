@@ -29,6 +29,43 @@ const SAFE_RESPONSE_HEADERS = [
 ];
 
 export const DEFAULT_BODY_LIMIT_BYTES = 131_072; // 128 KB
+export const ROUTE_MAX_DURATION_MS = 45_000; // Matches /api/v1/[...path]/route.ts maxDuration = 45
+export const ROUTE_TIMEOUT_BUFFER_MS = 5_000; // Reserve headroom below Vercel function maxDuration
+export const ROUTE_SERIALIZATION_BUFFER_MS = 1_500; // Reserve time for response serialization & overhead
+export const DEFAULT_UPSTREAM_TIMEOUT_MS = 25_000; // Covers Render staging cold starts cleanly
+export const MIN_UPSTREAM_TIMEOUT_MS = 1_000;
+export const MAX_UPSTREAM_TIMEOUT_MS = ROUTE_MAX_DURATION_MS - ROUTE_TIMEOUT_BUFFER_MS; // 40s max for 45s route
+export const MIN_LEGACY_FALLBACK_TIMEOUT_MS = 1_000;
+export const DEFAULT_LEGACY_TIMEOUT_MS = 15_000;
+
+export function getFastApiTimeoutMs(
+  env: Record<string, string | undefined> = process.env,
+  elapsedMs = 0
+): number {
+  const safeElapsed = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0;
+  const remainingSafeBudgetMs = ROUTE_MAX_DURATION_MS - ROUTE_TIMEOUT_BUFFER_MS - safeElapsed;
+  if (remainingSafeBudgetMs < MIN_UPSTREAM_TIMEOUT_MS) {
+    return 0;
+  }
+
+  const raw = (env.FASTAPI_PROXY_TIMEOUT_MS || env.FASTAPI_TIMEOUT_MS || '').trim();
+  const parsed = raw ? Number.parseInt(raw, 10) : DEFAULT_UPSTREAM_TIMEOUT_MS;
+  const baseTimeoutMs = Number.isFinite(parsed) && parsed > 0 ? parsed : DEFAULT_UPSTREAM_TIMEOUT_MS;
+  const configuredTimeoutMs = Math.min(
+    MAX_UPSTREAM_TIMEOUT_MS,
+    Math.max(MIN_UPSTREAM_TIMEOUT_MS, baseTimeoutMs)
+  );
+  return Math.min(configuredTimeoutMs, remainingSafeBudgetMs);
+}
+
+export function computeLegacyFallbackTimeoutMs(elapsedMs: number): number {
+  const safeElapsed = Number.isFinite(elapsedMs) && elapsedMs > 0 ? elapsedMs : 0;
+  const remainingSafeBudgetMs = ROUTE_MAX_DURATION_MS - ROUTE_SERIALIZATION_BUFFER_MS - safeElapsed;
+  if (remainingSafeBudgetMs < MIN_LEGACY_FALLBACK_TIMEOUT_MS) {
+    return 0;
+  }
+  return Math.min(DEFAULT_LEGACY_TIMEOUT_MS, remainingSafeBudgetMs);
+}
 
 export function validateOrGenerateRequestId(raw: string | null | undefined): string {
   const trimmed = (raw || '').trim();
@@ -70,8 +107,11 @@ export function extractAllowedOrigins(requestOrigin: string, envValues: Record<s
   const allowed = new Set<string>();
   const addOrigin = (candidate?: string | null) => {
     if (!candidate) return;
+    const trimmed = candidate.trim();
+    if (!trimmed || trimmed === '*') return;
+    const withScheme = /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
     try {
-      const parsed = new URL(candidate.trim());
+      const parsed = new URL(withScheme);
       if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
         allowed.add(parsed.origin.toLowerCase());
       }
@@ -82,9 +122,12 @@ export function extractAllowedOrigins(requestOrigin: string, envValues: Record<s
 
   addOrigin(requestOrigin);
   addOrigin(envValues.NEXT_PUBLIC_SITE_URL);
-  if (envValues.VERCEL_URL) addOrigin(`https://${envValues.VERCEL_URL}`);
+  addOrigin(envValues.NEXT_PUBLIC_APP_URL);
+  addOrigin(envValues.VERCEL_URL);
+  addOrigin(envValues.VERCEL_BRANCH_URL);
+  addOrigin(envValues.VERCEL_PROJECT_PRODUCTION_URL);
   for (const extra of (envValues.ALLOWED_ORIGINS || '').split(',')) {
-    if (extra.trim() && extra.trim() !== '*') addOrigin(extra);
+    addOrigin(extra);
   }
   return allowed;
 }
@@ -292,9 +335,16 @@ export interface BffProxyDeps {
   fetchImpl?: typeof fetch;
   env?: Record<string, string | undefined>;
   resolveCookieAccessToken?: () => Promise<string | null>;
+  nowImpl?: () => number;
 }
 
-function errorJsonResponse(status: number, code: string, message: string, requestId: string): Response {
+function errorJsonResponse(
+  status: number,
+  code: string,
+  message: string,
+  requestId: string,
+  extraHeaders?: Record<string, string>
+): Response {
   return new Response(
     JSON.stringify({
       success: false,
@@ -308,9 +358,16 @@ function errorJsonResponse(status: number, code: string, message: string, reques
       headers: {
         'content-type': 'application/json',
         'x-request-id': requestId,
+        ...extraHeaders,
       },
     }
   );
+}
+
+function isTimeoutError(err: unknown): boolean {
+  if (!err || typeof err !== 'object') return false;
+  const name = 'name' in err ? String((err as { name?: unknown }).name) : '';
+  return name === 'TimeoutError' || name === 'AbortError';
 }
 
 export async function executeBffProxyRequest(
@@ -320,6 +377,8 @@ export async function executeBffProxyRequest(
 ): Promise<Response> {
   const fetchFn = deps.fetchImpl || globalThis.fetch;
   const env = deps.env || process.env;
+  const nowFn = deps.nowImpl || Date.now;
+  const startedAtMs = nowFn();
   const reqId = validateOrGenerateRequestId(request.headers.get('x-request-id'));
   const parsedUrl = new URL(request.url);
 
@@ -356,6 +415,9 @@ export async function executeBffProxyRequest(
     const legacyPath = resolveLegacyFallbackTarget(pathSegments, request.method, parsedUrl.search);
     if (!legacyPath) return null;
 
+    const legacyTimeoutMs = computeLegacyFallbackTimeoutMs(nowFn() - startedAtMs);
+    if (legacyTimeoutMs <= 0) return null;
+
     const legacyHeaders = new Headers();
     legacyHeaders.set('X-Request-Id', reqId);
     const accept = request.headers.get('accept');
@@ -375,7 +437,7 @@ export async function executeBffProxyRequest(
         headers: legacyHeaders,
         body: bodyBytes && bodyBytes.byteLength > 0 ? Buffer.from(bodyBytes) : undefined,
         cache: 'no-store',
-        signal: AbortSignal.timeout(15_000),
+        signal: AbortSignal.timeout(legacyTimeoutMs),
       });
       const safeHeaders = pickSafeUpstreamHeaders(res.headers, reqId);
       safeHeaders.set('X-Bff-Fallback', 'legacy-nextjs');
@@ -417,13 +479,25 @@ export async function executeBffProxyRequest(
   }
 
   const upstreamUrl = `${baseUrl}/api/v1/${pathSegments.map(encodeURIComponent).join('/')}${parsedUrl.search}`;
+  const upstreamTimeoutMs = getFastApiTimeoutMs(env, nowFn() - startedAtMs);
+  if (upstreamTimeoutMs <= 0) {
+    const fallback = await forwardToLegacyIfMapped();
+    if (fallback) return fallback;
+    return errorJsonResponse(
+      504,
+      'FASTAPI_UPSTREAM_TIMEOUT',
+      'Insufficient remaining route execution budget for upstream FastAPI request.',
+      reqId,
+      { 'retry-after': '5' }
+    );
+  }
   try {
     const upstreamRes = await fetchFn(upstreamUrl, {
       method: request.method,
       headers: upstreamHeaders,
       body: bodyBytes && bodyBytes.byteLength > 0 ? Buffer.from(bodyBytes) : undefined,
       cache: 'no-store',
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(upstreamTimeoutMs),
     });
 
     if (upstreamRes.status >= 502 && upstreamRes.status <= 504) {
@@ -437,14 +511,24 @@ export async function executeBffProxyRequest(
       status: normalizeUpstreamStatus(upstreamRes.status),
       headers: safeHeaders,
     });
-  } catch {
+  } catch (err) {
     const fallback = await forwardToLegacyIfMapped();
     if (fallback) return fallback;
+    if (isTimeoutError(err)) {
+      return errorJsonResponse(
+        504,
+        'FASTAPI_UPSTREAM_TIMEOUT',
+        'Upstream FastAPI service timed out (staging cold start or overloaded).',
+        reqId,
+        { 'retry-after': '5' }
+      );
+    }
     return errorJsonResponse(
       502,
       'FASTAPI_UPSTREAM_UNREACHABLE',
       'Upstream FastAPI service is unreachable.',
-      reqId
+      reqId,
+      { 'retry-after': '5' }
     );
   }
 }

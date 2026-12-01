@@ -187,6 +187,8 @@ export async function updateSession(request: NextRequest) {
   const publicRoutes = ['/', '/login', '/signup', '/verify-email', '/apply-instructor', '/forgot-password', '/reset-password', '/privacy', '/terms', '/pwa-start'];
   const isPublicApi =
     pathname === '/api/health' ||
+    pathname === '/api/v1' ||
+    pathname.startsWith('/api/v1/') ||
     pathname.startsWith('/api/public/') ||
     pathname.startsWith('/api/cron/') ||
     pathname === '/api/auth/callback' ||
