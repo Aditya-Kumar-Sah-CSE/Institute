@@ -1,13 +1,19 @@
 const { createClient } = require('@supabase/supabase-js');
+const { loadStagingSupabaseEnv } = require('./scripts/lib/staging-database');
 
 async function testBucket() {
+  loadStagingSupabaseEnv();
+
   const supabase = createClient(
-    'https://myubfyfnovlvlzvglryv.supabase.co', 
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im15dWJmeWZub3Zsdmx6dmdscnl2Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MzEzNzg1OSwiZXhwIjoyMDk4NzEzODU5fQ.09xExBoCF_EedvA6txDVAT6OMAgmfcEaChbXlmYEd4A'
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
   );
-  
+
   const { data, error } = await supabase.storage.getBucket('story_media');
   console.log('Bucket check:', data, error);
 }
 
-testBucket();
+testBucket().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

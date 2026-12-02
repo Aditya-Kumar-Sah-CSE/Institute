@@ -1,20 +1,27 @@
 const { createClient } = require('@supabase/supabase-js');
+const { loadStagingSupabaseEnv } = require('./scripts/lib/staging-database');
 
 async function fixBucket() {
+  loadStagingSupabaseEnv();
+
   const supabase = createClient(
-    'https://myubfyfnovlvlzvglryv.supabase.co', 
-    'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im15dWJmeWZub3Zsdmx6dmdscnl2Iiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc4MzEzNzg1OSwiZXhwIjoyMDk4NzEzODU5fQ.09xExBoCF_EedvA6txDVAT6OMAgmfcEaChbXlmYEd4A'
+    process.env.NEXT_PUBLIC_SUPABASE_URL,
+    process.env.SUPABASE_SERVICE_ROLE_KEY
   );
-  
+
   const { data, error } = await supabase.storage.updateBucket('story_media', {
-    public: true
+    public: true,
   });
-  
+
   if (error) {
     console.error('Failed to update bucket:', error);
+    process.exitCode = 1;
   } else {
     console.log('Bucket is now PUBLIC!', data);
   }
 }
 
-fixBucket();
+fixBucket().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});

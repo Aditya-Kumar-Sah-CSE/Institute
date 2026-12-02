@@ -256,6 +256,20 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
           <Button type="button" fullWidth isLoading={isLoading} size="lg" onClick={() => handleSubmit()}>
             Sign In
           </Button>
+
+          <div className="auth-divider" aria-hidden="true">
+            <span>or</span>
+          </div>
+
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="auth-oauth-disabled"
+            title="Google Sign-In is currently disabled"
+          >
+            Google Sign-In — Coming Soon
+          </button>
         </div>
 
         <div className="auth-footer">

@@ -197,6 +197,20 @@ export default function SignupForm({ companyName, logoUrl, tenantId, baseUrl }: 
           <Button type="submit" fullWidth isLoading={isLoading} size="lg">
             Create Account
           </Button>
+
+          <div className="auth-divider" aria-hidden="true">
+            <span>or</span>
+          </div>
+
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="auth-oauth-disabled"
+            title="Google Sign-In is currently disabled"
+          >
+            Google Sign-In — Coming Soon
+          </button>
         </form>
 
         <div className="auth-footer">

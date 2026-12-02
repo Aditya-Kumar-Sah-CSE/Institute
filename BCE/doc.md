@@ -34,7 +34,7 @@ You need a fresh database for BCE Institute so its data does not mix with other 
    NEXT_PUBLIC_SUPABASE_URL=https://<NEW_PROJECT_REF>.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=<NEW_ANON_KEY>
    SUPABASE_SERVICE_ROLE_KEY=<NEW_SERVICE_ROLE_KEY>
-   DATABASE_URL=postgresql://postgres:<NEW_PASSWORD>@db.<NEW_PROJECT_REF>.supabase.co:5432/postgres
+   DATABASE_URL=postgresql://postgres:<DB_PASSWORD>@db.<PROJECT_REF>.supabase.co:5432/postgres
    
    # Change port if 3000/3001/3002 is occupied
    NEXT_PUBLIC_SITE_URL=http://localhost:3003 
@@ -122,3 +122,6 @@ When you are ready to put BCE Institute live:
 3. Expand **Environment Variables** and add all the variables from your BCE `.env.local` file.
 4. Click **Deploy**.
 5. Update your Supabase Auth **Site URL** and **Redirect URLs** (from Step 4) to match the newly generated Vercel domain.
+
+
+Security note: repository database and Supabase utility scripts require an explicit ENV_FILE that identifies staging project ggisjcegbcvxwgczwdbd. They refuse the default .env and reject any URL that does not match staging. Never set ENV_FILE to a Production configuration for these scripts.

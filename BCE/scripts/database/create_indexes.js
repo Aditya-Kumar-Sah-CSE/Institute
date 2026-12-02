@@ -1,7 +1,8 @@
 const postgres = require('postgres');
+const { loadStagingDatabaseUrl } = require('../lib/staging-database');
 
 async function main() {
-  const connectionString = 'postgresql://postgres:isckSmkT1KRrwvc1@db.nhkszidluzphwyixkktg.supabase.co:5432/postgres';
+  const connectionString = loadStagingDatabaseUrl();
   const sql = postgres(connectionString);
 
   try {

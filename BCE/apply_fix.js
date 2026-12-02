@@ -1,11 +1,13 @@
 const { Client } = require('pg');
-const client = new Client({ connectionString: 'postgresql://postgres:4.H2ygYDM&8S6i!@db.myubfyfnovlvlzvglryv.supabase.co:5432/postgres' });
+const { loadStagingDatabaseUrl } = require('./scripts/lib/staging-database');
+
 async function apply() {
+  const client = new Client({ connectionString: loadStagingDatabaseUrl() });
   await client.connect();
   const sql = `
     DROP POLICY IF EXISTS "Users can delete chats they own or are part of" ON chat_conversations;
     CREATE POLICY "Users can delete chats they own or are part of" ON chat_conversations
-      FOR DELETE USING (
+      FOR DELETE TO authenticated USING (
         id IN (
           SELECT conversation_id FROM chat_members 
           WHERE user_id = auth.uid() AND (
@@ -19,4 +21,7 @@ async function apply() {
   console.log('Successfully fixed RLS policy');
   await client.end();
 }
-apply().catch(console.error);
+apply().catch((err) => {
+  console.error(err);
+  process.exit(1);
+});
