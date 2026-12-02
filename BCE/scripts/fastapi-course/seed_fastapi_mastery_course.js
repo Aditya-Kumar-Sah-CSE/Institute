@@ -30,25 +30,10 @@ const COURSE_TAGS = [
   'rest-api',
 ];
 
+const { loadScriptEnv, resolveCreatorId } = require('../lib/script-env');
+
 function loadEnv() {
-  const envPath = path.join(__dirname, '..', '..', '.env');
-  if (!fs.existsSync(envPath)) {
-    throw new Error(`.env file not found at ${envPath}`);
-  }
-  const raw = fs.readFileSync(envPath, 'utf8');
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const match = trimmed.match(/^([^=]+)=(.*)$/);
-    if (match) {
-      const key = match[1].trim();
-      const val = match[2].trim().replace(/^["']|["']$/g, '');
-      if (!process.env[key]) process.env[key] = val;
-    }
-  }
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL missing in BCE/.env');
-  }
+  loadScriptEnv({ bceRoot: path.join(__dirname, '..', '..') });
 }
 
 function esc(value) {
@@ -223,19 +208,7 @@ async function main() {
 
   try {
     // 1. Resolve creator profile safely
-    let creatorId = CREATOR_ID;
-    const creatorRows = await sql`
-      SELECT id FROM public.profiles WHERE id = ${CREATOR_ID} LIMIT 1
-    `;
-    if (creatorRows.length === 0) {
-      const adminRows = await sql`
-        SELECT id FROM public.profiles WHERE role IN ('admin', 'instructor') ORDER BY created_at LIMIT 1
-      `;
-      if (adminRows.length === 0) {
-        throw new Error('No admin/instructor profile found to attach course_created_by.');
-      }
-      creatorId = adminRows[0].id;
-    }
+    const creatorId = await resolveCreatorId(sql, CREATOR_ID);
 
     // 2. Find or create target course (never touch other courses)
     let [course] = await sql`

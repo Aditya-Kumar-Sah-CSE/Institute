@@ -12,19 +12,10 @@ const postgres = require('postgres');
 
 const COURSE_TITLE = 'FastAPI & Python Backend Mastery';
 
+const { loadScriptEnv } = require('../lib/script-env');
+
 function loadEnv() {
-  const envPath = path.join(__dirname, '..', '..', '.env');
-  const raw = fs.readFileSync(envPath, 'utf8');
-  for (const line of raw.split(/\r?\n/)) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith('#')) continue;
-    const match = trimmed.match(/^([^=]+)=(.*)$/);
-    if (match) {
-      const key = match[1].trim();
-      const val = match[2].trim().replace(/^["']|["']$/g, '');
-      if (!process.env[key]) process.env[key] = val;
-    }
-  }
+  loadScriptEnv({ bceRoot: path.join(__dirname, '..', '..') });
 }
 
 async function main() {

@@ -137,7 +137,7 @@ CREATE TABLE story_likes (
 );
 
 CREATE INDEX idx_stories_user_id ON hall_of_fame_stories(user_id);
-CREATE INDEX idx_stories_active ON hall_of_fame_stories(expires_at) WHERE expires_at > NOW();
+CREATE INDEX idx_stories_active ON hall_of_fame_stories(expires_at);
 
 ALTER TABLE hall_of_fame_stories ENABLE ROW LEVEL SECURITY;
 ALTER TABLE story_likes ENABLE ROW LEVEL SECURITY;
