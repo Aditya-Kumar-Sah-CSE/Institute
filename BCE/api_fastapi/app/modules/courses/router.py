@@ -10,6 +10,7 @@ from app.core.dependencies import (
     get_optional_user,
     rate_limit,
 )
+from app.core.exceptions import ApiError
 from app.core.logging import request_id_ctx
 from app.modules.courses.schemas import CourseCardOut, CourseDetailOut, LessonCompleteOut
 from app.modules.courses.service import (
@@ -52,7 +53,12 @@ async def get_course_by_id(
     db: DatabaseManager = Depends(get_db_manager),
     settings: Settings = Depends(get_settings),
 ) -> Envelope[CourseDetailOut]:
-    profile = await get_current_profile(user=user, db=db, settings=settings) if user is not None else None
+    profile: AuthenticatedProfile | None = None
+    if user is not None:
+        try:
+            profile = await get_current_profile(user=user, db=db, settings=settings)
+        except ApiError:
+            profile = None
     detail = await get_course_detail(db, course_id=course_id, profile=profile)
     return Envelope(data=detail, requestId=request_id_ctx.get("-"))
 

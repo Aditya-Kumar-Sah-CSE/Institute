@@ -7,11 +7,11 @@ from fastapi.responses import ORJSONResponse
 
 from app.core.logging import correlation_id_ctx, request_id_ctx
 
-logger = logging.getLogger("smartlearn.api.exceptions")
+logger = logging.getLogger("debuggerzz.api.exceptions")
 
 
 class ApiError(HTTPException):
-    """Typed application error emitting SmartLearn's standard response envelope."""
+    """Typed application error emitting Debuggerzz's standard response envelope."""
 
     def __init__(self, status_code: int, code: str, message: str) -> None:
         super().__init__(status_code=status_code, detail=message)

@@ -219,3 +219,26 @@ def test_settings_accepts_non_json_allowed_origins_and_env_aliases(
         "https://institute-ashen.vercel.app",
         "http://localhost:3000",
     ]
+
+
+@pytest.mark.asyncio
+async def test_optional_user_degrades_on_invalid_token_while_current_user_raises() -> None:
+    from starlette.requests import Request
+    from app.core.dependencies import get_current_user, get_optional_user
+    from app.core.security import SupabaseJwtVerifier
+
+    verifier = SupabaseJwtVerifier(_settings())
+    scope = {
+        "type": "http",
+        "method": "GET",
+        "path": "/api/v1/courses/catalog",
+        "headers": [(b"authorization", b"Bearer malformed.token.value")],
+        "query_string": b"",
+    }
+    req = Request(scope)
+
+    assert await get_optional_user(request=req, verifier=verifier) is None
+    with pytest.raises(ApiError) as exc_info:
+        await get_current_user(request=req, verifier=verifier)
+    assert exc_info.value.status_code == 401
+    assert exc_info.value.code == "INVALID_TOKEN"

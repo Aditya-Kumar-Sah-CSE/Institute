@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { refreshGoogleDriveToken } from '@/features/profile/actions/google-drive';
+import { isAdminRole, normalizeRole } from '@/lib/role-utils';
 
 /**
  * GET /api/drive/files/[fileId]
@@ -25,11 +26,6 @@ export async function GET(
 
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
-    }
-
     const adminSb = await createAdminClient();
 
     // 1. Verify file ownership in user_drive_files
@@ -43,22 +39,46 @@ export async function GET(
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
+    // Verified Drive certificates on active profiles are publicly viewable for share links.
+    const { data: ownerProfile } = await adminSb
+      .from('profiles')
+      .select('status, external_certificates')
+      .eq('id', fileRecord.user_id)
+      .maybeSingle();
+    const publicCertificateUrl = `/api/drive/files/${encodeURIComponent(fileId)}`;
+    const isPublicCertificate =
+      fileRecord.category === 'Certificates' &&
+      normalizeRole(ownerProfile?.status) === 'active' &&
+      Array.isArray(ownerProfile?.external_certificates) &&
+      ownerProfile.external_certificates.some((certificate: { fileUrl?: unknown }) => {
+        if (typeof certificate?.fileUrl !== 'string') return false;
+        try {
+          const url = new URL(certificate.fileUrl, request.url);
+          return url.pathname === publicCertificateUrl;
+        } catch {
+          return false;
+        }
+      });
+
+    if (!user && !isPublicCertificate) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
     // Ownership / community visibility check:
     // Profile Images and Activity History (Progress stories) are shared with authenticated users;
-    // all other Drive files remain strictly private to owner / admin / developer.
+    // all other Drive files remain strictly private to owner / active admin staff.
     const isSharedSocialAsset =
       fileRecord.category === 'Profile Image' ||
       fileRecord.category === 'Activity History';
 
-    if (fileRecord.user_id !== user.id && !isSharedSocialAsset) {
-      // Check if requester is admin
+    if (!isPublicCertificate && user && fileRecord.user_id !== user.id && !isSharedSocialAsset) {
       const { data: profile } = await adminSb
         .from('profiles')
-        .select('role')
+        .select('role, status')
         .eq('id', user.id)
         .single();
 
-      if (!profile || !['admin', 'developer'].includes(profile.role)) {
+      if (!profile || normalizeRole(profile.status) !== 'active' || !isAdminRole(profile.role)) {
         return NextResponse.json({ error: 'Forbidden: you do not own this file' }, { status: 403 });
       }
     }
@@ -95,7 +115,7 @@ export async function GET(
     }
 
     const driveRes = await fetch(
-      `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+      `https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}?alt=media`,
       {
         headers: driveFetchHeaders,
       }
@@ -182,11 +202,11 @@ export async function DELETE(
     if (fileRecord.user_id !== user.id) {
       const { data: profile } = await adminSb
         .from('profiles')
-        .select('role')
+        .select('role, status')
         .eq('id', user.id)
         .single();
 
-      if (!profile || !['admin', 'developer'].includes(profile.role)) {
+      if (!profile || normalizeRole(profile.status) !== 'active' || !isAdminRole(profile.role)) {
         return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
       }
     }
@@ -208,7 +228,7 @@ export async function DELETE(
       }
 
       // Delete from Google Drive (trash it)
-      await fetch(`https://www.googleapis.com/drive/v3/files/${fileId}`, {
+      await fetch(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(fileId)}`, {
         method: 'DELETE',
         headers: { Authorization: `Bearer ${accessToken}` },
       });

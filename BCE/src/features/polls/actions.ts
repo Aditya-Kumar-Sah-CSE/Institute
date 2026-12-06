@@ -1,40 +1,54 @@
 'use server';
 
 import { createClient } from '@/lib/supabase/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { awardXP } from '@/features/auth/actions/auth';
 import { XP_VALUES } from '@/lib/constants';
-import { getSheetServiceClient } from '@/lib/sheet-cache';
+import { getPublicSheetAnonClient, getSheetServiceClient } from '@/lib/sheet-cache';
+
+async function queryActiveGlobalPollsWithClient(
+  client: SupabaseClient<any, 'public', any>,
+  limit: number
+) {
+  const nowIso = new Date().toISOString();
+  return client
+    .from('global_polls')
+    .select(`
+      *,
+      profiles:created_by ( name, role, email ),
+      options:global_poll_options (
+        id,
+        option_text,
+        votes:global_poll_votes (
+          id,
+          user_id,
+          profiles:user_id ( name )
+        )
+      )
+    `)
+    .or(`expires_at.is.null,expires_at.gte.${nowIso}`)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+}
 
 const getCachedActiveGlobalPolls = unstable_cache(
   async (limit: number) => {
     const supabase = getSheetServiceClient();
-    const nowIso = new Date().toISOString();
-    const { data, error } = await supabase
-      .from('global_polls')
-      .select(`
-        *,
-        profiles:created_by ( name, role, email ),
-        options:global_poll_options (
-          id,
-          option_text,
-          votes:global_poll_votes (
-            id,
-            user_id,
-            profiles:user_id ( name )
-          )
-        )
-      `)
-      .or(`expires_at.is.null,expires_at.gte.${nowIso}`)
-      .order('created_at', { ascending: false })
-      .limit(limit);
+    const { data, error } = await queryActiveGlobalPollsWithClient(supabase, limit);
 
-    if (error) {
-      console.error('Error fetching active global polls:', error);
-      return [] as any[];
+    if (!error) {
+      return (data as any[]) || [];
     }
 
-    return (data as any[]) || [];
+    const anonSupabase = getPublicSheetAnonClient();
+    const { data: anonData, error: anonError } = await queryActiveGlobalPollsWithClient(anonSupabase, limit);
+    if (!anonError) {
+      return (anonData as any[]) || [];
+    }
+
+    // Throwing prevents unstable_cache from caching a stale empty list on key/transient errors.
+    throw new Error(error.message || anonError.message || 'Failed to fetch active global polls');
   },
   ['global-polls-active-v1'],
   { revalidate: 20, tags: ['global-polls'] }
@@ -42,7 +56,19 @@ const getCachedActiveGlobalPolls = unstable_cache(
 
 export async function getGlobalPolls(options?: { activeOnly?: boolean; limit?: number }) {
   if (options?.activeOnly) {
-    return getCachedActiveGlobalPolls(options.limit ?? 10);
+    const effectiveLimit = options.limit ?? 10;
+    try {
+      return await getCachedActiveGlobalPolls(effectiveLimit);
+    } catch (cacheErr) {
+      console.error('Error fetching active global polls via cached client:', cacheErr);
+      const supabase = await createClient();
+      const { data, error } = await queryActiveGlobalPollsWithClient(supabase, effectiveLimit);
+      if (error) {
+        console.error('Error fetching active global polls via session client:', error);
+        return [] as any[];
+      }
+      return (data as any[]) || [];
+    }
   }
 
   const supabase = await createClient();

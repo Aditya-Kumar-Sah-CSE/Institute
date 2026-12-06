@@ -88,15 +88,24 @@ async def get_optional_user(
     )
     if not token:
         return None
-    return verifier.verify_token(token)
+    try:
+        return verifier.verify_token(token)
+    except ApiError:
+        # Stale or expired cookies must not block public/optional routes or rate-limit keys.
+        return None
 
 
 async def get_current_user(
-    user: VerifiedSupabaseUser | None = Depends(get_optional_user),
+    request: Request,
+    verifier: SupabaseJwtVerifier = Depends(get_jwt_verifier),
 ) -> VerifiedSupabaseUser:
-    if user is None:
+    token = extract_bearer_or_supabase_cookie(
+        request.headers.get("authorization"),
+        dict(request.cookies),
+    )
+    if not token:
         raise ApiError(status.HTTP_401_UNAUTHORIZED, "UNAUTHENTICATED", "Authentication required.")
-    return user
+    return verifier.verify_token(token)
 
 
 async def get_current_profile(

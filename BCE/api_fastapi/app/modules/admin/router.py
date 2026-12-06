@@ -158,11 +158,28 @@ async def update_user_role(
 
         target_email = (target["email"] or "").strip().lower()
         owner_email = settings.super_admin_email.strip().lower()
-        if normalize_role(target["role"]) == "super_admin" or (owner_email and target_email == owner_email):
+        target_role = normalize_role(target["role"])
+        if target_role == "super_admin" or (owner_email and target_email == owner_email):
             raise ApiError(
                 status.HTTP_403_FORBIDDEN,
                 "FORBIDDEN_SUPER_ADMIN_IMMUTABLE",
                 "Only the Platform Owner account cannot be modified.",
+            )
+
+        if user_id == actor.id:
+            raise ApiError(
+                status.HTTP_403_FORBIDDEN,
+                "FORBIDDEN_SELF_MUTATION",
+                "You cannot modify your own role or account status.",
+            )
+
+        if not actor.is_super_admin and (
+            target_role in {"admin", "developer"} or payload.role in {"admin", "developer"}
+        ):
+            raise ApiError(
+                status.HTTP_403_FORBIDDEN,
+                "FORBIDDEN",
+                "Only the Platform Owner can assign or modify admin and developer roles.",
             )
 
         updated = await conn.fetchrow(

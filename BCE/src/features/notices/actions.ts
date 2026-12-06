@@ -1,35 +1,61 @@
 'use server';
 
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { revalidatePath, revalidateTag, unstable_cache } from 'next/cache';
 import { validateFiles, serializeAttachmentUrls } from '@/lib/attachments';
 import { uploadFilesServerSide } from '@/lib/attachments.server';
-import { getSheetServiceClient } from '@/lib/sheet-cache';
+import { getPublicSheetAnonClient, getSheetServiceClient } from '@/lib/sheet-cache';
+
+async function queryGlobalNoticesWithClient(
+  client: SupabaseClient<any, 'public', any>,
+  limit: number
+) {
+  const nowIso = new Date().toISOString();
+  return client
+    .from('notices')
+    .select('*, profiles(name, role, email)')
+    .or(`expires_at.is.null,expires_at.gte.${nowIso}`)
+    .order('created_at', { ascending: false })
+    .limit(limit);
+}
 
 const getCachedGlobalNotices = unstable_cache(
   async (limit: number) => {
     const adminSupabase = getSheetServiceClient();
-    const nowIso = new Date().toISOString();
-    const { data, error } = await adminSupabase
-      .from('notices')
-      .select('*, profiles(name, role, email)')
-      .or(`expires_at.is.null,expires_at.gte.${nowIso}`)
-      .order('created_at', { ascending: false })
-      .limit(limit);
+    const { data, error } = await queryGlobalNoticesWithClient(adminSupabase, limit);
 
-    if (error) {
-      console.error('Error fetching notices:', error);
-      return [] as any[];
+    if (!error) {
+      return (data as any[]) || [];
     }
 
-    return (data as any[]) || [];
+    const anonSupabase = getPublicSheetAnonClient();
+    const { data: anonData, error: anonError } = await queryGlobalNoticesWithClient(anonSupabase, limit);
+    if (!anonError) {
+      return (anonData as any[]) || [];
+    }
+
+    // Throwing prevents unstable_cache from caching a stale empty list on key/transient errors.
+    throw new Error(error.message || anonError.message || 'Failed to fetch notices');
   },
   ['global-notices-v1'],
   { revalidate: 30, tags: ['global-notices'] }
 );
 
 export async function getNotices(limit?: number) {
-  return getCachedGlobalNotices(limit || 50);
+  const effectiveLimit = limit || 50;
+  try {
+    return await getCachedGlobalNotices(effectiveLimit);
+  } catch (cacheErr) {
+    console.error('Error fetching notices via cached client:', cacheErr);
+    const supabase = await createClient();
+    const { data, error } = await queryGlobalNoticesWithClient(supabase, effectiveLimit);
+    if (error) {
+      console.error('Error fetching notices via session client:', error);
+      return [] as any[];
+    }
+    return (data as any[]) || [];
+  }
 }
 
 export async function createNotice(formData: FormData) {

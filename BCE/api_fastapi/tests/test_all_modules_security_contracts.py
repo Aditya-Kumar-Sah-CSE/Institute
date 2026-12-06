@@ -391,3 +391,35 @@ def test_runtimes_path_traversal_and_strict_games_and_admin_immutability():
     assert promote.json()["data"]["role"] == "instructor"
     assert len(conn.audit_inserts) == 1
 
+    # Regular admin cannot escalate to developer/admin or mutate self
+    dev_escalate = client.patch(
+        f"/api/v1/admin/users/{ids['other']}/role",
+        json={"role": "developer"},
+        headers={"Authorization": f"Bearer {tok_admin}"},
+    )
+    assert dev_escalate.status_code == 403
+    assert dev_escalate.json()["error"]["code"] == "FORBIDDEN"
+
+    self_mutate = client.patch(
+        f"/api/v1/admin/users/{ids['admin']}/role",
+        json={"role": "student"},
+        headers={"Authorization": f"Bearer {tok_admin}"},
+    )
+    assert self_mutate.status_code == 403
+    assert self_mutate.json()["error"]["code"] == "FORBIDDEN_SELF_MUTATION"
+
+    # Public routes tolerate stale/invalid bearer tokens instead of failing with 401
+    stale_catalog = client.get(
+        "/api/v1/courses/catalog",
+        headers={"Authorization": "Bearer invalid.jwt.token"},
+    )
+    assert stale_catalog.status_code == 200
+
+    # Protected routes still strictly reject stale/invalid tokens
+    stale_me = client.get(
+        "/api/v1/platform/me",
+        headers={"Authorization": "Bearer invalid.jwt.token"},
+    )
+    assert stale_me.status_code == 401
+    assert stale_me.json()["error"]["code"] == "INVALID_TOKEN"
+
