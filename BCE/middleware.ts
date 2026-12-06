@@ -3,7 +3,7 @@ import { updateSession } from '@/lib/supabase/middleware';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  if (pathname === '/sw.js') {
+  if (pathname === '/sw.js' || pathname.startsWith('/workers/')) {
     return NextResponse.next();
   }
   return await updateSession(request);

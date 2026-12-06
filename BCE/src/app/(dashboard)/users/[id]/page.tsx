@@ -290,23 +290,27 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               fontWeight: 800,
               textTransform: 'uppercase',
               letterSpacing: '0.5px',
-              background: profile.role === 'admin' 
-                ? (profile.email === 'iambestadi@gmail.com' ? 'rgba(255, 42, 133, 0.1)' : 'rgba(255, 215, 0, 0.1)')
+              background: (profile.role === 'admin' || profile.role === 'developer' || profile.role === 'super_admin')
+                ? (profile.role === 'developer' ? 'rgba(255, 42, 133, 0.1)' : 'rgba(255, 215, 0, 0.1)')
                 : profile.role === 'instructor' 
                   ? 'rgba(176, 38, 255, 0.1)' 
                   : 'rgba(0, 240, 255, 0.1)',
-              color: profile.role === 'admin'
-                ? (profile.email === 'iambestadi@gmail.com' ? 'var(--neon-pink)' : 'var(--neon-gold)')
+              color: (profile.role === 'admin' || profile.role === 'developer' || profile.role === 'super_admin')
+                ? (profile.role === 'developer' ? 'var(--neon-pink)' : 'var(--neon-gold)')
                 : profile.role === 'instructor'
                   ? 'var(--neon-purple)'
                   : 'var(--neon-cyan)',
               border: '1px solid currentColor'
             }}>
-              {profile.role === 'admin' 
-                ? (profile.email === 'iambestadi@gmail.com' ? <><span className="role-text-full">Developer</span><span className="role-text-short">DEV</span></> : <><span className="role-text-full">Admin</span><span className="role-text-short">ADM</span></>)
-                : profile.role === 'instructor' 
-                  ? <><span className="role-text-full">Faculty</span><span className="role-text-short">FAC</span></> 
-                  : <><span className="role-text-full">Student</span><span className="role-text-short">STU</span></>}
+              {profile.role === 'developer'
+                ? <><span className="role-text-full">Developer</span><span className="role-text-short">DEV</span></>
+                : profile.role === 'super_admin'
+                  ? <><span className="role-text-full">Owner</span><span className="role-text-short">OWN</span></>
+                  : profile.role === 'admin'
+                    ? <><span className="role-text-full">Admin</span><span className="role-text-short">ADM</span></>
+                    : profile.role === 'instructor'
+                      ? <><span className="role-text-full">Faculty</span><span className="role-text-short">FAC</span></>
+                      : <><span className="role-text-full">Student</span><span className="role-text-short">STU</span></>}
             </div>
           </div>
           

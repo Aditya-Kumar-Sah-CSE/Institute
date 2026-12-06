@@ -19,6 +19,20 @@ const ALLOWED_FILE_TYPES = new Set([
   'video/quicktime',
 ]);
 
+async function matchesAllowedSignature(file: File): Promise<boolean> {
+  const mime = file.type.toLowerCase();
+  if (!ALLOWED_FILE_TYPES.has(mime)) return false;
+  const buf = Buffer.from(await file.slice(0, 16).arrayBuffer());
+  if (buf.length < 4) return false;
+  if (mime === 'application/pdf') return buf.subarray(0, 4).toString('ascii') === '%PDF';
+  if (mime === 'image/png') return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  if (mime === 'image/jpeg') return buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff;
+  if (mime === 'image/webp') return buf.length >= 12 && buf.subarray(0, 4).toString('ascii') === 'RIFF' && buf.subarray(8, 12).toString('ascii') === 'WEBP';
+  if (mime === 'video/webm') return buf[0] === 0x1a && buf[1] === 0x45 && buf[2] === 0xdf && buf[3] === 0xa3;
+  if (mime === 'video/mp4' || mime === 'video/quicktime') return buf.length >= 8 && buf.subarray(4, 8).toString('ascii') === 'ftyp';
+  return false;
+}
+
 function redirectTo(req: NextRequest, path: string) {
   return NextResponse.redirect(new URL(path, req.url), {
     status: 303,
@@ -91,7 +105,7 @@ export async function POST(req: NextRequest) {
         );
       }
 
-      if (!ALLOWED_FILE_TYPES.has(file.type)) {
+      if (!(await matchesAllowedSignature(file))) {
         return redirectTo(
           req,
           '/dashboard?error=UnsupportedFileType'

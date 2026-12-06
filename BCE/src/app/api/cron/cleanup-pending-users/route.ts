@@ -45,13 +45,15 @@ export async function GET(request: Request) {
         break;
       }
 
+      const protectedOwnerEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
       for (const user of users) {
         const createdAt = new Date(user.created_at);
         const isOlderThan48h = createdAt < cutoffTime;
         const isUnverified = !user.email_confirmed_at;
         const hasNeverLoggedIn = !user.last_sign_in_at;
+        const isOwner = Boolean(protectedOwnerEmail && user.email?.trim().toLowerCase() === protectedOwnerEmail);
 
-        if (isOlderThan48h && (isUnverified || hasNeverLoggedIn)) {
+        if (!isOwner && isOlderThan48h && isUnverified && hasNeverLoggedIn) {
           const { error: delError } = await adminSupabase.auth.admin.deleteUser(user.id);
           if (!delError) {
             deletedCount++;

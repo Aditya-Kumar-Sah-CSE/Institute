@@ -763,6 +763,40 @@ function getPythonImports(monaco: M): any[] {
     snippet(monaco, 'import string', 'import string', 'import', 'String constants'),
     snippet(monaco, 'from copy import deepcopy', 'from copy import deepcopy', 'import', 'Deep copy'),
     snippet(monaco, 'from math import ...', 'from math import ${1:gcd, sqrt, inf, ceil, floor, log2}', 'import', 'Math functions'),
+    // FastAPI, Pydantic v2, Security & Backend imports
+    snippet(monaco, 'from fastapi import ...', 'from fastapi import ${1:FastAPI, APIRouter, Depends, HTTPException, Response, status}', 'fastapi', 'FastAPI core imports'),
+    snippet(monaco, 'from fastapi.responses import ...', 'from fastapi.responses import ${1:JSONResponse, RedirectResponse, FileResponse, StreamingResponse}', 'fastapi', 'FastAPI response classes'),
+    snippet(monaco, 'from fastapi.security import ...', 'from fastapi.security import ${1:OAuth2PasswordBearer, OAuth2PasswordRequestForm}', 'fastapi', 'OAuth2 Bearer & form authentication'),
+    snippet(monaco, 'from fastapi.middleware.cors import CORSMiddleware', 'from fastapi.middleware.cors import CORSMiddleware', 'fastapi', 'CORS middleware'),
+    snippet(monaco, 'from pydantic import ...', 'from pydantic import ${1:BaseModel, ConfigDict, EmailStr, Field, HttpUrl}', 'pydantic', 'Pydantic v2 schema validation'),
+    snippet(monaco, 'from passlib.context import CryptContext', 'from passlib.context import CryptContext', 'passlib', 'Password hashing context'),
+    snippet(monaco, 'import jwt', 'import jwt', 'pyjwt', 'JSON Web Token library'),
+    snippet(monaco, 'import sqlite3', 'import sqlite3', 'stdlib', 'Built-in SQLite database module'),
+    snippet(monaco, 'from contextlib import asynccontextmanager', 'from contextlib import asynccontextmanager', 'stdlib', 'FastAPI lifespan context manager'),
+  ];
+}
+
+function getFastApiCompletions(monaco: M): any[] {
+  return [
+    cls(monaco, 'FastAPI', 'fastapi.FastAPI(title=..., lifespan=...)', 'Main FastAPI ASGI application class'),
+    cls(monaco, 'APIRouter', 'fastapi.APIRouter(prefix=..., tags=[...])', 'Modular route group container'),
+    fn(monaco, 'Depends', 'Depends(${1:dependency})', 'fastapi.Depends', 'Declare a FastAPI dependency injection'),
+    fn(monaco, 'HTTPException', 'HTTPException(status_code=${1:404}, detail="${2:Not found}")', 'fastapi.HTTPException', 'Raise clean JSON HTTP error response'),
+    fn(monaco, 'Query', 'Query(${1:min_length=1})', 'fastapi.Query', 'Validate query parameter'),
+    fn(monaco, 'Path', 'Path(${1:ge=1})', 'fastapi.Path', 'Validate path parameter'),
+    fn(monaco, 'Header', 'Header()', 'fastapi.Header', 'Read HTTP request header'),
+    cls(monaco, 'BaseModel', 'pydantic.BaseModel', 'Pydantic v2 schema base class'),
+    fn(monaco, 'Field', 'Field(${1:min_length=1, max_length=100})', 'pydantic.Field', 'Field validation constraints & metadata'),
+    fn(monaco, 'ConfigDict', 'ConfigDict(${1:from_attributes=True})', 'pydantic.ConfigDict', 'Configure Pydantic model behavior (extra="forbid", from_attributes)'),
+    cls(monaco, 'EmailStr', 'pydantic.EmailStr', 'Validated email string type'),
+    cls(monaco, 'HttpUrl', 'pydantic.HttpUrl', 'Validated HTTP/HTTPS URL type'),
+    cls(monaco, 'OAuth2PasswordBearer', 'OAuth2PasswordBearer(tokenUrl="/login")', 'OAuth2 Bearer token extractor & Swagger Authorize button'),
+    cls(monaco, 'OAuth2PasswordRequestForm', 'OAuth2PasswordRequestForm', 'OAuth2 username/password form dependency'),
+    cls(monaco, 'CryptContext', 'CryptContext(schemes=["bcrypt"], deprecated="auto")', 'Passlib password hash & verify helper'),
+    cls(monaco, 'RedirectResponse', 'RedirectResponse(url=${1:target}, status_code=307)', 'Return HTTP redirect with Location header'),
+    cls(monaco, 'Response', 'Response(status_code=204)', 'Empty or custom HTTP response'),
+    fn(monaco, 'jwt.encode', 'jwt.encode(${1:claims}, ${2:SECRET}, algorithm="${3:HS256}")', 'pyjwt', 'Sign a JWT payload'),
+    fn(monaco, 'jwt.decode', 'jwt.decode(${1:token}, ${2:SECRET}, algorithms=["${3:HS256}"])', 'pyjwt', 'Verify & decode a JWT token with pinned algorithms'),
   ];
 }
 
@@ -817,6 +851,22 @@ function getPythonMethods(monaco: M): any[] {
     method(monaco, 'difference', 'difference(${1:other})', 'set', 'Set difference'),
     method(monaco, 'issubset', 'issubset(${1:other})', 'set', 'Check subset'),
     method(monaco, 'issuperset', 'issuperset(${1:other})', 'set', 'Check superset'),
+    // FastAPI / Pydantic v2 / PyJWT / Passlib / SQLite3
+    method(monaco, 'model_dump', 'model_dump(exclude_unset=${1:True})', 'Pydantic v2', 'Convert BaseModel to Python dict'),
+    method(monaco, 'model_json_schema', 'model_json_schema()', 'Pydantic v2', 'Generate JSON Schema dict'),
+    method(monaco, 'get', 'get("${1:/path}")', 'FastAPI', 'Register HTTP GET route'),
+    method(monaco, 'post', 'post("${1:/path}", status_code=${2:201})', 'FastAPI', 'Register HTTP POST route'),
+    method(monaco, 'put', 'put("${1:/path/{id}}")', 'FastAPI', 'Register HTTP PUT route'),
+    method(monaco, 'patch', 'patch("${1:/path/{id}}")', 'FastAPI', 'Register HTTP PATCH route'),
+    method(monaco, 'delete', 'delete("${1:/path/{id}}", status_code=${2:204})', 'FastAPI', 'Register HTTP DELETE route'),
+    method(monaco, 'include_router', 'include_router(${1:router})', 'FastAPI', 'Mount APIRouter onto FastAPI app'),
+    method(monaco, 'add_middleware', 'add_middleware(${1:CORSMiddleware})', 'FastAPI', 'Attach ASGI middleware'),
+    method(monaco, 'execute', 'execute("${1:SELECT * FROM ...}", (${2:}))', 'sqlite3', 'Execute parameterized SQL query'),
+    method(monaco, 'fetchall', 'fetchall()', 'sqlite3.Cursor', 'Fetch all matching rows'),
+    method(monaco, 'fetchone', 'fetchone()', 'sqlite3.Cursor', 'Fetch single matching row or None'),
+    method(monaco, 'commit', 'commit()', 'sqlite3.Connection', 'Commit SQL transaction to database'),
+    method(monaco, 'hash', 'hash(${1:plain_password})', 'CryptContext', 'Generate salted one-way password hash'),
+    method(monaco, 'verify', 'verify(${1:plain_password}, ${2:hashed})', 'CryptContext', 'Verify password in constant time'),
   ];
 }
 
@@ -1429,6 +1479,7 @@ export function registerMonacoIntelliSense(monacoInstance: Parameters<NonNullabl
       // Default
       for (const k of PYTHON_KEYWORDS) suggestions.push({ ...kw(m, k), range });
       for (const s of getPythonBuiltins(m)) suggestions.push({ ...s, range });
+      for (const s of getFastApiCompletions(m)) suggestions.push({ ...s, range });
       for (const s of getPythonImports(m)) suggestions.push({ ...s, range });
       for (const s of extractUserSymbols(m, fullText, 'python')) suggestions.push({ ...s, range });
 
@@ -1646,6 +1697,16 @@ export function registerMonacoIntelliSense(monacoInstance: Parameters<NonNullabl
     bisect_left: '`bisect.bisect_left(a, x)` — Leftmost insertion point for x in sorted list a.',
     bisect_right: '`bisect.bisect_right(a, x)` — Rightmost insertion point for x in sorted list a.',
     lru_cache: '`@functools.lru_cache(maxsize=128)` — Memoize function results.',
+    FastAPI: '`FastAPI(title=..., lifespan=...)` — ASGI web framework powering /docs Swagger UI, /redoc, and /openapi.json.',
+    APIRouter: '`APIRouter(prefix="/users", tags=["users"])` — Modular route collection attached via `app.include_router(...)`.',
+    Depends: '`Depends(fn)` — FastAPI dependency injection container cached per request by default.',
+    HTTPException: '`HTTPException(status_code=404, detail="...")` — Return structured JSON error responses.',
+    BaseModel: '`pydantic.BaseModel` — Pydantic v2 data validation, coercion, and OpenAPI schema generation.',
+    ConfigDict: '`ConfigDict(from_attributes=True, extra="forbid")` — Configure Pydantic v2 model rules.',
+    model_dump: '`model.model_dump(exclude_unset=True)` — Pydantic v2 serialization keeping only fields explicitly sent in PATCH.',
+    OAuth2PasswordBearer: '`OAuth2PasswordBearer(tokenUrl="/login")` — Reads `Authorization: Bearer <token>` and enables Swagger UI Authorize.',
+    CryptContext: '`CryptContext(schemes=["bcrypt"], deprecated="auto")` — Slow, salted one-way password hashing.',
+    RedirectResponse: '`RedirectResponse(url=target, status_code=307)` — HTTP redirect preserving request method.',
   };
 
   function registerHoverProvider(languageId: string, docs: Record<string, string>) {

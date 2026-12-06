@@ -282,11 +282,11 @@ export default function NoticeBoard({ notices, emptyMessage = 'No notices availa
                   marginLeft: 'var(--space-xs)',
                   padding: '2px 6px',
                   borderRadius: 'var(--radius-sm)',
-                  background: notice.profiles.email === 'iambestadi@gmail.com' ? 'rgba(0, 240, 255, 0.2)' : notice.profiles.role === 'admin' ? 'rgba(233, 69, 96, 0.2)' : 'rgba(15, 52, 96, 0.5)',
-                  color: notice.profiles.email === 'iambestadi@gmail.com' ? 'var(--neon-cyan)' : notice.profiles.role === 'admin' ? 'var(--neon-red)' : 'var(--neon-blue)',
-                  fontWeight: notice.profiles.email === 'iambestadi@gmail.com' ? 'bold' : 'normal'
+                  background: (notice.profiles.role === 'developer' || notice.profiles.role === 'super_admin') ? 'rgba(0, 240, 255, 0.2)' : notice.profiles.role === 'admin' ? 'rgba(233, 69, 96, 0.2)' : 'rgba(15, 52, 96, 0.5)',
+                  color: (notice.profiles.role === 'developer' || notice.profiles.role === 'super_admin') ? 'var(--neon-cyan)' : notice.profiles.role === 'admin' ? 'var(--neon-red)' : 'var(--neon-blue)',
+                  fontWeight: (notice.profiles.role === 'developer' || notice.profiles.role === 'super_admin') ? 'bold' : 'normal'
                 }}>
-                  {notice.profiles.email === 'iambestadi@gmail.com' ? 'DEVELOPER' : notice.profiles.role.toUpperCase()}
+                  {notice.profiles.role === 'super_admin' ? 'OWNER' : notice.profiles.role.toUpperCase()}
                 </span>
               </div>
             </Card>

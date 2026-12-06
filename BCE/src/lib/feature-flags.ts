@@ -31,8 +31,9 @@ export async function updateEmergencyKillSwitches(updates: Partial<EmergencyKill
   return { ...DEFAULT_EMERGENCY_KILL_SWITCHES, ...updates };
 }
 export async function isFeatureAllowed(featureName: keyof GlobalFeatureFlags, adminPreference?: boolean | null, rolePermission?: boolean | null, userPermission?: boolean | null, userEmail?: string | null, userRole?: string | null): Promise<boolean> {
-  const superAdminEmail = (process.env.SUPER_ADMIN_EMAIL || 'iambestadi@gmail.com').toLowerCase();
-  if (userEmail?.trim().toLowerCase() === superAdminEmail || userRole === 'super_admin' || userRole === 'platform_owner') return true;
+  const superAdminEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim().toLowerCase();
+  const normRole = (userRole || '').trim().toLowerCase();
+  if ((superAdminEmail && userEmail?.trim().toLowerCase() === superAdminEmail) || normRole === 'super_admin' || normRole === 'superadmin' || normRole === 'platform_owner' || normRole === 'root_admin') return true;
   const flags = await getGlobalFeatureFlags();
   return flags[featureName] !== false && adminPreference !== false && rolePermission !== false && userPermission !== false;
 }

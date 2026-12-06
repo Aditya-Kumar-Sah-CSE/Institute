@@ -713,6 +713,15 @@ function SafeContentRenderer({ rawContent, isMainStatement = false }: { rawConte
   );
 }
 
+function stripHtmlSafely(html: string): string {
+  if (!html || typeof html !== 'string') return '';
+  if (typeof window === 'undefined') {
+    return html.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+  }
+  const stripped = DOMPurify.sanitize(html, { ALLOWED_TAGS: [], KEEP_CONTENT: true });
+  return stripped.replace(/&nbsp;/gi, ' ').replace(/&amp;/gi, '&').replace(/&lt;/gi, '<').replace(/&gt;/gi, '>');
+}
+
 export const generateChatGPTPrompt = (problem: ProblemData) => {
   const statementText = problem.statement || problem.description || '';
   const constraintsText = problem.constraints || '';
@@ -725,29 +734,22 @@ export const generateChatGPTPrompt = (problem: ProblemData) => {
     examplesText += `Example ${idx + 1}:\nInput:\n${ex.input || ex.stdin || ''}\nOutput:\n${ex.expected_output || ex.stdout || ''}\n\n`;
   });
 
-  const stripHtml = (html: string) => {
-    if (typeof window === 'undefined') return html;
-    const temp = document.createElement('div');
-    temp.innerHTML = html;
-    return temp.textContent || temp.innerText || html;
-  };
-
   return `I am working on the following programming problem in C++17. Please help me understand the problem, analyze the complexity requirements, and provide a clean, optimized solution.
 
 ### Problem Title: ${problem.title}
 ### Platform: ${problem.source_type || problem.external_platform || 'INTERNAL'}
 
 ### Problem Description:
-${stripHtml(statementText).trim()}
+${stripHtmlSafely(statementText).trim()}
 
 ### Constraints:
-${stripHtml(constraintsText).trim() || 'No specific constraints listed.'}
+${stripHtmlSafely(constraintsText).trim() || 'No specific constraints listed.'}
 
 ### Input Format:
-${stripHtml(inputFormat).trim() || 'Standard input.'}
+${stripHtmlSafely(inputFormat).trim() || 'Standard input.'}
 
 ### Output Format:
-${stripHtml(outputFormat).trim() || 'Standard output.'}
+${stripHtmlSafely(outputFormat).trim() || 'Standard output.'}
 
 ### Examples:
 ${examplesText.trim() || 'No sample examples provided.'}${problem.metadata?.optimal_worst_case_time ? `\n\n### Target Optimal Complexity:\nOptimal Time: ${problem.metadata.optimal_worst_case_time} | Auxiliary Space: ${problem.metadata.optimal_auxiliary_space || 'O(1)'}` : ''}${problem.metadata?.edge_cases ? `\n\n### Key Edge Cases to Handle:\n${problem.metadata.edge_cases}` : ''}${problem.metadata?.extreme_test_case ? `\n\n### Extreme Stress Test Case:\n${problem.metadata.extreme_test_case}` : ''}${problem.metadata?.assumptions ? `\n\n### Problem Assumptions:\n${problem.metadata.assumptions}` : ''}
@@ -760,14 +762,7 @@ const getSimulatedAiResponse = (query: string, problem: ProblemData): string => 
   const title = problem.title;
   const constraintsText = problem.constraints || '';
 
-  const stripHtml = (html: string) => {
-    if (typeof window === 'undefined') return html;
-    const temp = document.createElement('div');
-    temp.innerHTML = html;
-    return temp.textContent || temp.innerText || html;
-  };
-
-  const cleanConstraints = stripHtml(constraintsText).trim() || 'N <= 100,000';
+  const cleanConstraints = stripHtmlSafely(constraintsText).trim() || 'N <= 100,000';
 
   if (lower.includes('explain') || lower.includes('simple terms') || lower.includes('understand')) {
     return `### Problem Breakdown: **${title}**

@@ -101,8 +101,7 @@ export default function GlobalPollCard({
     });
   };
 
-  const isPlatformOwner = currentUserEmail?.trim().toLowerCase() === 'iambestadi@gmail.com';
-  const isAdmin = isPlatformOwner || ['admin', 'developer', 'superadmin', 'super_admin'].includes(currentUserRole);
+  const isAdmin = ['admin', 'developer', 'superadmin', 'super_admin', 'platform_owner', 'root_admin'].includes(String(currentUserRole || '').trim().toLowerCase());
   const canDelete = isAdmin || poll.created_by === currentUserId;
 
   return (

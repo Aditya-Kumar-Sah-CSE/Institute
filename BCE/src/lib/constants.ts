@@ -14,7 +14,7 @@ export const XP_VALUES = {
   FEEDBACK_SUBMIT: 5,
 } as const;
 
-export const SUPER_ADMIN_EMAIL = process.env.SUPER_ADMIN_EMAIL || 'iambestadi@gmail.com';
+export const SUPER_ADMIN_EMAIL = (process.env.SUPER_ADMIN_EMAIL || '').trim();
 
 // Level thresholds
 export const LEVEL_THRESHOLDS = [
@@ -68,6 +68,8 @@ export const NAV_ITEMS = [
   { label: 'Code Arena', href: '/code-arena', icon: 'Code' },
   { label: 'Coding Sheets', href: '/code-arena/sheets', icon: 'Submissions' },
   { label: 'Compiler', href: '/code-arena/compiler', icon: 'Code' },
+  { label: 'Node & Python Hub', href: '/node', icon: 'Code' },
+  { label: 'SQL + LaTeX Lab', href: '/lab', icon: 'Database' },
   { label: 'Mascot Sky Breaker', href: '/code-arena/game', icon: 'Game' },
   { label: 'SQL Editor', href: '/dashboard/sql-editor', icon: 'Database' },
   { label: 'LaTeX Editor', href: '/latex-editor', icon: 'LaTeX' },
