@@ -200,7 +200,7 @@ class _CompletenessFakeConn:
         return None
 
     async def fetch(self, query: str, *args):
-        if "FROM public.public_leaderboard_profiles" in query:
+        if "FROM public.profiles" in query and "role = 'student'" in query:
             if self.raise_on_leaderboard:
                 raise RuntimeError("sensitive connection string postgresql://secret:pass@db:5432")
             limit = args[0]
@@ -212,6 +212,8 @@ class _CompletenessFakeConn:
                     "avatar_url": None,
                     "xp": 300,
                     "level": "Intermediate",
+                    "streak_days": 5,
+                    "total_active_days": 12,
                 },
                 {
                     "id": self._ids["other"],
@@ -219,6 +221,8 @@ class _CompletenessFakeConn:
                     "avatar_url": None,
                     "xp": 150,
                     "level": "Beginner",
+                    "streak_days": 2,
+                    "total_active_days": 7,
                 },
             ]
             if cursor_xp is not None:

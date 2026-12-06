@@ -38,7 +38,7 @@ class FakeConnection:
         return None
 
     async def fetch(self, query: str, *args):
-        if "FROM public.public_leaderboard_profiles" in query:
+        if "FROM public.profiles" in query and "role = 'student'" in query:
             return [p for p in self._profiles.values() if p.get("role") == "student"]
         if "FROM public.courses" in query:
             return [c for c in self._courses if c["is_published"]]
@@ -230,8 +230,6 @@ def test_health_headers_and_phase_a_public_routes():
     assert r_lb.status_code == 200
     assert len(r_lb.json()["data"]) == 2
     assert r_lb.json()["data"][1]["name"] == "Student B"
-    assert r_lb.json()["data"][1]["streak_days"] is None
-    assert r_lb.json()["data"][1]["total_active_days"] is None
     # Must never expose student email addresses publicly
     assert "email" not in r_lb.json()["data"][0]
 

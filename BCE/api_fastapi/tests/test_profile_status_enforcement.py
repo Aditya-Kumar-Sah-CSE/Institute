@@ -180,3 +180,42 @@ async def test_poisoned_inactive_cache_entry_is_evicted_and_rejected() -> None:
     assert exc_info.value.status_code == 403
     assert exc_info.value.code == "ACCOUNT_INACTIVE"
     assert str(uid) not in _profile_cache
+
+
+def test_settings_accepts_non_json_allowed_origins_and_env_aliases(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("APP_ENV", raising=False)
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setenv("SUPABASE_URL", "https://prod.supabase.co")
+    monkeypatch.setenv(
+        "DATABASE_URL", "postgresql://postgres:secret@db.pooler:6543/postgres"
+    )
+    monkeypatch.setenv("ENCRYPTION_SECRET", "enc-secret")
+    monkeypatch.setenv("SUPER_ADMIN_EMAIL", "owner@example.com")
+    monkeypatch.setenv("ALLOWED_ORIGINS", "https://institute-ashen.vercel.app")
+
+    s = Settings(_env_file=None)
+    assert s.app_env == "production"
+    assert s.supabase_url == "https://prod.supabase.co"
+    assert s.allowed_origins == ["https://institute-ashen.vercel.app"]
+
+    monkeypatch.setenv(
+        "ALLOWED_ORIGINS",
+        "https://institute-ashen.vercel.app, https://debuggerzz.in",
+    )
+    s_csv = Settings(_env_file=None)
+    assert s_csv.allowed_origins == [
+        "https://institute-ashen.vercel.app",
+        "https://debuggerzz.in",
+    ]
+
+    monkeypatch.setenv(
+        "ALLOWED_ORIGINS",
+        '["https://institute-ashen.vercel.app", "http://localhost:3000"]',
+    )
+    s_json = Settings(_env_file=None)
+    assert s_json.allowed_origins == [
+        "https://institute-ashen.vercel.app",
+        "http://localhost:3000",
+    ]

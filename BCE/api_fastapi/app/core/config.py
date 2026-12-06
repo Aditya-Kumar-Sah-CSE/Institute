@@ -1,26 +1,34 @@
 from functools import lru_cache
-from typing import Literal
-from pydantic import Field, field_validator, model_validator
-from pydantic_settings import BaseSettings, SettingsConfigDict
+import json
+from typing import Annotated, Literal
+from pydantic import AliasChoices, Field, field_validator, model_validator
+from pydantic_settings import BaseSettings, NoDecode, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Fail-closed environment configuration for SmartLearn FastAPI backend."""
+    """Fail-closed environment configuration for Debuggerzz FastAPI backend."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
         env_file_encoding="utf-8",
         extra="ignore",
         case_sensitive=False,
+        populate_by_name=True,
     )
 
-    app_name: str = "SmartLearn Modular Monolith API"
-    app_env: Literal["development", "staging", "production", "test"] = "development"
+    app_name: str = "Debuggerzz Modular Monolith API"
+    app_env: Literal["development", "staging", "production", "test"] = Field(
+        default="development",
+        validation_alias=AliasChoices("APP_ENV", "ENVIRONMENT"),
+    )
     api_version: str = "v1"
     log_level: str = "INFO"
 
     # Existing Supabase source of truth
-    supabase_url: str = Field(default="", alias="NEXT_PUBLIC_SUPABASE_URL")
+    supabase_url: str = Field(
+        default="",
+        validation_alias=AliasChoices("NEXT_PUBLIC_SUPABASE_URL", "SUPABASE_URL"),
+    )
     supabase_jwt_secret: str = Field(default="", alias="SUPABASE_JWT_SECRET")
     database_url: str = Field(default="", alias="DATABASE_URL")
 
@@ -34,7 +42,7 @@ class Settings(BaseSettings):
     encryption_secret: str = Field(default="", alias="ENCRYPTION_SECRET")
     internal_proxy_secret: str = Field(default="", alias="INTERNAL_PROXY_SECRET")
     super_admin_email: str = Field(default="", alias="SUPER_ADMIN_EMAIL")
-    allowed_origins: list[str] = Field(
+    allowed_origins: Annotated[list[str], NoDecode] = Field(
         default_factory=lambda: [
             "http://localhost:3000",
             "http://localhost:3005",
@@ -44,14 +52,27 @@ class Settings(BaseSettings):
 
     # Distributed rate limiting & caching
     redis_url: str = Field(default="", alias="REDIS_URL")
-    rate_limit_default_per_min: int = Field(default=60, ge=5, le=1000)
+    rate_limit_default_per_min: int = Field(
+        default=60,
+        ge=5,
+        le=1000,
+        validation_alias=AliasChoices("RATE_LIMIT_DEFAULT_PER_MIN", "RUN_RATE_LIMIT_DEFAULT"),
+    )
     api_enable_docs: bool = True
 
     @field_validator("allowed_origins", mode="before")
     @classmethod
     def _split_origins(cls, v: object) -> list[str]:
         if isinstance(v, str):
-            return [o.strip() for o in v.split(",") if o.strip()]
+            trimmed = v.strip()
+            if trimmed.startswith("["):
+                try:
+                    parsed = json.loads(trimmed)
+                    if isinstance(parsed, list):
+                        return [str(o).strip() for o in parsed if str(o).strip()]
+                except json.JSONDecodeError:
+                    pass
+            return [o.strip() for o in trimmed.split(",") if o.strip()]
         if isinstance(v, list):
             return [str(o).strip() for o in v if str(o).strip()]
         return ["http://localhost:3000"]
