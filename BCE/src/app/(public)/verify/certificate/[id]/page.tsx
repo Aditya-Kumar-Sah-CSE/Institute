@@ -146,12 +146,49 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
           borderRadius: '50%', filter: 'blur(60px)'
         }} />
 
-        {/* Top Institution Logo if Present */}
-        {logoPath && (
-          <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
-            <img src={logoPath} alt="Organizer Logo" style={{ maxHeight: '48px', objectFit: 'contain' }} />
+        {/* Top Logos: Permanent Debuggerzz Logo on Left, Partner/Other Logo on Right */}
+        <div style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          gap: '12px',
+          marginBottom: '20px',
+          flexWrap: 'wrap',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            <img
+              src="/images/debuggerzz-logo.png"
+              alt="Debuggerzz Official Logo"
+              style={{
+                width: '48px',
+                height: '48px',
+                borderRadius: '50%',
+                background: '#ffffff',
+                padding: '2px',
+                border: '2px solid rgba(251, 191, 36, 0.65)',
+                objectFit: 'contain',
+              }}
+            />
+            <div>
+              <div style={{ fontSize: '12px', fontWeight: 900, letterSpacing: '0.1em', color: '#ffffff' }}>DEBUGGERZZ</div>
+              <div style={{ fontSize: '10px', color: '#38bdf8', fontWeight: 700 }}>OFFICIAL CREDENTIAL</div>
+            </div>
           </div>
-        )}
+
+          {logoPath && (
+            <div style={{
+              background: 'rgba(255, 255, 255, 0.95)',
+              padding: '6px 12px',
+              borderRadius: '10px',
+              border: '1px solid rgba(251, 191, 36, 0.45)',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}>
+              <img src={logoPath} alt="Organizing Partner Logo" style={{ maxHeight: '38px', maxWidth: '120px', objectFit: 'contain' }} />
+            </div>
+          )}
+        </div>
 
         {/* Verification Status Header */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: '32px' }}>

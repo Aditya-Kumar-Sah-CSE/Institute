@@ -308,3 +308,49 @@
   }
 }
 
+/* Festive Podium Crown & Winner Glow */
+@keyframes lbCrownFloat {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  50% {
+    transform: translateY(-4px) scale(1.08);
+  }
+}
+
+.lb-step-crown {
+  animation: lbCrownFloat 2.8s ease-in-out infinite;
+}
+
+.rank-1-pillar {
+  position: relative;
+  overflow: hidden;
+}
+
+.rank-1-pillar::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(120deg, transparent 20%, rgba(254, 240, 138, 0.28) 50%, transparent 80%);
+  transform: translateX(-100%);
+  animation: lbPodiumShimmer 4.2s ease-in-out infinite;
+  pointer-events: none;
+}
+
+@keyframes lbPodiumShimmer {
+  0%, 55% {
+    transform: translateX(-100%);
+  }
+  100% {
+    transform: translateX(120%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lb-step-crown,
+  .rank-1-pillar::after {
+    animation: none;
+  }
+}
+
+

@@ -50,6 +50,39 @@ function sanitizeSvgStyles(svgClone: SVGElement): void {
   }
 }
 
+export async function downloadSvgAsVector(
+  svgElementOrId: SVGSVGElement | string,
+  filename = 'SDE_Battle_Certificate'
+): Promise<boolean> {
+  const svgElement =
+    typeof svgElementOrId === 'string'
+      ? ((document.getElementById(svgElementOrId) as SVGSVGElement | null) ||
+          (document.getElementById('battle-certificate-svg-arena') as SVGSVGElement | null) ||
+          (document.getElementById('battle-certificate-svg') as SVGSVGElement | null) ||
+          (document.querySelector('svg[id*="battle-certificate"]') as SVGSVGElement | null))
+      : svgElementOrId;
+
+  if (!svgElement) return false;
+
+  const clone = svgElement.cloneNode(true) as SVGSVGElement;
+  if (!clone.getAttribute('xmlns')) {
+    clone.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+  }
+  await inlineSvgImages(clone);
+  const svgString = new XMLSerializer().serializeToString(clone);
+  const svgBlob = new Blob([svgString], { type: 'image/svg+xml;charset=utf-8' });
+  const URLObj = window.URL || window.webkitURL || window;
+  const svgUrl = URLObj.createObjectURL(svgBlob);
+  const downloadLink = document.createElement('a');
+  downloadLink.href = svgUrl;
+  downloadLink.download = `${filename.replace(/[^a-zA-Z0-9_-]/g, '_')}.svg`;
+  document.body.appendChild(downloadLink);
+  downloadLink.click();
+  document.body.removeChild(downloadLink);
+  URLObj.revokeObjectURL(svgUrl);
+  return true;
+}
+
 export async function downloadSvgAsImage(
   svgElementOrId: SVGSVGElement | string,
   options: ExportOptions = {}
@@ -57,9 +90,9 @@ export async function downloadSvgAsImage(
   const {
     filename = 'SDE_Battle_Certificate',
     format = 'png',
-    width = 1920,
-    height = 1080,
-    backgroundColor = '#0b0f19',
+    width = 1800,
+    height = 1200,
+    backgroundColor = '#030610',
   } = options;
 
   let svgElement: SVGSVGElement | null = null;

@@ -1,8 +1,10 @@
 'use client';
 
 import React, { useEffect, useState } from 'react';
+import { PartyPopper } from 'lucide-react';
 import UserAvatar from '@/components/shared/UserAvatar';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
+import LeaderboardCelebration from '@/components/shared/LeaderboardCelebration';
 import {
   LEADERBOARD_PAGE_SIZE,
   LeaderboardPaginationBar,
@@ -39,6 +41,7 @@ export default function SheetLeaderboardList({
   fullEntriesForRank,
 }: SheetLeaderboardListProps) {
   const [currentPage, setCurrentPage] = useState(1);
+  const [celebrateTick, setCelebrateTick] = useState(0);
 
   useEffect(() => {
     setCurrentPage(1);
@@ -70,7 +73,37 @@ export default function SheetLeaderboardList({
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
-      {podiumEntries.length > 0 && <LeaderboardPodium entries={podiumEntries} compact={true} />}
+      <LeaderboardCelebration triggerKey={celebrateTick} intensity="standard" />
+
+      {podiumEntries.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+            <span style={{ fontSize: '11px', fontWeight: 700, color: '#fbbf24', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+              🏆 Top Performers
+            </span>
+            <button
+              type="button"
+              onClick={() => setCelebrateTick((t) => t + 1)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '4px',
+                padding: '3px 9px',
+                borderRadius: '999px',
+                background: 'rgba(251, 191, 36, 0.14)',
+                border: '1px solid rgba(251, 191, 36, 0.4)',
+                color: '#fde68a',
+                fontSize: '11px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <PartyPopper size={12} /> Celebrate
+            </button>
+          </div>
+          <LeaderboardPodium entries={podiumEntries} compact={true} />
+        </div>
+      )}
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
         {pagedEntries.map((row, idx) => {

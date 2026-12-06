@@ -1062,9 +1062,12 @@ export default function CreateBattleWizard({
                     </div>
 
                     <div>
-                      <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>
-                        Organizer Logo (Upload from Computer System - PNG, JPG, SVG)
+                      <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '4px' }}>
+                        Partner / Other Logo (Top-Right of Certificate - PNG, JPG, SVG)
                       </label>
+                      <span style={{ display: 'block', fontSize: '10px', color: '#38bdf8', marginBottom: '6px' }}>
+                        Debuggerzz logo stays permanently anchored on the Top-Left of every certificate.
+                      </span>
                       
                       <div style={{ display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
                         {organizerLogo && (

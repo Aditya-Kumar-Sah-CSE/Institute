@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import LevelBadge from '@/components/shared/LevelBadge';
 import UserAvatar from '@/components/shared/UserAvatar';
-import { MessageSquare, Loader2, ChevronLeft, ChevronDown } from 'lucide-react';
+import { MessageSquare, Loader2, ChevronLeft, ChevronDown, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createDirectChat } from '@/features/chat/actions/chat';
@@ -13,6 +13,7 @@ import {
   LeaderboardPaginationBar,
   LeaderboardPodium,
 } from '@/components/shared/LeaderboardPodium';
+import LeaderboardCelebration from '@/components/shared/LeaderboardCelebration';
 import './Leaderboard.css';
 
 interface LeaderboardTableProps {
@@ -27,6 +28,7 @@ export default function LeaderboardTable({ entries, currentUserId }: Leaderboard
   const [expandedRows, setExpandedRows] = useState<Record<string, boolean>>({});
   const router = useRouter();
   const [isSpawningChat, setIsSpawningChat] = useState<string | null>(null);
+  const [celebrateTick, setCelebrateTick] = useState<number>(entries.length > 0 ? 1 : 0);
   const containerRef = useRef<HTMLDivElement>(null);
 
   // Reset to page 1 when entries change (e.g. filter change)
@@ -77,7 +79,37 @@ export default function LeaderboardTable({ entries, currentUserId }: Leaderboard
 
   return (
     <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-      {podiumEntries.length > 0 && <LeaderboardPodium entries={podiumEntries} />}
+      <LeaderboardCelebration triggerKey={celebrateTick} intensity="standard" />
+
+      {podiumEntries.length > 0 && (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: '#fbbf24', letterSpacing: '0.04em', textTransform: 'uppercase' }}>
+              🎉 Champions Podium
+            </span>
+            <button
+              type="button"
+              onClick={() => setCelebrateTick((t) => t + 1)}
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '6px',
+                padding: '5px 12px',
+                borderRadius: '999px',
+                background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(168, 85, 247, 0.18))',
+                border: '1px solid rgba(251, 191, 36, 0.45)',
+                color: '#fde68a',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <PartyPopper size={14} /> Celebrate Winners
+            </button>
+          </div>
+          <LeaderboardPodium entries={podiumEntries} />
+        </div>
+      )}
 
       <div className="leaderboard-container glass-card" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
         <div className="leaderboard-min-width-wrapper">
