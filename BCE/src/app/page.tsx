@@ -17,6 +17,7 @@ import LandingDSAPreview from './components/LandingDSAPreview';
 import LandingEventsSection from './components/LandingEventsSection';
 import LandingFeaturesSection from './components/LandingFeaturesSection';
 import { getClubShowcaseData, getLandingShellData, getPreviewCourses, getPreviewDSASheets } from './components/LandingPreviewActions';
+import { resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 import './Landing.css';
 
 const GallerySection = dynamic(() => import('./components/GallerySection'));
@@ -29,12 +30,14 @@ export default async function LandingPage() {
     getClubShowcaseData(),
   ]);
 
-  const companyName = settings?.company_name || hero?.hero_heading || 'Debuggerzz';
-  const tagline = settings?.tagline || '';
+  const rawCompanyName = settings?.company_name || hero?.hero_heading || 'Debuggerzz';
+  const companyName = resolvePlatformBrandName(rawCompanyName);
+  const rawTagline = (settings?.tagline || '').trim();
+  const tagline = /^smart hybrid learning/i.test(rawTagline) ? '' : rawTagline;
 
-  const logoUrl = settings?.logo_url || '/images/debuggerzz-logo.png';
+  const logoUrl = sanitizeClubPhotoUrl(settings?.logo_url, 256) || '/images/debuggerzz-logo.png';
 
-  const heroImageUrl = hero?.hero_image_url || '/images/debuggerzz-hero.png';
+  const heroImageUrl = sanitizeClubPhotoUrl(hero?.hero_image_url, 1600) || '/images/debuggerzz-hero.png';
 
   const coursesCount = coursesRes.data?.length || 0;
   const sheetsList = sheetsRes.data || [];

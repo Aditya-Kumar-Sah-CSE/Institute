@@ -98,12 +98,21 @@ export function sanitizePublicHref(raw: unknown): string | null {
   return null;
 }
 
+/** Replaces empty or legacy default Smart Learn names with Debuggerzz while preserving custom tenant/CMS names. */
+export function resolvePlatformBrandName(raw?: string | null): string {
+  const cleaned = typeof raw === 'string' ? raw.trim() : '';
+  if (!cleaned || /^smart\s*learn(?:ing)?(?:\s+platform)?$/i.test(cleaned)) {
+    return 'Debuggerzz';
+  }
+  return cleaned;
+}
+
 /** Normalizes Google Drive share URLs into fast WebP CDN URLs and validates photo URLs. */
-export function sanitizeClubPhotoUrl(raw: unknown): string | null {
+export function sanitizeClubPhotoUrl(raw: unknown, maxWidth = 720): string | null {
   if (typeof raw !== 'string') return null;
   const trimmed = raw.trim();
   if (!trimmed) return null;
-  if (trimmed.startsWith('/images/') && !trimmed.startsWith('//')) {
+  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) {
     return trimmed.slice(0, 500);
   }
   try {
@@ -113,7 +122,8 @@ export function sanitizeClubPhotoUrl(raw: unknown): string | null {
         const fileMatch = parsed.pathname.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
         const driveId = fileMatch?.[1] || parsed.searchParams.get('id');
         if (driveId) {
-          return `https://lh3.googleusercontent.com/d/${driveId}=w720-rw`;
+          const width = Number.isFinite(maxWidth) && maxWidth > 0 ? Math.round(maxWidth) : 720;
+          return `https://lh3.googleusercontent.com/d/${driveId}=w${width}-rw`;
         }
       }
       return parsed.toString().slice(0, 1000);

@@ -2,6 +2,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, X, Maximize2, Loader2, Download, ChevronDown, ChevronUp } from 'lucide-react';
+import { sanitizeClubPhotoUrl } from '@/lib/club-utils';
 
 interface GalleryItem {
   id: string;
@@ -167,7 +168,10 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
     const nextIndex = (previewIndex + 1) % items.length;
     const prevIndex = (previewIndex - 1 + items.length) % items.length;
 
-    const preloadImages = [items[nextIndex]?.image_url, items[prevIndex]?.image_url];
+    const preloadImages = [
+      sanitizeClubPhotoUrl(items[nextIndex]?.image_url, 1600),
+      sanitizeClubPhotoUrl(items[prevIndex]?.image_url, 1600),
+    ];
     preloadImages.forEach((url) => {
       if (url) {
         const img = new window.Image();
@@ -196,7 +200,8 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
         }}
       >
         {items.map((item, idx) => {
-          const isRemote = !!(item.image_url && (item.image_url.startsWith('http://') || item.image_url.startsWith('https://')));
+          const safeCardUrl = sanitizeClubPhotoUrl(item.image_url, 1200) || item.image_url;
+          const isRemote = !!(safeCardUrl && (safeCardUrl.startsWith('http://') || safeCardUrl.startsWith('https://')));
           const isLoaded = cardImageLoaded[item.id];
           const isExpanded = !!expandedCards[item.id];
 
@@ -223,7 +228,7 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
                 )}
 
                 <Image
-                  src={item.image_url}
+                  src={safeCardUrl}
                   alt={item.title}
                   width={600}
                   height={400}
@@ -289,7 +294,9 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
       </div>
 
       {/* Fullscreen Image Preview Modal with Optimized Loading & Rich Format */}
-      {activeItem && (
+      {activeItem && (() => {
+        const activeModalUrl = sanitizeClubPhotoUrl(activeItem.image_url, 1600) || activeItem.image_url;
+        return (
         <div 
           style={{ 
             position: 'fixed', 
@@ -322,7 +329,7 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
                 </span>
                 
                 <a 
-                  href={activeItem.image_url} 
+                  href={activeModalUrl} 
                   target="_blank" 
                   rel="noopener noreferrer" 
                   download
@@ -407,7 +414,7 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
                 }}
               >
                 <img 
-                  src={activeItem.image_url} 
+                  src={activeModalUrl} 
                   alt="Loading placeholder" 
                   style={{ 
                     maxWidth: '100%', 
@@ -427,13 +434,13 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
 
             {/* High-res Main Image */}
             <Image 
-              src={activeItem.image_url}
+              src={activeModalUrl}
               alt={activeItem.title}
               width={1600}
               height={1000}
               sizes="100vw"
               priority
-              unoptimized={activeItem.image_url.startsWith('http://') || activeItem.image_url.startsWith('https://')}
+              unoptimized={activeModalUrl.startsWith('http://') || activeModalUrl.startsWith('https://')}
               onLoad={() => setIsModalLoading(false)}
               style={{ 
                 objectFit: 'contain', 
@@ -480,7 +487,8 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
             Use ← → arrow keys to navigate • Esc to close
           </div>
         </div>
-      )}
+        );
+      })()}
     </section>
   );
 }

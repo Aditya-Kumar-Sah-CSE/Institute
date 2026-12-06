@@ -3,6 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
+import { resolvePlatformBrandName } from '@/lib/club-utils';
 import './Footer.css';
 
 interface FooterProps {
@@ -45,7 +46,7 @@ export default function Footer({ companyName: initialCompanyName }: FooterProps)
     return null;
   }
 
-  const displayName = companyName || 'Debuggerzz';
+  const displayName = resolvePlatformBrandName(companyName);
 
   return (
     <footer className="app-global-footer">

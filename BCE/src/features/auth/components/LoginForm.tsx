@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { Mail, Lock, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
+import { resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 import './AuthForms.css';
 
 interface LoginFormProps {
@@ -17,6 +18,8 @@ interface LoginFormProps {
 }
 
 export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormProps) {
+  const brandName = companyName ? resolvePlatformBrandName(companyName) : undefined;
+  const resolvedLogoUrl = sanitizeClubPhotoUrl(logoUrl, 256);
   const searchParams = useSearchParams();
   const message = searchParams.get('message');
   const urlError = searchParams.get('error');
@@ -148,9 +151,9 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
         </Link>
         <div className="auth-header">
           <span className="auth-logo" style={{ overflow: 'hidden', borderRadius: '9999px', display: 'inline-block' }}>
-            <img src={logoUrl || '/images/debuggerzz-logo.png'} alt={companyName ? `${companyName} Logo` : 'Debuggerzz Logo'} style={{ width: '56px', height: '56px', borderRadius: '9999px', objectFit: 'cover', border: '1.5px solid rgba(56, 189, 248, 0.35)' }} />
+            <img src={resolvedLogoUrl || '/images/debuggerzz-logo.png'} alt={brandName ? `${brandName} Logo` : 'Debuggerzz Logo'} style={{ width: '56px', height: '56px', borderRadius: '9999px', objectFit: 'cover', border: '1.5px solid rgba(56, 189, 248, 0.35)' }} />
           </span>
-          <h1 className="auth-title">{companyName ? `Sign in to ${companyName}` : 'Welcome Back'}</h1>
+          <h1 className="auth-title">{brandName ? `Sign in to ${brandName}` : 'Welcome Back'}</h1>
           <p className="auth-subtitle">Sign in to continue your learning journey</p>
         </div>
 

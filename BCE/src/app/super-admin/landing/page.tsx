@@ -4,6 +4,7 @@ import { FormEvent, useEffect, useState } from 'react';
 import { CheckCircle2, ChevronLeft, Eye, Image as ImageIcon, Loader2, Plus, Save, Trash2, X } from 'lucide-react';
 import './landing-cms.css';
 import './upload-fields.css';
+import { sanitizeClubPhotoUrl } from '@/lib/club-utils';
 import { createClient } from '@/lib/supabase/client';
 
 type Item = Record<string, any>;
@@ -57,12 +58,15 @@ function ImageField({ name, initialUrl, required, onPreview }: { name: string; i
           <input type="file" accept="image/webp,image/svg+xml,image/jpeg,image/png,image/gif" onChange={event => upload(event.target.files?.[0])} />
           {uploading ? <><Loader2 size={14} className="cms-spin" />Uploading…</> : <><ImageIcon size={14} />Upload (&lt;2MB)</>}
         </label>
-        {url && (
-          <button type="button" className="cms-uploaded-preview" onClick={() => onPreview(url)}>
-            <img src={url} alt="Selected image" />
-            <span>Preview</span>
-          </button>
-        )}
+        {url && (() => {
+          const previewSrc = sanitizeClubPhotoUrl(url, 1200) || url;
+          return (
+            <button type="button" className="cms-uploaded-preview" onClick={() => onPreview(previewSrc)}>
+              <img src={previewSrc} alt="Selected image" />
+              <span>Preview</span>
+            </button>
+          );
+        })()}
       </div>
       {error && <small className="cms-upload-error">{error}</small>}
     </div>
@@ -81,7 +85,10 @@ export default function LandingCmsPage() {
   const save = async (kind: string, value: Item) => { setSaving(`${kind}:${value.id || 'new'}`); setFeedback(null); const response = await fetch('/api/super-admin/landing', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, ...value }) }); const result = await response.json(); setSaving(null); if (!response.ok || result.error) setFeedback({ type: 'error', text: result.error || 'Could not save changes.' }); else { setFeedback({ type: 'success', text: 'Saved successfully. The public landing page has been refreshed.' }); setAdding(null); load(); } };
   const remove = async (kind: string, id: string) => { if (!confirm('Delete this item? This cannot be undone.')) return; setSaving(`${kind}:${id}`); const response = await fetch('/api/super-admin/landing', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ kind, id }) }); setSaving(null); if (!response.ok) setFeedback({ type: 'error', text: 'Could not delete this item.' }); else { setFeedback({ type: 'success', text: 'Item deleted.' }); load(); } };
   const submit = (kind: string, item: Item) => (event: FormEvent<HTMLFormElement>) => { event.preventDefault(); const values = Object.fromEntries(new FormData(event.currentTarget)); save(kind, { ...item, ...values, is_active: (values.is_active === 'on') }); };
-  const imagePreview = (src?: string, label = 'Image preview') => src ? <button className="cms-image-preview" type="button" onClick={() => setPreview(src)} aria-label={`Preview ${label}`}><img src={src} alt="" /><span><Eye size={15} /> Preview</span></button> : <div className="cms-image-placeholder"><ImageIcon size={22} /><span>Image preview</span></div>;
+  const imagePreview = (src?: string, label = 'Image preview') => {
+    const resolved = sanitizeClubPhotoUrl(src, 1200) || src;
+    return resolved ? <button className="cms-image-preview" type="button" onClick={() => setPreview(resolved)} aria-label={`Preview ${label}`}><img src={resolved} alt="" /><span><Eye size={15} /> Preview</span></button> : <div className="cms-image-placeholder"><ImageIcon size={22} /><span>Image preview</span></div>;
+  };
   const editor = (kind: 'card' | 'feature', item: Item, isNew = false) => <form className="cms-item" key={item.id || `${kind}-new`} onSubmit={submit(kind, item)}><input type="hidden" name="id" defaultValue={item.id || ''} /><div className="cms-item-top">{imagePreview(item.image_url, item.title || kind)}<div className="cms-item-actions">{item.id && <button className="cms-icon-button danger" type="button" onClick={() => remove(kind, item.id)} aria-label="Delete item"><Trash2 size={16} /></button>}</div></div><div className="cms-fields"><label>Title<input name="title" defaultValue={item.title} required placeholder="Title" /></label><label>Description (multi-paragraph support)<textarea name="description" defaultValue={item.description} placeholder="Write detailed description...\nSupports multiple paragraphs & line breaks." rows={5} style={{ whiteSpace: 'pre-wrap' }} /></label><label>Image</label><ImageField name="image_url" initialUrl={item.image_url} required={kind === 'card'} onPreview={setPreview} />{kind === 'feature' && <label>Icon name (Lucide: Cpu, Code2, Database, FileText, Swords, UserCheck, Trophy, Zap, Target, BookOpen)<input name="icon" defaultValue={item.icon || 'Cpu'} placeholder="Cpu, Code2, Database, FileText, Swords..." /></label>}<div className="cms-inline-fields"><label>Order<input name="sort_order" defaultValue={item.sort_order || 0} type="number" min="0" /></label><label className="cms-toggle-label"><span>Visibility</span><input name="is_active" type="checkbox" defaultChecked={item.is_active !== false} /><i aria-hidden="true" /></label></div></div><button className="cms-save-button" disabled={saving !== null}>{saving === `${kind}:${item.id || 'new'}` ? <Loader2 size={16} className="cms-spin" /> : <Save size={16} />}{isNew ? `Add ${kind === 'card' ? 'Card' : 'Feature'}` : 'Save changes'}</button></form>;
 
   return (
