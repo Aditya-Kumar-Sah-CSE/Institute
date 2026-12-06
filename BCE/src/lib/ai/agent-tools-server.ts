@@ -2051,7 +2051,7 @@ export const AGENT_TOOLS: Record<string, AgentToolDefinition> = {
 
   searchWebAndSolve: {
     name: 'searchWebAndSolve',
-    description: 'Search external sources (ChatGPT, Google, Web) for a coding problem solution, concept explanation, or research query, extract structured code/answer, and output directly to Smart Learn chat.',
+    description: 'Search external sources (ChatGPT, Google, Web) for a coding problem solution, concept explanation, or research query, extract structured code/answer, and output directly to Debuggerzz chat.',
     category: 'WEB',
     riskLevel: 'LOW',
     parameters: {
@@ -2583,7 +2583,7 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
       }
       try {
         const res = await fetch(url, {
-          headers: { 'User-Agent': 'SmartLearnAgent/1.0' },
+          headers: { 'User-Agent': 'DebuggerzzAgent/1.0' },
           signal: AbortSignal.timeout(10000)
         });
         if (!res.ok) return { success: false, message: `Failed to fetch: HTTP ${res.status}` };
@@ -2642,7 +2642,7 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
       }
       try {
         const res = await fetch(url, {
-          headers: { 'User-Agent': 'SmartLearnAgent/1.0' },
+          headers: { 'User-Agent': 'DebuggerzzAgent/1.0' },
           signal: AbortSignal.timeout(10000)
         });
         if (!res.ok) return { success: false, message: `Failed to fetch: HTTP ${res.status}` };

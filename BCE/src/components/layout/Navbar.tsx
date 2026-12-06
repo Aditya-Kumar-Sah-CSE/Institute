@@ -11,6 +11,7 @@ import './Navbar.css';
 import type { Profile } from '@/types';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import { getIcon } from '@/lib/icon-mapper';
+import { resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 import { signOut } from '@/features/auth/actions/auth';
 import { isAdminRole, isInstructorRole } from '@/lib/role-utils';
 import { Menu, ArrowLeft, Smartphone, Monitor, Bot, Sliders, ChevronDown } from 'lucide-react';
@@ -67,6 +68,9 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
   const [mounted, setMounted] = React.useState(false);
   const [canGoBack, setCanGoBack] = React.useState(false);
   const [currentUrl, setCurrentUrl] = React.useState('');
+
+  const displayCompanyName = companyName ? resolvePlatformBrandName(companyName) : undefined;
+  const resolvedCompanyLogo = sanitizeClubPhotoUrl(companyLogo, 256);
 
   const [isLandscape, setIsLandscape] = React.useState(false);
   const [isStandalone, setIsStandalone] = React.useState(false);
@@ -293,15 +297,15 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
           </button>
         )}
 
-        {companyName && (
+        {displayCompanyName && (
           <Link href={homeLink} className="company-branding-nav" style={{ padding: '0', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
-            {companyLogo ? (
-              <Image unoptimized src={companyLogo} alt={companyName} width={32} height={32} className="company-nav-logo" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '9999px' }} priority />
+            {resolvedCompanyLogo ? (
+              <Image unoptimized src={resolvedCompanyLogo} alt={displayCompanyName} width={32} height={32} className="company-nav-logo" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '9999px' }} priority />
             ) : (
-              <Image unoptimized src="/icon-192x192.png" alt={companyName} width={32} height={32} className="company-nav-logo" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '9999px' }} priority />
+              <Image unoptimized src="/icon-192x192.png" alt={displayCompanyName} width={32} height={32} className="company-nav-logo" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '9999px' }} priority />
             )}
             {/* Desktop only company name */}
-            <span className="company-nav-name desktop-only hidden md:block" style={{ fontWeight: 'bold' }}>{companyName}</span>
+            <span className="company-nav-name desktop-only hidden md:block" style={{ fontWeight: 'bold' }}>{displayCompanyName}</span>
           </Link>
         )}
         <h1 className="navbar-title desktop-only hidden md:block" style={{ marginLeft: 'var(--space-2)' }}>{pageTitle}</h1>
@@ -328,10 +332,10 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
               type="button" 
               className="nav-agent-btn"
               onClick={() => window.dispatchEvent(new Event('toggleSmartAgentDrawer'))}
-              title="Open Smart Agent"
+              title="Open Debuggerzz AI"
             >
               <Bot size={14} style={{ color: 'var(--neon-cyan)' }} />
-              <span>Smart Agent</span>
+              <span>Debuggerzz AI</span>
             </button>
 
             <div className="theme-toggle-nav-item">

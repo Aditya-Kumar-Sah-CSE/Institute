@@ -50,7 +50,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const sheet: any = await getPublicSheetMetadata(slug);
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://smartlearn.in';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://debuggerzz.in';
 
   if (!sheet) {
     return {
@@ -116,7 +116,7 @@ export default async function PublicSheetPage({
     notFound();
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://smartlearn.in');
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://debuggerzz.in');
   const shareUrl = `${baseUrl}/share/sheet/${sheet.slug || sheet.id}`;
 
   if (sheet.sheet_type === 'SQL') {

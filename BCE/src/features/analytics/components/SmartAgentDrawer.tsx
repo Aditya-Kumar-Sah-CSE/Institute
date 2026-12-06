@@ -71,7 +71,7 @@ function AgentActivityCard({ msg }: { msg: any }) {
       marginBottom: '4px'
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 'bold', color: '#06b6d4', marginBottom: '4px', fontSize: '11px' }}>
-        <Bot size={13} /> Smart Agent Activity
+        <Bot size={13} /> Debuggerzz AI Activity
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingLeft: '2px' }}>
@@ -370,7 +370,7 @@ export default function SmartAgentDrawer() {
             userSelect: 'none'
           }}
           onClick={toggleWrap}
-          title="Smart Agent is active in background! Click to expand panel."
+          title="Debuggerzz AI is active in background! Click to expand panel."
         >
           {/* Chevron Up (^) icon to Unwrap */}
           <button
@@ -391,7 +391,7 @@ export default function SmartAgentDrawer() {
               justifyContent: 'center',
               cursor: 'pointer'
             }}
-            title="Unwrap / Expand Smart Agent (^)"
+            title="Unwrap / Expand Debuggerzz AI (^)"
           >
             <ChevronUp size={16} />
           </button>
@@ -407,7 +407,7 @@ export default function SmartAgentDrawer() {
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                Smart Agent <span style={{ fontSize: '10px', color: isListening ? '#00ff88' : isSpeaking ? 'var(--neon-cyan)' : 'var(--neon-lime)', fontWeight: 600 }}>({isListening ? 'Listening…' : isSpeaking ? 'Speaking…' : isLoading ? 'Processing…' : 'Active'})</span>
+                Debuggerzz AI <span style={{ fontSize: '10px', color: isListening ? '#00ff88' : isSpeaking ? 'var(--neon-cyan)' : 'var(--neon-lime)', fontWeight: 600 }}>({isListening ? 'Listening…' : isSpeaking ? 'Speaking…' : isLoading ? 'Processing…' : 'Active'})</span>
               </span>
             </div>
           </div>

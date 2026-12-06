@@ -4,23 +4,25 @@ import { getGoogleDriveRedirectUri, ensureSmartLearnFolderTree } from '@/feature
 import crypto from 'crypto';
 
 /**
- * Creates or reuses a Google Drive folder by name (root-level).
+ * Creates or reuses the Debuggerzz (or legacy Smart Learn) Google Drive root folder.
  */
 async function getOrCreateRootDriveFolder(accessToken: string, folderName: string): Promise<string> {
-  const query = `name = '${folderName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and 'root' in parents`;
+  for (const candidateName of [folderName, 'Smart Learn']) {
+    const query = `name = '${candidateName}' and mimeType = 'application/vnd.google-apps.folder' and trashed = false and 'root' in parents`;
 
-  const searchRes = await fetch(
-    `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name)`,
-    { headers: { Authorization: `Bearer ${accessToken}` } }
-  );
+    const searchRes = await fetch(
+      `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name)`,
+      { headers: { Authorization: `Bearer ${accessToken}` } }
+    );
 
-  if (searchRes.ok) {
-    const searchData = await searchRes.json();
-    if (searchData.files && searchData.files.length > 0) {
-      return searchData.files[0].id;
+    if (searchRes.ok) {
+      const searchData = await searchRes.json();
+      if (searchData.files && searchData.files.length > 0) {
+        return searchData.files[0].id;
+      }
+    } else {
+      throw new Error(`Drive folder search failed (${searchRes.status}): ${(await searchRes.text()).slice(0, 500)}`);
     }
-  } else {
-    throw new Error(`Drive folder search failed (${searchRes.status}): ${(await searchRes.text()).slice(0, 500)}`);
   }
 
   const metadata: any = {
@@ -136,9 +138,9 @@ export async function GET(request: NextRequest) {
       if (userinfo.email) googleEmail = userinfo.email;
     }
 
-    // 3. Automatically create/reuse root folder "Smart Learn/"
+    // 3. Automatically create/reuse root folder "Debuggerzz/"
     console.info('[google-drive/callback] provisioning Drive folders', { traceId, userId: user.id });
-    const rootFolderId = await getOrCreateRootDriveFolder(accessToken, 'Smart Learn');
+    const rootFolderId = await getOrCreateRootDriveFolder(accessToken, 'Debuggerzz');
 
     // 4. Provision full nested folder hierarchy using ensureSmartLearnFolderTree
     const adminSb = await createAdminClient();

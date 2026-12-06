@@ -31,7 +31,7 @@ export default function CertificateRenderer({
   
   // Organizer branding state
   const [organizerName, setOrganizerName] = useState<string>(
-    cert.coding_battles?.organizer_name || cert.company_name || 'SL Code Arena'
+    cert.coding_battles?.organizer_name || cert.company_name || 'Debuggerzz Code Arena'
   );
   const [organizerLogo, setOrganizerLogo] = useState<string | null>(
     cert.coding_battles?.organizer_logo || null
@@ -479,7 +479,7 @@ export default function CertificateRenderer({
                 </g>
               )}
 
-              {/* TOP CENTER: Smart Learn Branding */}
+              {/* TOP CENTER: Debuggerzz Branding */}
               <g transform="translate(600, 95)">
                 <g transform="translate(0, -28)">
                   <polygon points="0,-18 16,0 0,18 -16,0" fill="url(#cyanPurpleGrad)" opacity="0.9" />

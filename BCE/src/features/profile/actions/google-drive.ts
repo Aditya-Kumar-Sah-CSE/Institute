@@ -790,17 +790,19 @@ export async function initializeUserDriveStorage(
     // If refreshToken is missing, retain existing refresh_token from DB
     const finalRefreshToken = refreshToken || existingRecord?.refresh_token;
 
-    // Helper: search or create folder on Google Drive (root-level)
+    // Helper: search for existing Debuggerzz (or legacy Smart Learn) root folder before creating Debuggerzz
     const getOrCreateRootFolder = async (folderName: string): Promise<string> => {
-      const query = `name='${folderName}' and mimeType='application/vnd.google-apps.folder' and trashed=false and 'root' in parents`;
-      const searchRes = await fetch(
-        `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name)`,
-        { headers: { Authorization: `Bearer ${accessToken}` } }
-      );
-      if (searchRes.ok) {
-        const searchData = await searchRes.json();
-        if (searchData.files && searchData.files.length > 0) {
-          return searchData.files[0].id;
+      for (const candidateName of [folderName, 'Smart Learn']) {
+        const query = `name='${candidateName}' and mimeType='application/vnd.google-apps.folder' and trashed=false and 'root' in parents`;
+        const searchRes = await fetch(
+          `https://www.googleapis.com/drive/v3/files?q=${encodeURIComponent(query)}&fields=files(id,name)`,
+          { headers: { Authorization: `Bearer ${accessToken}` } }
+        );
+        if (searchRes.ok) {
+          const searchData = await searchRes.json();
+          if (searchData.files && searchData.files.length > 0) {
+            return searchData.files[0].id;
+          }
         }
       }
       const createRes = await fetch('https://www.googleapis.com/drive/v3/files?fields=id', {
@@ -814,8 +816,8 @@ export async function initializeUserDriveStorage(
       return (await createRes.json()).id;
     };
 
-    // 2. Search/Create `Smart Learn/` root folder
-    const rootFolderId = existingRecord?.root_folder_id || (await getOrCreateRootFolder('Smart Learn'));
+    // 2. Search/Create `Debuggerzz/` root folder
+    const rootFolderId = existingRecord?.root_folder_id || (await getOrCreateRootFolder('Debuggerzz'));
 
     // 3. Provision full nested folder tree
     const subfolders = await ensureSmartLearnFolderTree(

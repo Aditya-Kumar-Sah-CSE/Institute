@@ -1042,7 +1042,7 @@ export default function BattleArenaClient({
                     </g>
                   )}
 
-                  {/* TOP CENTER: Smart Learn Branding */}
+                  {/* TOP CENTER: Debuggerzz Branding */}
                   <g transform="translate(600, 95)">
                     <g transform="translate(0, -28)">
                       <polygon points="0,-18 16,0 0,18 -16,0" fill="url(#cyanPurpleGrad)" opacity="0.9" />
@@ -1214,7 +1214,7 @@ export default function BattleArenaClient({
                     <path d="M -214,-4 L -211,-1 L -205,-7" stroke="#38bdf8" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
 
                     <text x="-195" y="0" textAnchor="start" fill="#64748b" fontSize="12" fontWeight="600">
-                      Verify this certificate at: <tspan fill="#38bdf8" fontWeight="700">{typeof window !== 'undefined' ? `${window.location.origin}/verify/certificate/${myParticipant?.id || battle.id}` : 'https://smartlearn.com/verify'}</tspan>
+                      Verify this certificate at: <tspan fill="#38bdf8" fontWeight="700">{typeof window !== 'undefined' ? `${window.location.origin}/verify/certificate/${myParticipant?.id || battle.id}` : 'https://debuggerzz.in/verify'}</tspan>
                     </text>
                   </g>
                 </svg>

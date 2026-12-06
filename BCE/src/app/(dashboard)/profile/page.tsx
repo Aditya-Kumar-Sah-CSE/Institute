@@ -84,7 +84,7 @@ export default async function ProfilePage() {
       {latestReward && latestReward.rank <= 10 && (
         <CrownBanner 
           rank={latestReward.rank} 
-          companyName={companySettings?.company_name || 'Institute'} 
+          companyName={companySettings?.company_name || 'Debuggerzz'} 
           monthDate={latestReward.month_date} 
         />
       )}

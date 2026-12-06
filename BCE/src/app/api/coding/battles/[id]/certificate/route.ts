@@ -111,7 +111,7 @@ export async function POST(
       .from('company_settings')
       .select('company_name')
       .maybeSingle();
-    const companyName = battle.organizer_name || settings?.company_name || 'SL Code Arena';
+    const companyName = battle.organizer_name || settings?.company_name || 'Debuggerzz Code Arena';
     const instructorNameVal = battle.instructor_name || 'Aditya Kumar Sah';
     const instructorDesignationVal = battle.instructor_designation || 'The Developer & The Coder';
 

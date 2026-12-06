@@ -22,6 +22,7 @@ import {
   Zap,
 } from 'lucide-react';
 import AutoScrollMarquee from '@/components/ui/AutoScrollMarquee';
+import { sanitizeClubPhotoUrl } from '@/lib/club-utils';
 
 export interface CoreFeatureItem {
   id: string;
@@ -91,13 +92,14 @@ function FeatureVisual({
   size?: number;
   imgSize?: number;
 }) {
-  if (feature.image_url) {
+  const safeImageUrl = sanitizeClubPhotoUrl(feature.image_url, 256);
+  if (safeImageUrl) {
     const isRemote =
-      feature.image_url.startsWith('http://') || feature.image_url.startsWith('https://');
+      safeImageUrl.startsWith('http://') || safeImageUrl.startsWith('https://');
     const px = imgSize ?? size + 6;
     return (
       <Image
-        src={feature.image_url}
+        src={safeImageUrl}
         alt={feature.title || 'Feature icon'}
         width={px}
         height={px}

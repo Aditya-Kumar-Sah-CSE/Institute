@@ -109,10 +109,10 @@ export async function updateSession(request: NextRequest) {
   
   if (!isLocalhost && !isVercelPreview) {
     const parts = host.split('.');
-    if (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'smartlearn') {
+    if (parts.length > 2 && parts[0] !== 'www' && parts[0] !== 'smartlearn' && parts[0] !== 'debuggerzz') {
       tenantSlug = parts[0];
       routingMode = 'subdomain';
-    } else if (parts.length >= 2 && !host.includes('smartlearn.in')) {
+    } else if (parts.length >= 2 && !host.includes('smartlearn.in') && !host.includes('debuggerzz.in')) {
       tenantSlug = host;
       routingMode = 'custom-domain';
     }

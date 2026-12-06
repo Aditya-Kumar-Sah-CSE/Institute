@@ -1280,7 +1280,9 @@ export default function CodeEditor({
   const workspaceSectionRef = useRef<HTMLElement>(null);
   const workspaceBodyRef = useRef<HTMLDivElement>(null);
   const editorWidthPctRef = useRef(editorWidthPct);
-  editorWidthPctRef.current = editorWidthPct;
+  useEffect(() => {
+    editorWidthPctRef.current = editorWidthPct;
+  }, [editorWidthPct]);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
@@ -1336,7 +1338,9 @@ export default function CodeEditor({
   const [isResizingConsoleVsTestcases, setIsResizingConsoleVsTestcases] = useState<boolean>(false);
   const consoleParentContainerRef = useRef<HTMLDivElement>(null);
   const consoleVsTestcasesSplitRef = useRef(consoleVsTestcasesSplit);
-  consoleVsTestcasesSplitRef.current = consoleVsTestcasesSplit;
+  useEffect(() => {
+    consoleVsTestcasesSplitRef.current = consoleVsTestcasesSplit;
+  }, [consoleVsTestcasesSplit]);
 
   useEffect(() => {
     const saved = localStorage.getItem('bce:code-editor-console-testcase-split');
@@ -1707,11 +1711,11 @@ export default function CodeEditor({
                 padding: '3px 8px',
                 cursor: 'default'
               }}
-              title="Smart Agent actively evaluates algorithmic complexity and code efficiency in the background"
+              title="Debuggerzz AI actively evaluates algorithmic complexity and code efficiency in the background"
             >
               <Brain size={12} className={isAnalyzing ? 'animate-pulse' : ''} style={{ color: isAnalyzing ? '#f59e0b' : 'var(--neon-cyan)' }} />
               <span style={{ fontWeight: 650 }}>
-                {isAnalyzing ? 'Smart Agent: Analyzing…' : `Agent: ${liveAnalysis.analyzedTime} • ${liveAnalysis.analyzedSpace} • ${liveAnalysis.overallRating}/10`}
+                {isAnalyzing ? 'Debuggerzz AI: Analyzing…' : `AI: ${liveAnalysis.analyzedTime} • ${liveAnalysis.analyzedSpace} • ${liveAnalysis.overallRating}/10`}
               </span>
             </div>
           </div>

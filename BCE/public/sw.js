@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'debuggerzz-v2';
+const CACHE_VERSION = 'debuggerzz-v3';
 const CACHE_STATIC = `debuggerzz-static-${CACHE_VERSION}`;
 const CACHE_COURSE = `debuggerzz-course-${CACHE_VERSION}`;
 const CACHE_MEDIA = `debuggerzz-media-${CACHE_VERSION}`;

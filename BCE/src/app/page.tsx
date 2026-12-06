@@ -17,6 +17,7 @@ import LandingDSAPreview from './components/LandingDSAPreview';
 import LandingEventsSection from './components/LandingEventsSection';
 import LandingFeaturesSection from './components/LandingFeaturesSection';
 import { getClubShowcaseData, getLandingShellData, getPreviewCourses, getPreviewDSASheets } from './components/LandingPreviewActions';
+import { resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 import './Landing.css';
 
 const GallerySection = dynamic(() => import('./components/GallerySection'));
@@ -29,12 +30,14 @@ export default async function LandingPage() {
     getClubShowcaseData(),
   ]);
 
-  const companyName = settings?.company_name || hero?.hero_heading || 'Debuggerzz';
-  const tagline = settings?.tagline || '';
+  const rawCompanyName = settings?.company_name || hero?.hero_heading || 'Debuggerzz';
+  const companyName = resolvePlatformBrandName(rawCompanyName);
+  const rawTagline = (settings?.tagline || '').trim();
+  const tagline = /^smart hybrid learning/i.test(rawTagline) ? '' : rawTagline;
 
-  const logoUrl = settings?.logo_url;
+  const logoUrl = sanitizeClubPhotoUrl(settings?.logo_url, 256) || '/images/debuggerzz-logo.png';
 
-  const heroImageUrl = hero?.hero_image_url || '/images/hero_img.png';
+  const heroImageUrl = sanitizeClubPhotoUrl(hero?.hero_image_url, 1600) || '/images/debuggerzz-hero.png';
 
   const coursesCount = coursesRes.data?.length || 0;
   const sheetsList = sheetsRes.data || [];
@@ -218,6 +221,22 @@ export default async function LandingPage() {
         <div className="footer-content">
           <div className="footer-brand">
             <div className="landing-logo">
+              {logoUrl && (
+                <Image
+                  src={logoUrl}
+                  alt={`${companyName} logo`}
+                  width={32}
+                  height={32}
+                  unoptimized
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    objectFit: 'cover',
+                    borderRadius: '9999px',
+                    border: '1.5px solid color-mix(in srgb, var(--human-primary) 35%, var(--border-default))',
+                  }}
+                />
+              )}
               <span className="logo-text">{companyName}</span>
             </div>
             {tagline && <p className="footer-desc">{tagline}</p>}
