@@ -19,14 +19,25 @@ import {
   Loader2,
   ListChecks,
   Clock,
+  Shuffle,
+  Search,
+  GraduationCap,
+  Layers,
 } from 'lucide-react';
 import ProblemForm from './ProblemForm';
 import McqCreatorModal from './McqCreatorModal';
-import { parseMcqProblem } from '../lib/mcq';
+import type {
+  InternalCatalogCourse,
+  InternalCatalogSheet,
+  InternalDifficultyFilter,
+  InternalItemTypeFilter,
+  InternalSourceKind,
+} from '../lib/internalSources';
 import type { PlatformName } from '@/lib/coding-platforms/types';
 
 type ImportedProblem = {
   id: string;
+  externalKey?: string | null;
   title: string;
   platform: string;
   difficulty: string;
@@ -36,6 +47,21 @@ type ImportedProblem = {
   sampleCount: number;
   hasStatement: boolean;
   hasConstraints: boolean;
+};
+
+type InternalBrowserItem = {
+  key: string;
+  origin: string;
+  problemId: string | null;
+  externalKey: string | null;
+  title: string;
+  difficulty: 'EASY' | 'MEDIUM' | 'HARD';
+  itemType: 'CODING' | 'MCQ';
+  selectionMode: 'single' | 'multiple' | null;
+  subtitle: string | null;
+  tags: string[];
+  defaultPoints: number;
+  preview: string;
 };
 
 export default function CreateBattleWizard({
@@ -140,10 +166,27 @@ export default function CreateBattleWizard({
   const [previewProblem, setPreviewProblem] = useState<ImportedProblem | null>(null);
   const [previewRawData, setPreviewRawData] = useState<any | null>(null);
 
-  // Internal problems state
-  const [internalProblems, setInternalProblems] = useState<any[]>([]);
+  // Internal Sheet / Course / Library browser state
+  const [internalSourceKind, setInternalSourceKind] = useState<InternalSourceKind>('SHEET');
+  const [catalogLoaded, setCatalogLoaded] = useState(false);
+  const [loadingCatalog, setLoadingCatalog] = useState(false);
+  const [catalogSheets, setCatalogSheets] = useState<InternalCatalogSheet[]>([]);
+  const [catalogCourses, setCatalogCourses] = useState<InternalCatalogCourse[]>([]);
+  const [selectedSheetId, setSelectedSheetId] = useState<string>('');
+  const [selectedCourseId, setSelectedCourseId] = useState<string>('');
+  const [internalDifficulty, setInternalDifficulty] = useState<InternalDifficultyFilter>('ALL');
+  const [internalItemType, setInternalItemType] = useState<InternalItemTypeFilter>('ALL');
+  const [internalSearch, setInternalSearch] = useState<string>('');
+  const [internalItems, setInternalItems] = useState<InternalBrowserItem[]>([]);
+  const [internalTotalCount, setInternalTotalCount] = useState<number>(0);
+  const [internalHasMore, setInternalHasMore] = useState<boolean>(false);
   const [loadingInternal, setLoadingInternal] = useState(false);
-  const [selectedInternalId, setSelectedInternalId] = useState<string>('');
+  const [loadingMoreInternal, setLoadingMoreInternal] = useState(false);
+  const [selectedInternalKeys, setSelectedInternalKeys] = useState<string[]>([]);
+  const [randomCount, setRandomCount] = useState<number>(5);
+  const [internalPointsOverride, setInternalPointsOverride] = useState<string>('');
+  const [pickingInternal, setPickingInternal] = useState(false);
+  const [internalFeedback, setInternalFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Nested Create Internal Problem Modal
   const [showNestedCreateModal, setShowNestedCreateModal] = useState(false);
@@ -202,22 +245,222 @@ export default function CreateBattleWizard({
     };
   }, [initialBattle]);
 
-  // Fetch internal BCE problems when tab changes
+  // Fetch Sheet & Course catalog once when Internal tab opens
   useEffect(() => {
-    if (problemSource === 'INTERNAL' && internalProblems.length === 0) {
-      setLoadingInternal(true);
-      fetch('/api/coding/problems?scope=battle')
-        .then((res) => res.json())
-        .then((json) => {
-          if (json.data) {
-            setInternalProblems(json.data);
-            if (json.data.length > 0) setSelectedInternalId(json.data[0].id);
+    if (problemSource !== 'INTERNAL' || catalogLoaded) return;
+    let isMounted = true;
+    setLoadingCatalog(true);
+    fetch('/api/coding/battles/internal-sources?mode=catalog')
+      .then((res) => res.json())
+      .then((json) => {
+        if (!isMounted) return;
+        if (json?.success && json.data) {
+          const sheets: InternalCatalogSheet[] = json.data.sheets || [];
+          const courses: InternalCatalogCourse[] = json.data.courses || [];
+          setCatalogSheets(sheets);
+          setCatalogCourses(courses);
+          if (sheets.length > 0 && !selectedSheetId) {
+            setSelectedSheetId(sheets[0].id);
+          } else if (sheets.length === 0 && courses.length > 0) {
+            setInternalSourceKind('COURSE');
+            setSelectedCourseId(courses[0].id);
+          } else if (sheets.length === 0 && courses.length === 0) {
+            setInternalSourceKind('ALL');
           }
-        })
-        .catch(() => {})
-        .finally(() => setLoadingInternal(false));
+          if (courses.length > 0 && !selectedCourseId) {
+            setSelectedCourseId(courses[0].id);
+          }
+          setCatalogLoaded(true);
+        }
+      })
+      .catch(() => {})
+      .finally(() => {
+        if (isMounted) setLoadingCatalog(false);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, [problemSource, catalogLoaded, selectedSheetId, selectedCourseId]);
+
+  const activeInternalSourceId =
+    internalSourceKind === 'SHEET'
+      ? selectedSheetId
+      : internalSourceKind === 'COURSE'
+      ? selectedCourseId
+      : '';
+
+  // Fetch filtered items whenever Internal source/filter/search changes
+  useEffect(() => {
+    if (problemSource !== 'INTERNAL' || !catalogLoaded) return;
+    if (internalSourceKind === 'SHEET' && !selectedSheetId) return;
+    if (internalSourceKind === 'COURSE' && !selectedCourseId) return;
+
+    let cancelled = false;
+    const timer = setTimeout(async () => {
+      setLoadingInternal(true);
+      setSelectedInternalKeys([]);
+      try {
+        const params = new URLSearchParams({
+          mode: 'items',
+          sourceKind: internalSourceKind,
+          difficulty: internalDifficulty,
+          itemType: internalItemType,
+          offset: '0',
+          limit: '60',
+        });
+        if (activeInternalSourceId) params.set('sourceId', activeInternalSourceId);
+        if (internalSearch.trim()) params.set('q', internalSearch.trim());
+
+        const res = await fetch(`/api/coding/battles/internal-sources?${params.toString()}`);
+        const json = await res.json();
+        if (cancelled) return;
+        if (res.ok && json?.success && json.data) {
+          setInternalItems(json.data.items || []);
+          setInternalTotalCount(Number(json.data.totalCount || 0));
+          setInternalHasMore(Boolean(json.data.hasMore));
+        } else {
+          setInternalItems([]);
+          setInternalTotalCount(0);
+          setInternalHasMore(false);
+        }
+      } catch {
+        if (!cancelled) {
+          setInternalItems([]);
+          setInternalTotalCount(0);
+          setInternalHasMore(false);
+        }
+      } finally {
+        if (!cancelled) setLoadingInternal(false);
+      }
+    }, 180);
+
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [
+    problemSource,
+    catalogLoaded,
+    internalSourceKind,
+    selectedSheetId,
+    selectedCourseId,
+    activeInternalSourceId,
+    internalDifficulty,
+    internalItemType,
+    internalSearch,
+  ]);
+
+  const handleLoadMoreInternal = async () => {
+    if (loadingMoreInternal || !internalHasMore) return;
+    setLoadingMoreInternal(true);
+    try {
+      const params = new URLSearchParams({
+        mode: 'items',
+        sourceKind: internalSourceKind,
+        difficulty: internalDifficulty,
+        itemType: internalItemType,
+        offset: String(internalItems.length),
+        limit: '60',
+      });
+      if (activeInternalSourceId) params.set('sourceId', activeInternalSourceId);
+      if (internalSearch.trim()) params.set('q', internalSearch.trim());
+
+      const res = await fetch(`/api/coding/battles/internal-sources?${params.toString()}`);
+      const json = await res.json();
+      if (res.ok && json?.success && json.data) {
+        setInternalItems((prev) => [...prev, ...(json.data.items || [])]);
+        setInternalTotalCount(Number(json.data.totalCount || 0));
+        setInternalHasMore(Boolean(json.data.hasMore));
+      }
+    } finally {
+      setLoadingMoreInternal(false);
     }
-  }, [problemSource, internalProblems.length]);
+  };
+
+  const addedIdSet = new Set(addedProblems.map((p) => p.id));
+  const addedExternalKeySet = new Set(
+    addedProblems.map((p) => p.externalKey).filter((k): k is string => Boolean(k))
+  );
+
+  const isInternalItemAdded = (item: InternalBrowserItem) =>
+    Boolean(
+      (item.problemId && addedIdSet.has(item.problemId)) ||
+        (item.externalKey && addedExternalKeySet.has(item.externalKey))
+    );
+
+  const toggleInternalKey = (key: string) => {
+    setSelectedInternalKeys((prev) =>
+      prev.includes(key) ? prev.filter((k) => k !== key) : [...prev, key]
+    );
+  };
+
+  const handleSelectAllVisibleInternal = () => {
+    const selectable = internalItems.filter((item) => !isInternalItemAdded(item)).map((item) => item.key);
+    setSelectedInternalKeys(selectable);
+  };
+
+  const submitInternalSelection = async (action: 'random' | 'select') => {
+    if (action === 'select' && selectedInternalKeys.length === 0) return;
+    setPickingInternal(true);
+    setInternalFeedback(null);
+    try {
+      const parsedPts = Number(internalPointsOverride);
+      const res = await fetch('/api/coding/battles/internal-sources', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          action,
+          sourceKind: internalSourceKind,
+          sourceId: activeInternalSourceId || null,
+          difficulty: internalDifficulty,
+          itemType: internalItemType,
+          q: internalSearch.trim(),
+          count: randomCount,
+          selectedKeys: action === 'select' ? selectedInternalKeys : undefined,
+          excludeProblemIds: addedProblems.map((p) => p.id),
+          pointsOverride:
+            internalPointsOverride.trim() && Number.isFinite(parsedPts) && parsedPts >= 1
+              ? Math.round(parsedPts)
+              : undefined,
+        }),
+      });
+      const json = await res.json();
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message || 'Failed to add internal questions.');
+      }
+
+      const incoming: ImportedProblem[] = (json.data?.added || []).map((p: any) => ({
+        id: p.id,
+        externalKey: p.externalKey || null,
+        title: p.title,
+        platform: p.platform || 'INTERNAL',
+        difficulty: p.difficulty || 'EASY',
+        tags: p.tags || [],
+        points: p.points || 50,
+        sampleCount: p.sampleCount || 1,
+        hasStatement: Boolean(p.hasStatement),
+        hasConstraints: Boolean(p.hasConstraints),
+      }));
+
+      setAddedProblems((prev) => {
+        const seen = new Set(prev.map((item) => item.id));
+        const uniqueIncoming = incoming.filter((item) => !seen.has(item.id));
+        return [...prev, ...uniqueIncoming];
+      });
+      setSelectedInternalKeys([]);
+      setInternalFeedback({
+        type: 'success',
+        message: `Added ${incoming.length} question${incoming.length === 1 ? '' : 's'} to battle.`,
+      });
+    } catch (err: any) {
+      setInternalFeedback({
+        type: 'error',
+        message: err?.message || 'Failed to add selected questions.',
+      });
+    } finally {
+      setPickingInternal(false);
+    }
+  };
 
   // Handle Fetch External Problem
   const handleFetchProblem = async () => {
@@ -279,39 +522,6 @@ export default function CreateBattleWizard({
     setProblemInput('');
   };
 
-  const handleAddSelectedInternal = () => {
-    if (!selectedInternalId) return;
-    const item = internalProblems.find((p) => p.id === selectedInternalId);
-    if (!item) return;
-
-    if (addedProblems.some((p) => p.id === item.id)) {
-      alert('This problem is already in the battle.');
-      return;
-    }
-
-    const isMcq =
-      Boolean(parseMcqProblem(item)) ||
-      (Array.isArray(item.supported_languages) &&
-        (item.supported_languages.includes('mcq_single') || item.supported_languages.includes('mcq_multi')));
-    const mcqModeLabel = Array.isArray(item.supported_languages) && item.supported_languages.includes('mcq_multi')
-      ? 'MCQ (Multi)'
-      : 'MCQ (Single)';
-
-    const formatted: ImportedProblem = {
-      id: item.id,
-      title: item.title,
-      platform: isMcq ? mcqModeLabel : item.source_type || 'INTERNAL',
-      difficulty: item.difficulty || 'EASY',
-      tags: item.tags || [],
-      points: isMcq ? 50 : 100,
-      sampleCount: 1,
-      hasStatement: true,
-      hasConstraints: true,
-    };
-
-    setAddedProblems([...addedProblems, formatted]);
-  };
-
   // Called when nested ProblemForm finishes creating a problem
   const handleNestedProblemCreated = (newProblem: any) => {
     if (!newProblem?.id) return;
@@ -349,7 +559,6 @@ export default function CreateBattleWizard({
       hasConstraints: true,
     };
 
-    setInternalProblems((prev) => [newProblem, ...prev]);
     setAddedProblems((prev) => [...prev, formatted]);
     setShowMcqCreatorModal(false);
   };
@@ -1114,40 +1323,522 @@ export default function CreateBattleWizard({
                   </div>
                 )}
 
-                {/* Existing Internal Problem Selector */}
+                {/* Internal Sheet / Course / Library Picker */}
                 {problemSource === 'INTERNAL' && (
-                  <div>
-                    <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>
-                      Select Existing Internal Problem
-                    </label>
-                    {loadingInternal ? (
-                      <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Loading internal problems...</div>
+                  <div
+                    style={{
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: '12px',
+                      padding: '12px',
+                      borderRadius: 'var(--radius-md)',
+                      background: 'rgba(15, 23, 42, 0.55)',
+                      border: '1px solid var(--glass-border)',
+                    }}
+                  >
+                    {/* Source Kind Switcher */}
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={internalSourceKind === 'SHEET' ? 'primary' : 'secondary'}
+                        onClick={() => {
+                          setInternalSourceKind('SHEET');
+                          setInternalFeedback(null);
+                        }}
+                      >
+                        <Layers size={14} /> Coding Sheets ({catalogSheets.length})
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={internalSourceKind === 'COURSE' ? 'primary' : 'secondary'}
+                        onClick={() => {
+                          setInternalSourceKind('COURSE');
+                          setInternalFeedback(null);
+                        }}
+                      >
+                        <GraduationCap size={14} /> Courses ({catalogCourses.length})
+                      </Button>
+                      <Button
+                        type="button"
+                        size="sm"
+                        variant={internalSourceKind === 'ALL' ? 'primary' : 'secondary'}
+                        onClick={() => {
+                          setInternalSourceKind('ALL');
+                          setInternalFeedback(null);
+                        }}
+                      >
+                        <BookOpen size={14} /> All Problems
+                      </Button>
+                    </div>
+
+                    {/* Specific Sheet or Course Selector */}
+                    {loadingCatalog ? (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                        <Loader2 size={14} className="animate-spin" /> Loading available sheets & courses...
+                      </div>
                     ) : (
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <select
+                      <>
+                        {internalSourceKind === 'SHEET' && (
+                          <div>
+                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                              Choose Coding / Prep Sheet
+                            </label>
+                            {catalogSheets.length === 0 ? (
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>No coding sheets available.</div>
+                            ) : (
+                              <select
+                                style={{
+                                  width: '100%',
+                                  padding: '9px 12px',
+                                  borderRadius: 'var(--radius-sm)',
+                                  background: 'var(--bg-card)',
+                                  border: '1px solid var(--glass-border)',
+                                  color: 'var(--text-main)',
+                                  fontSize: 'var(--text-sm)',
+                                  outline: 'none',
+                                }}
+                                value={selectedSheetId}
+                                onChange={(e) => {
+                                  setSelectedSheetId(e.target.value);
+                                  setInternalFeedback(null);
+                                }}
+                              >
+                                {catalogSheets.map((s) => (
+                                  <option key={s.id} value={s.id}>
+                                    {s.title} ({s.sheetType}
+                                    {typeof s.itemCount === 'number' ? ` • ${s.itemCount} items` : ''})
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        )}
+
+                        {internalSourceKind === 'COURSE' && (
+                          <div>
+                            <label style={{ display: 'block', fontSize: '11px', fontWeight: 600, color: 'var(--text-muted)', marginBottom: '4px' }}>
+                              Choose Course Question Bank
+                            </label>
+                            {catalogCourses.length === 0 ? (
+                              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>No course MCQs found yet.</div>
+                            ) : (
+                              <select
+                                style={{
+                                  width: '100%',
+                                  padding: '9px 12px',
+                                  borderRadius: 'var(--radius-sm)',
+                                  background: 'var(--bg-card)',
+                                  border: '1px solid var(--glass-border)',
+                                  color: 'var(--text-main)',
+                                  fontSize: 'var(--text-sm)',
+                                  outline: 'none',
+                                }}
+                                value={selectedCourseId}
+                                onChange={(e) => {
+                                  setSelectedCourseId(e.target.value);
+                                  setInternalFeedback(null);
+                                }}
+                              >
+                                {catalogCourses.map((c) => (
+                                  <option key={c.id} value={c.id}>
+                                    {c.title} ({c.mcqCount} MCQs)
+                                  </option>
+                                ))}
+                              </select>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    )}
+
+                    {/* Difficulty, Type, and Search Filters */}
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginRight: '2px' }}>Difficulty:</span>
+                          {(['ALL', 'EASY', 'MEDIUM', 'HARD'] as const).map((diff) => {
+                            const active = internalDifficulty === diff;
+                            return (
+                              <button
+                                key={diff}
+                                type="button"
+                                onClick={() => setInternalDifficulty(diff)}
+                                style={{
+                                  padding: '4px 10px',
+                                  borderRadius: '999px',
+                                  fontSize: '11px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  border: active ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
+                                  background: active ? 'rgba(34, 211, 238, 0.16)' : 'var(--bg-card)',
+                                  color: active ? 'var(--neon-cyan)' : 'var(--text-muted)',
+                                }}
+                              >
+                                {diff === 'ALL' ? 'All' : diff}
+                              </button>
+                            );
+                          })}
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap', alignItems: 'center' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginRight: '2px' }}>Type:</span>
+                          {(['ALL', 'CODING', 'MCQ'] as const).map((kind) => {
+                            const active = internalItemType === kind;
+                            return (
+                              <button
+                                key={kind}
+                                type="button"
+                                onClick={() => setInternalItemType(kind)}
+                                style={{
+                                  padding: '4px 10px',
+                                  borderRadius: '999px',
+                                  fontSize: '11px',
+                                  fontWeight: 700,
+                                  cursor: 'pointer',
+                                  border: active ? '1px solid #c084fc' : '1px solid var(--glass-border)',
+                                  background: active ? 'rgba(168, 85, 247, 0.18)' : 'var(--bg-card)',
+                                  color: active ? '#e9d5ff' : 'var(--text-muted)',
+                                }}
+                              >
+                                {kind === 'ALL' ? 'All' : kind}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div style={{ position: 'relative', display: 'flex', alignItems: 'center' }}>
+                        <Search size={14} style={{ position: 'absolute', left: '10px', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                        <input
+                          type="text"
+                          value={internalSearch}
+                          onChange={(e) => setInternalSearch(e.target.value)}
+                          placeholder="Search questions by title, chapter, topic..."
                           style={{
-                            flex: '1 1 220px',
-                            minWidth: 0,
-                            padding: '10px 14px',
+                            width: '100%',
+                            padding: '8px 12px 8px 32px',
                             borderRadius: 'var(--radius-sm)',
                             background: 'var(--bg-card)',
                             border: '1px solid var(--glass-border)',
                             color: 'var(--text-main)',
-                            fontSize: 'var(--text-sm)',
+                            fontSize: 'var(--text-xs)',
                             outline: 'none',
                           }}
-                          value={selectedInternalId}
-                          onChange={(e) => setSelectedInternalId(e.target.value)}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Random N Difficulty/Type Auto-Pick Bar */}
+                    <div
+                      style={{
+                        display: 'flex',
+                        gap: '8px',
+                        flexWrap: 'wrap',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        padding: '10px 12px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'rgba(168, 85, 247, 0.08)',
+                        border: '1px solid rgba(168, 85, 247, 0.25)',
+                      }}
+                    >
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#e9d5ff', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                          <Shuffle size={13} /> Random N:
+                        </span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={50}
+                          value={randomCount}
+                          onChange={(e) => setRandomCount(Math.min(50, Math.max(1, Number(e.target.value) || 1)))}
+                          aria-label="Random question count"
+                          style={{
+                            width: '54px',
+                            padding: '5px 8px',
+                            borderRadius: '6px',
+                            background: 'var(--bg-card)',
+                            border: '1px solid var(--glass-border)',
+                            color: 'var(--text-main)',
+                            fontSize: '12px',
+                            fontWeight: 700,
+                            textAlign: 'center',
+                          }}
+                        />
+                        {[3, 5, 10].map((preset) => (
+                          <button
+                            key={preset}
+                            type="button"
+                            onClick={() => setRandomCount(preset)}
+                            style={{
+                              padding: '4px 8px',
+                              borderRadius: '6px',
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              cursor: 'pointer',
+                              border: randomCount === preset ? '1px solid #c084fc' : '1px solid var(--glass-border)',
+                              background: randomCount === preset ? 'rgba(168, 85, 247, 0.24)' : 'var(--bg-card)',
+                              color: 'var(--text-main)',
+                            }}
+                          >
+                            {preset}
+                          </button>
+                        ))}
+                        <input
+                          type="number"
+                          min={1}
+                          max={1000}
+                          value={internalPointsOverride}
+                          onChange={(e) => setInternalPointsOverride(e.target.value)}
+                          placeholder="Auto pts"
+                          title="Optional points per added question (default 50 MCQ / 100 Coding)"
+                          style={{
+                            width: '74px',
+                            padding: '5px 8px',
+                            borderRadius: '6px',
+                            background: 'var(--bg-card)',
+                            border: '1px solid var(--glass-border)',
+                            color: 'var(--text-main)',
+                            fontSize: '11px',
+                          }}
+                        />
+                      </div>
+
+                      <Button
+                        type="button"
+                        size="sm"
+                        onClick={() => submitInternalSelection('random')}
+                        isLoading={pickingInternal}
+                        disabled={loadingInternal || internalTotalCount === 0}
+                      >
+                        <Shuffle size={13} />
+                        Add Random {randomCount}
+                        {internalDifficulty !== 'ALL' ? ` ${internalDifficulty}` : ''}
+                        {internalItemType !== 'ALL' ? ` ${internalItemType}` : ''}
+                      </Button>
+                    </div>
+
+                    {internalFeedback && (
+                      <div
+                        style={{
+                          padding: '8px 10px',
+                          borderRadius: 'var(--radius-sm)',
+                          fontSize: '12px',
+                          fontWeight: 600,
+                          background:
+                            internalFeedback.type === 'success'
+                              ? 'rgba(34, 197, 94, 0.12)'
+                              : 'rgba(239, 68, 68, 0.12)',
+                          border:
+                            internalFeedback.type === 'success'
+                              ? '1px solid rgba(34, 197, 94, 0.35)'
+                              : '1px solid rgba(239, 68, 68, 0.35)',
+                          color: internalFeedback.type === 'success' ? '#4ade80' : '#fca5a5',
+                        }}
+                      >
+                        {internalFeedback.message}
+                      </div>
+                    )}
+
+                    {/* Manual Multi-Select Toolbar & Question Checklist */}
+                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                        Showing <strong style={{ color: 'var(--text-main)' }}>{internalItems.length}</strong> of{' '}
+                        <strong style={{ color: 'var(--text-main)' }}>{internalTotalCount}</strong> matching questions
+                      </div>
+                      <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
+                        <button
+                          type="button"
+                          onClick={handleSelectAllVisibleInternal}
+                          disabled={internalItems.length === 0}
+                          style={{
+                            padding: '4px 8px',
+                            borderRadius: '6px',
+                            fontSize: '11px',
+                            background: 'var(--bg-card)',
+                            border: '1px solid var(--glass-border)',
+                            color: 'var(--text-main)',
+                            cursor: 'pointer',
+                          }}
                         >
-                          {internalProblems.map((p) => (
-                            <option key={p.id} value={p.id}>
-                              {p.title} ({p.difficulty})
-                            </option>
-                          ))}
-                        </select>
-                        <Button type="button" size="sm" onClick={handleAddSelectedInternal} disabled={!selectedInternalId}>
-                          Add Problem
+                          Select Visible
+                        </button>
+                        {selectedInternalKeys.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setSelectedInternalKeys([])}
+                            style={{
+                              padding: '4px 8px',
+                              borderRadius: '6px',
+                              fontSize: '11px',
+                              background: 'transparent',
+                              border: '1px solid var(--glass-border)',
+                              color: 'var(--text-muted)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Clear ({selectedInternalKeys.length})
+                          </button>
+                        )}
+                        <Button
+                          type="button"
+                          size="sm"
+                          variant="secondary"
+                          onClick={() => submitInternalSelection('select')}
+                          isLoading={pickingInternal}
+                          disabled={selectedInternalKeys.length === 0}
+                          style={{
+                            border: '1px solid rgba(34, 211, 238, 0.45)',
+                            color: 'var(--neon-cyan)',
+                          }}
+                        >
+                          <Plus size={13} /> Add Selected ({selectedInternalKeys.length})
                         </Button>
+                      </div>
+                    </div>
+
+                    {loadingInternal ? (
+                      <div style={{ padding: '20px', textAlign: 'center', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
+                        <Loader2 size={16} className="animate-spin" style={{ display: 'inline-block', marginRight: '6px' }} />
+                        Loading questions...
+                      </div>
+                    ) : internalItems.length === 0 ? (
+                      <div
+                        style={{
+                          padding: '16px',
+                          textAlign: 'center',
+                          fontSize: 'var(--text-xs)',
+                          color: 'var(--text-muted)',
+                          background: 'var(--bg-card)',
+                          borderRadius: 'var(--radius-sm)',
+                        }}
+                      >
+                        No questions match this source and filter combination.
+                      </div>
+                    ) : (
+                      <div
+                        style={{
+                          maxHeight: '260px',
+                          overflowY: 'auto',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '6px',
+                          paddingRight: '4px',
+                        }}
+                      >
+                        {internalItems.map((item) => {
+                          const added = isInternalItemAdded(item);
+                          const checked = selectedInternalKeys.includes(item.key);
+                          const diffColor =
+                            item.difficulty === 'HARD'
+                              ? '#f87171'
+                              : item.difficulty === 'MEDIUM'
+                              ? '#fbbf24'
+                              : '#4ade80';
+
+                          return (
+                            <label
+                              key={item.key}
+                              style={{
+                                display: 'flex',
+                                alignItems: 'flex-start',
+                                justifyContent: 'space-between',
+                                gap: '10px',
+                                padding: '8px 10px',
+                                borderRadius: 'var(--radius-sm)',
+                                background: checked
+                                  ? 'rgba(34, 211, 238, 0.08)'
+                                  : 'var(--bg-card)',
+                                border: checked
+                                  ? '1px solid rgba(34, 211, 238, 0.45)'
+                                  : '1px solid var(--glass-border)',
+                                cursor: added ? 'default' : 'pointer',
+                                opacity: added ? 0.6 : 1,
+                              }}
+                            >
+                              <div style={{ display: 'flex', alignItems: 'flex-start', gap: '8px', flex: 1, minWidth: 0 }}>
+                                <input
+                                  type="checkbox"
+                                  checked={added || checked}
+                                  disabled={added}
+                                  onChange={() => !added && toggleInternalKey(item.key)}
+                                  style={{ marginTop: '3px', flexShrink: 0 }}
+                                />
+                                <div style={{ minWidth: 0 }}>
+                                  <div
+                                    style={{
+                                      fontSize: '12px',
+                                      fontWeight: 600,
+                                      color: 'var(--text-main)',
+                                      lineHeight: 1.35,
+                                      wordBreak: 'break-word',
+                                    }}
+                                  >
+                                    {item.title}
+                                  </div>
+                                  {item.subtitle && (
+                                    <div style={{ fontSize: '10px', color: 'var(--text-muted)', marginTop: '2px' }}>
+                                      {item.subtitle}
+                                    </div>
+                                  )}
+                                </div>
+                              </div>
+
+                              <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    padding: '2px 6px',
+                                    borderRadius: '999px',
+                                    background:
+                                      item.itemType === 'MCQ'
+                                        ? 'rgba(168, 85, 247, 0.16)'
+                                        : 'rgba(34, 211, 238, 0.14)',
+                                    color: item.itemType === 'MCQ' ? '#e9d5ff' : '#67e8f9',
+                                  }}
+                                >
+                                  {item.itemType === 'MCQ'
+                                    ? item.selectionMode === 'multiple'
+                                      ? 'MCQ Multi'
+                                      : 'MCQ'
+                                    : 'CODING'}
+                                </span>
+                                <span
+                                  style={{
+                                    fontSize: '10px',
+                                    fontWeight: 700,
+                                    padding: '2px 6px',
+                                    borderRadius: '999px',
+                                    border: `1px solid ${diffColor}44`,
+                                    color: diffColor,
+                                  }}
+                                >
+                                  {item.difficulty}
+                                </span>
+                                {added && (
+                                  <span style={{ fontSize: '10px', fontWeight: 700, color: '#4ade80' }}>
+                                    Added ✓
+                                  </span>
+                                )}
+                              </div>
+                            </label>
+                          );
+                        })}
+
+                        {internalHasMore && (
+                          <Button
+                            type="button"
+                            size="sm"
+                            variant="secondary"
+                            onClick={handleLoadMoreInternal}
+                            isLoading={loadingMoreInternal}
+                          >
+                            Load more ({internalTotalCount - internalItems.length} remaining)
+                          </Button>
+                        )}
                       </div>
                     )}
                   </div>

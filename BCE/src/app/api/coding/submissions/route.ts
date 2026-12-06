@@ -187,14 +187,40 @@ export async function POST(request: Request) {
     // Execute Judge Test Cases / MCQ Answer Key (using admin client + 5-min server cache so RLS never blocks hidden keys)
     let tests = getCachedHiddenTests(problemId);
     if (!tests) {
-      const { data: dbTests } = await adminClient
+      const { data: dbTests, error: dbTestsErr } = await adminClient
         .from('coding_problem_test_cases')
         .select('input, expected_output, sample_name, is_hidden')
         .eq('problem_id', problemId)
         .order('order_index', { ascending: true });
 
-      tests = dbTests || [];
-      setCachedHiddenTests(problemId, tests);
+      if (dbTestsErr) {
+        console.error('[SUBMISSIONS] Failed to fetch hidden test cases via admin client:', dbTestsErr.message);
+        const { data: userTests, error: userTestsErr } = await supabase
+          .from('coding_problem_test_cases')
+          .select('input, expected_output, sample_name, is_hidden')
+          .eq('problem_id', problemId)
+          .order('order_index', { ascending: true });
+
+        if (userTestsErr) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: {
+                code: 'TESTCASE_FETCH_FAILED',
+                message: 'Could not verify test cases right now due to server database configuration.',
+              },
+            },
+            { status: 500 }
+          );
+        }
+
+        tests = userTests || [];
+      } else {
+        tests = dbTests || [];
+        if (tests.length > 0) {
+          setCachedHiddenTests(problemId, tests);
+        }
+      }
     }
 
     let result;
