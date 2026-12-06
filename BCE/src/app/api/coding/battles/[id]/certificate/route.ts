@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 export async function GET(
   request: Request,
@@ -44,10 +45,10 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 1. Get battle info
+    // 1. Get battle info (wildcard avoids PGRST204 when optional migration-105 columns are absent)
     const { data: battle, error: battleError } = await supabase
       .from('coding_battles')
-      .select('title, status, created_at, organizer_name, organizer_logo, instructor_name, instructor_designation, instructor_signature')
+      .select('*')
       .eq('id', battleId)
       .single();
 
@@ -154,10 +155,9 @@ export async function POST(
       }
       certData = updatedCert;
     } else {
-      // Create new certificate with snapshot of instructor details
-      const { data: newCert, error: insertError } = await supabase
-        .from('certificates')
-        .insert({
+      // Create new certificate with snapshot of instructor details (stripping missing optional columns if un-migrated)
+      const { result: insertRes } = await executeWithMissingColumnFallback({
+        payload: {
           user_id: user.id,
           battle_id: battleId,
           xp_earned: scoreVal,
@@ -168,15 +168,18 @@ export async function POST(
           duration_minutes: duration,
           company_name: companyName,
           certificate_code: certCode,
-          signature_type: 'default',
+          signature_type: (battle as any).instructor_signature ? 'upload' : 'default',
           signature_name: instructorNameVal,
           signature_designation: instructorDesignationVal,
-          instructor_signature: battle.instructor_signature || null,
-          organizer_logo: battle.organizer_logo || null,
-        })
-        .select()
-        .single();
+          signature_image_url: (battle as any).instructor_signature || null,
+          instructor_signature: (battle as any).instructor_signature || null,
+          organizer_logo: (battle as any).organizer_logo || null,
+        },
+        optionalColumns: ['instructor_signature', 'organizer_logo'],
+        run: (payload) => supabase.from('certificates').insert(payload).select().single(),
+      });
 
+      const { data: newCert, error: insertError } = insertRes;
       if (insertError) {
         return NextResponse.json({ error: insertError.message }, { status: 500 });
       }

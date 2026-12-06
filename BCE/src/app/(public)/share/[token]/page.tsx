@@ -127,7 +127,7 @@ export default async function PublicSharePage({ params }: ShareProps) {
   if (shareToken.resource_type === 'certificate') {
     const { data: cert } = await supabase
       .from('certificates')
-      .select('*, courses(title, created_by), coding_battles(title, created_by), profiles!certificates_user_id_fkey(name, role)')
+      .select('*, courses(title, created_by), coding_battles(title, created_by, organizer_name, organizer_logo), profiles!certificates_user_id_fkey(name, role)')
       .eq('id', shareToken.resource_id)
       .maybeSingle();
 

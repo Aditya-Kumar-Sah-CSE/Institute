@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor } from '@/features/code-arena/server';
+import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -158,15 +159,21 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
     }
 
-    // 4. Update battle attributes
+    // 4. Update battle attributes (gracefully strip un-migrated optional branding columns if DB lacks migration 105)
     if (Object.keys(updates).length > 0) {
-      const { error: updateErr } = await supabase
-        .from('coding_battles')
-        .update(updates)
-        .eq('id', id);
+      const { result: updateRes } = await executeWithMissingColumnFallback({
+        payload: updates,
+        optionalColumns: ['instructor_name', 'instructor_designation', 'instructor_signature'],
+        run: async (payload) => {
+          if (Object.keys(payload).length === 0) {
+            return { error: null };
+          }
+          return await supabase.from('coding_battles').update(payload).eq('id', id);
+        },
+      });
 
-      if (updateErr) {
-        return NextResponse.json({ success: false, error: { code: 'UPDATE_FAILED', message: updateErr.message } }, { status: 400 });
+      if (updateRes.error) {
+        return NextResponse.json({ success: false, error: { code: 'UPDATE_FAILED', message: updateRes.error.message } }, { status: 400 });
       }
     }
 

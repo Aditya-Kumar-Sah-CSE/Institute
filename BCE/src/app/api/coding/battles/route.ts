@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
 import { getCodeArenaActor } from '@/features/code-arena/server';
+import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 async function generateUniqueJoinCode(supabase: any): Promise<string> {
   const chars = '23456789ABCDEFGHJKLMNPQRSTUVWXYZ';
@@ -110,10 +111,9 @@ export async function POST(request: Request) {
     const startTimeVal = hasScheduled ? new Date(scheduledStartTime).toISOString() : null;
     const endTimeVal = hasScheduled ? new Date(new Date(scheduledStartTime).getTime() + duration * 60 * 1000).toISOString() : null;
 
-    // 1. Create battle in status state
-    const { data: battle, error: createError } = await supabase
-      .from('coding_battles')
-      .insert({
+    // 1. Create battle (gracefully strip un-migrated optional branding columns if DB lacks migration 105)
+    const { result: createRes } = await executeWithMissingColumnFallback({
+      payload: {
         title: title.trim(),
         description: description || null,
         duration_minutes: duration,
@@ -134,9 +134,12 @@ export async function POST(request: Request) {
         instructor_name: instructorName?.trim() || null,
         instructor_designation: instructorDesignation?.trim() || null,
         instructor_signature: instructorSignature?.trim() || null,
-      })
-      .select()
-      .single();
+      },
+      optionalColumns: ['instructor_name', 'instructor_designation', 'instructor_signature'],
+      run: (payload) => supabase.from('coding_battles').insert(payload).select().single(),
+    });
+
+    const { data: battle, error: createError } = createRes;
 
     if (createError) {
       console.error('Battle creation DB error:', createError);

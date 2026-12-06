@@ -109,7 +109,7 @@ export default async function CertificatePage({
   } else {
     const { data: fetchedCert, error } = await supabase
       .from('certificates')
-      .select('*, courses(title, created_by), coding_battles(title, created_by), coding_sheets(title, created_by), profiles!certificates_user_id_fkey(name, role)')
+      .select('*, courses(title, created_by), coding_battles(title, created_by, organizer_name, organizer_logo), coding_sheets(title, created_by), profiles!certificates_user_id_fkey(name, role)')
       .eq('id', id)
       .single();
 

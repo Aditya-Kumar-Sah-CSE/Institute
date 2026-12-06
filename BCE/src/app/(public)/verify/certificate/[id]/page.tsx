@@ -16,26 +16,14 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
   const supabase = await createClient();
 
   // Try to find the certificate by UUID id OR certificate_code
+  // Select wildcards on certificates & joined battles so optional un-migrated columns never cause PGRST204 errors
   let certQuery = supabase
     .from('certificates')
     .select(`
-      id,
-      xp_earned,
-      tasks_completed,
-      total_tasks,
-      course_rank,
-      issued_at,
-      company_name,
-      certificate_code,
-      accuracy,
-      duration_minutes,
-      signature_name,
-      signature_designation,
-      instructor_signature,
-      organizer_logo,
+      *,
       profiles(name),
       courses(title),
-      coding_battles(title, organizer_name, organizer_logo, instructor_name, instructor_designation, instructor_signature)
+      coding_battles(*)
     `);
 
   // If id looks like a UUID, search by ID, else search by certificate_code
@@ -106,7 +94,7 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
   const battleObj = cert.coding_battles as any;
   const instructorName = cert.signature_name || battleObj?.instructor_name || 'Aditya Kumar Sah';
   const instructorDesignation = cert.signature_designation || battleObj?.instructor_designation || 'The Developer & The Coder';
-  const instructorSig = cert.instructor_signature || battleObj?.instructor_signature;
+  const instructorSig = cert.signature_image_url || cert.instructor_signature || battleObj?.instructor_signature;
   const logoPath = cert.organizer_logo || battleObj?.organizer_logo;
   const rankVal = cert.course_rank || 1;
 
