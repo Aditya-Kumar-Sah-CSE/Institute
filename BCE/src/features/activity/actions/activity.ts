@@ -11,7 +11,7 @@ export async function fetchActivityFeed(page: number = 1, limit: number = 20): P
     .from('activity_feed')
     .select(`
       *,
-      profile:profiles(id, name, avatar_url, role, level)
+      profile:public_profiles(id, name, avatar_url, role:public_profile_type, level)
     `)
     .order('created_at', { ascending: false })
     .range(offset, offset + limit - 1);

@@ -17,33 +17,6 @@ interface SignupFormProps {
   baseUrl?: string;
 }
 
-function LogoAvatar({ name, size = 48 }: { name: string; size?: number }) {
-  const initials = (name || 'S L')
-    .split(' ')
-    .map(w => w[0])
-    .join('')
-    .slice(0, 2)
-    .toUpperCase();
-  return (
-    <div
-      style={{
-        width: size,
-        height: size,
-        borderRadius: '8px',
-        backgroundColor: 'var(--neon-cyan)',
-        color: '#000',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        fontWeight: 800,
-        fontSize: size * 0.42,
-      }}
-    >
-      {initials}
-    </div>
-  );
-}
-
 export default function SignupForm({ companyName, logoUrl, tenantId, baseUrl }: SignupFormProps) {
   const searchParams = useSearchParams();
   const urlError = searchParams.get('error');
@@ -134,11 +107,7 @@ export default function SignupForm({ companyName, logoUrl, tenantId, baseUrl }: 
         </Link>
         <div className="auth-header">
           <span className="auth-logo" style={{ overflow: 'hidden', borderRadius: '9999px', display: 'inline-block' }}>
-            {logoUrl ? (
-              <img src={logoUrl} alt="Logo" style={{ width: '56px', height: '56px', borderRadius: '9999px', objectFit: 'cover', border: '1.5px solid rgba(56, 189, 248, 0.35)' }} />
-            ) : (
-              <LogoAvatar name={companyName || 'Debuggerzz'} />
-            )}
+            <img src={logoUrl || '/images/debuggerzz-logo.png'} alt={companyName ? `${companyName} Logo` : 'Debuggerzz Logo'} style={{ width: '56px', height: '56px', borderRadius: '9999px', objectFit: 'cover', border: '1.5px solid rgba(56, 189, 248, 0.35)' }} />
           </span>
           <h1 className="auth-title">{companyName || 'Debuggerzz'}</h1>
           <p className="auth-subtitle">Start your journey</p>

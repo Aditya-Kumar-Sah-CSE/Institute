@@ -33,7 +33,7 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
       signature_designation,
       instructor_signature,
       organizer_logo,
-      profiles(name),
+      profiles:public_profiles(name),
       courses(title),
       coding_battles(title, organizer_name, organizer_logo, instructor_name, instructor_designation, instructor_signature)
     `);

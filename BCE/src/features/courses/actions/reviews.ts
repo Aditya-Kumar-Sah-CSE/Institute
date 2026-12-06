@@ -195,7 +195,7 @@ export async function getCourseReviewsData(courseId: string, currentUserId?: str
   // Fetch all reviews for this course with reviewer profile details
   const { data: reviewsData, error } = await adminSb
     .from('course_reviews')
-    .select('*, profile:profiles(id, name, avatar_url, role, institute_id)')
+    .select('*, profile:public_profiles(id, name, avatar_url, role:public_profile_type)')
     .eq('course_id', courseId)
     .order('created_at', { ascending: false });
 
@@ -217,8 +217,7 @@ export async function getCourseReviewsData(courseId: string, currentUserId?: str
       id: r.profile.id,
       name: r.profile.name,
       avatar_url: r.profile.avatar_url,
-      role: r.profile.role,
-      institute_id: r.profile.institute_id
+      role: r.profile.role
     } : null
   }));
 

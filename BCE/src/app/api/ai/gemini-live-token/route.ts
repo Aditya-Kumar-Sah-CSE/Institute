@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getUser } from '@/lib/supabase/server';
 import { GoogleGenAI } from '@google/genai';
 import { getUserAIProvider } from '@/lib/ai/providers/factory';
+import { unavailableFeatureResponse } from '@/lib/production-feature-response';
 
 export async function POST() {
   try {
@@ -12,6 +13,9 @@ export async function POST() {
         { status: 401 }
       );
     }
+
+    const featureUnavailable = unavailableFeatureResponse('voice_ai');
+    if (featureUnavailable) return featureUnavailable;
 
     const userBYOK = await getUserAIProvider(user.id);
     let apiKey: string | undefined = undefined;

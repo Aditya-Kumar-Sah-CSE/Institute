@@ -188,7 +188,7 @@ const getCachedSheetReviewsRaw = unstable_cache(
     const adminSb = getSheetServiceClient();
     const { data: reviewsData, error } = await adminSb
       .from('sheet_reviews')
-      .select('*, profile:profiles(id, name, avatar_url, role, institute_id)')
+      .select('*, profile:public_profiles(id, name, avatar_url, role:public_profile_type)')
       .eq('sheet_id', sheetId)
       .order('created_at', { ascending: false });
 
@@ -211,7 +211,6 @@ const getCachedSheetReviewsRaw = unstable_cache(
         name: r.profile.name,
         avatar_url: r.profile.avatar_url,
         role: r.profile.role,
-        institute_id: r.profile.institute_id
       } : null
     }));
 

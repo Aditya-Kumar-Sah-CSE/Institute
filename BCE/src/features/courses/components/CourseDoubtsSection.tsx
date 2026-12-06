@@ -21,7 +21,7 @@ export default async function CourseDoubtsSection({ courseId, isEnrolledOrFacult
     .from('doubts')
     .select(`
       *,
-      author:profiles(name, avatar_url, role),
+      author:public_profiles(name, avatar_url, role:public_profile_type),
       view_count:doubt_views(count),
       replies:doubt_replies(count),
       lesson:lessons(id, title)

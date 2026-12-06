@@ -81,7 +81,7 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
       getCachedSheetCommunityData(sheet.id, 'SQL', false),
       supabase
         .from('certificates')
-        .select('*, profiles(name, role)')
+        .select('*, profiles:public_profiles(name, role:public_profile_type)')
         .eq('user_id', user.id)
         .eq('sheet_id', sheet.id)
         .maybeSingle(),
@@ -131,7 +131,7 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
       getCachedSheetCommunityData(sheet.id, 'APTITUDE', false),
       supabase
         .from('certificates')
-        .select('*, profiles(name, role)')
+        .select('*, profiles:public_profiles(name, role:public_profile_type)')
         .eq('user_id', user.id)
         .eq('sheet_id', sheet.id)
         .maybeSingle(),
@@ -182,7 +182,7 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
       getCachedSheetCommunityData(sheet.id, 'TCS_PREP', false),
       supabase
         .from('certificates')
-        .select('*, profiles(name, role)')
+        .select('*, profiles:public_profiles(name, role:public_profile_type)')
         .eq('user_id', user.id)
         .eq('sheet_id', sheet.id)
         .maybeSingle(),
@@ -242,7 +242,7 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
       getCachedSheetCommunityData(sheet.id, 'ROADMAP', false),
       supabase
         .from('certificates')
-        .select('*, profiles(name, role)')
+        .select('*, profiles:public_profiles(name, role:public_profile_type)')
         .eq('user_id', user.id)
         .eq('sheet_id', sheet.id)
         .maybeSingle(),

@@ -11,37 +11,53 @@ export async function getPendingEnrollments() {
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, status')
     .eq('id', user.id)
     .single();
 
   const role = (profile?.role || '').toLowerCase();
+  if (profile?.status !== 'active') return { error: 'Account is not active' };
   const isAdminOrSuper = ['super_admin', 'superadmin', 'admin', 'developer', 'platform_owner'].includes(role);
+  if (!isAdminOrSuper && role !== 'instructor') return { error: 'Unauthorized' };
 
-  let query = supabase
-    .from('enrollments')
-    .select('id, status, enrolled_at, courses(title), profiles!inner(name, email, institute_id)')
-    .eq('status', 'pending')
-    .order('enrolled_at', { ascending: false });
+  const adminSupabase = await createAdminClient();
+  let courseIds: string[] | null = null;
 
   if (!isAdminOrSuper) {
-    // Get courses created by this instructor
-    const { data: courses } = await supabase
+    // Instructor roster access is limited to courses they created.
+    const { data: courses } = await adminSupabase
       .from('courses')
       .select('id')
       .eq('created_by', user.id);
 
     if (!courses || courses.length === 0) return { data: [] };
 
-    const courseIds = courses.map(c => c.id);
-    query = query.in('course_id', courseIds);
+    courseIds = courses.map(c => c.id);
   }
 
-  const { data: enrollments, error } = await query;
+  let query = adminSupabase
+    .from('enrollments')
+    .select('id, user_id, course_id, status, enrolled_at, courses(title)')
+    .eq('status', 'pending')
+    .order('enrolled_at', { ascending: false });
+  if (courseIds) query = query.in('course_id', courseIds);
+  const { data: enrollmentRows, error } = await query;
 
   if (error) return { error: error.message };
 
-  return { data: enrollments };
+  const ids = [...new Set((enrollmentRows || []).map(row => row.user_id))];
+  const [{ data: publicRows }, { data: privateRows }] = await Promise.all([
+    adminSupabase.from('public_profiles').select('id, name, avatar_url').in('id', ids),
+    // Email and institute identifiers are shown only to active staff for their
+    // own course roster (or platform admins above).
+    adminSupabase.from('profiles').select('id, email, institute_id').in('id', ids),
+  ]);
+  const publicById = new Map((publicRows || []).map(row => [row.id, row]));
+  const privateById = new Map((privateRows || []).map(row => [row.id, row]));
+  return { data: (enrollmentRows || []).map(row => ({
+    ...row,
+    profiles: { ...publicById.get(row.user_id), ...privateById.get(row.user_id) },
+  })) };
 }
 
 export async function approveEnrollment(enrollmentId: string) {

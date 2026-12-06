@@ -109,7 +109,7 @@ function buildStandaloneSwaggerHtml(spec: Record<string, any>): string {
 <body>
   <div class="topbar-banner">
     <span><strong>${safeTitle}</strong> · Interactive OpenAPI Schema Preview</span>
-    <span>Live endpoint calls run inside your SmartLearn IDE Workspace</span>
+    <span>Live endpoint calls run inside your Debuggerzz IDE Workspace</span>
   </div>
   <div id="swagger-ui"></div>
   <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>

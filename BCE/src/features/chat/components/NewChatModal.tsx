@@ -1,10 +1,10 @@
 'use client';
 
-import React, { useState, useEffect, useTransition, useRef } from 'react';
+import React, { useState, useEffect, useTransition, useRef, useMemo } from 'react';
 import Modal from '@/components/ui/Modal';
 import { createClient } from '@/lib/supabase/client';
 import { createGroupChat, uploadGroupAvatarAction } from '@/features/chat/actions/chat';
-import { Search, UserPlus, Users, Loader2, Check, AlertCircle, Camera, Upload } from 'lucide-react';
+import { Search, UserPlus, Users, Loader2, Check, AlertCircle, Camera } from 'lucide-react';
 import Image from 'next/image';
 import UserAvatar from '@/components/shared/UserAvatar';
 
@@ -26,7 +26,7 @@ export default function NewChatModal({ isOpen, onClose, onChatCreated }: NewChat
   const [error, setError] = useState<string | null>(null);
   const [isPending, startTransition] = useTransition();
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
 
   // Reset state when modal opens
   useEffect(() => {
@@ -45,8 +45,8 @@ export default function NewChatModal({ isOpen, onClose, onChatCreated }: NewChat
     const fetchUsers = async () => {
       setIsFetching(true);
       const { data } = await supabase
-        .from('profiles')
-        .select('id, name, avatar_url, role')
+        .from('public_profiles' as any)
+        .select('id, name, avatar_url, public_profile_type')
         .ilike('name', `%${search}%`)
         .limit(20);
       setUsers(data || []);
@@ -54,7 +54,7 @@ export default function NewChatModal({ isOpen, onClose, onChatCreated }: NewChat
     };
     const timer = setTimeout(fetchUsers, 300);
     return () => clearTimeout(timer);
-  }, [search, isOpen]);
+  }, [search, isOpen, supabase]);
 
   const handleAvatarFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -300,7 +300,7 @@ export default function NewChatModal({ isOpen, onClose, onChatCreated }: NewChat
                 </div>
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <h4 style={{ margin: 0, fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{user.name}</h4>
-                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{user.role}</p>
+                  <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', textTransform: 'capitalize' }}>{user.public_profile_type}</p>
                 </div>
                 {mode === 'direct' && <UserPlus size={15} color="var(--text-muted)" />}
                 {mode === 'group' && isSelected && <Check size={15} color="var(--neon-cyan)" />}

@@ -27,6 +27,7 @@ import {
   AlertCircle
 } from 'lucide-react';
 import StorageUsageIndicator from '@/components/shared/StorageUsageIndicator';
+import { getProductionFeatureStatus } from '@/lib/production-feature-status';
 
 interface ProviderState {
   provider: AIProviderName;
@@ -369,7 +370,9 @@ export default function AISettingsClient() {
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold', color: 'var(--text-primary)' }}>Google Gemini</h3>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Gemini 3.6 Flash & Live Voice</span>
+                  <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                    Gemini AI · Live Voice {getProductionFeatureStatus('voice_ai') === 'ACTIVE' ? 'available' : 'coming soon'}
+                  </span>
                 </div>
               </div>
 

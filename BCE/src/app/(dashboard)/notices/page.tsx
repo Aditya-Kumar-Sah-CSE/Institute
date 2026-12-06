@@ -23,7 +23,7 @@ export default async function NoticesPage() {
   const { data: courseNotices } = enrolledCourseIds.length > 0
     ? await supabase
         .from('course_notices')
-        .select('id, course_id, title, content, created_by, created_at, profiles:created_by(name, role, email), courses:course_id(title)')
+        .select('id, course_id, title, content, created_by, created_at, profiles:public_profiles(name, role:public_profile_type), courses:course_id(title)')
         .in('course_id', enrolledCourseIds)
         .order('created_at', { ascending: false })
         .limit(50)

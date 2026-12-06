@@ -117,7 +117,7 @@ async def get_breaker_leaderboard(
             """
             SELECT b.user_id, p.name, p.avatar_url, b.mode, b.score, b.level, b.wave
             FROM public.breaker_leaderboard b
-            JOIN public.profiles p ON p.id = b.user_id
+            JOIN public.public_profiles p ON p.id = b.user_id
             WHERE b.period_date = $1 OR b.period_date IS NULL
             ORDER BY b.score DESC
             LIMIT $2

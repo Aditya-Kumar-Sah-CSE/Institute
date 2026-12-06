@@ -42,7 +42,10 @@ export async function enrollInCourse(courseId: string) {
     if (initialStatus === 'pending') {
       const { data: userProfile } = await supabase.from('profiles').select('name').eq('id', user.id).single();
       const studentName = userProfile?.name || 'A student';
-      const { data: admins } = await supabase.from('profiles').select('id').eq('role', 'admin');
+      // Recipient resolution is an operational server task. Keep the privileged
+      // read server-side and only use it after the enrolment request is accepted.
+      const adminClient = await createAdminClient();
+      const { data: admins } = await adminClient.from('profiles').select('id').eq('role', 'admin').eq('status', 'active');
       
       const notifications = [];
       // Student notification
@@ -68,7 +71,7 @@ export async function enrollInCourse(courseId: string) {
       });
 
       if (notifications.length > 0) {
-        await supabase.from('notifications').insert(notifications);
+        await adminClient.from('notifications').insert(notifications);
       }
     } else {
       await supabase.from('notifications').insert({
@@ -134,7 +137,7 @@ export async function getTopEnrolledStudents(courseId: string, limit: number = 3
   const adminClient = await createAdminClient();
   const { data } = await adminClient
     .from('enrollments')
-    .select('user_id, profiles(name, avatar_url)')
+    .select('user_id, profiles:public_profiles(name, avatar_url)')
     .eq('course_id', courseId)
     .eq('status', 'approved')
     .limit(limit);

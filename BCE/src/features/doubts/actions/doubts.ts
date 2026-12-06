@@ -228,8 +228,8 @@ export async function markReplyAsAccepted(doubtId: string, replyId: string) {
 
   if (reply && reply.user_id !== user.id) {
     // Check if reply author is faculty
-    const { data: replyAuthor } = await supabase.from('profiles').select('role').eq('id', reply.user_id).single();
-    const isFaculty = replyAuthor?.role === 'admin' || replyAuthor?.role === 'instructor';
+    const { data: replyAuthor } = await (supabase as any).from('public_profiles').select('public_profile_type').eq('id', reply.user_id).single();
+    const isFaculty = replyAuthor?.public_profile_type === 'faculty';
     const xpReward = isFaculty ? XP_VALUES.FACULTY_ACCEPTED : XP_VALUES.ACCEPTED_ANSWER;
     
     await awardXP(reply.user_id, xpReward, 'Answer Accepted', 'doubt_reply', replyId);

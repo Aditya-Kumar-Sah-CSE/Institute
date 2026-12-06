@@ -1,7 +1,7 @@
 import UnifiedLabWorkspace from '@/components/lab/UnifiedLabWorkspace';
 
 export const metadata = {
-  title: 'SQL + LaTeX Lab | SmartLearn',
+  title: 'SQL + LaTeX Lab | Debuggerzz',
   description: 'Unified interactive SQL sandbox and Voice-controlled LaTeX/KaTeX editor.',
 };
 

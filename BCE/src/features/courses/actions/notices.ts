@@ -29,7 +29,7 @@ export async function getCourseNotices(courseId: string) {
   const supabase = await createClient();
   const { data, error } = await supabase
     .from('course_notices')
-    .select('id, course_id, created_by, title, content, created_at, profiles:created_by(name)')
+    .select('id, course_id, created_by, title, content, created_at, profiles:public_profiles(name)')
     .eq('course_id', courseId)
     .order('created_at', { ascending: false });
 

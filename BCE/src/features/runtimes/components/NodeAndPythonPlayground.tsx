@@ -44,7 +44,7 @@ const NODE_TEMPLATES: NodeTemplate[] = [
     files: {
       'package.json': JSON.stringify(
         {
-          name: 'smartlearn-node-playground',
+          name: 'debuggerzz-node-playground',
           type: 'module',
           scripts: { start: 'node index.mjs' },
         },
@@ -56,7 +56,7 @@ const NODE_TEMPLATES: NodeTemplate[] = [
 const server = http.createServer((req, res) => {
   res.writeHead(200, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({
-    service: 'SmartLearn Node Playground',
+    service: 'Debuggerzz Node Playground',
     path: req.url,
     node: process.version,
     timestamp: new Date().toISOString(),
@@ -76,7 +76,7 @@ server.listen(3000, () => {
     files: {
       'package.json': JSON.stringify(
         {
-          name: 'smartlearn-express-playground',
+          name: 'debuggerzz-express-playground',
           type: 'module',
           scripts: { start: 'node index.mjs' },
           dependencies: { express: '^4.21.2' },
@@ -108,7 +108,7 @@ app.listen(3000, () => {
 const DEFAULT_PYTHON_FASTAPI = `from fastapi import FastAPI
 from pydantic import BaseModel
 
-app = FastAPI(title="SmartLearn Python & .venv Hub", version="1.0.0")
+app = FastAPI(title="Debuggerzz Python & .venv Hub", version="1.0.0")
 
 class EchoIn(BaseModel):
     message: str

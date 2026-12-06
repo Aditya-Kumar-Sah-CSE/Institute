@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom';
 import Button from '@/components/ui/Button';
 import Link from 'next/link';
 import { useSmartAgentSession } from '../context/SmartAgentSessionContext';
+import { isProductionFeatureAvailable } from '@/lib/production-feature-status';
 import DualAudioVisualizer from './DualAudioVisualizer';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
@@ -71,7 +72,7 @@ function AgentActivityCard({ msg }: { msg: any }) {
       marginBottom: '4px'
     }}>
       <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 'bold', color: '#06b6d4', marginBottom: '4px', fontSize: '11px' }}>
-        <Bot size={13} /> Smart Agent Activity
+        <Bot size={13} /> Debuggerzz AI Activity
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingLeft: '2px' }}>
@@ -238,6 +239,7 @@ function AgentActionPlanCard({ plan }: { plan: any }) {
 }
 
 export default function SmartAgentDrawer() {
+  const voiceAiAvailable = isProductionFeatureAvailable('voice_ai');
   const [mounted, setMounted] = useState(false);
   const {
     isOpen,
@@ -370,7 +372,7 @@ export default function SmartAgentDrawer() {
             userSelect: 'none'
           }}
           onClick={toggleWrap}
-          title="Smart Agent is active in background! Click to expand panel."
+          title="Debuggerzz AI is active in background! Click to expand panel."
         >
           {/* Chevron Up (^) icon to Unwrap */}
           <button
@@ -391,7 +393,7 @@ export default function SmartAgentDrawer() {
               justifyContent: 'center',
               cursor: 'pointer'
             }}
-            title="Unwrap / Expand Smart Agent (^)"
+            title="Unwrap / Expand Debuggerzz AI (^)"
           >
             <ChevronUp size={16} />
           </button>
@@ -407,7 +409,7 @@ export default function SmartAgentDrawer() {
 
             <div style={{ display: 'flex', flexDirection: 'column' }}>
               <span style={{ fontSize: '12px', fontWeight: 'bold', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                Smart Agent <span style={{ fontSize: '10px', color: isListening ? '#00ff88' : isSpeaking ? 'var(--neon-cyan)' : 'var(--neon-lime)', fontWeight: 600 }}>({isListening ? 'Listening…' : isSpeaking ? 'Speaking…' : isLoading ? 'Processing…' : 'Active'})</span>
+                Debuggerzz AI <span style={{ fontSize: '10px', color: isListening ? '#00ff88' : isSpeaking ? 'var(--neon-cyan)' : 'var(--neon-lime)', fontWeight: 600 }}>({isListening ? 'Listening…' : isSpeaking ? 'Speaking…' : isLoading ? 'Processing…' : 'Active'})</span>
               </span>
             </div>
           </div>
@@ -416,9 +418,10 @@ export default function SmartAgentDrawer() {
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', marginLeft: '4px' }}>
             <button
               type="button"
+              disabled={!voiceAiAvailable}
               onClick={(e) => {
                 e.stopPropagation();
-                toggleVoiceRecording();
+                if (voiceAiAvailable) toggleVoiceRecording();
               }}
               style={{
                 background: isListening ? 'rgba(0, 255, 136, 0.2)' : 'rgba(255, 255, 255, 0.08)',
@@ -430,9 +433,10 @@ export default function SmartAgentDrawer() {
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                cursor: 'pointer'
+                cursor: voiceAiAvailable ? 'pointer' : 'not-allowed',
+                opacity: voiceAiAvailable ? 1 : 0.55
               }}
-              title={isListening ? "Stop Listening" : "Start Listening"}
+              title={voiceAiAvailable ? (isListening ? "Stop Listening" : "Start Listening") : "Live voice is coming soon"}
             >
               {isListening ? <Square size={12} /> : <Mic size={14} />}
             </button>
@@ -946,9 +950,9 @@ export default function SmartAgentDrawer() {
           type="button"
           variant="secondary"
           size="sm"
-          onClick={toggleVoiceRecording}
-          disabled={isLoading}
-          title={isListening ? "Stop Voice Listening" : "Start Live Voice Assistant"}
+          onClick={() => { if (voiceAiAvailable) toggleVoiceRecording(); }}
+          disabled={isLoading || !voiceAiAvailable}
+          title={voiceAiAvailable ? (isListening ? "Stop Voice Listening" : "Start Live Voice Assistant") : "Live voice is coming soon"}
           style={{
             padding: '0 10px',
             height: '32px',
@@ -959,6 +963,7 @@ export default function SmartAgentDrawer() {
         >
           {isListening ? <Square size={14} /> : isVoiceMode ? <Mic size={14} /> : <MicOff size={14} />}
         </Button>
+        {!voiceAiAvailable && <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Voice coming soon</span>}
 
         <Button 
           type="submit" 

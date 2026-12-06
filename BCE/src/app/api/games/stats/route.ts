@@ -38,8 +38,8 @@ export async function GET() {
       .from('game_sessions')
       .select(`
         *,
-        host:profiles!host_id(id, name, avatar_url),
-        guest:profiles!guest_id(id, name, avatar_url)
+        host:public_profiles!host_id(id, name, avatar_url),
+        guest:public_profiles!guest_id(id, name, avatar_url)
       `)
       .or(`host_id.eq.${user.id},guest_id.eq.${user.id}`)
       .order('updated_at', { ascending: false })

@@ -14,14 +14,14 @@ const getCachedActiveGlobalPolls = unstable_cache(
       .from('global_polls')
       .select(`
         *,
-        profiles:created_by ( name, role, email ),
+        profiles:public_profiles ( name ),
         options:global_poll_options (
           id,
           option_text,
           votes:global_poll_votes (
             id,
             user_id,
-            profiles:user_id ( name )
+            profiles:public_profiles ( name )
           )
         )
       `)
@@ -51,14 +51,14 @@ export async function getGlobalPolls(options?: { activeOnly?: boolean; limit?: n
     .from('global_polls')
     .select(`
       *,
-      profiles:created_by ( name, role, email ),
+      profiles:public_profiles ( name ),
       options:global_poll_options (
         id,
         option_text,
         votes:global_poll_votes (
           id,
           user_id,
-          profiles:user_id ( name )
+          profiles:public_profiles ( name )
         )
       )
     `)

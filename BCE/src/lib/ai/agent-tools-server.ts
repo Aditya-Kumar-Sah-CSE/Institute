@@ -1555,7 +1555,7 @@ export const AGENT_TOOLS: Record<string, AgentToolDefinition> = {
       const limit = args.limit || 5;
       const { data, error } = await adminClient
         .from('notices')
-        .select('id, title, content, created_at, expires_at, profiles(name, role)')
+        .select('id, title, content, created_at, expires_at, profiles:public_profiles(name, role:public_profile_type)')
         .gt('expires_at', new Date().toISOString())
         .order('created_at', { ascending: false })
         .limit(limit);
@@ -2023,10 +2023,8 @@ export const AGENT_TOOLS: Record<string, AgentToolDefinition> = {
     execute: async (_, user) => {
       const adminClient = await createAdminClient();
       const { data: topStudents } = await adminClient
-        .from('profiles')
-        .select('id, name, xp, level, role')
-        .eq('role', 'student')
-        .eq('is_verified', true)
+        .from('public_leaderboard_profiles')
+        .select('id, name, xp, level')
         .order('xp', { ascending: false })
         .limit(100);
 
@@ -2051,7 +2049,7 @@ export const AGENT_TOOLS: Record<string, AgentToolDefinition> = {
 
   searchWebAndSolve: {
     name: 'searchWebAndSolve',
-    description: 'Search external sources (ChatGPT, Google, Web) for a coding problem solution, concept explanation, or research query, extract structured code/answer, and output directly to Smart Learn chat.',
+    description: 'Search external sources (ChatGPT, Google, Web) for a coding problem solution, concept explanation, or research query, extract structured code/answer, and output directly to Debuggerzz chat.',
     category: 'WEB',
     riskLevel: 'LOW',
     parameters: {
@@ -2583,7 +2581,7 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
       }
       try {
         const res = await fetch(url, {
-          headers: { 'User-Agent': 'SmartLearnAgent/1.0' },
+          headers: { 'User-Agent': 'DebuggerzzAgent/1.0' },
           signal: AbortSignal.timeout(10000)
         });
         if (!res.ok) return { success: false, message: `Failed to fetch: HTTP ${res.status}` };
@@ -2642,7 +2640,7 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
       }
       try {
         const res = await fetch(url, {
-          headers: { 'User-Agent': 'SmartLearnAgent/1.0' },
+          headers: { 'User-Agent': 'DebuggerzzAgent/1.0' },
           signal: AbortSignal.timeout(10000)
         });
         if (!res.ok) return { success: false, message: `Failed to fetch: HTTP ${res.status}` };

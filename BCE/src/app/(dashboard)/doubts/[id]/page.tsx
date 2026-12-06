@@ -21,7 +21,7 @@ export default async function DoubtDetailsPage({ params }: { params: Promise<{ i
   // Fetch doubt details (RLS handles batch access control)
   const { data: doubt, error } = await supabase
     .from('doubts')
-    .select('*, author:profiles(name, avatar_url, role), course:courses(id, title), lesson:lessons(id, title)')
+    .select('*, author:public_profiles(name, avatar_url, role:public_profile_type), course:courses(id, title), lesson:lessons(id, title)')
     .eq('id', id)
     .single();
 
@@ -43,7 +43,7 @@ export default async function DoubtDetailsPage({ params }: { params: Promise<{ i
 
   const { data: replies } = await supabase
     .from('doubt_replies')
-    .select('*, author:profiles!doubt_replies_user_id_fkey(name, avatar_url, role)')
+    .select('*, author:public_profiles!doubt_replies_user_id_fkey(name, avatar_url, role:public_profile_type)')
     .eq('doubt_id', id)
     .order('created_at', { ascending: true });
 

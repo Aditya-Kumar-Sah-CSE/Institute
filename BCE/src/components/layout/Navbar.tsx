@@ -328,10 +328,10 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
               type="button" 
               className="nav-agent-btn"
               onClick={() => window.dispatchEvent(new Event('toggleSmartAgentDrawer'))}
-              title="Open Smart Agent"
+              title="Open Debuggerzz AI"
             >
               <Bot size={14} style={{ color: 'var(--neon-cyan)' }} />
-              <span>Smart Agent</span>
+              <span>Debuggerzz AI</span>
             </button>
 
             <div className="theme-toggle-nav-item">

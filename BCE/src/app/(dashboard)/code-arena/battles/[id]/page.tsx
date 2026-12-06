@@ -13,7 +13,7 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
   // 1. Fetch battle details
   const { data: battle } = await supabase
     .from('coding_battles')
-    .select('id, title, description, status, start_time, end_time, duration_minutes, creator_role, join_code, visibility, created_by, created_at, profiles:created_by(full_name:name)')
+    .select('id, title, description, status, start_time, end_time, duration_minutes, creator_role, join_code, visibility, created_by, created_at, profiles:public_profiles(full_name:name)')
     .eq('id', battleId)
     .maybeSingle();
 
@@ -70,7 +70,7 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
   // 3. Fetch participants roster
   const { data: participants } = await supabase
     .from('coding_battle_participants')
-    .select('score, rank, joined_at, profiles(id, full_name:name, email, avatar_url)')
+    .select('score, rank, joined_at, profiles:public_profiles(id, full_name:name, avatar_url)')
     .eq('battle_id', battleId)
     .order('score', { ascending: false });
 

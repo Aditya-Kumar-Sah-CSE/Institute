@@ -3,7 +3,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import '@/components/shared/MonthlyCelebrator.css';
 
-export default function CrownBanner({ rank, companyName = 'Institute', monthDate }: { rank: number; companyName?: string; monthDate: string }) {
+export default function CrownBanner({ rank, companyName = 'Debuggerzz', monthDate }: { rank: number; companyName?: string; monthDate: string }) {
   const [showPopup, setShowPopup] = useState(false);
   const [mounted, setMounted] = useState(() => typeof window !== 'undefined');
   const [isSharing, setIsSharing] = useState(false);

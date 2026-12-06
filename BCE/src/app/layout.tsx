@@ -9,8 +9,8 @@ export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
-  themeColor: '#0d0f1e',
-  colorScheme: 'dark',
+  themeColor: '#f8fafc',
+  colorScheme: 'light',
 };
  
 export const metadata: Metadata = {
@@ -60,7 +60,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning>
       <body suppressHydrationWarning>
-        <ThemeProvider attribute="data-theme" defaultTheme="dark" enableSystem={false} disableTransitionOnChange={false}>
+        <ThemeProvider attribute="data-theme" defaultTheme="light" enableSystem={false} disableTransitionOnChange={false}>
           <GlobalAgentProvider>
             <AgentInteractionCursor />
             <AuthChangeHandler />

@@ -1,7 +1,7 @@
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { redirect } from 'next/navigation';
 import Card from '@/components/ui/Card';
 import StudentLeaderboardTable from './components/StudentLeaderboardTable';
-import Link from 'next/link';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import { Users, Activity, CheckCircle, Zap } from 'lucide-react';
 
@@ -9,27 +9,40 @@ export default async function AdminStudentsPage() {
   const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user?.id).single();
-  const isInstructor = profile?.role === 'instructor';
+  if (!user) redirect('/login');
+  const { data: profile } = await supabase.from('profiles').select('role, status').eq('id', user.id).single();
+  const role = (profile?.role || '').toLowerCase();
+  if (profile?.status !== 'active' || !['admin', 'super_admin', 'superadmin', 'developer', 'instructor'].includes(role)) redirect('/dashboard');
+  const isInstructor = role === 'instructor';
+  const isPlatformAdmin = ['admin', 'super_admin', 'superadmin', 'developer'].includes(role);
+  const adminClient = await createAdminClient();
 
-  // Fetch all users and their enrollments to calculate progress
-  // We need all users to show member breakdown, but only students for the table
-  const { data: allUsers } = await supabase
-    .from('profiles')
-    .select(`
-      *,
-      enrollments (
-        id,
-        progress,
-        status,
-        course_id,
-        courses (
-          title,
-          created_by
-        )
-      )
-    `)
-    .order('xp', { ascending: false });
+  let allUsers: any[] = [];
+  if (isPlatformAdmin) {
+    const { data } = await adminClient.from('profiles').select(`*, enrollments(id, progress, status, course_id, courses(title, created_by))`).order('xp', { ascending: false });
+    allUsers = data || [];
+  } else {
+    // Instructor roster access is scoped to courses they own. Public profile
+    // fields are joined to private contact data only on this authorized server path.
+    const { data: courses } = await adminClient.from('courses').select('id').eq('created_by', user.id);
+    const courseIds = (courses || []).map(course => course.id);
+    if (courseIds.length) {
+      const { data: enrollmentRows } = await adminClient.from('enrollments')
+        .select('id, user_id, progress, status, course_id, courses(title, created_by)')
+        .in('course_id', courseIds);
+      const userIds = [...new Set((enrollmentRows || []).map(row => row.user_id))];
+      const [{ data: publicRows }, { data: privateRows }] = await Promise.all([
+        adminClient.from('public_profiles').select('id, name, xp, level').in('id', userIds),
+        adminClient.from('profiles').select('id, email, created_at, last_active_at, role, status, graduation_period').in('id', userIds),
+      ]);
+      const publicById = new Map((publicRows || []).map(row => [row.id, row]));
+      const privateById = new Map((privateRows || []).map(row => [row.id, row]));
+      allUsers = userIds.map(id => {
+        const enr = (enrollmentRows || []).filter(row => row.user_id === id);
+        return { ...publicById.get(id), ...privateById.get(id), enrollments: enr };
+      }).filter(row => row.id).sort((a, b) => (b.xp || 0) - (a.xp || 0));
+    }
+  }
 
   const students = allUsers?.filter(u => u.role === 'student') || [];
   const instructors = allUsers?.filter(u => u.role === 'instructor') || [];

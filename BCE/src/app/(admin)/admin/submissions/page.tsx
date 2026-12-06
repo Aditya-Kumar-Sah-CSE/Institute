@@ -1,11 +1,9 @@
 import { createClient, createAdminClient } from '@/lib/supabase/server';
-import Card from '@/components/ui/Card';
-import Button from '@/components/ui/Button';
 import { awardXP } from '@/features/auth/actions/auth';
 import { revalidatePath } from 'next/cache';
 
-import Link from 'next/link';
 import SubmissionsReviewTabs from '@/features/admin/components/SubmissionsReviewTabs';
+import { redirect } from 'next/navigation';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +21,9 @@ export default async function SubmissionsPage(props: {
   const adminSupabase = await createAdminClient();
 
   const { data: { user } } = await supabase.auth.getUser();
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', user?.id).single();
+  if (!user) redirect('/login');
+  const { data: profile } = await supabase.from('profiles').select('role, status').eq('id', user.id).single();
+  if (profile?.status !== 'active' || !['admin', 'super_admin', 'superadmin', 'developer'].includes((profile?.role || '').toLowerCase())) redirect('/dashboard');
 
   const query = adminSupabase
     .from('submissions')
@@ -42,6 +42,11 @@ export default async function SubmissionsPage(props: {
 
   async function reviewSubmission(formData: FormData) {
     'use server';
+    const userClient = await createClient();
+    const { data: { user: actor } } = await userClient.auth.getUser();
+    if (!actor) throw new Error('Not authenticated');
+    const { data: actorProfile } = await userClient.from('profiles').select('role, status').eq('id', actor.id).single();
+    if (actorProfile?.status !== 'active' || !['admin', 'super_admin', 'superadmin', 'developer'].includes((actorProfile?.role || '').toLowerCase())) throw new Error('Unauthorized');
     const sb = await createAdminClient();
     const submissionId = formData.get('submissionId') as string;
     const action = formData.get('action') as 'approve' | 'reject';

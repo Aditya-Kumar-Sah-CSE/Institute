@@ -143,7 +143,7 @@ const getCachedPreviewCourses = unstable_cache(
 
     let query = supabase
       .from('courses')
-      .select('id, title, description, thumbnail_url, difficulty, tags, lesson_count, created_by, profiles!courses_created_by_fkey(name)')
+      .select('id, title, description, thumbnail_url, difficulty, tags, lesson_count, created_by, profiles:public_profiles!courses_created_by_fkey(name)')
       .eq('is_published', true)
       .eq('is_deleted', false)
       .order('created_at', { ascending: false });
@@ -190,7 +190,7 @@ const getCachedPreviewCourses = unstable_cache(
     const courseIds = coursesList.map((c) => c.id);
     const [profsRes, reviewsRes] = await Promise.all([
       missingUserIds.length > 0
-        ? supabase.from('profiles').select('id, name').in('id', missingUserIds)
+        ? (supabase as any).from('public_profiles').select('id, name').in('id', missingUserIds)
         : Promise.resolve({ data: [] as any[] }),
       courseIds.length > 0
         ? supabase
@@ -408,7 +408,7 @@ const getCachedExploreCourseDetails = unstable_cache(
     let course: any = null;
     const { data: primaryCourse, error: cErr } = await adminClient
       .from('courses')
-      .select('id, title, description, difficulty, thumbnail_url, tags, total_xp, lesson_count, is_published, is_deleted, created_by, created_at, profiles!courses_created_by_fkey(name, avatar_url)')
+      .select('id, title, description, difficulty, thumbnail_url, tags, total_xp, lesson_count, is_published, is_deleted, created_by, created_at, profiles:public_profiles!courses_created_by_fkey(name, avatar_url)')
       .eq('id', courseId)
       .eq('is_published', true)
       .eq('is_deleted', false)
@@ -426,7 +426,7 @@ const getCachedExploreCourseDetails = unstable_cache(
         .single();
       if (!rawCourse) return { data: null, error: 'Course not found' };
       const { data: prof } = await adminClient
-        .from('profiles')
+        .from('public_profiles')
         .select('name, avatar_url')
         .eq('id', rawCourse.created_by)
         .maybeSingle();
@@ -446,7 +446,7 @@ const getCachedExploreCourseDetails = unstable_cache(
     ] = await Promise.all([
       adminClient
         .from('course_instructors')
-        .select('instructor_id, profiles(name, avatar_url)')
+        .select('instructor_id, profiles:public_profiles!course_instructors_instructor_id_fkey(name, avatar_url)')
         .eq('course_id', courseId),
       fetchCourseLessonsSlice(adminClient, courseId, from, to),
       adminClient
@@ -456,7 +456,7 @@ const getCachedExploreCourseDetails = unstable_cache(
         .limit(30),
       adminClient
         .from('course_notices')
-        .select('id, title, content, created_at, profiles:created_by(name)')
+        .select('id, title, content, created_at, profiles:public_profiles!course_notices_created_by_fkey(name)')
         .eq('course_id', courseId)
         .order('created_at', { ascending: false })
         .limit(10),
@@ -468,20 +468,20 @@ const getCachedExploreCourseDetails = unstable_cache(
         .limit(5),
       adminClient
         .from('doubts')
-        .select('id, title, description, status, likes_count, created_at, profiles:user_id(name)', { count: 'exact' })
+        .select('id, title, description, status, likes_count, created_at, profiles:public_profiles!doubts_user_id_fkey(name)', { count: 'exact' })
         .eq('course_id', courseId)
         .order('created_at', { ascending: false })
         .limit(10),
       adminClient
         .from('enrollments')
-        .select('id, enrolled_at, profiles(id, name, avatar_url)', { count: 'exact' })
+        .select('id, enrolled_at, profiles:public_profiles!enrollments_user_id_fkey(id, name, avatar_url)', { count: 'exact' })
         .eq('course_id', courseId)
         .eq('status', 'approved')
         .order('enrolled_at', { ascending: false })
         .limit(16),
       adminClient
         .from('course_reviews')
-        .select('id, rating, review_text, created_at, profiles(name, avatar_url)')
+        .select('id, rating, review_text, created_at, profiles:public_profiles!course_reviews_user_id_fkey(name, avatar_url)')
         .eq('course_id', courseId)
         .eq('status', 'published')
         .eq('is_public', true)
@@ -777,7 +777,7 @@ const getCachedExploreSheetDetails = unstable_cache(
     // 1. Sheet info (only allow exploring public sheets)
     const { data: sheet, error: sErr } = await adminClient
       .from('coding_sheets')
-      .select('id, title, description, is_public, enrollment_access, youtube_url, attachment_type, attachment_url, sheet_type, metadata, created_at, profiles:created_by(name)')
+      .select('id, title, description, is_public, enrollment_access, youtube_url, attachment_type, attachment_url, sheet_type, metadata, created_at, profiles:public_profiles!coding_sheets_created_by_fkey(name)')
       .eq('id', sheetId)
       .eq('is_public', true)
       .single();
@@ -795,13 +795,13 @@ const getCachedExploreSheetDetails = unstable_cache(
       adminClient.rpc('get_sheet_community_stats', { p_sheet_id: sheetId, p_sheet_type: sheetType, p_limit: 15 } as any),
       adminClient
         .from('coding_sheet_enrollments')
-        .select('user_id, enrolled_at, profiles(id, name, avatar_url)', { count: 'exact' })
+        .select('user_id, enrolled_at, profiles:public_profiles!coding_sheet_enrollments_user_id_fkey(id, name, avatar_url)', { count: 'exact' })
         .eq('sheet_id', sheetId)
         .order('enrolled_at', { ascending: false })
         .limit(16),
       adminClient
         .from('sheet_reviews')
-        .select('id, rating, review_text, created_at, profiles(name, avatar_url)')
+        .select('id, rating, review_text, created_at, profiles:public_profiles!sheet_reviews_user_id_fkey(name, avatar_url)')
         .eq('sheet_id', sheetId)
         .eq('status', 'published')
         .eq('is_public', true)

@@ -1,20 +1,23 @@
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { redirect } from 'next/navigation';
 import CourseManager from '@/features/admin/components/CourseManager';
-import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 
 export default async function AdminCoursesPage() {
   const supabase = await createClient();
 
   const { data: { user } } = await supabase.auth.getUser();
+  if (!user) redirect('/login');
   const { data: profile } = await supabase
     .from('profiles')
-    .select('id, name, full_name:name, email, role, institute_id')
-    .eq('id', user?.id)
+    .select('id, name, full_name:name, email, role, status')
+    .eq('id', user.id)
     .single();
+  const actorRole = (profile?.role || '').toLowerCase();
+  if (profile?.status !== 'active' || !['instructor', 'admin', 'developer', 'faculty', 'super_admin', 'superadmin'].includes(actorRole)) redirect('/dashboard');
 
   const query = supabase
     .from('courses')
-    .select('*, profiles!courses_created_by_fkey(name), course_instructors(instructor_id)')
+    .select('*, profiles:public_profiles!courses_created_by_fkey(name), course_instructors(instructor_id)')
     .eq('is_deleted', false)
     .order('created_at', { ascending: false });
   
@@ -27,10 +30,12 @@ export default async function AdminCoursesPage() {
     'ADMIN', 'INSTRUCTOR', 'DEVELOPER', 'FACULTY', 'SUPER_ADMIN', 'SUPERADMIN'
   ];
 
-  const instructorsQuery = supabase
+  const adminClient = await createAdminClient();
+  const instructorsQuery = adminClient
     .from('profiles')
     .select('id, name, full_name:name, email, role')
     .in('role', ALLOWED_ROLES)
+    .eq('status', 'active')
     .order('name', { ascending: true });
 
   const { data: instructors } = await instructorsQuery;

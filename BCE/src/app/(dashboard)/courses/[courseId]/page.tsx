@@ -31,15 +31,16 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
 
   if (!user) redirect('/login');
 
-  const { data: currentUserProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
-  const isStaffUser = currentUserProfile && ['admin', 'instructor', 'developer'].includes(currentUserProfile.role);
+  const { data: currentUserProfile } = await supabase.from('profiles').select('role, status').eq('id', user.id).single();
+  const isStaffUser = currentUserProfile?.status === 'active' &&
+    ['admin', 'instructor', 'developer', 'super_admin', 'superadmin'].includes(currentUserProfile.role);
 
   // Fetch course with explicit foreign key relationship and robust fallback to prevent false 404s
   let course: any = null;
 
   const { data: primaryCourse } = await supabase
     .from('courses')
-    .select('*, profiles!courses_created_by_fkey(name)')
+    .select('*, profiles:public_profiles!courses_created_by_fkey(name)')
     .eq('id', courseId)
     .single();
 
@@ -54,8 +55,8 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
       .single();
 
     if (rawCourse) {
-      const { data: creatorProfile } = await supabase
-        .from('profiles')
+      const { data: creatorProfile } = await (supabase as any)
+        .from('public_profiles')
         .select('name')
         .eq('id', rawCourse.created_by)
         .maybeSingle();
@@ -71,7 +72,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
         
       if (adminCourse) {
         const { data: creatorProfile } = await adminClient
-          .from('profiles')
+          .from('public_profiles')
           .select('name')
           .eq('id', adminCourse.created_by)
           .maybeSingle();
@@ -122,14 +123,14 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
 
   const adminClient = await createAdminClient();
   const [
-    { data: enrolledStudents },
+    { data: enrollmentRows },
     reviewsData,
     { count: doubtsCount },
     { count: mcqsCount }
   ] = await Promise.all([
     adminClient
       .from('enrollments')
-      .select('id, user_id, status, profiles(id, name, email, avatar_url, institute_id)')
+      .select('id, user_id, status')
       .eq('course_id', courseId)
       .eq('status', 'approved'),
     getCourseReviewsData(courseId, user.id),
@@ -140,6 +141,29 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
   const isEnrolled = !!(enrollment && enrollment.status === 'approved');
   const isCourseCompleted = !!userCertificate || (enrollment && (enrollment.progress || 0) >= 1.0);
   const canAccessLessons = Boolean(isEnrolled || isStaffUser || course.created_by === user.id);
+  const canViewPrivateStudentDetails = Boolean(
+    currentUserProfile?.status === 'active' &&
+    (['admin', 'super_admin', 'superadmin'].includes(currentUserProfile.role) ||
+      course.created_by === user.id || isAssignedCourseFaculty)
+  );
+  const enrollmentUserIds = [...new Set((enrollmentRows || []).map((row: any) => row.user_id))];
+  const [{ data: publicStudentProfiles }, { data: privateStudentProfiles }] = await Promise.all([
+    enrollmentUserIds.length
+      ? (adminClient as any).from('public_profiles').select('id, name, avatar_url').in('id', enrollmentUserIds)
+      : Promise.resolve({ data: [] }),
+    canViewPrivateStudentDetails && enrollmentUserIds.length
+      ? adminClient.from('profiles').select('id, email, institute_id').in('id', enrollmentUserIds)
+      : Promise.resolve({ data: [] }),
+  ]);
+  const publicStudentsById = new Map((publicStudentProfiles || []).map((profile: any) => [profile.id, profile]));
+  const privateStudentsById = new Map((privateStudentProfiles || []).map((profile: any) => [profile.id, profile]));
+  const enrolledStudents = (enrollmentRows || []).map((row: any) => ({
+    ...row,
+    profiles: {
+      ...(publicStudentsById.get(row.user_id) || {}),
+      ...(privateStudentsById.get(row.user_id) || {}),
+    },
+  }));
 
   // Group curriculum cleanly by explicit week_number (or created_at date for legacy courses)
   const lessonsList = lessons || [];

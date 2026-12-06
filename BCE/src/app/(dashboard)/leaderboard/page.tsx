@@ -2,7 +2,6 @@ import { createClient, createAdminClient } from '@/lib/supabase/server';
 import LeaderboardTable from '@/features/leaderboard/components/LeaderboardTable';
 import CourseFilter from '@/features/leaderboard/components/CourseFilter';
 import FacultySection from '@/features/courses/components/FacultySection';
-import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import type { LeaderboardEntry, LevelName } from '@/types';
 import Card from '@/components/ui/Card';
 import XPBar from '@/components/shared/XPBar';
@@ -44,13 +43,9 @@ export default async function LeaderboardPage({
     allBadges = allB || [];
     earnedBadges = earnedB || [];
     if (p) {
-      const { count: higherXpCount } = await supabase
-        .from('profiles')
+      const { count: higherXpCount } = await (supabase as any)
+        .from('public_leaderboard_profiles')
         .select('id', { count: 'exact', head: true })
-        .eq('role', 'student')
-        .neq('email', SUPER_ADMIN_EMAIL)
-        .eq('is_verified', true)
-        .not('last_login_at', 'is', null)
         .gt('xp', p.xp || 0);
       currentUserRank = (higherXpCount || 0) + 1;
     }
@@ -87,89 +82,79 @@ export default async function LeaderboardPage({
   const coursesQuery = supabase.from('courses').select('id, title').eq('is_deleted', false);
 
   let profilesQuery;
-  let enrollmentsQuery;
+  let courseEnrollmentRows: Array<{ progress: number; user_id: string; profiles: any }> = [];
 
   if (filter === 'global' || filter === 'weekly') {
-    profilesQuery = supabase
-      .from('profiles')
-      .select('*, user_badges(count)')
-      .eq('role', 'student')
-      .neq('email', SUPER_ADMIN_EMAIL)
-      .eq('is_verified', true)
-      .not('last_login_at', 'is', null)
+    profilesQuery = (supabase as any)
+      .from('public_leaderboard_profiles')
+      .select('id, name, avatar_url, xp, level, badge_count')
       .order('xp', { ascending: false })
       .limit(100);
-  } else {
-    const adminClient = await createAdminClient();
-    enrollmentsQuery = adminClient
-      .from('enrollments')
-      .select('progress, user_id, profiles!inner(id, name, avatar_url, xp, level, role, is_verified, last_login_at, user_badges(count))')
-      .eq('course_id', filter)
-      .eq('profiles.role', 'student')
-      .neq('profiles.email', SUPER_ADMIN_EMAIL)
-      .eq('profiles.is_verified', true)
-      .not('profiles.last_login_at', 'is', null)
-      .order('progress', { ascending: false })
-      .limit(100);
+  } else if (user) {
+    const [courseRes, enrollmentRes, assignmentRes] = await Promise.all([
+      supabase.from('courses').select('is_published, created_by').eq('id', filter).maybeSingle(),
+      supabase.from('enrollments').select('id').eq('course_id', filter).eq('user_id', user.id).eq('status', 'approved').maybeSingle(),
+      supabase.from('course_instructors').select('id').eq('course_id', filter).eq('instructor_id', user.id).maybeSingle(),
+    ]);
+    const isStaff = userProfile?.status === 'active' &&
+      ['admin', 'super_admin', 'superadmin', 'developer', 'instructor'].includes(userProfile?.role || '');
+    const canViewCourseRanking = Boolean(
+      courseRes.data?.is_published || courseRes.data?.created_by === user.id ||
+      enrollmentRes.data || assignmentRes.data || isStaff
+    );
+
+    if (canViewCourseRanking) {
+      const adminClient = await createAdminClient();
+      const { data: enrollments } = await adminClient
+        .from('enrollments')
+        .select('progress, user_id')
+        .eq('course_id', filter)
+        .eq('status', 'approved')
+        .order('progress', { ascending: false })
+        .limit(100);
+      const userIds = [...new Set((enrollments || []).map((row) => row.user_id))];
+      const { data: publicProfiles } = userIds.length
+        ? await (supabase as any)
+            .from('public_leaderboard_profiles')
+            .select('id, name, avatar_url, xp, level, badge_count')
+            .in('id', userIds)
+        : { data: [] };
+      const profilesById = new Map((publicProfiles || []).map((profile: any) => [profile.id, profile]));
+      courseEnrollmentRows = (enrollments || [])
+        .flatMap((row) => {
+          const profile = profilesById.get(row.user_id);
+          return profile ? [{ ...row, profiles: profile }] : [];
+        });
+    }
   }
 
-  const facultyQuery = supabase
-    .from('profiles')
-    .select('id, name, avatar_url, role, institute_id, email')
-    .in('role', ['instructor', 'admin', 'developer'])
+  const facultyQuery = (supabase as any)
+    .from('public_profiles')
+    .select('id, name, avatar_url, public_profile_type')
+    .eq('public_profile_type', 'faculty')
     .order('name', { ascending: true });
 
-  const [coursesRes, profilesRes, enrollmentsRes, facultyRes] = await Promise.all([
+  const [coursesRes, profilesRes, facultyRes] = await Promise.all([
     coursesQuery,
     profilesQuery ? profilesQuery : Promise.resolve({ data: null }),
-    enrollmentsQuery ? enrollmentsQuery : Promise.resolve({ data: null }),
     facultyQuery
   ]);
 
-  const rawAdmins = facultyRes.data || [];
-  
-  let superAdminProfile = rawAdmins.find(
-    fac => SUPER_ADMIN_EMAIL && fac.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase()
-  );
-
-  if (!superAdminProfile && SUPER_ADMIN_EMAIL) {
-    const { data: saProfile } = await supabase
-      .from('profiles')
-      .select('id, name, avatar_url, role, institute_id, email')
-      .eq('email', SUPER_ADMIN_EMAIL)
-      .maybeSingle();
-    if (saProfile) {
-      superAdminProfile = saProfile;
-    }
-  }
-
-  const devMap = new Map<string, any>();
-  if (superAdminProfile) {
-    devMap.set(superAdminProfile.id, superAdminProfile);
-  }
-  rawAdmins.forEach(fac => {
-    if (fac.role === 'developer') {
-      devMap.set(fac.id, fac);
-    }
-  });
-
-  const developers = Array.from(devMap.values());
-  const devIds = new Set(developers.map(d => d.id));
-
-  const faculty = rawAdmins.filter(fac => !devIds.has(fac.id));
+  const developers: any[] = [];
+  const faculty = (facultyRes.data || []).map((profile: any) => ({ ...profile, role: 'faculty', institute_id: null }));
 
   const courses = coursesRes.data;
   let entries: LeaderboardEntry[] = [];
 
   if (filter === 'global' || filter === 'weekly') {
-    entries = (profilesRes.data || []).map((p, index) => ({
+    entries = (profilesRes.data || []).map((p: any, index: number) => ({
       rank: index + 1,
       id: p.id,
       name: p.name,
       avatar_url: p.avatar_url,
       xp: p.xp,
       level: p.level,
-      badge_count: p.user_badges[0]?.count || 0
+      badge_count: p.badge_count || 0
     }));
   } else {
     interface DBEnrollmentItem {
@@ -182,12 +167,12 @@ export default async function LeaderboardPage({
         xp: number;
         level: LevelName;
         role: string;
-        user_badges: { count: number }[];
+        badge_count: number;
       };
     }
 
     // Sort further by XP if progress is tied (which it usually is when multiple complete a course)
-    const sorted = (enrollmentsRes.data as unknown as DBEnrollmentItem[] || []).sort((a, b) => {
+    const sorted = (courseEnrollmentRows as DBEnrollmentItem[]).sort((a, b) => {
       if (b.progress !== a.progress) return b.progress - a.progress;
       return b.profiles.xp - a.profiles.xp; // tiebreaker: overall XP
     });
@@ -199,7 +184,7 @@ export default async function LeaderboardPage({
       avatar_url: e.profiles.avatar_url,
       xp: e.profiles.xp, // Global XP 
       level: e.profiles.level,
-      badge_count: e.profiles.user_badges[0]?.count || 0
+      badge_count: e.profiles.badge_count || 0
     }));
   }
 
@@ -294,10 +279,8 @@ export default async function LeaderboardPage({
             gap: 'var(--space-lg)' 
           }}>
             {developers.map(dev => {
-              const isSuperAdmin = SUPER_ADMIN_EMAIL && dev.email?.toLowerCase() === SUPER_ADMIN_EMAIL.toLowerCase();
-              const roleDisplay = isSuperAdmin 
-                ? 'Lead Developer' 
-                : (dev.role === 'developer' ? 'Developer' : dev.role);
+              const isSuperAdmin = false;
+              const roleDisplay = 'Developer';
 
               return (
                 <a 

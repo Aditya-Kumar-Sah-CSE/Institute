@@ -40,14 +40,10 @@ async def fetch_public_leaderboard(
         return []
 
     sql = """
-        SELECT id, name, avatar_url, COALESCE(xp, 0) AS xp, level,
-               COALESCE(streak_days, 0) AS streak_days,
-               COALESCE(total_active_days, 0) AS total_active_days
-        FROM public.profiles
-        WHERE role = 'student'
-          AND COALESCE(is_verified, true) = true
-          AND ($2::int IS NULL OR COALESCE(xp, 0) < $2)
-        ORDER BY COALESCE(xp, 0) DESC, created_at ASC
+        SELECT id, name, avatar_url, COALESCE(xp, 0) AS xp, level
+        FROM public.public_leaderboard_profiles
+        WHERE ($2::int IS NULL OR COALESCE(xp, 0) < $2)
+        ORDER BY COALESCE(xp, 0) DESC, id ASC
         LIMIT $1
     """
     async with db.connection() as conn:
@@ -59,8 +55,10 @@ async def fetch_public_leaderboard(
             avatar_url=r["avatar_url"],
             xp=int(r["xp"] or 0),
             level=r["level"],
-            streak_days=int(r["streak_days"] or 0),
-            total_active_days=int(r["total_active_days"] or 0),
+            # Activity metadata is private; retain the response keys as null for
+            # clients that still understand the legacy leaderboard shape.
+            streak_days=None,
+            total_active_days=None,
         )
         for r in rows
     ]

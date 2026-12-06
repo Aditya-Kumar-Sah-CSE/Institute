@@ -25,7 +25,7 @@ export default async function DiscussionPage({
     .from('doubts')
     .select(`
       *,
-      author:profiles(name, avatar_url, role),
+      author:public_profiles(name, avatar_url, role:public_profile_type),
       course:courses(title),
       lesson:lessons(title),
       tags:doubt_tags(tag_name),
@@ -44,7 +44,7 @@ export default async function DiscussionPage({
     .from('doubt_replies')
     .select(`
       *,
-      author:profiles(name, avatar_url, role),
+      author:public_profiles(name, avatar_url, role:public_profile_type),
       votes:reply_votes(user_id, vote_type)
     `)
     .eq('doubt_id', doubtId)

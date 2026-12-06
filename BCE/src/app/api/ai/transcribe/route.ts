@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getUser } from '@/lib/supabase/server';
+import { unavailableFeatureResponse } from '@/lib/production-feature-response';
 
 export async function POST(request: Request) {
   try {
@@ -10,6 +11,9 @@ export async function POST(request: Request) {
         { status: 401 }
       );
     }
+
+    const featureUnavailable = unavailableFeatureResponse('voice_ai');
+    if (featureUnavailable) return featureUnavailable;
 
     // 1. Check server-side STT API Key (GROQ_API_KEY or OPENAI_API_KEY)
     const apiKey = process.env.GROQ_API_KEY || process.env.OPENAI_API_KEY;

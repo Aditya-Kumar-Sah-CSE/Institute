@@ -1,6 +1,26 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { getCurrentTenant, generateTenantBaseUrl } from '@/lib/tenant';
+
+async function markProfileVerified(userId: string) {
+  const payload = {
+    is_verified: true,
+    last_login_at: new Date().toISOString(),
+  };
+
+  if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
+    try {
+      const adminClient = await createAdminClient();
+      const { error } = await adminClient.from('profiles').update(payload).eq('id', userId);
+      if (!error) return;
+    } catch {
+      // Fallback safely to user session update when service role is unavailable
+    }
+  }
+
+  const supabase = await createClient();
+  await supabase.from('profiles').update(payload).eq('id', userId);
+}
 
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
@@ -42,10 +62,7 @@ export async function GET(request: Request) {
     const { data: verifyData, error } = await supabase.auth.verifyOtp({ token_hash, type });
     if (!error) {
       if (verifyData.user) {
-        await supabase.from('profiles').update({
-          is_verified: true,
-          last_login_at: new Date().toISOString()
-        }).eq('id', verifyData.user.id);
+        await markProfileVerified(verifyData.user.id);
       }
       return NextResponse.redirect(`${origin}${safeRedirect}`);
     }
@@ -53,10 +70,7 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error && data.session && data.user) {
-      await supabase.from('profiles').update({
-        is_verified: true,
-        last_login_at: new Date().toISOString()
-      }).eq('id', data.user.id);
+      await markProfileVerified(data.user.id);
 
       const connectDrive = searchParams.get('connect_drive') === 'true';
       const providerToken = data.session.provider_token;

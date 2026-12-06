@@ -180,14 +180,14 @@ export async function getCoursePolls(courseId: string) {
     .from('course_polls')
     .select(`
       *,
-      profiles:created_by ( name ),
+      profiles:public_profiles ( name ),
       options:course_poll_options (
         id,
         option_text,
         votes:course_poll_votes (
           id,
           user_id,
-          profiles:user_id ( name )
+          profiles:public_profiles ( name )
         )
       )
     `)
@@ -237,14 +237,14 @@ export async function getDashboardPolls(courseIds: string[]) {
     .select(`
       *,
       courses ( title ),
-      profiles:created_by ( name ),
+      profiles:public_profiles ( name ),
       options:course_poll_options (
         id,
         option_text,
         votes:course_poll_votes (
           id,
           user_id,
-          profiles:user_id ( name )
+          profiles:public_profiles ( name )
         )
       )
     `)

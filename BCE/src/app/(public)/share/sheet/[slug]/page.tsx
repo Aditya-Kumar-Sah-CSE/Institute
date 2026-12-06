@@ -27,7 +27,7 @@ const getPublicSheetMetadata = cache(
       const isUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(slugOrId);
       let query = supabase
         .from('coding_sheets')
-        .select('id, slug, is_public, title, description, sheet_type, metadata, profiles!coding_sheets_created_by_fkey(name), coding_sheet_problems(count)');
+        .select('id, slug, is_public, title, description, sheet_type, metadata, profiles:public_profiles!created_by(name), coding_sheet_problems(count)');
       query = isUUID ? query.eq('id', slugOrId) : query.eq('slug', slugOrId);
       const { data: sheet, error } = await query.maybeSingle();
       if (error || !sheet || !sheet.is_public) return null;
@@ -50,7 +50,7 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { slug } = await params;
   const sheet: any = await getPublicSheetMetadata(slug);
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://smartlearn.in';
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || 'https://debuggerzz.in';
 
   if (!sheet) {
     return {
@@ -116,7 +116,7 @@ export default async function PublicSheetPage({
     notFound();
   }
 
-  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://smartlearn.in');
+  const baseUrl = process.env.NEXT_PUBLIC_APP_URL || process.env.NEXT_PUBLIC_SITE_URL || (typeof window !== 'undefined' ? window.location.origin : 'https://debuggerzz.in');
   const shareUrl = `${baseUrl}/share/sheet/${sheet.slug || sheet.id}`;
 
   if (sheet.sheet_type === 'SQL') {

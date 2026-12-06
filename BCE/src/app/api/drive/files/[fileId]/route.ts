@@ -25,11 +25,6 @@ export async function GET(
 
     const supabase = await createClient();
     const { data: { user } } = await supabase.auth.getUser();
-
-    if (!user) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
-    }
-
     const adminSb = await createAdminClient();
 
     // 1. Verify file ownership in user_drive_files
@@ -43,6 +38,33 @@ export async function GET(
       return NextResponse.json({ error: 'File not found' }, { status: 404 });
     }
 
+    // A Drive certificate is publicly viewable only while its owner is active
+    // and the exact proxy URL is listed in that owner's public certificate
+    // metadata. This does not make other files in the Certificates folder public.
+    const { data: ownerProfile } = await adminSb
+      .from('profiles')
+      .select('status, external_certificates')
+      .eq('id', fileRecord.user_id)
+      .maybeSingle();
+    const publicCertificateUrl = `/api/drive/files/${encodeURIComponent(fileId)}`;
+    const isPublicCertificate =
+      fileRecord.category === 'Certificates' &&
+      ownerProfile?.status === 'active' &&
+      Array.isArray(ownerProfile.external_certificates) &&
+      ownerProfile.external_certificates.some((certificate: { fileUrl?: unknown }) => {
+        if (typeof certificate?.fileUrl !== 'string') return false;
+        try {
+          const url = new URL(certificate.fileUrl, request.url);
+          return url.pathname === publicCertificateUrl;
+        } catch {
+          return false;
+        }
+      });
+
+    if (!user && !isPublicCertificate) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
+    }
+
     // Ownership / community visibility check:
     // Profile Images and Activity History (Progress stories) are shared with authenticated users;
     // all other Drive files remain strictly private to owner / admin / developer.
@@ -50,7 +72,7 @@ export async function GET(
       fileRecord.category === 'Profile Image' ||
       fileRecord.category === 'Activity History';
 
-    if (fileRecord.user_id !== user.id && !isSharedSocialAsset) {
+    if (user && fileRecord.user_id !== user.id && !isSharedSocialAsset && !isPublicCertificate) {
       // Check if requester is admin
       const { data: profile } = await adminSb
         .from('profiles')
@@ -112,7 +134,11 @@ export async function GET(
 
     const headers: Record<string, string> = {
       'Content-Type': fileRecord.mime_type || driveRes.headers.get('Content-Type') || 'application/octet-stream',
-      'Cache-Control': isSharedSocialAsset ? 'private, max-age=86400' : 'private, max-age=3600',
+      'Cache-Control': isPublicCertificate
+        ? 'public, max-age=3600'
+        : isSharedSocialAsset
+          ? 'private, max-age=86400'
+          : 'private, max-age=3600',
       'Accept-Ranges': 'bytes',
     };
 

@@ -39,7 +39,7 @@ export default async function DoubtsRedirectPage() {
       .from('doubts')
       .select(`
         *, 
-        author:profiles(name, avatar_url, role), 
+        author:public_profiles(name, avatar_url, role:public_profile_type),
         course:courses(id, title), 
         lesson:lessons(id, title),
         view_count:doubt_views(count),
@@ -98,7 +98,7 @@ export default async function DoubtsRedirectPage() {
     .from('doubts')
     .select(`
       *, 
-      author:profiles(name, avatar_url, role), 
+      author:public_profiles(name, avatar_url, role:public_profile_type),
       course:courses(id, title), 
       lesson:lessons(id, title),
       view_count:doubt_views(count),

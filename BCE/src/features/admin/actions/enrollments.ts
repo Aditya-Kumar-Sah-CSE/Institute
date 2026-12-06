@@ -11,16 +11,37 @@ export async function getAllPendingEnrollments() {
 
   if (!user) return { error: 'Not logged in' };
 
-  // Fetch all pending enrollments globally for Admins
-  const { data: enrollments, error } = await supabase
+  const { data: profile } = await supabase.from('profiles').select('role, status').eq('id', user.id).single();
+  const role = (profile?.role || '').toLowerCase();
+  const isPlatformAdmin = ['super_admin', 'superadmin', 'admin', 'developer', 'platform_owner'].includes(role);
+  if (profile?.status !== 'active' || (!isPlatformAdmin && role !== 'instructor')) return { error: 'Unauthorized' };
+  const adminSupabase = await createAdminClient();
+  let courseIds: string[] | null = null;
+  if (!isPlatformAdmin) {
+    const [{ data: created }, { data: assigned }] = await Promise.all([
+      adminSupabase.from('courses').select('id').eq('created_by', user.id),
+      adminSupabase.from('course_instructors').select('course_id').eq('instructor_id', user.id),
+    ]);
+    courseIds = [...new Set([...(created || []).map(row => row.id), ...(assigned || []).map(row => row.course_id)])];
+    if (!courseIds.length) return { data: [] };
+  }
+  let query = adminSupabase
     .from('enrollments')
-    .select('id, status, enrolled_at, courses(title), profiles!inner(name, email)')
+    .select('id, user_id, course_id, status, enrolled_at, courses(title)')
     .eq('status', 'pending')
     .order('enrolled_at', { ascending: false });
+  if (courseIds) query = query.in('course_id', courseIds);
+  const { data: rows, error } = await query;
 
   if (error) return { error: error.message };
-
-  return { data: enrollments };
+  const ids = [...new Set((rows || []).map(row => row.user_id))];
+  const [{ data: publicProfiles }, { data: privateProfiles }] = await Promise.all([
+    adminSupabase.from('public_profiles').select('id, name, avatar_url').in('id', ids),
+    adminSupabase.from('profiles').select('id, email').in('id', ids),
+  ]);
+  const publicById = new Map((publicProfiles || []).map(row => [row.id, row]));
+  const privateById = new Map((privateProfiles || []).map(row => [row.id, row]));
+  return { data: (rows || []).map(row => ({ ...row, profiles: { ...publicById.get(row.user_id), ...privateById.get(row.user_id) } })) };
 }
 
 export async function adminApproveEnrollment(enrollmentId: string) {

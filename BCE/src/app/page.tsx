@@ -32,9 +32,9 @@ export default async function LandingPage() {
   const companyName = settings?.company_name || hero?.hero_heading || 'Debuggerzz';
   const tagline = settings?.tagline || '';
 
-  const logoUrl = settings?.logo_url;
+  const logoUrl = settings?.logo_url || '/images/debuggerzz-logo.png';
 
-  const heroImageUrl = hero?.hero_image_url || '/images/hero_img.png';
+  const heroImageUrl = hero?.hero_image_url || '/images/debuggerzz-hero.png';
 
   const coursesCount = coursesRes.data?.length || 0;
   const sheetsList = sheetsRes.data || [];
@@ -218,6 +218,22 @@ export default async function LandingPage() {
         <div className="footer-content">
           <div className="footer-brand">
             <div className="landing-logo">
+              {logoUrl && (
+                <Image
+                  src={logoUrl}
+                  alt={`${companyName} logo`}
+                  width={32}
+                  height={32}
+                  unoptimized
+                  style={{
+                    width: '32px',
+                    height: '32px',
+                    objectFit: 'cover',
+                    borderRadius: '9999px',
+                    border: '1.5px solid color-mix(in srgb, var(--human-primary) 35%, var(--border-default))',
+                  }}
+                />
+              )}
               <span className="logo-text">{companyName}</span>
             </div>
             {tagline && <p className="footer-desc">{tagline}</p>}

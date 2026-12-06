@@ -38,7 +38,7 @@ class FakeConnection:
         return None
 
     async def fetch(self, query: str, *args):
-        if "FROM public.profiles" in query:
+        if "FROM public.public_leaderboard_profiles" in query:
             return [p for p in self._profiles.values() if p.get("role") == "student"]
         if "FROM public.courses" in query:
             return [c for c in self._courses if c["is_published"]]
@@ -113,7 +113,7 @@ def _setup_test_app():
             "email": "a@example.com",
             "name": "Student A",
             "role": "student",
-            "status": "approved",
+            "status": "active",
             "institution_id": None,
             "xp": 420,
             "avatar_url": None,
@@ -126,7 +126,7 @@ def _setup_test_app():
             "email": "b@example.com",
             "name": "Student B",
             "role": "student",
-            "status": "approved",
+            "status": "active",
             "institution_id": None,
             "xp": 150,
             "avatar_url": None,
@@ -139,7 +139,7 @@ def _setup_test_app():
             "email": "admin@example.com",
             "name": "Admin User",
             "role": "admin",
-            "status": "approved",
+            "status": "active",
             "institution_id": None,
             "xp": 900,
         },
@@ -229,6 +229,9 @@ def test_health_headers_and_phase_a_public_routes():
     r_lb = client.get("/api/v1/platform/leaderboard?limit=10")
     assert r_lb.status_code == 200
     assert len(r_lb.json()["data"]) == 2
+    assert r_lb.json()["data"][1]["name"] == "Student B"
+    assert r_lb.json()["data"][1]["streak_days"] is None
+    assert r_lb.json()["data"][1]["total_active_days"] is None
     # Must never expose student email addresses publicly
     assert "email" not in r_lb.json()["data"][0]
 

@@ -1,17 +1,16 @@
 'use client';
 
 import { useState } from 'react';
-import { User, Award, Code2, Users, Star, Flame, Trophy } from 'lucide-react';
+import { Award, Code2, Users, Star, Flame, Trophy } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import LoginRequiredModal from '@/components/shared/LoginRequiredModal';
 
 interface PublicProfileViewerProps {
   profile: any;
   isCodingProfile?: boolean;
-  shareExpiresAt: string;
 }
 
-export default function PublicProfileViewer({ profile, isCodingProfile = false, shareExpiresAt }: PublicProfileViewerProps) {
+export default function PublicProfileViewer({ profile, isCodingProfile = false }: PublicProfileViewerProps) {
   const [showLoginModal, setShowLoginModal] = useState(false);
 
   return (
@@ -43,11 +42,8 @@ export default function PublicProfileViewer({ profile, isCodingProfile = false, 
           <h2 style={{ fontSize: '22px', fontWeight: 800, margin: '0 0 4px 0', color: '#ffffff' }}>{profile.name || 'Anonymous User'}</h2>
           <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
             <span style={{ fontSize: '11px', color: '#38bdf8', background: 'rgba(56,189,248,0.1)', padding: '2px 8px', borderRadius: '10px', fontWeight: 600 }}>
-              {profile.role?.toUpperCase() || 'STUDENT'}
+              {profile.public_profile_type?.toUpperCase() || 'STUDENT'}
             </span>
-            {profile.graduation_period && (
-              <span style={{ fontSize: '11px', color: '#94a3b8' }}>Class of {profile.graduation_period}</span>
-            )}
           </div>
         </div>
       </div>
@@ -83,7 +79,6 @@ export default function PublicProfileViewer({ profile, isCodingProfile = false, 
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '10px', color: '#64748b', textTransform: 'uppercase', marginBottom: '4px' }}>
               <Flame size={12} style={{ color: '#f97316' }} /> Coding Streaks
             </div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#f97316' }}>{profile.streak_days || 0} Days Active Streak</div>
           </div>
         </div>
       ) : (
@@ -99,7 +94,6 @@ export default function PublicProfileViewer({ profile, isCodingProfile = false, 
           }}>
             <div style={{ background: 'rgba(0,0,0,0.2)', padding: '16px', borderRadius: '8px', border: '1px solid rgba(255,255,255,0.03)', textAlign: 'center' }}>
               <div style={{ fontSize: '24px', fontWeight: 800, color: 'var(--neon-cyan)', marginBottom: '4px' }}>
-                {profile.streak_days || 0}
               </div>
               <div style={{ fontSize: '9px', color: '#64748b', textTransform: 'uppercase' }}>Streak Days</div>
             </div>

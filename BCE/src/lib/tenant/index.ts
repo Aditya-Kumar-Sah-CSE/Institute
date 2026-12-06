@@ -192,10 +192,10 @@ export function generateTenantBaseUrl(slug: string, origin?: string): string {
   if (!slug) return origin || '';
   if (typeof window !== 'undefined') {
     const currentOrigin = window.location.origin;
-    if (currentOrigin.includes('localhost')) {
+    if (currentOrigin.includes('localhost') || currentOrigin.includes('vercel.app')) {
       return `${currentOrigin}/${slug}`;
     }
-    return `https://${slug}.smartlearn.in`;
+    return `https://${slug}.debuggerzz.in`;
   }
   return origin ? `${origin}/${slug}` : `/${slug}`;
 }

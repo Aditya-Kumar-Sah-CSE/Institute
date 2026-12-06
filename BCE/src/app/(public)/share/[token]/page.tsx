@@ -1,6 +1,6 @@
 import { createClient } from '@/lib/supabase/server';
 import { notFound } from 'next/navigation';
-import { ShieldAlert, Globe, Lock, BookOpen, User, Award, ExternalLink } from 'lucide-react';
+import { ShieldAlert, Globe, Award } from 'lucide-react';
 import Link from 'next/link';
 import CertificateRenderer from '@/features/code-arena/components/CertificateRenderer';
 import PublicCourseViewer from './PublicCourseViewer';
@@ -127,7 +127,7 @@ export default async function PublicSharePage({ params }: ShareProps) {
   if (shareToken.resource_type === 'certificate') {
     const { data: cert } = await supabase
       .from('certificates')
-      .select('*, courses(title, created_by), coding_battles(title, created_by), profiles!certificates_user_id_fkey(name, role)')
+      .select('*, courses(title, created_by), coding_battles(title, created_by), profiles:public_profiles!certificates_user_id_fkey(name, role:public_profile_type)')
       .eq('id', shareToken.resource_id)
       .maybeSingle();
 
@@ -159,9 +159,9 @@ export default async function PublicSharePage({ params }: ShareProps) {
       />
     );
   } else if (shareToken.resource_type === 'profile' || shareToken.resource_type === 'coding_profile') {
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('id, name, avatar_url, role, graduation_period, streak_days, xp, level')
+    const { data: profile } = await (supabase as any)
+      .from('public_profiles')
+      .select('id, name, avatar_url, public_profile_type, xp, level')
       .eq('id', shareToken.resource_id)
       .maybeSingle();
 
@@ -171,7 +171,6 @@ export default async function PublicSharePage({ params }: ShareProps) {
       <PublicProfileViewer 
         profile={profile}
         isCodingProfile={shareToken.resource_type === 'coding_profile'}
-        shareExpiresAt={shareToken.expires_at}
       />
     );
   } else if (shareToken.resource_type === 'badge') {

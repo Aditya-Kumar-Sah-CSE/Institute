@@ -1711,11 +1711,11 @@ export default function CodeEditor({
                 padding: '3px 8px',
                 cursor: 'default'
               }}
-              title="Smart Agent actively evaluates algorithmic complexity and code efficiency in the background"
+              title="Debuggerzz AI actively evaluates algorithmic complexity and code efficiency in the background"
             >
               <Brain size={12} className={isAnalyzing ? 'animate-pulse' : ''} style={{ color: isAnalyzing ? '#f59e0b' : 'var(--neon-cyan)' }} />
               <span style={{ fontWeight: 650 }}>
-                {isAnalyzing ? 'Smart Agent: Analyzing…' : `Agent: ${liveAnalysis.analyzedTime} • ${liveAnalysis.analyzedSpace} • ${liveAnalysis.overallRating}/10`}
+                {isAnalyzing ? 'Debuggerzz AI: Analyzing…' : `AI: ${liveAnalysis.analyzedTime} • ${liveAnalysis.analyzedSpace} • ${liveAnalysis.overallRating}/10`}
               </span>
             </div>
           </div>

@@ -105,7 +105,7 @@ Science Stream
     the interface for mobile users.
 \\end{itemize}
 
-\\textbf{SmartLearn -- Gamified Learning Platform}
+\\textbf{Debuggerzz -- Official Coding Club \\& Learning Platform}
 \\hfill \\textit{Next.js, React, PostgreSQL, Supabase}
 \\begin{itemize}
     \\item Designed an EdTech platform combining structured courses,

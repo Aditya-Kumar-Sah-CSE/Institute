@@ -12,7 +12,7 @@ export default async function CourseBuilderPage({ params }: { params: Promise<{ 
 
   const { data: profile } = await supabase
     .from('profiles')
-    .select('role')
+    .select('role, status')
     .eq('id', user.id)
     .single();
 
@@ -21,7 +21,7 @@ export default async function CourseBuilderPage({ params }: { params: Promise<{ 
     'admin', 'instructor', 'developer', 'faculty', 'super_admin', 'superadmin'
   ];
 
-  if (!roleLower || !ALLOWED_STAFF_ROLES.includes(roleLower)) {
+  if (profile?.status !== 'active' || !roleLower || !ALLOWED_STAFF_ROLES.includes(roleLower)) {
     console.warn(`[CourseBuilderPage] Access denied: User ${user.id} role '${profile?.role}' not authorized.`);
     notFound();
   }
@@ -69,7 +69,7 @@ export default async function CourseBuilderPage({ params }: { params: Promise<{ 
   if (assignmentIds.length > 0) {
     const { data: subs } = await adminSupabase
       .from('submissions')
-      .select('*, profiles(name, avatar_url)')
+      .select('*, profiles:public_profiles(name, avatar_url)')
       .in('assignment_id', assignmentIds);
     submissions = subs || [];
   }

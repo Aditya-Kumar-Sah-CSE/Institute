@@ -509,7 +509,7 @@ export default function BattleEndScreen({
                   </g>
                 )}
 
-                {/* TOP CENTER: Smart Learn Branding */}
+                {/* TOP CENTER: Debuggerzz Branding */}
                 <g transform="translate(600, 95)">
                   <g transform="translate(0, -28)">
                     <polygon points="0,-18 16,0 0,18 -16,0" fill="url(#cyanPurpleGrad)" opacity="0.9" />

@@ -1,9 +1,9 @@
 from contextlib import asynccontextmanager
-from fastapi import FastAPI
+from fastapi import FastAPI, status
 from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.middleware.gzip import GZipMiddleware
-from fastapi.responses import ORJSONResponse
+from fastapi.responses import JSONResponse, ORJSONResponse
 
 from app.core.config import Settings, get_settings
 from app.core.database import DatabaseManager
@@ -24,6 +24,7 @@ from app.modules.lab.router import router as lab_router
 from app.modules.notifications.router import router as notifications_router
 from app.modules.platform.router import router as platform_router
 from app.modules.runtimes.router import router as runtimes_router
+from app.modules.platform.service import check_readiness
 from app.shared.middleware.request_context import RequestContextMiddleware
 from app.shared.services.http_client import HttpClientManager
 
@@ -89,6 +90,21 @@ def create_app(custom_settings: Settings | None = None) -> FastAPI:
     app.add_exception_handler(ApiError, api_error_handler)
     app.add_exception_handler(RequestValidationError, validation_error_handler)
     app.add_exception_handler(Exception, unhandled_exception_handler)
+
+    # Simple platform probes for hosts that expect /health and /ready.
+    # The versioned API probes remain available for existing clients.
+    @app.get("/health", include_in_schema=False)
+    async def root_health() -> dict[str, str]:
+        return {"status": "ok"}
+
+    @app.get("/ready", include_in_schema=False)
+    async def root_readiness() -> JSONResponse:
+        result = await check_readiness(db_manager)
+        ready = result.status == "ready"
+        return JSONResponse(
+            status_code=status.HTTP_200_OK if ready else status.HTTP_503_SERVICE_UNAVAILABLE,
+            content={"status": "ready" if ready else "unready"},
+        )
 
     prefix = f"/api/{settings.api_version}"
     app.include_router(platform_router, prefix=prefix)

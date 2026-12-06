@@ -25,7 +25,7 @@ export async function fetchUserChats(): Promise<ChatConversation[]> {
       *,
       members:chat_members(
         conversation_id, user_id, role, last_read_message_id, joined_at, is_pinned,
-        profile:profiles!chat_members_user_id_fkey(id, name, avatar_url, role, level)
+        profile:public_profiles!chat_members_user_id_fkey(id, name, avatar_url, role:public_profile_type, level)
       )
     `)
     .in('id', chatIds)
@@ -67,10 +67,10 @@ export async function fetchChatMessages(conversationId: string): Promise<ChatMes
     .from('chat_messages')
     .select(`
       *,
-      sender:profiles!chat_messages_sender_id_fkey(id, name, avatar_url, role),
+      sender:public_profiles!chat_messages_sender_id_fkey(id, name, avatar_url, role:public_profile_type),
       reply_to:chat_messages!reply_to_id(
         id, content, sender_id, attachment_type, attachment_link,
-        sender:profiles!chat_messages_sender_id_fkey(name)
+        sender:public_profiles!chat_messages_sender_id_fkey(name)
       ),
       reactions:message_reactions(message_id, user_id, emoji)
     `)

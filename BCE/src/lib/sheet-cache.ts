@@ -252,7 +252,7 @@ const getPublicSheetNextCached = unstable_cache(
         attachment_url,
         attachment_type,
         youtube_url,
-        profiles!coding_sheets_created_by_fkey(name, avatar_url, role)
+        profiles:public_profiles!coding_sheets_created_by_fkey(name, avatar_url, role:public_profile_type)
       `);
 
     query = isUUID ? query.eq('id', slug) : query.eq('slug', slug);
@@ -345,16 +345,11 @@ export async function getCachedSheetCommunityData(
 ) {
   const key = `community:${sheetId}:${sheetType}:${includeEmail ? 'staff' : 'student'}`;
   return withCoalescedMemory(key, 20_000, async () => {
-    const serviceRoleClient = getSheetServiceClient();
+    const serviceRoleClient: any = getSheetServiceClient();
     const [{ data: enrollmentsData, count: enrollmentsCount }, { data: statsRaw }] = await Promise.all([
       serviceRoleClient
         .from('coding_sheet_enrollments')
-        .select(
-          includeEmail
-            ? 'user_id, enrolled_at, profiles(id, name, avatar_url, email)'
-            : 'user_id, enrolled_at, profiles(id, name, avatar_url)',
-          { count: 'exact' }
-        )
+        .select('user_id, enrolled_at', { count: 'exact' })
         .eq('sheet_id', sheetId)
         .order('enrolled_at', { ascending: false })
         .limit(30),
@@ -365,8 +360,28 @@ export async function getCachedSheetCommunityData(
       } as any),
     ]);
 
+    const enrollmentRows = (enrollmentsData || []) as Array<{ user_id: string; enrolled_at: string }>;
+    const enrolledUserIds = [...new Set(enrollmentRows.map((row: { user_id: string }) => row.user_id))];
+    const [{ data: publicProfiles }, { data: privateProfiles }] = await Promise.all([
+      serviceRoleClient.from('public_profiles').select('id, name, avatar_url').in('id', enrolledUserIds),
+      includeEmail
+        ? serviceRoleClient.from('profiles').select('id, email').in('id', enrolledUserIds)
+        : Promise.resolve({ data: [] as { id: string; email: string | null }[] }),
+    ]);
+    const publicById = new Map<string, { id: string; name: string | null; avatar_url: string | null }>(
+      ((publicProfiles || []) as Array<{ id: string; name: string | null; avatar_url: string | null }>).map((profile: { id: string; name: string | null; avatar_url: string | null }) => [profile.id, profile])
+    );
+    const privateById = new Map<string, { id: string; email: string | null }>(
+      ((privateProfiles || []) as Array<{ id: string; email: string | null }>).map((profile: { id: string; email: string | null }) => [profile.id, profile])
+    );
     return {
-      enrollmentsData: enrollmentsData || [],
+      enrollmentsData: enrollmentRows.map(row => ({
+        ...row,
+        profiles: {
+          ...publicById.get(row.user_id),
+          ...(includeEmail ? privateById.get(row.user_id) : {}),
+        },
+      })),
       enrollmentsCount: enrollmentsCount || 0,
       statsRaw: statsRaw || null,
     };

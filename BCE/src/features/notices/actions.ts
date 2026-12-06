@@ -12,7 +12,7 @@ const getCachedGlobalNotices = unstable_cache(
     const nowIso = new Date().toISOString();
     const { data, error } = await adminSupabase
       .from('notices')
-      .select('*, profiles(name, role, email)')
+      .select('*, profiles:public_profiles(name, role:public_profile_type)')
       .or(`expires_at.is.null,expires_at.gte.${nowIso}`)
       .order('created_at', { ascending: false })
       .limit(limit);
@@ -45,6 +45,16 @@ export async function createNotice(formData: FormData) {
 
   if (!user) {
     return { error: 'Not authenticated' };
+  }
+
+  const { data: authorProfile } = await supabase
+    .from('profiles')
+    .select('role, status')
+    .eq('id', user.id)
+    .single();
+  const authorRole = (authorProfile?.role || '').toLowerCase();
+  if (authorProfile?.status !== 'active' || !['admin', 'instructor', 'developer', 'super_admin', 'superadmin'].includes(authorRole)) {
+    return { error: 'You are not allowed to create notices' };
   }
 
   const images = formData.getAll('image') as File[];
@@ -99,15 +109,16 @@ export async function createNotice(formData: FormData) {
   }
 
   // Notify all users about the new notice (excluding author)
-  const { data: activeUsers } = await supabase.from('profiles').select('id').neq('id', user.id);
+  const adminSupabase = await createAdminClient();
+  const { data: activeUsers } = await (adminSupabase as any).from('public_profiles').select('id').neq('id', user.id);
   if (activeUsers && activeUsers.length > 0) {
-    const notifications = activeUsers.map(u => ({
+    const notifications = activeUsers.map((u: { id: string }) => ({
       user_id: u.id,
       type: 'notice',
       message: `Important Announcement: ${title}`,
       link: '/dashboard'
     }));
-    await supabase.from('notifications').insert(notifications);
+    await adminSupabase.from('notifications').insert(notifications);
   }
 
   // Prune expired notices opportunistically on write rather than on every student read
@@ -127,11 +138,11 @@ export async function createNotice(formData: FormData) {
 async function canManageNotice(supabase: Awaited<ReturnType<typeof createClient>>, id: string, userId: string) {
   const [{ data: notice }, { data: profile }] = await Promise.all([
     supabase.from('notices').select('author_id').eq('id', id).maybeSingle(),
-    supabase.from('profiles').select('role').eq('id', userId).maybeSingle(),
+    supabase.from('profiles').select('role, status').eq('id', userId).maybeSingle(),
   ]);
   if (!notice) return false;
   const role = (profile?.role || '').toLowerCase();
-  return notice.author_id === userId || ['admin', 'super_admin', 'superadmin', 'developer'].includes(role);
+  return notice.author_id === userId || (profile?.status === 'active' && ['admin', 'super_admin', 'superadmin', 'developer'].includes(role));
 }
 
 export async function updateNotice(formData: FormData) {

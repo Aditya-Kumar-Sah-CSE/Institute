@@ -8,12 +8,10 @@ import { updateBasicProfile } from '../actions';
 
 interface BasicInfoEditProps {
   initialName: string;
-  initialRollNo: string | null;
-  initialBatch: string | null;
   initialCollegeName: string | null;
 }
 
-export default function BasicInfoEdit({ initialName, initialRollNo, initialBatch, initialCollegeName }: BasicInfoEditProps) {
+export default function BasicInfoEdit({ initialName, initialCollegeName }: BasicInfoEditProps) {
   const [isOpen, setIsOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,20 +49,6 @@ export default function BasicInfoEdit({ initialName, initialRollNo, initialBatch
             required 
           />
           
-          <Input 
-            name="institute_id" 
-            label="Institute ID" 
-            defaultValue={initialRollNo || ''}
-            placeholder="Roll No / Reg. No (e.g. 21CS054)"
-          />
-
-          <Input 
-            name="batch" 
-            label="Batch (Graduation Year)" 
-            defaultValue={initialBatch || ''}
-            placeholder="e.g. 2025"
-          />
-
           <Input 
             name="college_name" 
             label="College Name" 

@@ -13,7 +13,7 @@ RUNTIME_TEMPLATES: list[RuntimeTemplateOut] = [
         title="Node.js + Express Starter Server (/node WebContainer)",
         description="Boot a live Node.js HTTP server inside WebContainer with package.json & hot reload.",
         files={
-            "package.json": '{\n  "name": "smartlearn-node-api",\n  "type": "module",\n  "scripts": { "start": "node index.mjs" },\n  "dependencies": { "express": "^4.21.2" }\n}\n',
+            "package.json": '{\n  "name": "debuggerzz-node-api",\n  "type": "module",\n  "scripts": { "start": "node index.mjs" },\n  "dependencies": { "express": "^4.21.2" }\n}\n',
             "index.mjs": "import express from 'express';\nconst app = express();\napp.use(express.json());\napp.get('/', (_req, res) => res.json({ ok: true, runtime: 'Node WebContainer' }));\napp.listen(3000, () => console.log('Node server listening on http://localhost:3000'));\n",
         },
     ),
@@ -24,7 +24,7 @@ RUNTIME_TEMPLATES: list[RuntimeTemplateOut] = [
         description="Practice REST routing, Pydantic v2 validation, and OpenAPI Swagger /docs inside Pyodide or local .venv.",
         files={
             "requirements.txt": "fastapi>=0.116.0\nuvicorn[standard]>=0.34.0\npydantic>=2.11.0\n",
-            "main.py": 'from fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI(title="SmartLearn Runtime API", version="1.0.0")\n\nclass Item(BaseModel):\n    name: str\n\n@app.get("/health")\ndef health():\n    return {"status": "healthy", "docs": "/docs"}\n',
+            "main.py": 'from fastapi import FastAPI\nfrom pydantic import BaseModel\n\napp = FastAPI(title="Debuggerzz Runtime API", version="1.0.0")\n\nclass Item(BaseModel):\n    name: str\n\n@app.get("/health")\ndef health():\n    return {"status": "healthy", "docs": "/docs"}\n',
         },
     ),
 ]

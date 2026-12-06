@@ -49,7 +49,7 @@ export async function getCourseAlerts(courseId: string) {
     .from('course_alerts')
     .select(`
       *,
-      profiles:created_by ( name )
+      profiles:public_profiles ( name )
     `)
     .eq('course_id', courseId)
     .gt('expires_at', new Date().toISOString())
@@ -73,7 +73,7 @@ export async function getDashboardAlerts(courseIds: string[]) {
     .select(`
       *,
       courses ( title ),
-      profiles:created_by ( name )
+      profiles:public_profiles ( name )
     `)
     .in('course_id', courseIds)
     .gt('expires_at', new Date().toISOString())

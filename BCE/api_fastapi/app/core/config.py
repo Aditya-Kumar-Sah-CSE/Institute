@@ -5,7 +5,7 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    """Fail-closed environment configuration for SmartLearn FastAPI backend."""
+    """Fail-closed environment configuration for Debuggerzz FastAPI backend."""
 
     model_config = SettingsConfigDict(
         env_file=".env",
@@ -14,7 +14,7 @@ class Settings(BaseSettings):
         case_sensitive=False,
     )
 
-    app_name: str = "SmartLearn Modular Monolith API"
+    app_name: str = "Debuggerzz Modular Monolith API"
     app_env: Literal["development", "staging", "production", "test"] = "development"
     api_version: str = "v1"
     log_level: str = "INFO"

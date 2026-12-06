@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { Course } from '@/types';
 
 const COURSE_CARD_COLUMNS_WITH_PROFILE =
-  'id, title, description, difficulty, thumbnail_url, tags, total_xp, lesson_count, is_published, is_deleted, created_at, created_by, profiles!courses_created_by_fkey(name)';
+  'id, title, description, difficulty, thumbnail_url, tags, total_xp, lesson_count, is_published, is_deleted, created_at, created_by, profiles:public_profiles!courses_created_by_fkey(name)';
 
 const COURSE_CARD_COLUMNS =
   'id, title, description, difficulty, thumbnail_url, tags, total_xp, lesson_count, is_published, is_deleted, created_at, created_by';

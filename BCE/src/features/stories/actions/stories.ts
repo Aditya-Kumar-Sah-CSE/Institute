@@ -220,11 +220,11 @@ export async function fetchStoryFeed() {
     .from('stories')
     .select(`
       *,
-      profile:profiles(id, name, avatar_url),
+      profile:public_profiles(id, name, avatar_url),
       items:story_items(
         *,
         views:story_views(viewer_id),
-        reactions:story_reactions(id, emoji, user_id, profile:profiles(id, name, avatar_url))
+        reactions:story_reactions(id, emoji, user_id, profile:public_profiles(id, name, avatar_url))
       )
     `)
     .is('deleted_at', null)
@@ -531,7 +531,7 @@ export async function fetchStoryViews(storyItemId: string) {
     .select(`
       viewer_id,
       viewed_at,
-      profile:profiles!story_views_viewer_id_fkey(id, name, avatar_url)
+      profile:public_profiles!story_views_viewer_id_fkey(id, name, avatar_url)
     `)
     .eq('story_item_id', storyItemId)
     .order('viewed_at', { ascending: false });
@@ -552,7 +552,7 @@ export async function fetchStoryReplies(storyItemId: string) {
       message,
       created_at,
       sender_id,
-      profile:profiles!story_replies_sender_id_fkey(id, name, avatar_url)
+      profile:public_profiles!story_replies_sender_id_fkey(id, name, avatar_url)
     `)
     .eq('story_item_id', storyItemId)
     .order('created_at', { ascending: true });

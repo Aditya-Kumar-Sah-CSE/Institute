@@ -124,7 +124,7 @@ export async function fetchAllSolvedAptitudeProgress(
 ): Promise<Array<{ user_id: string; question_number: number; profiles?: { name?: string | null; avatar_url?: string | null } | null }>> {
   const PAGE = 1000;
   const selectCols = includeProfiles
-    ? 'user_id, question_number, profiles!coding_sheet_aptitude_progress_user_id_fkey(name, avatar_url)'
+    ? 'user_id, question_number, profiles:public_profiles!coding_sheet_aptitude_progress_user_id_fkey(name, avatar_url)'
     : 'user_id, question_number';
   const out: any[] = [];
   for (let from = 0; ; from += PAGE) {

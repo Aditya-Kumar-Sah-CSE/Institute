@@ -1,7 +1,7 @@
 import NodeAndPythonPlayground from '@/features/runtimes/components/NodeAndPythonPlayground';
 
 export const metadata = {
-  title: 'Node.js & Python .venv Playground | SmartLearn',
+  title: 'Node.js & Python .venv Playground | Debuggerzz',
   description: 'Browser WebContainer Node.js runtime + Python FastAPI Swagger /docs .venv sandbox.',
 };
 

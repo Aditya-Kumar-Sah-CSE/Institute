@@ -1,17 +1,15 @@
 import { createClient } from '@/lib/supabase/server';
-import { notFound } from 'next/navigation';
 import Link from 'next/link';
 import XPBar from '@/components/shared/XPBar';
 import LevelBadge from '@/components/shared/LevelBadge';
 import BadgeDisplay from '@/components/shared/BadgeDisplay';
 import Card from '@/components/ui/Card';
-import Image from 'next/image';
 import ProfileViewTracker from '@/components/shared/ProfileViewTracker';
 import ShareProfileButton from '@/components/shared/ShareProfileButton';
 import UserAvatar from '@/components/shared/UserAvatar';
 import EnrolledCoursesList from '@/components/shared/EnrolledCoursesList';
 import { 
-  User, ChefHat, Code2, Swords, Trophy, Globe
+  ChefHat, Code2, Swords, Trophy, Globe
 } from 'lucide-react';
 import '../../profile/Profile.css';
 
@@ -201,9 +199,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
   try {
     // Fetch the public profile
-    const { data, error } = await supabase
-      .from('profiles')
-      .select('id, name, email, avatar_url, xp, level, role, streak_days, social_links, linkedin_url, institute_id, instructor_id, graduation_period, cgpa, sgpa, created_at, professional_details, college_name, qualifications, work_experience, skills, interests, external_certificates')
+    const { data, error } = await (supabase as any)
+      .from('public_profiles')
+      .select('id, name, avatar_url, xp, level, public_profile_type, social_links, linkedin_url, professional_details, qualifications, work_experience, skills, interests, external_certificates')
       .eq('id', id)
       .maybeSingle();
       
@@ -230,7 +228,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
   }
 
   try {
-    if (profile.role === 'student') {
+    if (profile.public_profile_type === 'student') {
       // Fetch badges (viewable by everyone) for students
       const [badgesRes, userBadgesRes] = await Promise.all([
         supabase.from('badges').select('*').order('created_at', { ascending: true }),
@@ -241,7 +239,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
     }
 
     // Fetch enrollments or teaching courses using authenticated client (respects RLS)
-    if (profile.role === 'student') {
+    if (profile.public_profile_type === 'student') {
       const { data: enrData } = await supabase
         .from('enrollments')
         .select('*, course:courses(title, thumbnail_url)')
@@ -290,62 +288,19 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               fontWeight: 800,
               textTransform: 'uppercase',
               letterSpacing: '0.5px',
-              background: (profile.role === 'admin' || profile.role === 'developer' || profile.role === 'super_admin')
-                ? (profile.role === 'developer' ? 'rgba(255, 42, 133, 0.1)' : 'rgba(255, 215, 0, 0.1)')
-                : profile.role === 'instructor' 
-                  ? 'rgba(176, 38, 255, 0.1)' 
-                  : 'rgba(0, 240, 255, 0.1)',
-              color: (profile.role === 'admin' || profile.role === 'developer' || profile.role === 'super_admin')
-                ? (profile.role === 'developer' ? 'var(--neon-pink)' : 'var(--neon-gold)')
-                : profile.role === 'instructor'
-                  ? 'var(--neon-purple)'
-                  : 'var(--neon-cyan)',
+              background: profile.public_profile_type === 'faculty' ? 'rgba(176, 38, 255, 0.1)' : 'rgba(0, 240, 255, 0.1)',
+              color: profile.public_profile_type === 'faculty' ? 'var(--neon-purple)' : 'var(--neon-cyan)',
               border: '1px solid currentColor'
             }}>
-              {profile.role === 'developer'
-                ? <><span className="role-text-full">Developer</span><span className="role-text-short">DEV</span></>
-                : profile.role === 'super_admin'
-                  ? <><span className="role-text-full">Owner</span><span className="role-text-short">OWN</span></>
-                  : profile.role === 'admin'
-                    ? <><span className="role-text-full">Admin</span><span className="role-text-short">ADM</span></>
-                    : profile.role === 'instructor'
-                      ? <><span className="role-text-full">Faculty</span><span className="role-text-short">FAC</span></>
-                      : <><span className="role-text-full">Student</span><span className="role-text-short">STU</span></>}
+              {profile.public_profile_type === 'faculty'
+                ? <><span className="role-text-full">Faculty</span><span className="role-text-short">FAC</span></>
+                : <><span className="role-text-full">Student</span><span className="role-text-short">STU</span></>}
             </div>
           </div>
           
-          {profile.college_name && (
-            <p className="profile-email" style={{ marginTop: 'var(--space-xs)', fontSize: 'var(--text-sm)' }}>
-              College: <span style={{ color: 'var(--neon-cyan)', fontWeight: 'var(--weight-semibold)' }}>{profile.college_name}</span>
-            </p>
-          )}
-          {profile.institute_id && (
-            <p className="profile-email" style={{ marginTop: 'var(--space-xs)', fontSize: 'var(--text-sm)' }}>
-              Roll No / Reg. No: <span style={{ color: 'var(--neon-cyan)', fontWeight: 'var(--weight-semibold)' }}>{profile.institute_id}</span>
-            </p>
-          )}
-          {profile.instructor_id && (
-            <p className="profile-email" style={{ marginTop: 'var(--space-xs)', fontSize: 'var(--text-sm)' }}>
-              Instructor ID: <span style={{ color: 'var(--neon-cyan)', fontWeight: 'var(--weight-semibold)' }}>{profile.instructor_id}</span>
-            </p>
-          )}
-          {profile.graduation_period && (
-            <p className="profile-email" style={{ marginTop: 'var(--space-xs)', fontSize: 'var(--text-sm)' }}>
-              Batch: <span style={{ color: 'var(--neon-cyan)', fontWeight: 'var(--weight-semibold)' }}>{profile.graduation_period}</span>
-            </p>
-          )}
-          {profile.cgpa !== null && profile.cgpa !== undefined && (
-            <p className="profile-email" style={{ marginTop: 'var(--space-xs)', fontSize: 'var(--text-sm)' }}>
-              CGPA: <span style={{ color: 'var(--neon-cyan)', fontWeight: 'var(--weight-semibold)' }}>{profile.cgpa}</span>
-            </p>
-          )}
-          
-          {profile.role === 'student' && (
+          {profile.public_profile_type === 'student' && (
             <div className="profile-badges-quick">
               <LevelBadge level={profile.level} size="lg" />
-              <div className="profile-streak-pill">
-                🔥 {profile.streak_days} Day Streak
-              </div>
             </div>
           )}
           
@@ -374,7 +329,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
       </div>
 
       <div className="profile-grid">
-        {profile.role === 'student' ? (
+        {profile.public_profile_type === 'student' ? (
           <>
             <div className="profile-col-main" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xl)' }}>
               <Card variant="glass" className="profile-section">
@@ -425,7 +380,6 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                         <div style={{ display: 'flex', gap: '12px', fontSize: '11px', color: 'var(--text-muted)', marginTop: '2px' }}>
                           {q.fieldOfStudy && <span>{q.fieldOfStudy}</span>}
                           {q.year && <span>Year: {q.year}</span>}
-                          {q.grade && <span>Grade: {q.grade}</span>}
                         </div>
                       </div>
                     ))}
@@ -493,20 +447,6 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
 
 
             <div className="profile-col-side">
-              {(profile.sgpa && Object.keys(profile.sgpa).length > 0) && (
-                <Card variant="glass" className="profile-section">
-                  <h2 className="section-title-sm">Semester GPAs</h2>
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
-                {Object.entries(profile.sgpa as Record<string, number>).map(([sem, val]) => (
-                  <div key={sem} style={{ display: 'flex', justifyContent: 'space-between', padding: 'var(--space-xs) var(--space-sm)', background: 'rgba(0,0,0,0.2)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--glass-border)' }}>
-                    <span style={{ color: 'var(--text-muted)', textTransform: 'capitalize' }}>{sem}</span>
-                    <span style={{ color: 'var(--neon-gold)', fontWeight: 'bold' }}>{String(val)}</span>
-                  </div>
-                ))}
-              </div>
-            </Card>
-              )}
-              
               {Object.keys(socialLinks).length > 0 && (
                 <Card variant="glass" className="profile-section">
                   <h2 className="section-title-sm">Connected Profiles</h2>
@@ -543,22 +483,6 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               <Card variant="glass" className="profile-section">
                 <h2 className="section-title-sm">Professional Info</h2>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-                  {profile.created_at && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'var(--space-md)', background: 'var(--bg-input)', borderRadius: 'var(--radius-md)' }}>
-                      <span style={{ color: 'var(--text-secondary)' }}>Joined Institute</span>
-                      <span style={{ fontWeight: 'var(--weight-bold)', color: 'var(--text-primary)' }}>
-                        {new Date(profile.created_at).toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
-                      </span>
-                    </div>
-                  )}
-                  {profile.graduation_period && (
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'var(--space-md)', background: 'var(--bg-input)', borderRadius: 'var(--radius-md)' }}>
-                      <span style={{ color: 'var(--text-secondary)' }}>Graduation Batch</span>
-                      <span style={{ fontWeight: 'var(--weight-bold)', color: 'var(--text-primary)' }}>
-                        {profile.graduation_period}
-                      </span>
-                    </div>
-                  )}
                   {profDetails.experience_years && (
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: 'var(--space-md)', background: 'var(--bg-input)', borderRadius: 'var(--radius-md)' }}>
                       <span style={{ color: 'var(--text-secondary)' }}>Experience</span>

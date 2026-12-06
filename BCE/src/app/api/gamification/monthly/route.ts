@@ -21,7 +21,7 @@ export async function GET() {
     // Fetch the Top 3 champions for this target month
     const { data: champions, error: champError } = await supabase
       .from('monthly_rewards')
-      .select('rank, problems_solved, profiles(name, avatar_url)')
+      .select('rank, problems_solved, profiles:public_profiles(name, avatar_url)')
       .eq('month_date', targetMonthStr)
       .lte('rank', 3)
       .order('rank', { ascending: true });

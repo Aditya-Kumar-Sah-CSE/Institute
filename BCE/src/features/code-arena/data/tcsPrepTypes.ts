@@ -210,7 +210,7 @@ export async function fetchAllSolvedTcsProgress(
   includeProfiles = false
 ): Promise<Array<{ user_id: string; item_key: string; item_type: string; profiles?: { name?: string | null; avatar_url?: string | null } | null }>> {
   const selectCols = includeProfiles
-    ? 'user_id, item_key, item_type, profiles!coding_sheet_tcs_progress_user_id_fkey(name, avatar_url)'
+    ? 'user_id, item_key, item_type, profiles:public_profiles!coding_sheet_tcs_progress_user_id_fkey(name, avatar_url)'
     : 'user_id, item_key, item_type';
   return fetchPaginated((from, to) =>
     supabase

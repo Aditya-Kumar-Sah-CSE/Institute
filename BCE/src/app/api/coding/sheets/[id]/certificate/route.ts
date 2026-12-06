@@ -16,7 +16,7 @@ export async function GET(
 
     const { data: cert, error } = await supabase
       .from('certificates')
-      .select('*, profiles(name, role)')
+      .select('*, profiles:public_profiles(name, role:public_profile_type)')
       .eq('user_id', user.id)
       .eq('sheet_id', sheetId)
       .maybeSingle();

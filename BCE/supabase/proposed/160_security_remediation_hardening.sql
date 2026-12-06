@@ -1,9 +1,11 @@
 -- =============================================================================
 -- MIGRATION 160: Deep Security Remediation Hardening
 -- Target: SmartLearn Staging (ggisjcegbcvxwgczwdbd) -> Verified Promotion Candidate
+-- Tracking: this repository tracks ordered SQL files in supabase/migrations.
+-- scripts/database/apply_160_migration.js executes this file but writes no DB
+-- migration-history row; do not invent or write a Supabase internal ledger.
 -- Preserves all legitimate application flows & RLS isolation while resolving:
---   1. protect_profile_fields(): prevent self-unsuspension, coin/verification/
---      streak/tenant/email tampering, and support active super_admin/developer roles.
+--   1. Protect profile writes and expose public-profile fields through a curated view.
 --   2. Six arbitrary-UUID RLS helpers: eliminate anon/RPC enumeration and
 --      unauthenticated/unauthorized FOR UPDATE row locks by relocating RLS checks
 --      into non-PostgREST `internal` schema (auth.uid()-bound) + scoping policies
@@ -19,13 +21,55 @@
 BEGIN;
 
 -- ---------------------------------------------------------------------------
--- PART 1: Harden protect_profile_fields() & profiles UPDATE RLS policies
+-- PART 1: Protect profile fields; keep public profiles on a safe allow-list
 -- ---------------------------------------------------------------------------
+CREATE OR REPLACE FUNCTION public.is_admin()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE p.id = auth.uid()
+      AND lower(trim(COALESCE(p.role, ''))) IN (
+        'admin', 'super_admin', 'superadmin', 'developer', 'platform_owner', 'root_admin'
+      )
+      AND p.status = 'active'
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.is_admin() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.is_admin() TO authenticated, service_role;
+
+CREATE OR REPLACE FUNCTION public.code_arena_is_instructor()
+RETURNS BOOLEAN
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.profiles p
+    WHERE p.id = auth.uid()
+      AND lower(trim(COALESCE(p.role, ''))) IN (
+        'instructor', 'admin', 'super_admin', 'superadmin', 'developer', 'platform_owner', 'root_admin'
+      )
+      AND p.status = 'active'
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.code_arena_is_instructor() FROM PUBLIC, anon;
+GRANT EXECUTE ON FUNCTION public.code_arena_is_instructor() TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.protect_profile_fields()
 RETURNS trigger
 LANGUAGE plpgsql
 SECURITY DEFINER
-SET search_path = public, pg_catalog
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   -- Authenticated users cannot alter protected fields on their own profile,
@@ -39,7 +83,7 @@ BEGIN
            AND lower(trim(COALESCE(p.role, ''))) IN (
              'admin', 'super_admin', 'superadmin', 'developer', 'platform_owner', 'root_admin'
            )
-           AND COALESCE(p.status, 'active') = 'active'
+           AND p.status = 'active'
        ) THEN
       NEW.id := OLD.id;
       NEW.role := OLD.role;
@@ -54,6 +98,10 @@ BEGIN
       NEW.last_active_at := OLD.last_active_at;
       NEW.institution_id := OLD.institution_id;
       NEW.instructor_id := OLD.instructor_id;
+      NEW.institute_id := OLD.institute_id;
+      NEW.graduation_period := OLD.graduation_period;
+      NEW.admission_filled := OLD.admission_filled;
+      NEW.created_at := OLD.created_at;
       NEW.email := OLD.email;
     END IF;
   END IF;
@@ -68,6 +116,19 @@ CREATE TRIGGER on_profile_update
   BEFORE UPDATE ON public.profiles
   FOR EACH ROW EXECUTE PROCEDURE public.protect_profile_fields();
 
+DO $$
+DECLARE
+  existing_policy RECORD;
+BEGIN
+  FOR existing_policy IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'profiles' AND cmd IN ('UPDATE', 'ALL')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.profiles', existing_policy.policyname);
+  END LOOP;
+END;
+$$;
+
 DROP POLICY IF EXISTS "Users can update own profile" ON public.profiles;
 CREATE POLICY "Users can update own profile" ON public.profiles
   FOR UPDATE TO authenticated
@@ -80,7 +141,290 @@ CREATE POLICY "Admins can update all profiles" ON public.profiles
   USING (public.is_admin())
   WITH CHECK (public.is_admin());
 
+-- The base table remains readable to its owner and active administrators only. Public
+-- profile discovery uses the allow-listed view below; email, academic records,
+-- institution IDs, role/status flags and activity timestamps are not exposed.
+DROP POLICY IF EXISTS "Profiles are viewable by everyone" ON public.profiles;
+DROP POLICY IF EXISTS "Profiles visible to owner and active staff" ON public.profiles;
+DROP POLICY IF EXISTS "Profiles visible to owner and active administrators" ON public.profiles;
+DO $$
+DECLARE
+  existing_policy RECORD;
+BEGIN
+  -- Permissive RLS policies are ORed. Remove any legacy SELECT policy so an
+  -- unknown broad policy cannot bypass the owner/staff restriction below.
+  FOR existing_policy IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'profiles' AND cmd IN ('SELECT', 'ALL')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.profiles', existing_policy.policyname);
+  END LOOP;
+END;
+$$;
+CREATE POLICY "Profiles visible to owner and active administrators" ON public.profiles
+  FOR SELECT TO authenticated
+  USING (
+    id = auth.uid()
+    OR public.is_admin()
+  );
+
+REVOKE SELECT ON TABLE public.profiles FROM PUBLIC, anon;
+GRANT SELECT ON TABLE public.profiles TO authenticated, service_role;
+DO $$
+DECLARE
+  profile_column RECORD;
+BEGIN
+  -- Table-level REVOKE does not clear previously granted column privileges.
+  FOR profile_column IN
+    SELECT attname FROM pg_attribute
+    WHERE attrelid = 'public.profiles'::regclass
+      AND attnum > 0 AND NOT attisdropped
+  LOOP
+    EXECUTE format(
+      'REVOKE SELECT (%I) ON TABLE public.profiles FROM PUBLIC, anon',
+      profile_column.attname
+    );
+  END LOOP;
+END;
+$$;
+
+CREATE OR REPLACE VIEW public.public_profiles
+WITH (security_barrier = true, security_invoker = false)
+AS
+SELECT
+  p.id,
+  p.name,
+  p.avatar_url,
+  p.xp,
+  p.level,
+  CASE
+    WHEN lower(trim(COALESCE(p.role, ''))) = 'student' THEN 'student'
+    ELSE 'faculty'
+  END AS public_profile_type,
+  p.linkedin_url,
+  COALESCE((
+    SELECT jsonb_object_agg(s.key, s.value)
+    FROM jsonb_each(
+      CASE WHEN jsonb_typeof(p.social_links) = 'object'
+        THEN p.social_links ELSE '{}'::jsonb END
+    ) AS s(key, value)
+    WHERE s.key = ANY(ARRAY[
+      'portfolio','github','x','codechef','codeforces','leetcode','gfg',
+      'codingninjas','codolio','youtube','instagram','discord','facebook'
+    ])
+      AND jsonb_typeof(s.value) = 'string'
+  ), '{}'::jsonb) AS social_links,
+  CASE WHEN jsonb_typeof(p.professional_details) = 'object' THEN
+    jsonb_strip_nulls(jsonb_build_object(
+      'experience_years', p.professional_details->'experience_years',
+      'phd_details', p.professional_details->'phd_details',
+      'mtech_details', p.professional_details->'mtech_details',
+      'btech_details', p.professional_details->'btech_details'
+    ))
+    ELSE '{}'::jsonb
+  END AS professional_details,
+  CASE WHEN jsonb_typeof(p.qualifications) = 'array' THEN COALESCE((
+    SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+      'id', q.item->'id', 'degree', q.item->'degree',
+      'institution', q.item->'institution', 'year', q.item->'year',
+      'fieldOfStudy', q.item->'fieldOfStudy'
+    )) ORDER BY q.ordinality)
+    FROM jsonb_array_elements(p.qualifications) WITH ORDINALITY AS q(item, ordinality)
+  ), '[]'::jsonb) ELSE '[]'::jsonb END AS qualifications,
+  CASE WHEN jsonb_typeof(p.work_experience) = 'array' THEN COALESCE((
+    SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+      'id', w.item->'id', 'title', w.item->'title', 'company', w.item->'company',
+      'startDate', w.item->'startDate', 'endDate', w.item->'endDate',
+      'current', w.item->'current', 'description', w.item->'description'
+    )) ORDER BY w.ordinality)
+    FROM jsonb_array_elements(p.work_experience) WITH ORDINALITY AS w(item, ordinality)
+  ), '[]'::jsonb) ELSE '[]'::jsonb END AS work_experience,
+  p.skills,
+  p.interests,
+  CASE WHEN jsonb_typeof(p.external_certificates) = 'array' THEN COALESCE((
+    SELECT jsonb_agg(jsonb_strip_nulls(jsonb_build_object(
+      'id', c.item->'id', 'title', c.item->'title', 'issuer', c.item->'issuer',
+      'date', c.item->'date', 'credentialUrl', c.item->'credentialUrl',
+      'fileUrl', c.item->'fileUrl'
+    )) ORDER BY c.ordinality)
+    FROM jsonb_array_elements(p.external_certificates) WITH ORDINALITY AS c(item, ordinality)
+  ), '[]'::jsonb) ELSE '[]'::jsonb END AS external_certificates
+FROM public.profiles p
+WHERE p.status = 'active';
+
+ALTER VIEW public.public_profiles OWNER TO postgres;
+REVOKE ALL ON public.public_profiles FROM PUBLIC;
+GRANT SELECT ON public.public_profiles TO anon, authenticated;
+
+-- A separate public ranking projection preserves existing eligibility rules
+-- without exposing verification, email, or login/activity columns.
+CREATE OR REPLACE VIEW public.public_leaderboard_profiles
+WITH (security_barrier = true, security_invoker = false)
+AS
+SELECT
+  p.id,
+  p.name,
+  p.avatar_url,
+  p.xp,
+  p.level,
+  COUNT(ub.badge_id)::INTEGER AS badge_count
+FROM public.profiles p
+LEFT JOIN public.user_badges ub ON ub.user_id = p.id
+WHERE lower(trim(COALESCE(p.role, ''))) = 'student'
+  AND p.status = 'active'
+  AND p.is_verified IS TRUE
+  AND p.last_login_at IS NOT NULL
+GROUP BY p.id, p.name, p.avatar_url, p.xp, p.level;
+
+ALTER VIEW public.public_leaderboard_profiles OWNER TO postgres;
+REVOKE ALL ON public.public_leaderboard_profiles FROM PUBLIC;
+GRANT SELECT ON public.public_leaderboard_profiles TO anon, authenticated;
+
 -- ---------------------------------------------------------------------------
+-- Recreate the existing public community stats RPC using the allowlisted profile view.
+CREATE OR REPLACE FUNCTION public.get_sheet_community_stats(
+  p_sheet_id UUID,
+  p_sheet_type TEXT DEFAULT 'DSA',
+  p_limit INT DEFAULT 30
+)
+RETURNS JSONB
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path = public
+AS $$
+DECLARE
+  v_type TEXT := UPPER(COALESCE(p_sheet_type, 'DSA'));
+  v_total_solvers INT := 0;
+  v_total_solved_sum BIGINT := 0;
+  v_top JSONB := '[]'::jsonb;
+  v_lim INT := GREATEST(1, LEAST(COALESCE(p_limit, 30), 100));
+BEGIN
+  IF v_type = 'SQL' THEN
+    WITH agg AS (
+      SELECT user_id, COUNT(DISTINCT question_number)::INT AS solved_count
+      FROM public.coding_sheet_sql_progress
+      WHERE sheet_id = p_sheet_id AND is_solved = true
+      GROUP BY user_id
+    )
+    SELECT
+      COUNT(*)::INT,
+      COALESCE(SUM(solved_count), 0)::BIGINT,
+      COALESCE(
+        (SELECT jsonb_agg(row_to_json(t)) FROM (
+          SELECT a.user_id, COALESCE(p.name, 'SQL Learner') AS name, p.avatar_url, a.solved_count
+          FROM agg a
+          LEFT JOIN public.public_profiles p ON p.id = a.user_id
+          ORDER BY a.solved_count DESC, a.user_id
+          LIMIT v_lim
+        ) t),
+        '[]'::jsonb
+      )
+    INTO v_total_solvers, v_total_solved_sum, v_top
+    FROM agg;
+
+  ELSIF v_type = 'APTITUDE' THEN
+    WITH agg AS (
+      SELECT user_id, COUNT(DISTINCT question_number)::INT AS solved_count
+      FROM public.coding_sheet_aptitude_progress
+      WHERE sheet_id = p_sheet_id AND is_solved = true
+      GROUP BY user_id
+    )
+    SELECT
+      COUNT(*)::INT,
+      COALESCE(SUM(solved_count), 0)::BIGINT,
+      COALESCE(
+        (SELECT jsonb_agg(row_to_json(t)) FROM (
+          SELECT a.user_id, COALESCE(p.name, 'Aptitude Learner') AS name, p.avatar_url, a.solved_count
+          FROM agg a
+          LEFT JOIN public.public_profiles p ON p.id = a.user_id
+          ORDER BY a.solved_count DESC, a.user_id
+          LIMIT v_lim
+        ) t),
+        '[]'::jsonb
+      )
+    INTO v_total_solvers, v_total_solved_sum, v_top
+    FROM agg;
+
+  ELSIF v_type = 'TCS_PREP' THEN
+    WITH agg AS (
+      SELECT user_id, COUNT(DISTINCT item_key)::INT AS solved_count
+      FROM public.coding_sheet_tcs_progress
+      WHERE sheet_id = p_sheet_id AND is_solved = true
+      GROUP BY user_id
+    )
+    SELECT
+      COUNT(*)::INT,
+      COALESCE(SUM(solved_count), 0)::BIGINT,
+      COALESCE(
+        (SELECT jsonb_agg(row_to_json(t)) FROM (
+          SELECT a.user_id, COALESCE(p.name, 'TCS Prep Learner') AS name, p.avatar_url, a.solved_count
+          FROM agg a
+          LEFT JOIN public.public_profiles p ON p.id = a.user_id
+          ORDER BY a.solved_count DESC, a.user_id
+          LIMIT v_lim
+        ) t),
+        '[]'::jsonb
+      )
+    INTO v_total_solvers, v_total_solved_sum, v_top
+    FROM agg;
+
+  ELSIF v_type = 'ROADMAP' THEN
+    WITH agg AS (
+      SELECT user_id, COUNT(DISTINCT problem_code)::INT AS solved_count
+      FROM public.coding_sheet_roadmap_progress
+      WHERE sheet_id = p_sheet_id AND is_solved = true
+      GROUP BY user_id
+    )
+    SELECT
+      COUNT(*)::INT,
+      COALESCE(SUM(solved_count), 0)::BIGINT,
+      COALESCE(
+        (SELECT jsonb_agg(row_to_json(t)) FROM (
+          SELECT a.user_id, COALESCE(p.name, 'Roadmap Learner') AS name, p.avatar_url, a.solved_count
+          FROM agg a
+          LEFT JOIN public.public_profiles p ON p.id = a.user_id
+          ORDER BY a.solved_count DESC, a.user_id
+          LIMIT v_lim
+        ) t),
+        '[]'::jsonb
+      )
+    INTO v_total_solvers, v_total_solved_sum, v_top
+    FROM agg;
+
+  ELSE
+    WITH agg AS (
+      SELECT s.student_id AS user_id, COUNT(DISTINCT s.problem_id)::INT AS solved_count
+      FROM public.coding_submissions s
+      INNER JOIN public.coding_sheet_problems sp ON sp.problem_id = s.problem_id
+      WHERE sp.sheet_id = p_sheet_id AND s.status = 'ACCEPTED'
+      GROUP BY s.student_id
+    )
+    SELECT
+      COUNT(*)::INT,
+      COALESCE(SUM(solved_count), 0)::BIGINT,
+      COALESCE(
+        (SELECT jsonb_agg(row_to_json(t)) FROM (
+          SELECT a.user_id, COALESCE(p.name, 'Anonymous Solver') AS name, p.avatar_url, a.solved_count
+          FROM agg a
+          LEFT JOIN public.public_profiles p ON p.id = a.user_id
+          ORDER BY a.solved_count DESC, a.user_id
+          LIMIT v_lim
+        ) t),
+        '[]'::jsonb
+      )
+    INTO v_total_solvers, v_total_solved_sum, v_top
+    FROM agg;
+  END IF;
+
+  RETURN jsonb_build_object(
+    'total_solvers', COALESCE(v_total_solvers, 0),
+    'total_solved_sum', COALESCE(v_total_solved_sum, 0),
+    'top_solvers', COALESCE(v_top, '[]'::jsonb)
+  );
+END;
+$$;
+GRANT EXECUTE ON FUNCTION public.get_sheet_community_stats(UUID, TEXT, INT) TO authenticated, anon;
+
 -- PART 2: Private `internal` schema for 6 RLS helpers (non-PostgREST exposed)
 --         + auth.uid() enforcement BEFORE row locking
 -- ---------------------------------------------------------------------------
@@ -356,6 +700,52 @@ CREATE POLICY message_deliveries_update_own ON public.message_deliveries
   );
 
 -- Update Code Arena RLS policies -> TO authenticated + internal.*
+-- Keep public profile activity safe while hiding source and execution output.
+CREATE OR REPLACE VIEW public.public_code_submission_activity
+WITH (security_barrier = true, security_invoker = false)
+AS
+SELECT
+  s.id,
+  s.student_id,
+  s.problem_id,
+  s.status,
+  s.language,
+  s.created_at,
+  CASE WHEN p.is_published THEN p.title ELSE 'Practice Problem' END AS problem_title,
+  CASE WHEN p.is_published THEN p.difficulty ELSE NULL END AS problem_difficulty
+FROM public.coding_submissions s
+JOIN public.coding_problems p ON p.id = s.problem_id
+WHERE p.is_published AND s.status = 'ACCEPTED' AND s.battle_id IS NULL;
+
+ALTER VIEW public.public_code_submission_activity OWNER TO postgres;
+REVOKE ALL ON public.public_code_submission_activity FROM PUBLIC;
+GRANT SELECT ON public.public_code_submission_activity TO anon, authenticated;
+
+DO $$
+DECLARE
+  existing_policy RECORD;
+BEGIN
+  -- Remove every legacy SELECT policy; permissive policies combine with OR.
+  FOR existing_policy IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'coding_submissions' AND cmd IN ('SELECT', 'ALL')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.coding_submissions', existing_policy.policyname);
+  END LOOP;
+END;
+$$;
+CREATE POLICY "Code Arena submissions visible to owner, staff, creator, or battle host"
+  ON public.coding_submissions FOR SELECT TO authenticated
+  USING (
+    student_id = auth.uid()
+    OR public.code_arena_is_instructor()
+    OR EXISTS (
+      SELECT 1 FROM public.coding_problems p
+      WHERE p.id = problem_id AND p.created_by = auth.uid()
+    )
+    OR (battle_id IS NOT NULL AND internal.code_arena_is_battle_creator(battle_id, auth.uid()))
+  );
+
 DROP POLICY IF EXISTS "Code Arena battles visible to users" ON public.coding_battles;
 CREATE POLICY "Code Arena battles visible to users" ON public.coding_battles
   FOR SELECT TO authenticated
@@ -444,26 +834,19 @@ CREATE POLICY "Code Arena students create own valid submissions" ON public.codin
   WITH CHECK (
     student_id = auth.uid() AND
     (
-      EXISTS (
+      (battle_id IS NULL AND EXISTS (
         SELECT 1 FROM public.coding_problems p
         WHERE p.id = problem_id AND p.is_published
-      )
+      ))
       OR
-      EXISTS (
-        SELECT 1 FROM public.coding_battle_problems bp
-        JOIN public.coding_battle_participants cp ON cp.battle_id = bp.battle_id
-        WHERE bp.problem_id = problem_id AND cp.student_id = auth.uid()
+      (battle_id IS NOT NULL
+        AND EXISTS (
+          SELECT 1 FROM public.coding_battle_problems bp
+          WHERE bp.battle_id = coding_submissions.battle_id
+            AND bp.problem_id = coding_submissions.problem_id
+        )
+        AND internal.code_arena_is_battle_live_participant(battle_id, auth.uid())
       )
-      OR
-      EXISTS (
-        SELECT 1 FROM public.coding_battle_problems bp
-        JOIN public.coding_battles b ON b.id = bp.battle_id
-        WHERE bp.problem_id = problem_id AND b.status = 'COMPLETED'
-      )
-    ) AND
-    (
-      battle_id IS NULL OR
-      internal.code_arena_is_battle_live_participant(battle_id, auth.uid())
     )
   );
 
@@ -514,7 +897,7 @@ RETURNS BOOLEAN
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_catalog
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   is_blocked BOOLEAN;
@@ -547,7 +930,7 @@ RETURNS BOOLEAN
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_catalog
+SET search_path = pg_catalog, public
 AS $$
 DECLARE
   user_role TEXT;
@@ -558,7 +941,7 @@ BEGIN
     RETURN FALSE;
   END IF;
 
-  SELECT p.role, p.graduation_period, COALESCE(p.status, 'active')
+  SELECT p.role, p.graduation_period, p.status
   INTO user_role, user_batch, user_status
   FROM public.profiles p
   WHERE p.id = auth.uid();
@@ -567,13 +950,41 @@ BEGIN
     RETURN FALSE;
   END IF;
 
+  -- Missing and inactive profiles fail closed, including staff accounts.
+  IF user_status IS DISTINCT FROM 'active' THEN
+    RETURN FALSE;
+  END IF;
+
   IF lower(trim(COALESCE(user_role, ''))) IN (
     'admin', 'instructor', 'developer', 'super_admin', 'superadmin', 'platform_owner', 'root_admin'
-  ) AND user_status = 'active' THEN
+  ) THEN
     RETURN TRUE;
   END IF;
 
-  RETURN COALESCE(user_batch = target_batch, FALSE);
+  RETURN user_batch IS NOT NULL
+    AND target_batch IS NOT NULL
+    AND user_batch = target_batch;
+END;
+$$;
+
+DO $$
+DECLARE
+  existing_policy RECORD;
+BEGIN
+  -- Clear all policies governing batch-scoped reads/writes, including unknown
+  -- permissive policies that would otherwise be ORed with the replacements.
+  FOR existing_policy IN
+    SELECT tablename, policyname FROM pg_policies
+    WHERE schemaname = 'public' AND (
+      (tablename = 'doubts' AND cmd IN ('SELECT', 'INSERT', 'ALL')) OR
+      (tablename = 'doubt_replies' AND cmd IN ('SELECT', 'INSERT', 'ALL')) OR
+      (tablename = 'doubt_views' AND cmd IN ('SELECT', 'INSERT', 'ALL')) OR
+      (tablename = 'doubt_tags' AND cmd IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'ALL')) OR
+      (tablename = 'doubt_likes' AND cmd IN ('SELECT', 'INSERT', 'UPDATE', 'DELETE', 'ALL'))
+    )
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.%I', existing_policy.policyname, existing_policy.tablename);
+  END LOOP;
 END;
 $$;
 
@@ -585,7 +996,36 @@ CREATE POLICY "Users can view doubts in their batch or all if admin/instructor"
 DROP POLICY IF EXISTS "Users can insert doubts in their batch" ON public.doubts;
 CREATE POLICY "Users can insert doubts in their batch"
   ON public.doubts FOR INSERT TO authenticated
-  WITH CHECK (public.has_batch_access(batch));
+  WITH CHECK (user_id = auth.uid() AND public.has_batch_access(batch));
+
+DO $$
+DECLARE
+  existing_policy RECORD;
+BEGIN
+  FOR existing_policy IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'doubts' AND cmd IN ('UPDATE', 'DELETE', 'ALL')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.doubts', existing_policy.policyname);
+  END LOOP;
+END;
+$$;
+CREATE POLICY "Users update doubts in their batch or active staff"
+  ON public.doubts FOR UPDATE TO authenticated
+  USING (
+    public.has_batch_access(batch)
+    AND (user_id = auth.uid() OR public.is_admin() OR public.code_arena_is_instructor())
+  )
+  WITH CHECK (
+    public.has_batch_access(batch)
+    AND (user_id = auth.uid() OR public.is_admin() OR public.code_arena_is_instructor())
+  );
+CREATE POLICY "Users delete doubts in their batch or active staff"
+  ON public.doubts FOR DELETE TO authenticated
+  USING (
+    public.has_batch_access(batch)
+    AND (user_id = auth.uid() OR public.is_admin() OR public.code_arena_is_instructor())
+  );
 
 DROP POLICY IF EXISTS "Users can view replies for doubts they can access" ON public.doubt_replies;
 CREATE POLICY "Users can view replies for doubts they can access"
@@ -602,6 +1042,7 @@ DROP POLICY IF EXISTS "Users can insert replies for doubts they can access" ON p
 CREATE POLICY "Users can insert replies for doubts they can access"
   ON public.doubt_replies FOR INSERT TO authenticated
   WITH CHECK (
+    user_id = auth.uid() AND
     EXISTS (
       SELECT 1 FROM public.doubts d
       WHERE d.id = doubt_id
@@ -622,8 +1063,58 @@ CREATE POLICY "Users can insert replies for doubts they can access"
             SELECT 1 FROM public.profiles p
             WHERE p.id = auth.uid()
               AND lower(trim(COALESCE(p.role, ''))) IN ('admin', 'instructor', 'developer', 'super_admin', 'superadmin', 'platform_owner', 'root_admin')
-              AND COALESCE(p.status, 'active') = 'active'
+              AND p.status = 'active'
           )
+        )
+    )
+  );
+
+DO $$
+DECLARE
+  existing_policy RECORD;
+BEGIN
+  FOR existing_policy IN
+    SELECT policyname FROM pg_policies
+    WHERE schemaname = 'public' AND tablename = 'doubt_replies' AND cmd IN ('UPDATE', 'DELETE', 'ALL')
+  LOOP
+    EXECUTE format('DROP POLICY %I ON public.doubt_replies', existing_policy.policyname);
+  END LOOP;
+END;
+$$;
+CREATE POLICY "Users update replies for doubts they can access"
+  ON public.doubt_replies FOR UPDATE TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.doubts d
+      WHERE d.id = doubt_replies.doubt_id
+        AND public.has_batch_access(d.batch)
+        AND (
+          doubt_replies.user_id = auth.uid() OR d.user_id = auth.uid()
+          OR public.is_admin() OR public.code_arena_is_instructor()
+        )
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.doubts d
+      WHERE d.id = doubt_replies.doubt_id
+        AND public.has_batch_access(d.batch)
+        AND (
+          doubt_replies.user_id = auth.uid() OR d.user_id = auth.uid()
+          OR public.is_admin() OR public.code_arena_is_instructor()
+        )
+    )
+  );
+CREATE POLICY "Users delete replies for doubts they can access"
+  ON public.doubt_replies FOR DELETE TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.doubts d
+      WHERE d.id = doubt_replies.doubt_id
+        AND public.has_batch_access(d.batch)
+        AND (
+          doubt_replies.user_id = auth.uid() OR d.user_id = auth.uid()
+          OR public.is_admin() OR public.code_arena_is_instructor()
         )
     )
   );
@@ -639,9 +1130,28 @@ CREATE POLICY "Users can insert their own view"
   WITH CHECK (auth.uid() = user_id AND EXISTS (SELECT 1 FROM public.doubts WHERE id = doubt_id AND public.has_batch_access(batch)));
 
 DROP POLICY IF EXISTS "Anyone with batch access can view tags" ON public.doubt_tags;
+DROP POLICY IF EXISTS "Doubt creator or faculty can manage tags" ON public.doubt_tags;
 CREATE POLICY "Anyone with batch access can view tags"
   ON public.doubt_tags FOR SELECT TO authenticated
   USING (EXISTS (SELECT 1 FROM public.doubts WHERE id = doubt_tags.doubt_id AND public.has_batch_access(batch)));
+CREATE POLICY "Doubt creator or active faculty manage tags"
+  ON public.doubt_tags FOR ALL TO authenticated
+  USING (
+    EXISTS (
+      SELECT 1 FROM public.doubts d
+      WHERE d.id = doubt_tags.doubt_id
+        AND public.has_batch_access(d.batch)
+        AND (d.user_id = auth.uid() OR public.is_admin() OR public.code_arena_is_instructor())
+    )
+  )
+  WITH CHECK (
+    EXISTS (
+      SELECT 1 FROM public.doubts d
+      WHERE d.id = doubt_tags.doubt_id
+        AND public.has_batch_access(d.batch)
+        AND (d.user_id = auth.uid() OR public.is_admin() OR public.code_arena_is_instructor())
+    )
+  );
 
 DROP POLICY IF EXISTS "Users can view likes for doubts they can access" ON public.doubt_likes;
 CREATE POLICY "Users can view likes for doubts they can access"
@@ -656,6 +1166,17 @@ CREATE POLICY "Users can like doubts they can access"
     EXISTS (SELECT 1 FROM public.doubts WHERE id = doubt_id AND public.has_batch_access(public.doubts.batch))
   );
 
+DROP POLICY IF EXISTS "Users can unlike their own likes" ON public.doubt_likes;
+CREATE POLICY "Users can unlike their own likes in accessible batches"
+  ON public.doubt_likes FOR DELETE TO authenticated
+  USING (
+    auth.uid() = user_id
+    AND EXISTS (
+      SELECT 1 FROM public.doubts d
+      WHERE d.id = doubt_likes.doubt_id AND public.has_batch_access(d.batch)
+    )
+  );
+
 REVOKE ALL ON FUNCTION public.has_batch_access(text) FROM PUBLIC, anon;
 GRANT EXECUTE ON FUNCTION public.has_batch_access(text) TO authenticated, service_role;
 
@@ -667,7 +1188,7 @@ RETURNS TABLE(sheet_id UUID, solved_count INT)
 LANGUAGE plpgsql
 STABLE
 SECURITY DEFINER
-SET search_path = public, pg_catalog
+SET search_path = pg_catalog, public
 AS $$
 BEGIN
   IF (COALESCE(auth.role(), '') = 'authenticated' OR current_user = 'authenticated')

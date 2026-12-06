@@ -66,8 +66,6 @@ export default async function SettingsProfilePage() {
         <div style={{ marginTop: '16px', display: 'flex', justifyContent: 'flex-end' }}>
           <BasicInfoEdit 
             initialName={profile.name} 
-            initialRollNo={profile.institute_id} 
-            initialBatch={profile.graduation_period} 
             initialCollegeName={profile.college_name || null}
           />
         </div>

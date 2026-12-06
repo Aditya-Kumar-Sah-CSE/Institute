@@ -75,7 +75,7 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
   // Fetch doubts for this lesson based on user's batch (or all if admin/instructor)
   const doubtsQuery = supabase
     .from('doubts')
-    .select('*, author:profiles(name, avatar_url, role), view_count:doubt_views(count), replies:doubt_replies(count)')
+    .select('*, author:public_profiles(name, avatar_url, role:public_profile_type), view_count:doubt_views(count), replies:doubt_replies(count)')
     .eq('lesson_id', lessonId)
     .order('created_at', { ascending: false });
     
@@ -102,7 +102,7 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
     const assignmentIds = assignments.map(a => a.id);
     const { data: subs } = await supabase
       .from('submissions')
-      .select('*, profile:profiles(name, avatar_url, role)')
+      .select('*, profile:public_profiles(name, avatar_url, role:public_profile_type)')
       .in('assignment_id', assignmentIds)
       .order('submitted_at', { ascending: false });
       

@@ -1,6 +1,6 @@
 'use server';
 
-import { createClient } from '@/lib/supabase/server';
+import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 
 export async function completeCourseAndIssueCertificates(courseId: string) {
@@ -36,6 +36,7 @@ export async function completeCourseAndIssueCertificates(courseId: string) {
     if (profile?.role !== 'admin' && course.created_by !== user.id) {
       return { error: 'Unauthorized to complete this course' };
     }
+    const adminClient = await createAdminClient();
 
     // Get Company Settings for the certificate
     const { data: settings } = await supabase
@@ -46,9 +47,9 @@ export async function completeCourseAndIssueCertificates(courseId: string) {
     const companyName = settings?.company_name || 'Debuggerzz';
 
     // Get all enrolled students (approved)
-    const { data: enrollments } = await supabase
+    const { data: enrollments } = await adminClient
       .from('enrollments')
-      .select('user_id, profiles(streak_days, institute_id)')
+      .select('user_id')
       .eq('course_id', courseId)
       .eq('status', 'approved');
 
@@ -81,6 +82,13 @@ export async function completeCourseAndIssueCertificates(courseId: string) {
 
     const validSourceIds = [...lessonIds, ...assignmentIds, ...doubtIds, ...replyIds];
     const enrolledUserIds = enrollments.map(e => e.user_id);
+    // These private fields are required to issue course certificates. Read them
+    // only on the server after the caller has been authorized for this course.
+    const { data: enrolledProfiles } = await adminClient
+      .from('profiles')
+      .select('id, streak_days, institute_id')
+      .in('id', enrolledUserIds);
+    const profileById = new Map((enrolledProfiles || []).map(p => [p.id, p]));
 
     // Fetch xp logs in chunks to avoid PostgREST URL length limits
     let allXpLogs: { user_id: string, xp_amount: number }[] = [];
@@ -125,9 +133,9 @@ export async function completeCourseAndIssueCertificates(courseId: string) {
         tasks_completed: tasksCompleted,
         total_tasks: totalTasks,
         course_rank: 0, // will calculate next
-        days_active: (enrollment.profiles as any)?.streak_days || 0,
+        days_active: profileById.get(studentId)?.streak_days || 0,
         company_name: companyName,
-        institute_id: (enrollment.profiles as any)?.institute_id || '',
+        institute_id: profileById.get(studentId)?.institute_id || '',
       };
     });
 

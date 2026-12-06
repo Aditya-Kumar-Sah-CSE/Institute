@@ -5,22 +5,19 @@ import { updateAcademicInfo } from '@/features/auth/actions/auth';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
-import { BookOpen, GraduationCap, BarChart } from 'lucide-react';
+import { BookOpen, BarChart } from 'lucide-react';
 
 interface AcademicInfoConnectProps {
   userId: string;
-  initialGraduationPeriod?: string | null;
   initialCgpa?: number | null;
   initialSgpa?: Record<string, number> | null;
 }
 
 export default function AcademicInfoConnect({ 
   userId, 
-  initialGraduationPeriod, 
   initialCgpa, 
   initialSgpa 
 }: AcademicInfoConnectProps) {
-  const [graduationPeriod, setGraduationPeriod] = useState(initialGraduationPeriod || '');
   const [cgpa, setCgpa] = useState(initialCgpa ? initialCgpa.toString() : '');
   const [sgpa, setSgpa] = useState<Record<string, string>>(
     initialSgpa ? Object.fromEntries(Object.entries(initialSgpa).map(([k, v]) => [k, v.toString()])) : {}
@@ -48,7 +45,6 @@ export default function AcademicInfoConnect({
       }
 
       const result = await updateAcademicInfo(userId, {
-        graduation_period: graduationPeriod.trim() || undefined,
         cgpa: parsedCgpa,
         sgpa: parsedSgpa
       });
@@ -71,21 +67,13 @@ export default function AcademicInfoConnect({
     setSgpa(prev => ({ ...prev, [`sem${semester}`]: value }));
   };
 
-  const hasData = !!initialGraduationPeriod || !!initialCgpa || (initialSgpa && Object.keys(initialSgpa).length > 0);
+  const hasData = !!initialCgpa || (initialSgpa && Object.keys(initialSgpa).length > 0);
 
   return (
     <div className="flex flex-col gap-sm" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)' }}>
       {isEditing ? (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
           <div style={{ display: 'grid', gap: 'var(--space-sm)' }}>
-            <Input 
-              name="graduation_period"
-              placeholder="Graduation Period (e.g. 2024-2028)"
-              value={graduationPeriod}
-              onChange={(e) => setGraduationPeriod(e.target.value)}
-              disabled={isLoading}
-              icon={<GraduationCap size={16} />}
-            />
             <Input 
               name="cgpa"
               placeholder="CGPA"
@@ -121,7 +109,6 @@ export default function AcademicInfoConnect({
               Save Details
             </Button>
             <Button variant="ghost" onClick={() => {
-              setGraduationPeriod(initialGraduationPeriod || '');
               setCgpa(initialCgpa ? initialCgpa.toString() : '');
               setSgpa(initialSgpa ? Object.fromEntries(Object.entries(initialSgpa).map(([k, v]) => [k, v.toString()])) : {});
               setIsEditing(false);

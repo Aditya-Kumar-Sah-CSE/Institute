@@ -23,8 +23,8 @@ export async function GET(
       .from('game_sessions')
       .select(`
         id, game_type, status, mode, difficulty, target_wins, host_id, guest_id, winner_id, is_draw, current_turn, host_symbol, guest_symbol, host_ready, guest_ready, state, created_at, updated_at,
-        host:profiles!host_id(id, name, avatar_url),
-        guest:profiles!guest_id(id, name, avatar_url)
+        host:public_profiles!host_id(id, name, avatar_url),
+        guest:public_profiles!guest_id(id, name, avatar_url)
       `)
       .eq('id', gameId)
       .single();

@@ -23,8 +23,8 @@ class LeaderboardEntryOut(BaseModel):
     avatar_url: str | None
     xp: int
     level: str | None
-    streak_days: int
-    total_active_days: int
+    streak_days: int | None = None
+    total_active_days: int | None = None
 
 
 class ProfileMeOut(BaseModel):

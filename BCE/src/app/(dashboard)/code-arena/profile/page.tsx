@@ -1,7 +1,6 @@
 import { redirect } from 'next/navigation';
 import { getCodeArenaActor } from '@/features/code-arena/server';
-import Link from 'next/link';
-import { ArrowLeft, Trophy } from 'lucide-react';
+import { Trophy } from 'lucide-react';
 import CodingProfileHero from '@/features/code-arena/components/profile/CodingProfileHero';
 import CompetitiveOverview from '@/features/code-arena/components/profile/CompetitiveOverview';
 import CodeforcesProfileCard from '@/features/code-arena/components/profile/CodeforcesProfileCard';
@@ -31,12 +30,10 @@ export default async function CodingProfilePage({ searchParams }: { searchParams
   const [
     { data: profile },
     { count: bceSolved }, 
-    { count: battles },
     { data: accounts }
   ] = await Promise.all([
-    supabase.from('profiles').select('*').eq('id', targetId).single(),
-    supabase.from('coding_submissions').select('problem_id', { count: 'exact', head: true }).eq('student_id', targetId).eq('status', 'ACCEPTED'),
-    supabase.from('coding_battle_participants').select('*', { count: 'exact', head: true }).eq('student_id', targetId),
+    (supabase as any).from('public_profiles').select('id, name, avatar_url, xp, level, public_profile_type').eq('id', targetId).single(),
+    (supabase as any).from('public_code_submission_activity').select('problem_id', { count: 'exact', head: true }).eq('student_id', targetId).eq('status', 'ACCEPTED'),
     supabase.from('student_external_accounts').select('*').eq('student_id', targetId),
   ]);
 
@@ -51,16 +48,16 @@ export default async function CodingProfilePage({ searchParams }: { searchParams
 
   // Total Submissions from BCE to merge into activity
   const { data: bceSubmissions } = await supabase
-    .from('coding_submissions')
-    .select('id, problem_id, status, language, created_at, coding_problems(title, difficulty, provider)')
+    .from('public_code_submission_activity' as any)
+    .select('id, problem_id, status, language, created_at, problem_title, problem_difficulty')
     .eq('student_id', targetId)
     .order('created_at', { ascending: false })
     .limit(30);
 
   // Fetch last 3 years of accepted BCE submissions for contribution calendar
   const threeYearsAgo = new Date(Date.now() - 3 * 365 * 24 * 60 * 60 * 1000).toISOString();
-  const { data: bceAcceptedHistory } = await supabase
-    .from('coding_submissions')
+  const { data: bceAcceptedHistory } = await (supabase as any)
+    .from('public_code_submission_activity')
     .select('created_at')
     .eq('student_id', targetId)
     .eq('status', 'ACCEPTED')
@@ -71,7 +68,7 @@ export default async function CodingProfilePage({ searchParams }: { searchParams
     try {
       const dateStr = new Date(sub.created_at).toISOString().slice(0, 10);
       bceDaily[dateStr] = (bceDaily[dateStr] || 0) + 1;
-    } catch (e) {
+    } catch {
       // Ignored
     }
   });
@@ -122,7 +119,7 @@ export default async function CodingProfilePage({ searchParams }: { searchParams
       </header>
 
       <CodingProfileHero 
-        profile={profile} 
+            profile={profile as any}
         codeforcesConnected={!!cfAccount}
         leetCodeConnected={!!lcAccount}
         codechefConnected={!!ccAccount}
@@ -153,7 +150,10 @@ export default async function CodingProfilePage({ searchParams }: { searchParams
 
         <div className="profile-side-column">
           <RecentCodingActivity 
-            bceRecent={bceSubmissions || []} 
+            bceRecent={(bceSubmissions || []).map((submission: any) => ({
+              ...submission,
+              coding_problems: { title: submission.problem_title, difficulty: submission.problem_difficulty },
+            }))}
             cfRecent={cfAccount?.metadata?.recent_submissions || []} 
             lcRecent={lcAccount?.metadata?.recent_submissions || []} 
             ccRecent={ccAccount?.metadata?.recent_submissions || []} 

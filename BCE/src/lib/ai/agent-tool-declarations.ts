@@ -230,7 +230,7 @@ const TOOL_DECLARATIONS: ToolDeclaration[] = [
   // ─── WEB RESEARCH & SOLVER TOOLS ───
   {
     name: 'searchWebAndSolve',
-    description: 'Search external sources (ChatGPT, Google, Web) for a coding problem solution, concept explanation, or research query, extract structured code/answer, and output directly to Smart Learn chat.',
+    description: 'Search external sources (ChatGPT, Google, Web) for a coding problem solution, concept explanation, or research query, extract structured code/answer, and output directly to Debuggerzz chat.',
     parameters: {
       type: 'object',
       properties: {

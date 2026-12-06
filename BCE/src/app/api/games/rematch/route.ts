@@ -70,8 +70,8 @@ export async function POST(req: Request) {
       .eq('id', gameId)
       .select(`
         *,
-        host:profiles!host_id(id, name, avatar_url),
-        guest:profiles!guest_id(id, name, avatar_url)
+        host:public_profiles!host_id(id, name, avatar_url),
+        guest:public_profiles!guest_id(id, name, avatar_url)
       `)
       .single();
 

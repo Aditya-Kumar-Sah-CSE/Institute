@@ -16,7 +16,7 @@ export async function GET(
 
     const { data: cert, error } = await supabase
       .from('certificates')
-      .select('*, profiles(name, role)')
+      .select('*, profiles:public_profiles(name, role:public_profile_type)')
       .eq('user_id', user.id)
       .eq('battle_id', battleId)
       .maybeSingle();
@@ -111,7 +111,7 @@ export async function POST(
       .from('company_settings')
       .select('company_name')
       .maybeSingle();
-    const companyName = battle.organizer_name || settings?.company_name || 'SL Code Arena';
+    const companyName = battle.organizer_name || settings?.company_name || 'Debuggerzz Code Arena';
     const instructorNameVal = battle.instructor_name || 'Aditya Kumar Sah';
     const instructorDesignationVal = battle.instructor_designation || 'The Developer & The Coder';
 

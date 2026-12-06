@@ -200,7 +200,7 @@ class _CompletenessFakeConn:
         return None
 
     async def fetch(self, query: str, *args):
-        if "FROM public.profiles" in query and "role = 'student'" in query:
+        if "FROM public.public_leaderboard_profiles" in query:
             if self.raise_on_leaderboard:
                 raise RuntimeError("sensitive connection string postgresql://secret:pass@db:5432")
             limit = args[0]
@@ -212,8 +212,6 @@ class _CompletenessFakeConn:
                     "avatar_url": None,
                     "xp": 300,
                     "level": "Intermediate",
-                    "streak_days": 5,
-                    "total_active_days": 12,
                 },
                 {
                     "id": self._ids["other"],
@@ -221,8 +219,6 @@ class _CompletenessFakeConn:
                     "avatar_url": None,
                     "xp": 150,
                     "level": "Beginner",
-                    "streak_days": 2,
-                    "total_active_days": 4,
                 },
             ]
             if cursor_xp is not None:
@@ -682,4 +678,11 @@ def test_unconfigured_database_degraded_and_fail_closed_behavior():
     assert ready.status_code == 200
     assert ready.json()["data"]["status"] == "degraded"
     assert ready.json()["data"]["database"] == "unconfigured"
+    root_health = client.get("/health")
+    assert root_health.status_code == 200
+    assert root_health.json() == {"status": "ok"}
+    root_ready = client.get("/ready")
+    assert root_ready.status_code == 503
+    assert root_ready.json() == {"status": "unready"}
+    assert "database" not in root_ready.json()
     assert client.get("/api/v1/platform/leaderboard").json()["data"] == []

@@ -84,7 +84,7 @@ export default async function ProfilePage() {
       {latestReward && latestReward.rank <= 10 && (
         <CrownBanner 
           rank={latestReward.rank} 
-          companyName={companySettings?.company_name || 'Institute'} 
+          companyName={companySettings?.company_name || 'Debuggerzz'} 
           monthDate={latestReward.month_date} 
         />
       )}
@@ -161,8 +161,6 @@ export default async function ProfilePage() {
               </div>
               <BasicInfoEdit 
                 initialName={profile.name} 
-                initialRollNo={profile.institute_id} 
-                initialBatch={profile.graduation_period} 
                 initialCollegeName={profile.college_name || null}
               />
             </div>
@@ -286,7 +284,6 @@ export default async function ProfilePage() {
               {profile.role === 'student' ? (
                 <AcademicInfoConnect 
                   userId={user.id} 
-                  initialGraduationPeriod={profile.graduation_period}
                   initialCgpa={profile.cgpa}
                   initialSgpa={profile.sgpa as Record<string, number> | null}
                 />
