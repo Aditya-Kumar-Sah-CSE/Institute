@@ -728,7 +728,13 @@ export const generateChatGPTPrompt = (problem: ProblemData) => {
   const inputFormat = problem.input_format || problem.inputDescription || '';
   const outputFormat = problem.output_format || problem.outputDescription || '';
   
-  const examplesList = problem.examples && problem.examples.length > 0 ? problem.examples : problem.samples || [];
+  const rawExamplesList = problem.examples && problem.examples.length > 0 ? problem.examples : problem.samples || [];
+  const examplesList = rawExamplesList.filter(
+    (s: any) =>
+      s?.sample_name !== '__MCQ_OPTIONS__' &&
+      s?.explanation !== '__MCQ_OPTIONS__' &&
+      s?.sample_name !== '__MCQ_ANSWER_KEY__'
+  );
   let examplesText = '';
   examplesList.forEach((ex: any, idx: number) => {
     examplesText += `Example ${idx + 1}:\nInput:\n${ex.input || ex.stdin || ''}\nOutput:\n${ex.expected_output || ex.stdout || ''}\n\n`;
@@ -1043,7 +1049,11 @@ export default function ProblemStatementRenderer({ problem, onScrollToBottom }: 
   const officialUrl = problem.external_url || problem.sourceUrl;
 
   const rawStatement = problem.statement || problem.description || '';
-  const rawConstraints = cleanMathNotationText(problem.constraints || '');
+  const isMcqStructured =
+    typeof problem.constraints === 'string' &&
+    problem.constraints.trim().startsWith('{') &&
+    problem.constraints.includes('"kind":"MCQ"');
+  const rawConstraints = isMcqStructured ? '' : cleanMathNotationText(problem.constraints || '');
 
   const cleanFormat = (val: string, fallback: string) => {
     if (!val || typeof val !== 'string') return fallback;
@@ -1073,7 +1083,13 @@ export default function ProblemStatementRenderer({ problem, onScrollToBottom }: 
   const parsedInput = cleanFormat(problem.input_format || problem.inputDescription || '', 'Standard Input');
   const parsedOutput = cleanFormat(problem.output_format || problem.outputDescription || '', 'Standard Output');
 
-  const examplesList = problem.examples && problem.examples.length > 0 ? problem.examples : problem.samples || [];
+  const rawExamplesList = problem.examples && problem.examples.length > 0 ? problem.examples : problem.samples || [];
+  const examplesList = rawExamplesList.filter(
+    (s: any) =>
+      s?.sample_name !== '__MCQ_OPTIONS__' &&
+      s?.explanation !== '__MCQ_OPTIONS__' &&
+      s?.sample_name !== '__MCQ_ANSWER_KEY__'
+  );
 
 
   const tags = problem.tags || [];
@@ -1352,6 +1368,7 @@ export default function ProblemStatementRenderer({ problem, onScrollToBottom }: 
       )}
 
       {/* Examples / Samples Section (Test Cases) */}
+      {!isMcqStructured && (
       <section data-agent-problem-section="examples" style={{ display: 'flex', flexDirection: 'column', gap: '12px', marginTop: 'var(--space-xs)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderLeft: '3px solid var(--neon-pink)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
           <Braces size={14} style={{ color: 'var(--neon-pink)' }} /> Examples ({examplesList.length})
@@ -1388,8 +1405,10 @@ export default function ProblemStatementRenderer({ problem, onScrollToBottom }: 
           <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic' }}>No sample cases available.</span>
         )}
       </section>
+      )}
 
       {/* Constraints & Resource Limits Section (Rendered after Test Cases / Examples) */}
+      {!isMcqStructured && (
       <section data-agent-problem-section="constraints" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderLeft: '3px solid var(--neon-gold)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
           <ListChecks size={14} style={{ color: 'var(--neon-gold)' }} /> Constraints
@@ -1447,6 +1466,7 @@ export default function ProblemStatementRenderer({ problem, onScrollToBottom }: 
           </div>
         </div>
       </section>
+      )}
 
       {/* Notes / Explanation Section */}
       {problem.explanation && (

@@ -58,6 +58,7 @@ import '../sql-sheet/SqlSheet.css';
 import '../aptitude-sheet/AptitudeSheet.css';
 import './TcsPrepSheet.css';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
+import SheetLeaderboardList from '../SheetLeaderboardList';
 
 interface LeaderboardRow {
   userId: string;
@@ -1179,38 +1180,12 @@ export default function TcsPrepSheetDetailClient({
         title="TCS NQT Complete Prep Leaderboard"
         size="md"
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', maxHeight: '60vh', overflowY: 'auto' }}>
-          {leaderboardList.length === 0 ? (
-            <p style={{ color: 'var(--text-secondary)', fontSize: '13.5px', textAlign: 'center', padding: '20px 0' }}>
-              Be the first to solve TCS Prep &amp; Mock questions on this sheet!
-            </p>
-          ) : (
-            leaderboardList.map((row, idx) => (
-              <div
-                key={row.userId}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '10px 12px',
-                  borderRadius: '10px',
-                  background: row.isCurrentUser ? 'rgba(6, 182, 212, 0.12)' : 'var(--bg-secondary)',
-                  border: row.isCurrentUser ? '1px solid rgba(6, 182, 212, 0.35)' : '1px solid var(--border-default)',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                  <span style={{ fontWeight: 800, color: idx < 3 ? '#f59e0b' : 'var(--text-secondary)', width: '24px' }}>
-                    #{idx + 1}
-                  </span>
-                  <UserAvatar url={row.avatar_url} name={row.name} size={32} />
-                  <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-primary)' }}>{row.name}</span>
-                </div>
-                <span className="sql-color-query" style={{ fontSize: '13px', fontWeight: 800 }}>
-                  {row.solvedCount} / {stats.totalItems}
-                </span>
-              </div>
-            ))
-          )}
+        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
+          <SheetLeaderboardList
+            entries={leaderboardList}
+            totalItemsCount={stats.totalItems}
+            emptyMessage="Be the first to solve TCS Prep & Mock questions on this sheet!"
+          />
         </div>
       </Modal>
 

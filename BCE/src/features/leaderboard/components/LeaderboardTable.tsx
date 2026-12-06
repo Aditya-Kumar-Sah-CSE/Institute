@@ -3,11 +3,16 @@
 import React, { useState, useEffect, useRef } from 'react';
 import LevelBadge from '@/components/shared/LevelBadge';
 import UserAvatar from '@/components/shared/UserAvatar';
-import { MessageSquare, Loader2, ChevronLeft, ChevronRight, ChevronDown } from 'lucide-react';
+import { MessageSquare, Loader2, ChevronLeft, ChevronDown } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createDirectChat } from '@/features/chat/actions/chat';
 import type { LeaderboardEntry } from '@/types';
+import {
+  LEADERBOARD_PAGE_SIZE,
+  LeaderboardPaginationBar,
+  LeaderboardPodium,
+} from '@/components/shared/LeaderboardPodium';
 import './Leaderboard.css';
 
 interface LeaderboardTableProps {
@@ -15,7 +20,7 @@ interface LeaderboardTableProps {
   currentUserId?: string;
 }
 
-const ITEMS_PER_PAGE = 10;
+const ITEMS_PER_PAGE = LEADERBOARD_PAGE_SIZE;
 
 export default function LeaderboardTable({ entries, currentUserId }: LeaderboardTableProps) {
   const [currentPage, setCurrentPage] = useState(1);
@@ -60,29 +65,22 @@ export default function LeaderboardTable({ entries, currentUserId }: Leaderboard
     }
   };
 
-  const getPageNumbers = (): (number | string)[] => {
-    if (totalPages <= 5) {
-      return Array.from({ length: totalPages }, (_, i) => i + 1);
-    }
-    const pages: (number | string)[] = [1];
-    if (safeCurrentPage > 3) pages.push('...');
-    
-    const start = Math.max(2, safeCurrentPage - 1);
-    const end = Math.min(totalPages - 1, safeCurrentPage + 1);
-
-    for (let i = start; i <= end; i++) {
-      if (!pages.includes(i)) pages.push(i);
-    }
-
-    if (safeCurrentPage < totalPages - 2) pages.push('...');
-    if (!pages.includes(totalPages)) pages.push(totalPages);
-
-    return pages;
-  };
+  const podiumEntries = entries.slice(0, 3).map((e) => ({
+    id: e.id,
+    rank: e.rank,
+    name: e.name || 'Anonymous User',
+    avatar_url: e.avatar_url || null,
+    primaryMetric: `${e.xp.toLocaleString('en-US')} XP`,
+    secondaryMetric: `${e.level} • 🏆 ${e.badge_count}`,
+    isCurrentUser: e.id === currentUserId,
+  }));
 
   return (
-    <div ref={containerRef} className="leaderboard-container glass-card" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
-      <div className="leaderboard-min-width-wrapper">
+    <div ref={containerRef} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
+      {podiumEntries.length > 0 && <LeaderboardPodium entries={podiumEntries} />}
+
+      <div className="leaderboard-container glass-card" style={{ overflowX: 'auto', WebkitOverflowScrolling: 'touch' }}>
+        <div className="leaderboard-min-width-wrapper">
         <div className="leaderboard-header">
           <div className="col-rank">Rank</div>
           <div className="col-user">Learner</div>
@@ -173,56 +171,16 @@ export default function LeaderboardTable({ entries, currentUserId }: Leaderboard
           )}
         </div>
 
-        {totalPages > 1 && (
-          <div className="leaderboard-pagination">
-            <div className="pagination-info">
-              Showing <span className="highlight-text">{startIndex + 1}</span>–<span className="highlight-text">{Math.min(startIndex + ITEMS_PER_PAGE, entries.length)}</span> of <span className="highlight-text">{entries.length}</span> learners
-            </div>
-            <div className="pagination-controls">
-              <button
-                type="button"
-                className="pagination-btn"
-                disabled={safeCurrentPage <= 1}
-                onClick={() => handlePageChange(safeCurrentPage - 1)}
-                title="Previous Page"
-              >
-                <ChevronLeft size={16} />
-                <span className="btn-label-desktop">Prev</span>
-              </button>
-
-              <div className="pagination-pages">
-                {getPageNumbers().map((p, idx) => (
-                  typeof p === 'number' ? (
-                    <button
-                      key={p}
-                      type="button"
-                      className={`pagination-num ${safeCurrentPage === p ? 'active' : ''}`}
-                      onClick={() => handlePageChange(p)}
-                    >
-                      {p}
-                    </button>
-                  ) : (
-                    <span key={`dots-${idx}`} className="pagination-ellipsis">
-                      ...
-                    </span>
-                  )
-                ))}
-              </div>
-
-              <button
-                type="button"
-                className="pagination-btn"
-                disabled={safeCurrentPage >= totalPages}
-                onClick={() => handlePageChange(safeCurrentPage + 1)}
-                title="Next Page"
-              >
-                <span className="btn-label-desktop">Next</span>
-                <ChevronRight size={16} />
-              </button>
-            </div>
-          </div>
-        )}
+        <LeaderboardPaginationBar
+          currentPage={safeCurrentPage}
+          totalPages={totalPages}
+          totalItems={entries.length}
+          pageSize={ITEMS_PER_PAGE}
+          itemLabel="students"
+          onPageChange={handlePageChange}
+        />
       </div>
+    </div>
     </div>
   );
 }

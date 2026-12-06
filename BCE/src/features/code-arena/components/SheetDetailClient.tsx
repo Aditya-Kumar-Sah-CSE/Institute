@@ -23,6 +23,7 @@ import { SolvedStatusMap } from '@/lib/coding-platforms/solved-matcher';
 import { useLivePageContext } from '@/features/analytics/context/LivePageContext';
 import './CodeArena.css';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
+import SheetLeaderboardList from './SheetLeaderboardList';
 
 type Problem = {
   id: string;
@@ -1662,115 +1663,15 @@ export default function SheetDetailClient({
             />
           </div>
 
-          {/* Top 3 Podium Highlights if search is empty */}
-          {!solverSearch && solversLeaderboard.length >= 3 && (
-            <div className="podium-grid" style={{ gap: '10px', margin: '4px 0 8px 0', paddingBottom: '4px' }}>
-              {/* 2nd Place */}
-              <div style={{ background: 'rgba(148, 163, 184, 0.08)', border: '1px solid rgba(148, 163, 184, 0.3)', borderRadius: '10px', padding: '12px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: '#cbd5e1', marginBottom: '4px' }}>🥈 2nd Place</div>
-                <img
-                  src={solversLeaderboard[1].avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(solversLeaderboard[1].name)}&background=94a3b8&color=fff`}
-                  alt={solversLeaderboard[1].name}
-                  style={{ width: '38px', height: '38px', borderRadius: '50%', marginBottom: '6px', objectFit: 'cover' }}
-                />
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{solversLeaderboard[1].name}</div>
-                <div style={{ fontSize: '11px', color: 'var(--neon-cyan)', fontWeight: 800 }}>{solversLeaderboard[1].solvedCount} / {totalProblems}</div>
-              </div>
-
-              {/* 1st Place */}
-              <div style={{ background: 'rgba(250, 204, 21, 0.1)', border: '1px solid rgba(250, 204, 21, 0.4)', borderRadius: '10px', padding: '12px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', transform: 'scale(1.03)', boxShadow: '0 0 15px rgba(250, 204, 21, 0.15)' }}>
-                <div style={{ fontSize: '11px', fontWeight: 900, color: '#facc15', marginBottom: '4px' }}>🏆 1st Place</div>
-                <img
-                  src={solversLeaderboard[0].avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(solversLeaderboard[0].name)}&background=facc15&color=000`}
-                  alt={solversLeaderboard[0].name}
-                  style={{ width: '42px', height: '42px', borderRadius: '50%', marginBottom: '6px', objectFit: 'cover', border: '2px solid #facc15' }}
-                />
-                <div style={{ fontSize: '12px', fontWeight: 800, color: '#ffffff', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{solversLeaderboard[0].name}</div>
-                <div style={{ fontSize: '11px', color: '#facc15', fontWeight: 800 }}>{solversLeaderboard[0].solvedCount} / {totalProblems} Solved</div>
-              </div>
-
-              {/* 3rd Place */}
-              <div style={{ background: 'rgba(217, 119, 6, 0.08)', border: '1px solid rgba(217, 119, 6, 0.3)', borderRadius: '10px', padding: '12px', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                <div style={{ fontSize: '11px', fontWeight: 800, color: '#fbbf24', marginBottom: '4px' }}>🥉 3rd Place</div>
-                <img
-                  src={solversLeaderboard[2].avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(solversLeaderboard[2].name)}&background=d97706&color=fff`}
-                  alt={solversLeaderboard[2].name}
-                  style={{ width: '38px', height: '38px', borderRadius: '50%', marginBottom: '6px', objectFit: 'cover' }}
-                />
-                <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--text-main)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', maxWidth: '100%' }}>{solversLeaderboard[2].name}</div>
-                <div style={{ fontSize: '11px', color: 'var(--neon-cyan)', fontWeight: 800 }}>{solversLeaderboard[2].solvedCount} / {totalProblems}</div>
-              </div>
-            </div>
-          )}
-
-          {/* Full Solvers Table */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {filteredSolvers.map((solver) => {
-              const rank = solversLeaderboard.findIndex(s => s.id === solver.id) + 1;
-              const pct = totalProblems > 0 ? Math.round((solver.solvedCount / totalProblems) * 100) : 0;
-              const isPerfect = pct === 100 && totalProblems > 0;
-
-              return (
-                <div
-                  key={solver.id}
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '10px 14px',
-                    borderRadius: '8px',
-                    background: isPerfect ? 'rgba(34, 197, 94, 0.05)' : 'rgba(255, 255, 255, 0.02)',
-                    border: isPerfect ? '1px solid rgba(34, 197, 94, 0.3)' : '1px solid var(--glass-border)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                    <span style={{ fontSize: '12px', fontWeight: 800, width: '28px', color: rank === 1 ? '#facc15' : rank === 2 ? '#cbd5e1' : rank === 3 ? '#fbbf24' : 'var(--text-muted)' }}>
-                      #{rank}
-                    </span>
-
-                    <img
-                      src={solver.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(solver.name)}&background=06b6d4&color=fff`}
-                      alt={solver.name}
-                      style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
-                    />
-
-                    <div>
-                      <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        {solver.name}
-                        {isPerfect && <span style={{ fontSize: '10px', background: 'rgba(34, 197, 94, 0.2)', color: '#22c55e', padding: '1px 6px', borderRadius: '4px', fontWeight: 800 }}>🏆 Master</span>}
-                      </div>
-                      <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                        {pct}% Completed ({solver.solvedCount}/{totalProblems})
-                      </div>
-                    </div>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '10px', width: '120px' }}>
-                    <div style={{ position: 'relative', flex: 1, height: '6px', background: 'rgba(255,255,255,0.08)', borderRadius: '3px', overflow: 'visible' }}>
-                      <div
-                        style={{
-                          width: `${pct}%`,
-                          height: '100%',
-                          background: isPerfect ? 'linear-gradient(90deg, #22c55e, #4ade80)' : 'linear-gradient(90deg, var(--neon-cyan), var(--neon-purple))',
-                          borderRadius: '3px',
-                        }}
-                      />
-                      <ProgressBarMascot percent={pct} />
-                    </div>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: isPerfect ? '#22c55e' : 'var(--neon-cyan)' }}>
-                      {solver.solvedCount}
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-
-            {filteredSolvers.length === 0 && (
-              <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
-                No solvers found matching "{solverSearch}".
-              </div>
-            )}
-          </div>
+          <SheetLeaderboardList
+            entries={filteredSolvers}
+            fullEntriesForRank={solversLeaderboard}
+            totalItemsCount={totalProblems}
+            emptyMessage={`No solvers found matching "${solverSearch}".`}
+            itemLabel="students"
+            unitLabel="Solved"
+            showProgressBar={true}
+          />
         </div>
       </Modal>
 

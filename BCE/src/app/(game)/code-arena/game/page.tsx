@@ -30,6 +30,12 @@ import {
 } from 'lucide-react';
 import Link from 'next/link';
 import {
+  formatExactElapsedMs,
+  LEADERBOARD_PAGE_SIZE,
+  LeaderboardPaginationBar,
+  LeaderboardPodium,
+} from '@/components/shared/LeaderboardPodium';
+import {
   type GameThemeId,
   type MascotExpression,
   type BirdKind,
@@ -311,6 +317,7 @@ export default function GamePage() {
   const [leaderboardTab, setLeaderboardTab] = useState<'daily' | 'weekly' | 'all'>('all');
   const [leaderboardModeFilter, setLeaderboardModeFilter] = useState<'challenge' | 'infinite'>('challenge');
   const [leaderboardEntries, setLeaderboardEntries] = useState<LeaderboardEntry[]>([]);
+  const [leaderboardPage, setLeaderboardPage] = useState<number>(1);
   const [userRank, setUserRank] = useState<LeaderboardEntry | null>(null);
   const [loadingLeaderboard, setLoadingLeaderboard] = useState<boolean>(false);
 
@@ -4158,14 +4165,31 @@ export default function GamePage() {
               ))}
             </div>
 
-            {/* Rank List */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '280px', overflowY: 'auto', marginBottom: '16px' }}>
+            {/* Stepped Top 3 Podium + Paginated 20/page Rank List */}
+            {!loadingLeaderboard && leaderboardEntries.length > 0 && (
+              <LeaderboardPodium
+                compact={true}
+                entries={leaderboardEntries.slice(0, 3).map((e) => ({
+                  id: e.user_id,
+                  rank: e.rank,
+                  name: e.name,
+                  avatar_url: e.avatar_url || null,
+                  primaryMetric: `${e.score} pts`,
+                  exactTimeLabel: formatExactElapsedMs((e.survival_time || 0) * 1000),
+                  isCurrentUser: userRank?.user_id === e.user_id,
+                }))}
+              />
+            )}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', maxHeight: '280px', overflowY: 'auto', marginBottom: '10px' }}>
               {loadingLeaderboard ? (
                 <div style={{ textAlign: 'center', padding: '20px', color: '#94a3b8', fontSize: '12px' }}>Loading rankings...</div>
               ) : leaderboardEntries.length === 0 ? (
                 <div style={{ textAlign: 'center', padding: '20px', color: '#64748b', fontSize: '12px' }}>No entries found for this period.</div>
               ) : (
-                leaderboardEntries.map((entry) => (
+                leaderboardEntries
+                  .slice((leaderboardPage - 1) * LEADERBOARD_PAGE_SIZE, leaderboardPage * LEADERBOARD_PAGE_SIZE)
+                  .map((entry) => (
                   <div 
                     key={entry.user_id}
                     style={{ 
@@ -4179,7 +4203,7 @@ export default function GamePage() {
                     }}
                   >
                     <span style={{ 
-                      width: '24px', 
+                      width: '28px', 
                       fontSize: '11px', 
                       fontWeight: 900, 
                       color: entry.rank === 1 ? '#fbbf24' : entry.rank === 2 ? '#cbd5e1' : entry.rank === 3 ? '#b45309' : '#64748b',
@@ -4213,6 +4237,17 @@ export default function GamePage() {
                 ))
               )}
             </div>
+
+            {!loadingLeaderboard && (
+              <LeaderboardPaginationBar
+                currentPage={Math.min(leaderboardPage, Math.max(1, Math.ceil(leaderboardEntries.length / LEADERBOARD_PAGE_SIZE)))}
+                totalPages={Math.max(1, Math.ceil(leaderboardEntries.length / LEADERBOARD_PAGE_SIZE))}
+                totalItems={leaderboardEntries.length}
+                pageSize={LEADERBOARD_PAGE_SIZE}
+                itemLabel="players"
+                onPageChange={(p) => setLeaderboardPage(p)}
+              />
+            )}
 
             {/* Current user rank summary panel */}
             {userRank && (

@@ -126,8 +126,15 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (instructorName !== undefined) updates.instructor_name = instructorName?.trim() || null;
     if (instructorDesignation !== undefined) updates.instructor_designation = instructorDesignation?.trim() || null;
     if (instructorSignature !== undefined) updates.instructor_signature = instructorSignature?.trim() || null;
-    if (durationMinutes && Number.isInteger(Number(durationMinutes))) {
-      updates.duration_minutes = Number(durationMinutes);
+    if (durationMinutes !== undefined) {
+      const parsedDuration = Number(durationMinutes);
+      if (!Number.isInteger(parsedDuration) || parsedDuration < 1 || parsedDuration > 1440) {
+        return NextResponse.json(
+          { success: false, error: { code: 'INVALID_DURATION', message: 'Duration must be between 1 and 1440 minutes.' } },
+          { status: 400 }
+        );
+      }
+      updates.duration_minutes = parsedDuration;
     }
     if (visibility) updates.visibility = visibility;
     if (batchId !== undefined) updates.batch_id = batchId || null;

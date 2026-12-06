@@ -361,7 +361,7 @@ export async function getCachedSheetCommunityData(
       serviceRoleClient.rpc('get_sheet_community_stats', {
         p_sheet_id: sheetId,
         p_sheet_type: sheetType,
-        p_limit: 30,
+        p_limit: 100,
       } as any),
     ]);
 

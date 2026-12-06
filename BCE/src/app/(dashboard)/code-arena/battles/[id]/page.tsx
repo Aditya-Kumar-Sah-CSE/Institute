@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { getCodeArenaActor } from '@/features/code-arena/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import BattleArenaClient from '@/features/code-arena/components/BattleArenaClient';
+import { sortBattleParticipants } from '@/features/code-arena/lib/battleService';
 import '@/features/code-arena/components/CodeArena.css';
 
 export default async function BattleRoomPage({ params }: { params: Promise<{ id: string }> }) {
@@ -24,10 +25,10 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
   // The primary authorization check is already done above via user's `supabase` client check on `coding_battles`.
   const adminClient = await createAdminClient();
 
-  // 2. Fetch linked battle problems with platform badges (using admin client to support virtual practice participants)
+  // 2. Fetch linked battle problems with platform badges & supported_languages (using admin client to support virtual practice participants)
   const { data: problemLinks } = await adminClient
     .from('coding_battle_problems')
-    .select('points, order_index, coding_problems(id, title, slug, difficulty, tags, description, constraints, input_format, output_format, source_type, external_platform, external_problem_id, external_url, explanation)')
+    .select('points, order_index, coding_problems(id, title, slug, difficulty, tags, description, constraints, input_format, output_format, supported_languages, source_type, external_platform, external_problem_id, external_url, explanation)')
     .eq('battle_id', battleId)
     .order('order_index', { ascending: true });
 
@@ -67,12 +68,15 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
     });
   }
 
-  // 3. Fetch participants roster
-  const { data: participants } = await supabase
+  // 3. Fetch participants roster ordered deterministically by score DESC, exact finished_at ASC
+  const { data: rawParticipants } = await supabase
     .from('coding_battle_participants')
-    .select('score, rank, joined_at, profiles(id, full_name:name, email, avatar_url)')
+    .select('student_id, score, rank, joined_at, finished_at, is_flagged, suspicious_paste_count, tab_switch_count, focus_loss_count, devtools_count, profiles(id, full_name:name, email, avatar_url)')
     .eq('battle_id', battleId)
-    .order('score', { ascending: false });
+    .order('score', { ascending: false })
+    .order('finished_at', { ascending: true, nullsFirst: false });
+
+  const participants = sortBattleParticipants(rawParticipants || [], battle.start_time || null);
 
   // 4. Set initial testcases for first problem from our fetched samples
   const initialTestCases = problemsWithSamples.length > 0 ? problemsWithSamples[0].samples : [];

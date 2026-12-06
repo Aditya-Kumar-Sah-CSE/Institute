@@ -7,6 +7,11 @@ import Input from '@/components/ui/Input';
 import Modal from '@/components/ui/Modal';
 import LevelBadge from '@/components/shared/LevelBadge';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
+import {
+  LEADERBOARD_PAGE_SIZE,
+  LeaderboardPaginationBar,
+  LeaderboardPodium,
+} from '@/components/shared/LeaderboardPodium';
 import { formatDistanceToNow } from 'date-fns';
 import { Search, ShieldAlert, Code, CheckCircle, UserCheck, Shield } from 'lucide-react';
 import { deleteStudent, deleteEnrollment, makeAdmin, makeFaculty, makeStudent, makeDeveloper } from '@/features/admin/actions/adminActions';
@@ -52,7 +57,7 @@ export default function StudentLeaderboardTable({ students, isInstructor, curren
   const [searchTerm, setSearchTerm] = useState('');
   const [roleFilter, setRoleFilter] = useState<'all' | 'student' | 'instructor' | 'admin' | 'developer'>('all');
   const [enrollmentFilter, setEnrollmentFilter] = useState<'all' | 'enrolled'>('all');
-  const [visibleCount, setVisibleCount] = useState(5);
+  const [currentPage, setCurrentPage] = useState(1);
   const [selectedStudent, setSelectedStudent] = useState<StudentDetail | null>(null);
   
   const [adminPromotionTarget, setAdminPromotionTarget] = useState<{ id: string, name: string } | null>(null);
@@ -84,11 +89,15 @@ export default function StudentLeaderboardTable({ students, isInstructor, curren
     return matchesSearch && matchesRole && matchesEnrollment;
   });
 
-  const paginatedStudents = filteredStudents.slice(0, visibleCount);
+  const totalPages = Math.max(1, Math.ceil(filteredStudents.length / LEADERBOARD_PAGE_SIZE));
+  const safePage = Math.min(currentPage, totalPages);
+  const startIndex = (safePage - 1) * LEADERBOARD_PAGE_SIZE;
+  const paginatedStudents = filteredStudents.slice(startIndex, startIndex + LEADERBOARD_PAGE_SIZE);
+  const topXpStudents = [...filteredStudents].sort((a, b) => (b.xp || 0) - (a.xp || 0)).slice(0, 3);
 
   // Reset page to 1 when filters change
   React.useEffect(() => {
-    setVisibleCount(5);
+    setCurrentPage(1);
   }, [searchTerm, roleFilter, enrollmentFilter]);
 
   const handleDeleteStudentClick = (studentId: string, studentName: string, role: string) => {
@@ -344,6 +353,21 @@ export default function StudentLeaderboardTable({ students, isInstructor, curren
         </div>
       </div>
 
+      {/* Stepped Top 3 Podium */}
+      {topXpStudents.length > 0 && (
+        <LeaderboardPodium
+          compact={true}
+          entries={topXpStudents.map((st, idx) => ({
+            id: st.id,
+            rank: idx + 1,
+            name: st.name || 'Student',
+            primaryMetric: `${(st.xp || 0).toLocaleString('en-US')} XP`,
+            secondaryMetric: st.level,
+            isCurrentUser: st.id === currentUserId,
+          }))}
+        />
+      )}
+
       {/* Users Table */}
       <div className="table-responsive-wrapper">
         <table className="responsive-table">
@@ -478,34 +502,15 @@ export default function StudentLeaderboardTable({ students, isInstructor, curren
         )}
       </div>
 
-      {/* Pagination Controls */}
-      {filteredStudents.length > 5 && (
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-md)', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
-          <div style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)' }}>
-            Showing {paginatedStudents.length} of {filteredStudents.length} entries
-          </div>
-          <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
-            {visibleCount > 5 && (
-              <Button 
-                variant="secondary" 
-                size="sm" 
-                onClick={() => setVisibleCount(5)}
-              >
-                Show Less
-              </Button>
-            )}
-            {visibleCount < filteredStudents.length && (
-              <Button 
-                variant="secondary" 
-                size="sm" 
-                onClick={() => setVisibleCount(prev => prev + 5)}
-              >
-                Show More
-              </Button>
-            )}
-          </div>
-        </div>
-      )}
+      {/* Pagination Controls (20 students per page) */}
+      <LeaderboardPaginationBar
+        currentPage={safePage}
+        totalPages={totalPages}
+        totalItems={filteredStudents.length}
+        pageSize={LEADERBOARD_PAGE_SIZE}
+        itemLabel="students"
+        onPageChange={(nextPage) => setCurrentPage(nextPage)}
+      />
 
       {/* Selected User Details Modal */}
       {selectedStudent && (

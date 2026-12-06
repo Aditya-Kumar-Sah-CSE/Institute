@@ -21,7 +21,6 @@ import {
   Users,
   Zap,
 } from 'lucide-react';
-import AutoScrollMarquee from '@/components/ui/AutoScrollMarquee';
 import { sanitizeClubPhotoUrl } from '@/lib/club-utils';
 
 export interface CoreFeatureItem {
@@ -114,7 +113,36 @@ function FeatureVisual({
 export default function LandingFeaturesSection({ features }: { features: CoreFeatureItem[] }) {
   if (!features || features.length === 0) return null;
 
-  const marqueeItems = features.length >= 2 ? [...features, ...features] : features;
+  // Repeat items inside each half when few features exist so the marquee track fills wide viewports without a blank gap.
+  const repeatCount = Math.max(1, Math.ceil(6 / features.length));
+  const halfTrack: CoreFeatureItem[] = [];
+  for (let r = 0; r < repeatCount; r++) {
+    halfTrack.push(...features);
+  }
+  const durationSec = Math.max(22, halfTrack.length * 4.5);
+
+  const renderFeatureCard = (feature: CoreFeatureItem, index: number, copyIndex: number) => (
+    <article
+      key={`${feature.id}-copy-${copyIndex}-${index}`}
+      className="core-feature-card"
+      aria-hidden={copyIndex === 1 || undefined}
+    >
+      <div className="core-feature-card-top">
+        <div className="core-feature-icon-box">
+          <FeatureVisual feature={feature} size={46} imgSize={58} />
+        </div>
+        <span className="core-feature-index">
+          {String((index % features.length) + 1).padStart(2, '0')}
+        </span>
+      </div>
+
+      <h3 className="core-feature-card-title">{feature.title}</h3>
+
+      {feature.description && (
+        <p className="core-feature-card-desc">{feature.description}</p>
+      )}
+    </article>
+  );
 
   return (
     <section id="features" className="core-features-section">
@@ -127,38 +155,15 @@ export default function LandingFeaturesSection({ features }: { features: CoreFea
         </p>
       </div>
 
-      {/* Smooth horizontal marquee ticker controlled by Super Admin Core Features CMS */}
-      <AutoScrollMarquee className="features-marquee-wrapper core-features-ticker" innerClassName="core-features-ticker-track">
-        {marqueeItems.map((feature, idx) => (
-          <div className="core-feature-chip" key={`${feature.id}-chip-${idx}`}>
-            <span className="core-feature-chip-icon">
-              <FeatureVisual feature={feature} size={15} />
-            </span>
-            <span className="core-feature-chip-label">{feature.title}</span>
-          </div>
-        ))}
-      </AutoScrollMarquee>
-
-      {/* Readable card grid of every verified feature */}
-      <div className="core-features-grid">
-        {features.map((feature, idx) => (
-          <article key={feature.id} className="core-feature-card">
-            <div className="core-feature-card-top">
-              <div className="core-feature-icon-box">
-                <FeatureVisual feature={feature} size={46} imgSize={58} />
-              </div>
-              <span className="core-feature-index">
-                {String(idx + 1).padStart(2, '0')}
-              </span>
-            </div>
-
-            <h3 className="core-feature-card-title">{feature.title}</h3>
-
-            {feature.description && (
-              <p className="core-feature-card-desc">{feature.description}</p>
-            )}
-          </article>
-        ))}
+      {/* Smooth infinite horizontal marquee of Core Feature cards (pauses on hover/touch) */}
+      <div className="core-features-marquee-viewport">
+        <div
+          className="core-features-marquee-track"
+          style={{ '--core-marquee-duration': `${durationSec}s` } as React.CSSProperties}
+        >
+          {halfTrack.map((feature, idx) => renderFeatureCard(feature, idx, 0))}
+          {halfTrack.map((feature, idx) => renderFeatureCard(feature, idx, 1))}
+        </div>
       </div>
     </section>
   );

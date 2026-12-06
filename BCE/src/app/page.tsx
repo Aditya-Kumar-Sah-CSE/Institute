@@ -37,7 +37,12 @@ export default async function LandingPage() {
 
   const logoUrl = sanitizeClubPhotoUrl(settings?.logo_url, 256) || '/images/debuggerzz-logo.png';
 
-  const heroImageUrl = sanitizeClubPhotoUrl(hero?.hero_image_url, 1600) || '/images/debuggerzz-hero.png';
+  const dbHeroUrl = sanitizeClubPhotoUrl(hero?.hero_image_url, 1600);
+  const isLegacyHero =
+    !dbHeroUrl ||
+    dbHeroUrl.includes('5625c359-9844-4c65-97ba-890a203390b4') ||
+    /\/images\/(hero|hero_img|debuggerzz-hero)\.png/i.test(dbHeroUrl);
+  const heroImageUrl = isLegacyHero ? '/images/debuggerzz-hero.png' : dbHeroUrl;
 
   const coursesCount = coursesRes.data?.length || 0;
   const sheetsList = sheetsRes.data || [];

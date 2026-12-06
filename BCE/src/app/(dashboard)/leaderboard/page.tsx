@@ -44,14 +44,17 @@ export default async function LeaderboardPage({
     allBadges = allB || [];
     earnedBadges = earnedB || [];
     if (p) {
-      const { count: higherXpCount } = await supabase
+      let rankQuery = supabase
         .from('profiles')
         .select('id', { count: 'exact', head: true })
         .eq('role', 'student')
-        .neq('email', SUPER_ADMIN_EMAIL)
         .eq('is_verified', true)
-        .not('last_login_at', 'is', null)
+        .or('last_login_at.not.is.null,xp.gt.0')
         .gt('xp', p.xp || 0);
+      if (SUPER_ADMIN_EMAIL) {
+        rankQuery = rankQuery.neq('email', SUPER_ADMIN_EMAIL);
+      }
+      const { count: higherXpCount } = await rankQuery;
       currentUserRank = (higherXpCount || 0) + 1;
     }
   }
@@ -90,27 +93,44 @@ export default async function LeaderboardPage({
   let enrollmentsQuery;
 
   if (filter === 'global' || filter === 'weekly') {
-    profilesQuery = supabase
+    let q = supabase
       .from('profiles')
       .select('*, user_badges(count)')
       .eq('role', 'student')
-      .neq('email', SUPER_ADMIN_EMAIL)
       .eq('is_verified', true)
-      .not('last_login_at', 'is', null)
+      .or('last_login_at.not.is.null,xp.gt.0')
       .order('xp', { ascending: false })
-      .limit(100);
+      .limit(500);
+    if (SUPER_ADMIN_EMAIL) {
+      q = q.neq('email', SUPER_ADMIN_EMAIL);
+    }
+    profilesQuery = q;
   } else {
-    const adminClient = await createAdminClient();
-    enrollmentsQuery = adminClient
-      .from('enrollments')
-      .select('progress, user_id, profiles!inner(id, name, avatar_url, xp, level, role, is_verified, last_login_at, user_badges(count))')
-      .eq('course_id', filter)
-      .eq('profiles.role', 'student')
-      .neq('profiles.email', SUPER_ADMIN_EMAIL)
-      .eq('profiles.is_verified', true)
-      .not('profiles.last_login_at', 'is', null)
-      .order('progress', { ascending: false })
-      .limit(100);
+    const buildEnrollmentsQuery = (client: typeof supabase) => {
+      let q = client
+        .from('enrollments')
+        .select('progress, user_id, profiles!inner(id, name, avatar_url, xp, level, role, is_verified, last_login_at, user_badges(count))')
+        .eq('course_id', filter)
+        .eq('profiles.role', 'student')
+        .eq('profiles.is_verified', true)
+        .order('progress', { ascending: false })
+        .limit(500);
+      if (SUPER_ADMIN_EMAIL) {
+        q = q.neq('profiles.email', SUPER_ADMIN_EMAIL);
+      }
+      return q;
+    };
+
+    enrollmentsQuery = (async () => {
+      try {
+        const adminClient = await createAdminClient();
+        const res = await buildEnrollmentsQuery(adminClient);
+        if (!res.error) return res;
+      } catch {
+        // Fallback cleanly to user/anon Supabase client when service key is unavailable
+      }
+      return buildEnrollmentsQuery(supabase);
+    })();
   }
 
   const facultyQuery = supabase

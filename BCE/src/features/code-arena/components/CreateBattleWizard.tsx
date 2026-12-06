@@ -17,8 +17,12 @@ import {
   BookOpen,
   FilePlus,
   Loader2,
+  ListChecks,
+  Clock,
 } from 'lucide-react';
 import ProblemForm from './ProblemForm';
+import McqCreatorModal from './McqCreatorModal';
+import { parseMcqProblem } from '../lib/mcq';
 import type { PlatformName } from '@/lib/coding-platforms/types';
 
 type ImportedProblem = {
@@ -143,6 +147,7 @@ export default function CreateBattleWizard({
 
   // Nested Create Internal Problem Modal
   const [showNestedCreateModal, setShowNestedCreateModal] = useState(false);
+  const [showMcqCreatorModal, setShowMcqCreatorModal] = useState(false);
 
   const [addedProblems, setAddedProblems] = useState<ImportedProblem[]>([]);
   const [creating, setCreating] = useState(false);
@@ -201,7 +206,7 @@ export default function CreateBattleWizard({
   useEffect(() => {
     if (problemSource === 'INTERNAL' && internalProblems.length === 0) {
       setLoadingInternal(true);
-      fetch('/api/coding/problems/import?mode=list')
+      fetch('/api/coding/problems?scope=battle')
         .then((res) => res.json())
         .then((json) => {
           if (json.data) {
@@ -284,13 +289,21 @@ export default function CreateBattleWizard({
       return;
     }
 
+    const isMcq =
+      Boolean(parseMcqProblem(item)) ||
+      (Array.isArray(item.supported_languages) &&
+        (item.supported_languages.includes('mcq_single') || item.supported_languages.includes('mcq_multi')));
+    const mcqModeLabel = Array.isArray(item.supported_languages) && item.supported_languages.includes('mcq_multi')
+      ? 'MCQ (Multi)'
+      : 'MCQ (Single)';
+
     const formatted: ImportedProblem = {
       id: item.id,
       title: item.title,
-      platform: item.source_type || 'INTERNAL',
+      platform: isMcq ? mcqModeLabel : item.source_type || 'INTERNAL',
       difficulty: item.difficulty || 'EASY',
       tags: item.tags || [],
-      points: 100,
+      points: isMcq ? 50 : 100,
       sampleCount: 1,
       hasStatement: true,
       hasConstraints: true,
@@ -318,6 +331,29 @@ export default function CreateBattleWizard({
     setShowNestedCreateModal(false);
   };
 
+  // Called when MCQ creator finishes creating an MCQ question
+  const handleMcqCreated = (newProblem: any, defaultPoints: number) => {
+    if (!newProblem?.id) return;
+    const isMulti =
+      newProblem?.mcqConfig?.selectionMode === 'multiple' ||
+      newProblem?.supported_languages?.includes('mcq_multi');
+    const formatted: ImportedProblem = {
+      id: newProblem.id,
+      title: newProblem.title,
+      platform: isMulti ? 'MCQ (Multi)' : 'MCQ (Single)',
+      difficulty: newProblem.difficulty || 'EASY',
+      tags: newProblem.tags || ['mcq'],
+      points: defaultPoints || 50,
+      sampleCount: 1,
+      hasStatement: true,
+      hasConstraints: true,
+    };
+
+    setInternalProblems((prev) => [newProblem, ...prev]);
+    setAddedProblems((prev) => [...prev, formatted]);
+    setShowMcqCreatorModal(false);
+  };
+
   const handleRemoveProblem = (idx: number) => {
     setAddedProblems(addedProblems.filter((_, i) => i !== idx));
   };
@@ -342,6 +378,10 @@ export default function CreateBattleWizard({
   const handleSaveBattle = async () => {
     if (!title.trim()) {
       alert('Please enter a battle name.');
+      return;
+    }
+    if (!Number.isInteger(Number(durationMinutes)) || Number(durationMinutes) < 1 || Number(durationMinutes) > 1440) {
+      alert('Duration must be between 1 and 1440 minutes.');
       return;
     }
     if (addedProblems.length === 0) {
@@ -402,16 +442,16 @@ export default function CreateBattleWizard({
           zIndex: 2000000,
           display: 'grid',
           placeItems: 'center',
-          padding: '16px',
+          padding: '10px',
           backdropFilter: 'blur(4px)',
         }}
       >
         <Card
           variant="glass"
           style={{
-            maxWidth: '640px',
+            maxWidth: '660px',
             width: '100%',
-            maxHeight: 'calc(100dvh - 32px)',
+            maxHeight: 'calc(100dvh - 20px)',
             display: 'flex',
             flexDirection: 'column',
             borderRadius: 'var(--radius-lg)',
@@ -516,28 +556,64 @@ export default function CreateBattleWizard({
                 </div>
 
                 <div>
-                  <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>Duration</label>
-                  <select
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--glass-border)',
-                      color: 'var(--text-main)',
-                      fontSize: 'var(--text-sm)',
-                      outline: 'none',
-                    }}
-                    value={durationMinutes}
-                    onChange={(e) => setDurationMinutes(Number(e.target.value))}
-                  >
-                    <option value={15}>15 minutes</option>
-                    <option value={30}>30 minutes</option>
-                    <option value={45}>45 minutes</option>
-                    <option value={60}>1 hour</option>
-                    <option value={90}>1.5 hours</option>
-                    <option value={120}>2 hours</option>
-                  </select>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px', flexWrap: 'wrap' }}>
+                    <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600 }}>
+                      <Clock size={12} style={{ display: 'inline', marginRight: '4px', verticalAlign: '-1px' }} />
+                      Duration (1–1440 min, &lt; 15m allowed)
+                    </label>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--neon-cyan)' }}>
+                      {durationMinutes} min
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginBottom: '8px' }}>
+                    {[5, 10, 15, 30, 45, 60, 90].map((preset) => (
+                      <button
+                        key={preset}
+                        type="button"
+                        onClick={() => setDurationMinutes(preset)}
+                        style={{
+                          padding: '5px 10px',
+                          borderRadius: '9999px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer',
+                          background: durationMinutes === preset ? 'rgba(6, 182, 212, 0.2)' : 'var(--bg-card)',
+                          border: durationMinutes === preset ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
+                          color: durationMinutes === preset ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                        }}
+                      >
+                        {preset < 60 ? `${preset}m` : `${preset / 60}h${preset % 60 ? ` ${preset % 60}m` : ''}`}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                    <input
+                      type="number"
+                      min={1}
+                      max={1440}
+                      placeholder="Custom minutes (e.g. 3, 5, 10)"
+                      style={{
+                        flex: 1,
+                        padding: '10px 14px',
+                        borderRadius: 'var(--radius-sm)',
+                        background: 'var(--bg-card)',
+                        border: '1px solid var(--glass-border)',
+                        color: 'var(--text-main)',
+                        fontSize: 'var(--text-sm)',
+                        outline: 'none',
+                      }}
+                      value={durationMinutes || ''}
+                      onChange={(e) => {
+                        const raw = parseInt(e.target.value, 10);
+                        setDurationMinutes(Number.isFinite(raw) ? Math.min(1440, Math.max(0, raw)) : 0);
+                      }}
+                    />
+                    <span style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      minutes
+                    </span>
+                  </div>
                 </div>
 
                 <div>
@@ -612,10 +688,34 @@ export default function CreateBattleWizard({
                 )}
 
                 <div>
-                  <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>Max Participants Limit</label>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px', flexWrap: 'wrap' }}>
+                    <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600 }}>Max Participants Limit</label>
+                    <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
+                      {[25, 50, 100, 200].map((cap) => (
+                        <button
+                          key={cap}
+                          type="button"
+                          onClick={() => setMaxParticipants(cap)}
+                          style={{
+                            padding: '2px 8px',
+                            borderRadius: '9999px',
+                            fontSize: '10px',
+                            fontWeight: 700,
+                            cursor: 'pointer',
+                            background: maxParticipants === cap ? 'rgba(6, 182, 212, 0.2)' : 'var(--bg-card)',
+                            border: maxParticipants === cap ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
+                            color: maxParticipants === cap ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                          }}
+                        >
+                          {cap}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
                   <input
                     type="number"
                     min={1}
+                    max={1000}
                     style={{
                       width: '100%',
                       padding: '10px 14px',
@@ -908,7 +1008,17 @@ export default function CreateBattleWizard({
                 </div>
 
                 <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 'var(--space-md)' }}>
-                  <Button onClick={() => setStep(2)}>Next → Add Problems</Button>
+                  <Button
+                    onClick={() => {
+                      if (!Number.isInteger(Number(durationMinutes)) || Number(durationMinutes) < 1 || Number(durationMinutes) > 1440) {
+                        alert('Please enter a valid duration between 1 and 1440 minutes.');
+                        return;
+                      }
+                      setStep(2);
+                    }}
+                  >
+                    Next → Add Problems
+                  </Button>
                 </div>
               </div>
             )}
@@ -943,7 +1053,7 @@ export default function CreateBattleWizard({
                       variant={problemSource === 'INTERNAL' ? 'primary' : 'secondary'}
                       onClick={() => setProblemSource('INTERNAL')}
                     >
-                      <BookOpen size={14} /> Internal SL
+                      <BookOpen size={14} /> Internal
                     </Button>
                     <Button
                       type="button"
@@ -954,6 +1064,15 @@ export default function CreateBattleWizard({
                     >
                       <FilePlus size={14} /> + Create New Internal
                     </Button>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="secondary"
+                      style={{ border: '1px dashed #c084fc', color: '#e9d5ff', background: 'rgba(168, 85, 247, 0.1)' }}
+                      onClick={() => setShowMcqCreatorModal(true)}
+                    >
+                      <ListChecks size={14} /> + Create MCQ
+                    </Button>
                   </div>
                 </div>
 
@@ -963,10 +1082,11 @@ export default function CreateBattleWizard({
                     <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>
                       {problemSource} Problem ID or URL
                     </label>
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                       <input
                         style={{
-                          flex: 1,
+                          flex: '1 1 200px',
+                          minWidth: 0,
                           padding: '10px 14px',
                           borderRadius: 'var(--radius-sm)',
                           background: 'var(--bg-card)',
@@ -1003,10 +1123,11 @@ export default function CreateBattleWizard({
                     {loadingInternal ? (
                       <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Loading internal problems...</div>
                     ) : (
-                      <div style={{ display: 'flex', gap: '8px' }}>
+                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                         <select
                           style={{
-                            flex: 1,
+                            flex: '1 1 220px',
+                            minWidth: 0,
                             padding: '10px 14px',
                             borderRadius: 'var(--radius-sm)',
                             background: 'var(--bg-card)',
@@ -1091,16 +1212,18 @@ export default function CreateBattleWizard({
                             display: 'flex',
                             alignItems: 'center',
                             justifyContent: 'space-between',
+                            flexWrap: 'wrap',
+                            gap: '8px',
                             background: 'var(--bg-card)',
                             border: '1px solid var(--glass-border)',
                             padding: '8px 12px',
                             borderRadius: 'var(--radius-sm)',
                           }}
                         >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: '1 1 180px', minWidth: 0 }}>
                             <span style={{ fontWeight: 700, fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>{idx + 1}.</span>
-                            <div>
-                              <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600 }}>{p.title}</div>
+                            <div style={{ minWidth: 0 }}>
+                              <div style={{ fontSize: 'var(--text-xs)', fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{p.title}</div>
                               <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
                                 {p.platform} • {p.difficulty}
                               </div>
@@ -1247,6 +1370,14 @@ export default function CreateBattleWizard({
             <ProblemForm onSuccess={handleNestedProblemCreated} />
           </Card>
         </div>
+      )}
+
+      {/* NESTED CREATE MCQ MODAL */}
+      {showMcqCreatorModal && (
+        <McqCreatorModal
+          onClose={() => setShowMcqCreatorModal(false)}
+          onCreated={handleMcqCreated}
+        />
       )}
     </>
   );

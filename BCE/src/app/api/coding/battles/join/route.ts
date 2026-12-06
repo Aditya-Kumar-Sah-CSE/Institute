@@ -54,42 +54,60 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Check current participant count and existing participation
+    // 2. Check existing participation first so re-joining is idempotent and never resets score
+    const { data: existingParticipant } = await supabase
+      .from('coding_battle_participants')
+      .select('student_id, score')
+      .eq('battle_id', battle.id)
+      .eq('student_id', user.id)
+      .maybeSingle();
+
+    if (existingParticipant) {
+      return NextResponse.json({
+        success: true,
+        data: battle,
+        alreadyJoined: true,
+      });
+    }
+
+    // 3. Enforce max_participants limit safely under concurrency
     const { count: currentParticipantsCount } = await supabase
       .from('coding_battle_participants')
       .select('student_id', { count: 'exact', head: true })
       .eq('battle_id', battle.id);
 
-    const { data: existingParticipant } = await supabase
-      .from('coding_battle_participants')
-      .select('student_id')
-      .eq('battle_id', battle.id)
-      .eq('student_id', user.id)
-      .maybeSingle();
-
-    const maxLimit = battle.max_participants || 25;
-    if (!existingParticipant && (currentParticipantsCount || 0) >= maxLimit) {
+    const maxLimit = Math.max(1, Number(battle.max_participants || 25));
+    if ((currentParticipantsCount || 0) >= maxLimit) {
       return NextResponse.json(
         { success: false, error: { code: 'BATTLE_FULL', message: `Battle is full. Maximum ${maxLimit} participants allowed.` } },
-        { status: 400 }
+        { status: 409 }
       );
     }
 
-    // 3. Add student to coding_battle_participants if not already joined
-    const { error: joinError } = await supabase.from('coding_battle_participants').upsert(
-      {
-        battle_id: battle.id,
-        student_id: user.id,
-        score: 0,
-      },
-      { onConflict: 'battle_id,student_id' }
-    );
+    // 4. Insert participant row atomically (RLS row lock in migration 088 prevents exceeding cap under load)
+    const { error: joinError } = await supabase.from('coding_battle_participants').insert({
+      battle_id: battle.id,
+      student_id: user.id,
+      score: 0,
+    });
 
     if (joinError) {
-      console.error('Participant join DB error:', joinError);
+      // Unique constraint (23505) on concurrent double-tap join: treat as idempotent success
+      if (joinError.code === '23505') {
+        return NextResponse.json({ success: true, data: battle, alreadyJoined: true });
+      }
+      const isCapacityOrRls = joinError.code === '42501';
       return NextResponse.json(
-        { success: false, error: { code: 'JOIN_FAILED', message: joinError.message || 'Failed to join battle.' } },
-        { status: 400 }
+        {
+          success: false,
+          error: {
+            code: isCapacityOrRls ? 'BATTLE_FULL' : 'JOIN_FAILED',
+            message: isCapacityOrRls
+              ? `Battle could not accept more participants (limit ${maxLimit}).`
+              : joinError.message || 'Failed to join battle.',
+          },
+        },
+        { status: isCapacityOrRls ? 409 : 400 }
       );
     }
 

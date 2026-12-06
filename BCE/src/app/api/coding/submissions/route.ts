@@ -3,6 +3,13 @@ import { getCodeArenaActor } from '@/features/code-arena/server';
 import { judgeService, getCachedHiddenTests, setCachedHiddenTests } from '@/features/code-arena/judge';
 import type { CodeLanguage } from '@/features/code-arena/types';
 import { createHash } from 'crypto';
+import { createAdminClient } from '@/lib/supabase/server';
+import {
+  gradeMcqSubmission,
+  isMcqLanguage,
+  parseMcqAnswerKeyFromTests,
+} from '@/features/code-arena/lib/mcq';
+import { syncBattleParticipantScore } from '@/features/code-arena/lib/battleService';
 
 // Short 5-second submission deduplication cache (userId + problemId + language + codeHash)
 const submissionDedupeMap = new Map<string, number>();
@@ -43,7 +50,7 @@ export async function POST(request: Request) {
     const { problemId, battleId = null, language, sourceCode, isVirtualPractice = false } = body as {
       problemId?: string;
       battleId?: string | null;
-      language?: CodeLanguage;
+      language?: CodeLanguage | 'mcq_single' | 'mcq_multi';
       sourceCode?: string;
       isVirtualPractice?: boolean;
     };
@@ -66,12 +73,18 @@ export async function POST(request: Request) {
     // Local/device-stored problem handling (zero Supabase database requirement)
     const isLocalProblem = problemId.startsWith('local-');
     if (isLocalProblem) {
+      if (isMcqLanguage(language)) {
+        return NextResponse.json(
+          { success: false, error: { code: 'INVALID_LOCAL_MCQ', message: 'MCQ questions must be saved on the server.' } },
+          { status: 400 }
+        );
+      }
       const clientTestCases = Array.isArray((body as any).testCases) ? (body as any).testCases : [];
       const clientSig = (body as any).signature || null;
 
       const result = await judgeService.execute({
         problemId,
-        language,
+        language: language as CodeLanguage,
         sourceCode,
         testCases: clientTestCases.map((tc: any) => ({
           input: tc.input || '',
@@ -105,7 +118,7 @@ export async function POST(request: Request) {
       .eq('id', problemId)
       .single();
 
-    if (!problem || !problem.supported_languages.includes(language)) {
+    if (!problem || !(problem.supported_languages || []).includes(language)) {
       return NextResponse.json(
         { success: false, error: { code: 'PROBLEM_UNAVAILABLE', message: 'Problem or language is not available.' } },
         { status: 400 }
@@ -169,10 +182,12 @@ export async function POST(request: Request) {
       }
     }
 
-    // Execute Judge Test Cases (using server testcases cache)
+    const adminClient = await createAdminClient();
+
+    // Execute Judge Test Cases / MCQ Answer Key (using admin client + 5-min server cache so RLS never blocks hidden keys)
     let tests = getCachedHiddenTests(problemId);
     if (!tests) {
-      const { data: dbTests } = await supabase
+      const { data: dbTests } = await adminClient
         .from('coding_problem_test_cases')
         .select('input, expected_output, sample_name, is_hidden')
         .eq('problem_id', problemId)
@@ -182,22 +197,61 @@ export async function POST(request: Request) {
       setCachedHiddenTests(problemId, tests);
     }
 
-    const testCasesToRun = (tests && tests.length > 0)
-      ? tests.map((testCase: any) => ({
-          input: testCase.input,
-          expectedOutput: testCase.expected_output || testCase.expectedOutput || '',
-        }))
-      : (Array.isArray((body as any).testCases) ? (body as any).testCases : []);
+    let result;
+    if (isMcqLanguage(language)) {
+      const answerKey = parseMcqAnswerKeyFromTests(tests);
+      if (!answerKey) {
+        return NextResponse.json(
+          { success: false, error: { code: 'MCQ_KEY_MISSING', message: 'MCQ answer key is not configured for this question.' } },
+          { status: 400 }
+        );
+      }
 
-    const result = await judgeService.execute({
-      problemId,
-      language,
-      sourceCode,
-      signature: (body as any).signature || null,
-      testCases: testCasesToRun,
-      timeLimitMs: problem.time_limit_ms,
-      memoryLimitMb: problem.memory_limit_mb,
-    });
+      const graded = gradeMcqSubmission({
+        selectionMode: language === 'mcq_multi' ? 'multiple' : 'single',
+        correctIndices: answerKey.correctIndices,
+        sourceCode,
+      });
+
+      if (!graded.valid) {
+        return NextResponse.json(
+          { success: false, error: { code: 'INVALID_MCQ_SUBMISSION', message: graded.error || 'Invalid MCQ selection.' } },
+          { status: 400 }
+        );
+      }
+
+      result = {
+        status: graded.status,
+        passedTests: graded.passedTests,
+        totalTests: graded.totalTests,
+        compilerOutput: null,
+        runtimeOutput: JSON.stringify({
+          type: 'MCQ',
+          selectionMode: answerKey.selectionMode,
+          selectedIndices: graded.selectedIndices,
+          correct: graded.status === 'ACCEPTED',
+        }),
+      };
+    } else {
+      const testCasesToRun = (tests && tests.length > 0)
+        ? tests
+            .filter((t: any) => !String(t?.sample_name || '').startsWith('__MCQ_'))
+            .map((testCase: any) => ({
+              input: testCase.input,
+              expectedOutput: testCase.expected_output || testCase.expectedOutput || '',
+            }))
+        : (Array.isArray((body as any).testCases) ? (body as any).testCases : []);
+
+      result = await judgeService.execute({
+        problemId,
+        language,
+        sourceCode,
+        signature: (body as any).signature || null,
+        testCases: testCasesToRun,
+        timeLimitMs: problem.time_limit_ms,
+        memoryLimitMb: problem.memory_limit_mb,
+      });
+    }
 
     // Redact hidden testcase inputs and expected/actual outputs before persisting or returning to students
     let sanitizedRuntimeOutput = result.runtimeOutput;
@@ -247,13 +301,28 @@ export async function POST(request: Request) {
       xpAwarded = diff === 'HARD' ? 20 : diff === 'MEDIUM' ? 10 : 5;
     }
 
+    let battleScoreUpdate: { score: number; finished_at: string } | null = null;
+
     if (!error && data && data.status === 'ACCEPTED') {
-      // Fire-and-forget post-submission processing asynchronously so HTTP response is instant
+      // Synchronously update battle score + exact final submission timestamp before returning
+      // so concurrent/serverless requests never drop score updates or stale the leaderboard.
+      if (finalBattleId) {
+        try {
+          battleScoreUpdate = await syncBattleParticipantScore({
+            adminClient,
+            battleId: finalBattleId,
+            userId: user.id,
+            problemId,
+            submissionCreatedAt: data.created_at,
+          });
+        } catch (battleErr) {
+          console.error('[BATTLE SCORE SYNC ERROR]', battleErr);
+        }
+      }
+
+      // Post-submission XP, activity, and badge updates
       (async () => {
         try {
-          const { createAdminClient } = await import('@/lib/supabase/server');
-          const adminClient = await createAdminClient();
-
           // 1. Check if already solved
           const { data: alreadySolved } = await adminClient
             .from('student_completed_problems')
@@ -339,38 +408,6 @@ export async function POST(request: Request) {
             revalidatePath('/code-arena/profile');
             revalidatePath('/code-arena');
           }
-
-          // Handle battle score if applicable
-          if (finalBattleId) {
-            const { data: prevSolved } = await adminClient
-              .from('coding_submissions')
-              .select('problem_id')
-              .eq('student_id', user.id)
-              .eq('battle_id', finalBattleId)
-              .eq('status', 'ACCEPTED');
-
-            const solvedIds = Array.from(new Set([
-              problemId,
-              ...(prevSolved || []).map((s: any) => s.problem_id)
-            ]));
-
-            const { data: battleProblems } = await adminClient
-              .from('coding_battle_problems')
-              .select('problem_id, points')
-              .eq('battle_id', finalBattleId)
-              .in('problem_id', solvedIds);
-
-            const totalScore = (battleProblems || []).reduce((sum: number, bp: any) => sum + (bp.points || 0), 0);
-
-            await adminClient
-              .from('coding_battle_participants')
-              .update({
-                score: totalScore,
-                finished_at: new Date(data.created_at).toISOString()
-              })
-              .eq('battle_id', finalBattleId)
-              .eq('student_id', user.id);
-          }
         } catch (postErr) {
           console.error('Failed post-submission tasks:', postErr);
         }
@@ -379,7 +416,19 @@ export async function POST(request: Request) {
 
     return error
       ? NextResponse.json({ success: false, error: { code: 'DATABASE_ERROR', message: error.message } }, { status: 400 })
-      : NextResponse.json({ success: true, data: { ...data, xp_awarded: xpAwarded, coins_awarded: 0 } }, { status: 201 });
+      : NextResponse.json(
+          {
+            success: true,
+            data: {
+              ...data,
+              xp_awarded: xpAwarded,
+              coins_awarded: 0,
+              battle_score: battleScoreUpdate?.score ?? null,
+              battle_finished_at: battleScoreUpdate?.finished_at ?? null,
+            },
+          },
+          { status: 201 }
+        );
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: { code: 'SERVER_ERROR', message: err.message || 'Submission failed' } },

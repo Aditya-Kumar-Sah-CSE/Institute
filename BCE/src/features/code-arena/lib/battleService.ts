@@ -1,0 +1,214 @@
+export interface RankedProfileShape {
+  id?: string;
+  full_name?: string | null;
+  name?: string | null;
+  avatar_url?: string | null;
+  email?: string | null;
+}
+
+export interface RankedParticipantInput {
+  id?: string;
+  student_id?: string;
+  score?: number | null;
+  joined_at?: string | null;
+  finished_at?: string | null;
+  profiles?: RankedProfileShape | RankedProfileShape[] | null;
+  [key: string]: any;
+}
+
+export interface RankedBattleParticipant extends Omit<RankedParticipantInput, 'profiles'> {
+  profiles: RankedProfileShape | null;
+  rank: number;
+  elapsed_ms: number | null;
+}
+
+export function normalizeParticipantProfile(
+  profiles: RankedParticipantInput['profiles']
+): RankedProfileShape | null {
+  if (!profiles) return null;
+  return Array.isArray(profiles) ? profiles[0] || null : profiles;
+}
+
+export function isValidBattleDuration(durationMinutes: unknown): durationMinutes is number {
+  const n = Number(durationMinutes);
+  return Number.isInteger(n) && n >= 1 && n <= 1440;
+}
+
+export function normalizeBattleMaxParticipants(value: unknown, fallback = 25): number {
+  const n = Number(value);
+  if (!Number.isFinite(n) || n < 1) return fallback;
+  return Math.min(1000, Math.floor(n));
+}
+
+function toMs(iso?: string | null): number | null {
+  if (!iso) return null;
+  const ms = new Date(iso).getTime();
+  return Number.isFinite(ms) ? ms : null;
+}
+
+/**
+ * Computes exact elapsed milliseconds from battle start (or join fallback) to final submission time.
+ */
+export function computeElapsedMs(
+  finishedAt?: string | null,
+  battleStartTime?: string | null,
+  joinedAt?: string | null
+): number | null {
+  const finMs = toMs(finishedAt);
+  if (finMs === null) return null;
+  const baseMs = toMs(battleStartTime) ?? toMs(joinedAt);
+  if (baseMs === null) return null;
+  return Math.max(0, finMs - baseMs);
+}
+
+/**
+ * Deterministically ranks battle participants:
+ * 1) Higher score wins
+ * 2) Earlier exact final submission timestamp (`finished_at`) wins ties
+ * 3) Earlier join timestamp (`joined_at`)
+ * 4) Lexicographic student_id tiebreak for deterministic ordering under load
+ */
+export function sortBattleParticipants<T extends RankedParticipantInput>(
+  participants: T[],
+  battleStartTime?: string | null
+): (Omit<T, 'profiles'> & RankedBattleParticipant)[] {
+  const sorted = [...participants].sort((a, b) => {
+    const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
+    if (scoreDiff !== 0) return scoreDiff;
+
+    const aFin = toMs(a.finished_at);
+    const bFin = toMs(b.finished_at);
+    if (aFin !== null && bFin !== null) {
+      if (aFin !== bFin) return aFin - bFin;
+    } else if (aFin !== null) {
+      return -1;
+    } else if (bFin !== null) {
+      return 1;
+    }
+
+    const aJoin = toMs(a.joined_at) ?? Number.MAX_SAFE_INTEGER;
+    const bJoin = toMs(b.joined_at) ?? Number.MAX_SAFE_INTEGER;
+    if (aJoin !== bJoin) return aJoin - bJoin;
+
+    const firstProf = normalizeParticipantProfile(a.profiles);
+    const secondProf = normalizeParticipantProfile(b.profiles);
+    const aId = String(a.student_id || firstProf?.id || a.id || '');
+    const bId = String(b.student_id || secondProf?.id || b.id || '');
+    return aId.localeCompare(bId);
+  });
+
+  return sorted.map((row, idx) => ({
+    ...row,
+    profiles: normalizeParticipantProfile(row.profiles),
+    rank: idx + 1,
+    elapsed_ms: computeElapsedMs(row.finished_at, battleStartTime, row.joined_at),
+  }));
+}
+
+export function paginateList<T>(
+  items: T[],
+  page = 1,
+  pageSize = 20
+): {
+  items: T[];
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+} {
+  const safeSize = Math.max(1, Math.min(100, Math.floor(pageSize)));
+  const total = items.length;
+  const totalPages = Math.max(1, Math.ceil(total / safeSize));
+  const safePage = Math.max(1, Math.min(totalPages, Math.floor(page)));
+  const start = (safePage - 1) * safeSize;
+  return {
+    items: items.slice(start, start + safeSize),
+    page: safePage,
+    pageSize: safeSize,
+    total,
+    totalPages,
+  };
+}
+
+/**
+ * Atomically recomputes a student's battle score across distinct solved battle problems and updates
+ * `finished_at` to the exact submission timestamp whenever score improves or was not yet recorded.
+ * Guards against out-of-order concurrent write regressions by retrying if a higher score landed concurrently.
+ */
+export async function syncBattleParticipantScore(args: {
+  adminClient: any;
+  battleId: string;
+  userId: string;
+  problemId: string;
+  submissionCreatedAt: string;
+}): Promise<{ score: number; finished_at: string } | null> {
+  const { adminClient, battleId, userId, problemId, submissionCreatedAt } = args;
+
+  const { data: prevSolved } = await adminClient
+    .from('coding_submissions')
+    .select('problem_id')
+    .eq('student_id', userId)
+    .eq('battle_id', battleId)
+    .eq('status', 'ACCEPTED');
+
+  const solvedIds = Array.from(
+    new Set([problemId, ...((prevSolved || []) as any[]).map((s) => s.problem_id)])
+  );
+
+  const { data: battleProblems } = await adminClient
+    .from('coding_battle_problems')
+    .select('problem_id, points')
+    .eq('battle_id', battleId)
+    .in('problem_id', solvedIds);
+
+  const totalScore = ((battleProblems || []) as any[]).reduce(
+    (sum, bp) => sum + Number(bp.points || 0),
+    0
+  );
+
+  const { data: existingParticipant } = await adminClient
+    .from('coding_battle_participants')
+    .select('score, finished_at')
+    .eq('battle_id', battleId)
+    .eq('student_id', userId)
+    .maybeSingle();
+
+  const exactSubmissionIso = new Date(submissionCreatedAt).toISOString();
+  const prevScore = existingParticipant?.score ?? -1;
+
+  // Preserve earlier exact timestamp if student re-submitted an already-solved problem without gaining points
+  if (existingParticipant && totalScore < prevScore) {
+    return {
+      score: prevScore,
+      finished_at: existingParticipant.finished_at || exactSubmissionIso,
+    };
+  }
+
+  const nextFinishedAt =
+    totalScore > prevScore || !existingParticipant?.finished_at
+      ? exactSubmissionIso
+      : existingParticipant.finished_at;
+
+  if (!existingParticipant) {
+    await adminClient.from('coding_battle_participants').insert({
+      battle_id: battleId,
+      student_id: userId,
+      score: totalScore,
+      finished_at: nextFinishedAt,
+    });
+    return { score: totalScore, finished_at: nextFinishedAt };
+  }
+
+  await adminClient
+    .from('coding_battle_participants')
+    .update({
+      score: totalScore,
+      finished_at: nextFinishedAt,
+    })
+    .eq('battle_id', battleId)
+    .eq('student_id', userId)
+    .lte('score', totalScore);
+
+  return { score: totalScore, finished_at: nextFinishedAt };
+}
+

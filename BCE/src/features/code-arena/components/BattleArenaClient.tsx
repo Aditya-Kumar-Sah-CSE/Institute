@@ -39,8 +39,21 @@ import {
   FileImage,
   FileCode,
   Image as ImageIcon,
+  CheckSquare,
+  CircleDot,
+  Clock,
+  ArrowRight,
 } from 'lucide-react';
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
+import { getMcqLanguageForMode, MCQ_OPTION_LABELS, parseMcqProblem } from '../lib/mcq';
+import { sortBattleParticipants } from '../lib/battleService';
+import {
+  formatExactElapsedMs,
+  formatExactTimestamp,
+  LEADERBOARD_PAGE_SIZE,
+  LeaderboardPaginationBar,
+  LeaderboardPodium,
+} from '@/components/shared/LeaderboardPodium';
 import BattleLobby from './BattleLobby';
 import BattleTimer from './BattleTimer';
 import BattleEndScreen from './BattleEndScreen';
@@ -127,6 +140,8 @@ export default function BattleArenaClient({
   const [lastSubmission, setLastSubmission] = useState<any | null>(null);
 
   const [mySubmissions, setMySubmissions] = useState<any[]>([]);
+  const [mcqSelections, setMcqSelections] = useState<Record<string, number[]>>({});
+  const [leaderboardPage, setLeaderboardPage] = useState(1);
   const [showEndModal, setShowEndModal] = useState(false);
   const [copied, setCopied] = useState(false);
   const [showDownloadDropdown, setShowDownloadDropdown] = useState(false);
@@ -164,6 +179,7 @@ export default function BattleArenaClient({
   const organizerLogo = battle.organizer_logo || null;
 
   const currentProblem = problems[activeProblemIdx];
+  const currentMcq = currentProblem ? parseMcqProblem(currentProblem) : null;
   const isHost = battle.created_by === currentUser?.id || isInstructor;
 
   // 1. Poll battle status and database server clock skew in parallel
@@ -337,7 +353,7 @@ export default function BattleArenaClient({
   // Load initial code draft on mount
   useEffect(() => {
     async function initCode() {
-      if (problems && problems[0]) {
+      if (problems && problems[0] && !parseMcqProblem(problems[0])) {
         const initialCode = await loadDraftOrStarter(problems[0], language);
         setCode(initialCode);
         lastSavedCodeRef.current = initialCode;
@@ -398,6 +414,7 @@ export default function BattleArenaClient({
     const uid = currentUser?.id || 'guest';
     if (
       currentProblem &&
+      !parseMcqProblem(currentProblem) &&
       (codeRef.current !== lastSavedCodeRef.current || currentProblem.id !== lastSavedProblemIdRef.current)
     ) {
       await saveDraft(uid, `${battle.id}:${currentProblem.id}`, language, codeRef.current);
@@ -405,9 +422,11 @@ export default function BattleArenaClient({
       clearLocalStorageBackup(backupKey);
     }
 
+    setRunResult(null);
+    setLastSubmission(null);
     setActiveProblemIdx(idx);
     const prob = problems[idx];
-    if (prob) {
+    if (prob && !parseMcqProblem(prob)) {
       const loadedCode = await loadDraftOrStarter(prob, language);
       setCode(loadedCode);
       lastSavedCodeRef.current = loadedCode;
@@ -559,9 +578,13 @@ export default function BattleArenaClient({
     officialSubmissions.filter((s) => s.status === 'ACCEPTED').map((s) => s.problem_id)
   );
 
+  // Ranked participants with deterministic tiebreak on exact finished_at
+  const rankedParticipants = sortBattleParticipants(participants, battle?.start_time || null);
+
   // User performance statistics
-  const userRank = participants.findIndex((p) => (p.student_id || p.profiles?.id) === currentUser?.id) + 1 || 1;
-  const userScore = participants.find((p) => (p.student_id || p.profiles?.id) === currentUser?.id)?.score || 0;
+  const myRankedEntry = rankedParticipants.find((p) => (p.student_id || p.profiles?.id) === currentUser?.id);
+  const userRank = myRankedEntry?.rank || 1;
+  const userScore = myRankedEntry?.score || 0;
   const userAccuracy = officialSubmissions.length > 0 ? Math.round((officialSubmissions.filter((s) => s.status === 'ACCEPTED').length / officialSubmissions.length) * 100) : 0;
 
 
@@ -674,6 +697,76 @@ export default function BattleArenaClient({
     } catch (e: any) {
       setLastSubmission({ error: 'Error submitting code: ' + e.message });
       setConsoleTab('error');
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  // Toggle MCQ selection per problem (single or multiple)
+  const handleToggleMcqOption = (problemId: string, optionIdx: number, mode: 'single' | 'multiple') => {
+    setMcqSelections((prev) => {
+      const current = prev[problemId] || [];
+      let next: number[];
+      if (mode === 'single') {
+        next = [optionIdx];
+      } else {
+        next = current.includes(optionIdx)
+          ? current.filter((i) => i !== optionIdx)
+          : [...current, optionIdx].sort((a, b) => a - b);
+      }
+      return { ...prev, [problemId]: next };
+    });
+  };
+
+  // Submit MCQ Answer Handler
+  const handleSubmitMcq = async () => {
+    if (!currentProblem || !currentMcq) return;
+    const selected = mcqSelections[currentProblem.id] || [];
+    if (selected.length === 0) {
+      setLastSubmission({ error: 'Please select at least one option before submitting.' });
+      return;
+    }
+
+    setSubmitting(true);
+    setRunResult(null);
+    setLastSubmission(null);
+
+    try {
+      const res = await fetch('/api/coding/submissions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          problemId: currentProblem.id,
+          battleId: battle.id,
+          language: getMcqLanguageForMode(currentMcq.selectionMode),
+          sourceCode: JSON.stringify({ selectedIndices: selected }),
+          isVirtualPractice,
+        }),
+      });
+
+      const json = await res.json();
+      if (!res.ok || !json.success) {
+        setLastSubmission({ error: json.error?.message || json.error || 'Submission failed' });
+        return;
+      }
+
+      setLastSubmission(json.data);
+
+      const subRes = await fetch(`/api/coding/submissions?battleId=${battle.id}`);
+      if (subRes.ok) {
+        const subData = await subRes.json();
+        setMySubmissions(subData.data || []);
+      }
+
+      if (!isVirtualPractice) {
+        const partRes = await fetch(`/api/coding/battles/${battle.id}/leaderboard`);
+        if (partRes.ok) {
+          const partData = await partRes.json();
+          if (partData.participants) setParticipants(partData.participants);
+        }
+      }
+    } catch (e: any) {
+      setLastSubmission({ error: 'Error submitting MCQ answer: ' + e.message });
     } finally {
       setSubmitting(false);
     }
@@ -1541,6 +1634,11 @@ export default function BattleArenaClient({
                     <span style={{ fontSize: '11px', opacity: 0.6 }}>#{idx + 1}</span>
                   )}
                   <span>{p.title}</span>
+                  {parseMcqProblem(p) && (
+                    <span style={{ fontSize: '9px', background: 'rgba(168,85,247,0.2)', color: '#d8b4fe', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
+                      MCQ
+                    </span>
+                  )}
                   <span style={{ fontSize: '10px', color: 'var(--neon-gold)', fontWeight: 700 }}>
                     {p.points || 100}pts
                   </span>
@@ -1557,7 +1655,167 @@ export default function BattleArenaClient({
                 <ProblemStatementRenderer problem={currentProblem} />
               </section>
 
-               {/* Right Workspace Panel */}
+               {/* Right Workspace Panel (MCQ Solver OR Code Editor) */}
+              {currentMcq ? (
+                <section className="code-workspace-panel mcq-workspace-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', overflowY: 'auto' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '12px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', fontWeight: 800, background: currentMcq.selectionMode === 'multiple' ? 'rgba(168,85,247,0.16)' : 'rgba(6,182,212,0.16)', color: currentMcq.selectionMode === 'multiple' ? '#d8b4fe' : 'var(--neon-cyan)', border: currentMcq.selectionMode === 'multiple' ? '1px solid rgba(168,85,247,0.35)' : '1px solid rgba(6,182,212,0.35)' }}>
+                        {currentMcq.selectionMode === 'multiple' ? <CheckSquare size={13} /> : <CircleDot size={13} />}
+                        {currentMcq.selectionMode === 'multiple' ? 'Multiple Correct (Select all that apply)' : 'Single Choice (Select 1 option)'}
+                      </span>
+                    </div>
+                    <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--neon-gold)' }}>
+                      +{currentProblem.points || 100} pts
+                    </span>
+                  </div>
+
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    {currentMcq.options.map((optionText, optIdx) => {
+                      const selectedList = mcqSelections[currentProblem.id] || [];
+                      const isChecked = selectedList.includes(optIdx);
+                      const letter = MCQ_OPTION_LABELS[optIdx];
+                      const isLocked = battle.status === 'COMPLETED' && !isVirtualPractice;
+
+                      return (
+                        <button
+                          key={letter}
+                          type="button"
+                          disabled={isLocked || submitting}
+                          aria-pressed={isChecked}
+                          onClick={() => handleToggleMcqOption(currentProblem.id, optIdx, currentMcq.selectionMode)}
+                          style={{
+                            display: 'flex',
+                            alignItems: 'center',
+                            gap: '12px',
+                            width: '100%',
+                            textAlign: 'left',
+                            padding: '12px 14px',
+                            borderRadius: '12px',
+                            cursor: isLocked ? 'not-allowed' : 'pointer',
+                            background: isChecked ? 'rgba(6, 182, 212, 0.14)' : 'var(--bg-card)',
+                            border: isChecked ? '1.5px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
+                            color: 'var(--text-main)',
+                            transition: 'all 0.15s ease',
+                          }}
+                        >
+                          <span
+                            style={{
+                              width: '32px',
+                              height: '32px',
+                              borderRadius: currentMcq.selectionMode === 'single' ? '9999px' : '8px',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              justifyContent: 'center',
+                              fontWeight: 800,
+                              fontSize: '13px',
+                              flexShrink: 0,
+                              background: isChecked ? 'var(--neon-cyan)' : 'rgba(255,255,255,0.06)',
+                              color: isChecked ? '#020617' : 'var(--text-secondary)',
+                              border: isChecked ? 'none' : '1px solid var(--glass-border)',
+                            }}
+                          >
+                            {isChecked ? <Check size={16} /> : letter}
+                          </span>
+                          <span style={{ fontSize: '14px', fontWeight: isChecked ? 700 : 500, lineHeight: 1.45, wordBreak: 'break-word' }}>
+                            {optionText}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {/* Submit & Quick Navigation Controls */}
+                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginTop: '4px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <Button
+                        type="button"
+                        onClick={handleSubmitMcq}
+                        isLoading={submitting}
+                        disabled={submitting || (battle.status === 'COMPLETED' && !isVirtualPractice)}
+                      >
+                        <Send size={14} /> {submitting ? 'Submitting...' : 'Submit Answer'}
+                      </Button>
+
+                      {activeProblemIdx < problems.length - 1 ? (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => handleSelectProblem(activeProblemIdx + 1)}
+                        >
+                          Next Question <ArrowRight size={14} />
+                        </Button>
+                      ) : (
+                        <Button
+                          type="button"
+                          variant="secondary"
+                          onClick={() => setActiveTab('leaderboard')}
+                        >
+                          <Trophy size={14} /> View Leaderboard
+                        </Button>
+                      )}
+                    </div>
+
+                    {solvedProblemIds.has(currentProblem.id) && (
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '12px', fontWeight: 700, color: 'var(--neon-emerald)' }}>
+                        <CheckCircle2 size={15} /> Question Solved
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Submission Result Card */}
+                  {lastSubmission && (
+                    <div
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: '10px',
+                        background: lastSubmission.error
+                          ? 'rgba(239,68,68,0.12)'
+                          : lastSubmission.status === 'ACCEPTED'
+                          ? 'rgba(16,185,129,0.12)'
+                          : 'rgba(245,158,11,0.12)',
+                        border: lastSubmission.error
+                          ? '1px solid rgba(239,68,68,0.4)'
+                          : lastSubmission.status === 'ACCEPTED'
+                          ? '1px solid rgba(16,185,129,0.4)'
+                          : '1px solid rgba(245,158,11,0.4)',
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: '6px',
+                      }}
+                    >
+                      {lastSubmission.error ? (
+                        <span style={{ color: '#fca5a5', fontSize: '13px', fontWeight: 700 }}>
+                          {typeof lastSubmission.error === 'string'
+                            ? lastSubmission.error
+                            : lastSubmission.error?.message || 'Submission failed'}
+                        </span>
+                      ) : (
+                        <>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
+                            <strong style={{ fontSize: '13px', color: lastSubmission.status === 'ACCEPTED' ? 'var(--neon-emerald)' : '#fbbf24' }}>
+                              {lastSubmission.status === 'ACCEPTED'
+                                ? `Correct Answer! (+${currentProblem.points || 100} pts)`
+                                : 'Incorrect Selection — Try again'}
+                            </strong>
+                            {lastSubmission.created_at && (
+                              <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                                <Clock size={12} /> Submitted at {formatExactTimestamp(lastSubmission.created_at)}
+                              </span>
+                            )}
+                          </div>
+                          {lastSubmission.status === 'ACCEPTED' && currentProblem.explanation && (
+                            <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                              <strong>Explanation:</strong> {currentProblem.explanation}
+                            </p>
+                          )}
+                        </>
+                      )}
+                    </div>
+                  )}
+                </section>
+              ) : (
+               /* Right Coding IDE Panel */
               <section className={`code-workspace-panel ${activeRightTab === 'editor' ? 'show-editor' : 'show-results'}`}>
                 {/* Right panel view toggle */}
                 <div className="right-panel-view-toggle">
@@ -1931,6 +2189,7 @@ export default function BattleArenaClient({
                   </div>
                 </div>
               </section>
+              )}
             </div>
           ) : (
             <Card variant="glass" style={{ textAlign: 'center', padding: 'var(--space-xl)' }}>
@@ -1943,73 +2202,139 @@ export default function BattleArenaClient({
       )}
 
       {/* LEADERBOARD VIEW */}
-      {activeTab === 'leaderboard' && (
-        <Card variant="glass" style={{ padding: 'var(--space-lg)' }}>
-          <h2 style={{ fontSize: 'var(--text-md)', fontWeight: 700, marginBottom: 'var(--space-md)' }}>
-            🏆 Live Battle Leaderboard ({participants.length} participants)
-          </h2>
+      {activeTab === 'leaderboard' && (() => {
+        const totalItems = rankedParticipants.length;
+        const totalPages = Math.max(1, Math.ceil(totalItems / LEADERBOARD_PAGE_SIZE));
+        const safePage = Math.min(leaderboardPage, totalPages);
+        const startIdx = (safePage - 1) * LEADERBOARD_PAGE_SIZE;
+        const pagedParticipants = rankedParticipants.slice(startIdx, startIdx + LEADERBOARD_PAGE_SIZE);
 
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-            {participants.map((pt, idx) => {
-              const isSelf = (pt.student_id || pt.profiles?.id) === currentUser?.id;
-              return (
-                <div
-                  key={pt.student_id || idx}
-                  style={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    background: isSelf ? 'rgba(6,182,212,0.1)' : 'var(--bg-card)',
-                    border: isSelf ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
-                    padding: '12px 16px',
-                    borderRadius: 'var(--radius-sm)',
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
-                    <span style={{ fontWeight: 800, fontSize: 'var(--text-sm)', color: idx === 0 ? 'var(--neon-gold)' : 'var(--text-muted)' }}>
-                      #{idx + 1}
-                    </span>
-                    <div style={{ fontWeight: isSelf ? 800 : 600, fontSize: 'var(--text-sm)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span>{pt.profiles?.full_name || pt.student?.full_name || 'Anonymous Student'} {isSelf && <span style={{ color: 'var(--neon-cyan)' }}>(You)</span>}</span>
-                      {pt.is_flagged && (
-                        <span 
-                          style={{ 
-                            background: 'rgba(239, 68, 68, 0.15)', 
-                            color: '#f87171', 
-                            fontSize: '9px', 
-                            padding: '1px 6px', 
-                            borderRadius: '4px', 
-                            fontWeight: 700, 
-                            border: '1px solid rgba(239, 68, 68, 0.3)',
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '2px',
-                            cursor: 'help'
-                          }}
-                          title={`Suspicious violations detail:\n- Paste attempts: ${pt.suspicious_paste_count || 0}\n- Tab/Window switches: ${pt.tab_switch_count || 0}\n- Focus losses: ${pt.focus_loss_count || 0}\n- DevTools events: ${pt.devtools_count || 0}`}
-                        >
-                          <AlertTriangle size={10} /> SUSPICIOUS
+        const podiumEntries = rankedParticipants.slice(0, 3).map((pt) => {
+          const studentId = pt.student_id || pt.profiles?.id || `p-${pt.rank}`;
+          const elapsedStr = formatExactElapsedMs(pt.elapsed_ms);
+          const clockStr = formatExactTimestamp(pt.finished_at);
+          const timeLabel = elapsedStr
+            ? clockStr
+              ? `${elapsedStr} (${clockStr})`
+              : elapsedStr
+            : clockStr || 'In progress';
+
+          return {
+            id: studentId,
+            rank: pt.rank,
+            name: pt.profiles?.full_name || pt.student?.full_name || 'Anonymous Student',
+            avatar_url: pt.profiles?.avatar_url || null,
+            primaryMetric: `${pt.score || 0} pts`,
+            exactTimeLabel: pt.finished_at ? timeLabel : null,
+            exactTimeTooltip: pt.finished_at
+              ? `Exact final submission: ${new Date(pt.finished_at).toLocaleString()}`
+              : 'No scored submission yet',
+            isCurrentUser: studentId === currentUser?.id,
+          };
+        });
+
+        return (
+          <Card variant="glass" style={{ padding: 'var(--space-lg)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: 'var(--space-md)' }}>
+              <h2 style={{ fontSize: 'var(--text-md)', fontWeight: 700, margin: 0 }}>
+                🏆 Live Battle Leaderboard ({totalItems} participants)
+              </h2>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+                Ranked by Score • Exact Final Submission Time tie-breaker
+              </span>
+            </div>
+
+            {podiumEntries.length > 0 && <LeaderboardPodium entries={podiumEntries} />}
+
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+              {pagedParticipants.length === 0 ? (
+                <div style={{ textAlign: 'center', padding: '24px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                  No participants have joined yet.
+                </div>
+              ) : pagedParticipants.map((pt, idx) => {
+                const isSelf = (pt.student_id || pt.profiles?.id) === currentUser?.id;
+                const elapsedLabel = formatExactElapsedMs(pt.elapsed_ms);
+                const clockLabel = formatExactTimestamp(pt.finished_at);
+                const exactSubmitDisplay = pt.finished_at
+                  ? elapsedLabel && clockLabel
+                    ? `${elapsedLabel} • ${clockLabel}`
+                    : elapsedLabel || clockLabel
+                  : 'No submission yet';
+
+                return (
+                  <div
+                    key={pt.student_id || idx}
+                    style={{
+                      display: 'flex',
+                      justifyContent: 'space-between',
+                      alignItems: 'center',
+                      flexWrap: 'wrap',
+                      gap: '10px',
+                      background: isSelf ? 'rgba(6,182,212,0.1)' : 'var(--bg-card)',
+                      border: isSelf ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
+                      padding: '12px 14px',
+                      borderRadius: 'var(--radius-sm)',
+                    }}
+                  >
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 200px' }}>
+                      <span style={{ fontWeight: 800, fontSize: 'var(--text-sm)', minWidth: '30px', color: pt.rank === 1 ? '#facc15' : pt.rank === 2 ? '#cbd5e1' : pt.rank === 3 ? '#fbbf24' : 'var(--text-muted)' }}>
+                        #{pt.rank}
+                      </span>
+                      <div style={{ fontWeight: isSelf ? 800 : 600, fontSize: 'var(--text-sm)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
+                        <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                          {pt.profiles?.full_name || pt.student?.full_name || 'Anonymous Student'} {isSelf && <span style={{ color: 'var(--neon-cyan)' }}>(You)</span>}
                         </span>
-                      )}
+                        {pt.is_flagged && (
+                          <span 
+                            style={{ 
+                              background: 'rgba(239, 68, 68, 0.15)', 
+                              color: '#f87171', 
+                              fontSize: '9px', 
+                              padding: '1px 6px', 
+                              borderRadius: '4px', 
+                              fontWeight: 700, 
+                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '2px',
+                              cursor: 'help'
+                            }}
+                            title={`Suspicious violations detail:\n- Paste attempts: ${pt.suspicious_paste_count || 0}\n- Tab/Window switches: ${pt.tab_switch_count || 0}\n- Focus losses: ${pt.focus_loss_count || 0}\n- DevTools events: ${pt.devtools_count || 0}`}
+                          >
+                            <AlertTriangle size={10} /> SUSPICIOUS
+                          </span>
+                        )}
+                      </div>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                      <span
+                        title={pt.finished_at ? new Date(pt.finished_at).toLocaleString() : 'No final submission recorded yet'}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: pt.finished_at ? 'var(--text-secondary)' : 'var(--text-muted)' }}
+                      >
+                        <Clock size={12} />
+                        {exactSubmitDisplay}
+                      </span>
+                      <span style={{ fontWeight: 800, color: 'var(--neon-cyan)', fontSize: 'var(--text-md)' }}>
+                        {pt.score || 0} pts
+                      </span>
                     </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-                    {pt.finished_at && pt.score > 0 && battle.start_time && (
-                      <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                        Solved in {Math.round((new Date(pt.finished_at).getTime() - new Date(battle.start_time).getTime()) / 60000)}m
-                      </span>
-                    )}
-                    <span style={{ fontWeight: 700, color: 'var(--neon-cyan)', fontSize: 'var(--text-md)' }}>
-                      {pt.score || 0} pts
-                    </span>
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        </Card>
-      )}
+            <LeaderboardPaginationBar
+              currentPage={safePage}
+              totalPages={totalPages}
+              totalItems={totalItems}
+              pageSize={LEADERBOARD_PAGE_SIZE}
+              itemLabel="participants"
+              onPageChange={(nextPage) => setLeaderboardPage(nextPage)}
+            />
+          </Card>
+        );
+      })()}
 
       {/* MY SUBMISSIONS TAB */}
       {activeTab === 'submissions' && (

@@ -5941,3 +5941,23 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* ======================================================== */
+/*  MCQ BATTLE WORKSPACE & MOBILE ARENA RESPONSIVENESS      */
+/* ======================================================== */
+.mcq-workspace-panel {
+  min-height: 360px;
+}
+
+@media (max-width: 900px) {
+  .code-arena-ide-layout .mcq-workspace-panel {
+    min-height: auto;
+    height: auto !important;
+    padding: 12px !important;
+  }
+
+  .code-arena-header-compact {
+    flex-direction: column;
+    align-items: stretch !important;
+  }
+}

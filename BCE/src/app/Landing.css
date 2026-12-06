@@ -2594,6 +2594,39 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   color: var(--text-primary);
 }
 
+.core-features-marquee-viewport {
+  width: 100%;
+  overflow: hidden;
+  padding: 8px 0 16px 0;
+  position: relative;
+  mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, black 5%, black 95%, transparent 100%);
+}
+
+.core-features-marquee-track {
+  display: flex;
+  align-items: stretch;
+  gap: 1.15rem;
+  width: max-content;
+  will-change: transform;
+  animation: coreFeaturesMarqueeLoop var(--core-marquee-duration, 34s) linear infinite;
+}
+
+.core-features-marquee-viewport:hover .core-features-marquee-track,
+.core-features-marquee-viewport:focus-within .core-features-marquee-track,
+.core-features-marquee-viewport:active .core-features-marquee-track {
+  animation-play-state: paused;
+}
+
+@keyframes coreFeaturesMarqueeLoop {
+  0% {
+    transform: translate3d(0, 0, 0);
+  }
+  100% {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+
 .core-features-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(265px, 1fr));
@@ -2611,6 +2644,8 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   background: var(--bg-card);
   border: 1px solid var(--border-default);
   box-shadow: var(--shadow-md);
+  width: clamp(260px, 26vw, 315px);
+  flex-shrink: 0;
   transition: transform 0.26s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.26s ease;
 }
 
@@ -2685,12 +2720,27 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   color: var(--text-secondary);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .core-features-marquee-viewport {
+    overflow-x: auto;
+    mask-image: none;
+    -webkit-mask-image: none;
+  }
+  .core-features-marquee-track {
+    animation: none;
+  }
+}
+
 @media (max-width: 640px) {
+  .core-features-marquee-track {
+    gap: 0.85rem;
+  }
   .core-features-grid {
     grid-template-columns: 1fr;
     gap: 0.9rem;
   }
   .core-feature-card {
+    width: 250px;
     padding: 1.15rem;
   }
 }

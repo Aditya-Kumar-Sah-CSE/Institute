@@ -143,15 +143,15 @@ export async function GET(req: Request) {
       rank: idx + 1
     }));
 
-    // Slice to Top 50
-    const top50 = leaderboardList.slice(0, 50);
+    // Slice up to Top 100 (supports 20/page pagination in client UI)
+    const top100 = leaderboardList.slice(0, 100);
 
     // Find current user rank
     const userRankInfo = leaderboardList.find(entry => entry.user_id === user.id) || null;
 
     return NextResponse.json({
       success: true,
-      leaderboard: top50,
+      leaderboard: top100,
       userRank: userRankInfo
     });
   } catch (err: any) {
