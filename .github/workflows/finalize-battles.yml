@@ -1,0 +1,123 @@
+name: Finalize Expired Live Battles
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+    inputs:
+      reason:
+        description: 'Optional manual trigger reason'
+        required: false
+        default: 'manual-trigger'
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: finalize-live-battles
+  cancel-in-progress: false
+
+jobs:
+  finalize-battles:
+    name: Trigger /api/cron/finalize-battles
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      PRODUCTION_APP_URL: ${{ vars.PRODUCTION_APP_URL || secrets.PRODUCTION_APP_URL }}
+
+    steps:
+      - name: Call production finalize-battles endpoint with safe retries
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          # Fail immediately on missing required configuration without exposing secrets
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::Missing required GitHub Repository Secret: CRON_SECRET"
+            exit 1
+          fi
+
+          clean_secret="$(printf '%s' "$CRON_SECRET" | tr -d '\r\n')"
+          if [ -z "$clean_secret" ]; then
+            echo "::error::CRON_SECRET is empty after trimming line endings"
+            exit 1
+          fi
+          echo "::add-mask::${clean_secret}"
+
+          raw_base_url="$(printf '%s' "${PRODUCTION_APP_URL:-}" | tr -d '[:space:]')"
+          if [ -z "$raw_base_url" ]; then
+            echo "::error::Missing PRODUCTION_APP_URL (set Repository Variable PRODUCTION_APP_URL or Secret PRODUCTION_APP_URL, e.g. https://your-app.vercel.app)"
+            exit 1
+          fi
+
+          case "$raw_base_url" in
+            https://*) ;;
+            http://*)
+              echo "::warning::PRODUCTION_APP_URL uses http:// instead of https://"
+              ;;
+            *)
+              echo "::error::PRODUCTION_APP_URL must start with https:// (invalid scheme)"
+              exit 1
+              ;;
+          esac
+
+          base_url="${raw_base_url%/}"
+          endpoint="${base_url}/api/cron/finalize-battles"
+
+          # Keep Authorization header out of CLI args/logs via a 0600 temp curl config file
+          curl_cfg="$(mktemp)"
+          response_file="$(mktemp)"
+          trap 'rm -f "$curl_cfg" "$response_file"' EXIT
+          chmod 600 "$curl_cfg"
+
+          escaped_secret="$(printf '%s' "$clean_secret" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+          printf 'header = "Authorization: Bearer %s"\n' "$escaped_secret" > "$curl_cfg"
+          printf 'header = "Accept: application/json"\n' >> "$curl_cfg"
+
+          max_attempts=3
+          backoff_seconds=(5 15)
+
+          for attempt in $(seq 1 "$max_attempts"); do
+            : > "$response_file"
+            curl_exit=0
+            http_code="$(curl -sS -o "$response_file" -w "%{http_code}" --connect-timeout 10 --max-time 30 -K "$curl_cfg" "$endpoint")" || curl_exit=$?
+
+            if [ "$curl_exit" -eq 0 ] && [ "$http_code" -eq 200 ]; then
+              if jq -e '.success == true' "$response_file" >/dev/null 2>&1; then
+                processed="$(jq -r '.processed // 0' "$response_file")"
+                finalized="$(jq -r '.finalized // 0' "$response_file")"
+                waiting="$(jq -r '.waitingForSubmissions // 0' "$response_file")"
+                already="$(jq -r '.alreadyFinalized // 0' "$response_file")"
+                server_now="$(jq -r '.server_now // "unknown"' "$response_file")"
+                echo "Attempt ${attempt}/${max_attempts} succeeded (HTTP 200): processed=${processed}, finalized=${finalized}, waiting=${waiting}, alreadyFinalized=${already}, server_now=${server_now}"
+                exit 0
+              fi
+
+              echo "::error::Attempt ${attempt}/${max_attempts} returned HTTP 200 with unexpected JSON response (missing success=true)."
+              head -c 300 "$response_file" | tr '\r\n' ' '
+              echo ""
+              http_code=500
+            elif [ "$curl_exit" -ne 0 ]; then
+              echo "::warning::Attempt ${attempt}/${max_attempts} failed with curl network/timeout error (exit=${curl_exit})."
+            else
+              body_preview="$(head -c 300 "$response_file" | tr '\r\n' ' ')"
+              echo "::warning::Attempt ${attempt}/${max_attempts} failed with HTTP ${http_code}: ${body_preview}"
+
+              # Fail immediately on non-retryable auth/routing misconfigurations
+              if [ "$http_code" -eq 401 ] || [ "$http_code" -eq 403 ] || [ "$http_code" -eq 404 ]; then
+                echo "::error::Non-retryable HTTP ${http_code} from finalize-battles endpoint. Verify CRON_SECRET and PRODUCTION_APP_URL."
+                exit 1
+              fi
+            fi
+
+            if [ "$attempt" -lt "$max_attempts" ]; then
+              wait_sec="${backoff_seconds[$((attempt - 1))]}"
+              echo "Retrying safely in ${wait_sec}s..."
+              sleep "$wait_sec"
+            fi
+          done
+
+          echo "::error::Failed to finalize expired battles after ${max_attempts} attempts (last HTTP=${http_code:-unknown}, curl_exit=${curl_exit})."
+          exit 1
+

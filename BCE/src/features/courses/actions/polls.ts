@@ -4,6 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { awardXP } from '@/features/auth/actions/auth';
 import { XP_VALUES } from '@/lib/constants';
+import {
+  attachProfilesToPolls,
+  collectPollUserIds,
+  fetchProfilesMapByIds,
+  formatSupabaseError,
+} from '../lib/pollProfiles';
 
 export async function createCoursePoll(
   courseId: string, 
@@ -175,19 +181,17 @@ export async function submitPollVote(pollId: string, optionIds: string[], course
 
 export async function getCoursePolls(courseId: string) {
   const supabase = await createClient();
-  
+
   const { data, error } = await supabase
     .from('course_polls')
     .select(`
       *,
-      profiles:created_by ( name ),
       options:course_poll_options (
         id,
         option_text,
         votes:course_poll_votes (
           id,
-          user_id,
-          profiles:user_id ( name )
+          user_id
         )
       )
     `)
@@ -195,11 +199,13 @@ export async function getCoursePolls(courseId: string) {
     .order('created_at', { ascending: false });
 
   if (error) {
-    console.error('Error fetching polls:', error);
-    return { data: null, error: error.message };
+    const formattedError = formatSupabaseError(error);
+    console.error('Error fetching polls:', formattedError);
+    return { data: null, error: formattedError };
   }
 
-  return { data, error: null };
+  const profileMap = await fetchProfilesMapByIds(supabase, collectPollUserIds(data || []));
+  return { data: attachProfilesToPolls(data || [], profileMap), error: null };
 }
 
 export async function deleteCoursePoll(pollId: string, courseId: string) {
@@ -227,36 +233,37 @@ export async function deleteCoursePoll(pollId: string, courseId: string) {
 }
 
 export async function getDashboardPolls(courseIds: string[]) {
-  if (!courseIds || courseIds.length === 0) return { data: null, error: null };
-  
+  const cleanCourseIds = (courseIds || []).filter((id) => typeof id === 'string' && id.trim().length > 0);
+  if (cleanCourseIds.length === 0) return { data: null, error: null };
+
   const supabase = await createClient();
   const nowIso = new Date().toISOString();
-  
+
   const { data, error } = await supabase
     .from('course_polls')
     .select(`
       *,
       courses ( title ),
-      profiles:created_by ( name ),
       options:course_poll_options (
         id,
         option_text,
         votes:course_poll_votes (
           id,
-          user_id,
-          profiles:user_id ( name )
+          user_id
         )
       )
     `)
-    .in('course_id', courseIds)
+    .in('course_id', cleanCourseIds)
     .or(`expires_at.is.null,expires_at.gte.${nowIso}`)
     .order('created_at', { ascending: false })
     .limit(10);
 
   if (error) {
-    console.error('Error fetching dashboard polls:', error);
-    return { data: null, error: error.message };
+    const formattedError = formatSupabaseError(error);
+    console.error('Error fetching dashboard polls:', formattedError);
+    return { data: null, error: formattedError };
   }
 
-  return { data, error: null };
+  const profileMap = await fetchProfilesMapByIds(supabase, collectPollUserIds(data || []));
+  return { data: attachProfilesToPolls(data || [], profileMap), error: null };
 }

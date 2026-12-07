@@ -1,12 +1,17 @@
 import { NextResponse } from 'next/server';
 import { getOptionalAdminClient } from '@/features/code-arena/server';
 import { finalizeBattleIfEligible } from '@/features/code-arena/lib/battleFinalizer';
+import {
+  isValidCronAuthorization,
+  runFinalizeBattlesCron,
+} from '@/features/code-arena/lib/cronFinalizeBattles';
+
+export const dynamic = 'force-dynamic';
 
 export async function GET(request: Request) {
   const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
-    return NextResponse.json({ error: 'Unauthorized CRON access' }, { status: 401 });
+  if (!isValidCronAuthorization(authHeader, process.env.CRON_SECRET)) {
+    return NextResponse.json({ success: false, error: 'Unauthorized CRON access' }, { status: 401 });
   }
 
   const adminClient = await getOptionalAdminClient();
@@ -14,28 +19,26 @@ export async function GET(request: Request) {
     return NextResponse.json({ success: false, error: 'Admin client unavailable' }, { status: 500 });
   }
 
-  const nowIso = new Date().toISOString();
-  const { data: candidates, error } = await adminClient
-    .from('coding_battles')
-    .select('id, status, end_time')
-    .or(`status.eq.FINALIZING,and(status.eq.LIVE,end_time.lte.${nowIso})`)
-    .limit(50);
-
-  if (error) {
-    return NextResponse.json({ success: false, error: error.message }, { status: 500 });
-  }
-
-  const results: Array<{ battleId: string; outcome: string }> = [];
-  for (const battle of candidates || []) {
-    const res = await finalizeBattleIfEligible({ adminClient, battleId: battle.id });
-    results.push({ battleId: battle.id, outcome: res.outcome });
-  }
-
-  return NextResponse.json({
-    success: true,
-    processed: results.length,
-    results,
-    server_now: nowIso,
+  const summary = await runFinalizeBattlesCron({
+    adminClient,
+    finalizeBattle: finalizeBattleIfEligible,
   });
+
+  if (summary.queryError) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: summary.queryError,
+        server_now: summary.server_now,
+      },
+      { status: 500 }
+    );
+  }
+
+  if (summary.failed > 0) {
+    return NextResponse.json(summary, { status: 500 });
+  }
+
+  return NextResponse.json(summary);
 }
 

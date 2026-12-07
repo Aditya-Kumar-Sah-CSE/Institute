@@ -102,6 +102,18 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     if (reloaded) battleRec = reloaded as Record<string, any>;
   }
 
+  let myParticipant: Record<string, any> | null = null;
+  if (isLight) {
+    const readClient = adminClient || supabase;
+    const { data: selfRow } = await readClient
+      .from('coding_battle_participants')
+      .select('student_id, score, solved_count, penalty_minutes, attempts_count, finished_at, is_flagged, joined_at')
+      .eq('battle_id', id)
+      .eq('student_id', user.id)
+      .maybeSingle();
+    myParticipant = selfRow || null;
+  }
+
   const hydrated = hydrateBattleConfig(isLight ? battleRec : hydrateBattleBranding(battleRec));
   const sanitized = isLight
     ? hydrated
@@ -112,6 +124,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       ...sanitized,
       is_host_admin: isHostAdmin,
     },
+    ...(isLight ? { my_participant: myParticipant } : {}),
     server_now: now.toISOString(),
   });
 }

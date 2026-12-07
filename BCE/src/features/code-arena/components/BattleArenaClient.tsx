@@ -1,10 +1,11 @@
 'use client';
 
 import '@/lib/monacoInit';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import dynamic from 'next/dynamic';
-import { createClient } from '@/lib/supabase/client';
+import { useBattleArenaRealtime } from '../hooks/useBattleRealtime';
+import { resolveRealtimeFallbackPollMs } from '../lib/battleRealtime';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import {
@@ -199,7 +200,6 @@ export default function BattleArenaClient({
   const [siteOrigin, setSiteOrigin] = useState('https://debuggerzz.in');
   const [leaderboardCelebrateTick, setLeaderboardCelebrateTick] = useState(0);
   const celebratedLeaderboardVisitRef = useRef(false);
-  const realtimeRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const lastFocusViolationRef = useRef<number>(0);
 
   useEffect(() => {
@@ -254,6 +254,14 @@ export default function BattleArenaClient({
   const isHost = isExactBattleCreator(battle, currentUser?.id) || Boolean(isInstructor && battle.is_host_admin);
   const hydratedConfig = hydrateBattleConfig(battle);
   const antiCheat = hydratedConfig.anti_cheat_config;
+  const canHostEnterParticipantArena = Boolean(isHost && hydratedConfig.host_mode === 'PARTICIPANT' && myParticipant);
+  const isHostDashboardMounted = Boolean(
+    isHost &&
+      battle.status !== 'LOBBY' &&
+      battle.status !== 'DRAFT' &&
+      battle.status !== 'SCHEDULED' &&
+      (!canHostEnterParticipantArena || hostArenaView === 'host')
+  );
   const isParticipatingLive =
     battle.status === 'LIVE' &&
     !isVirtualPractice &&
@@ -431,112 +439,114 @@ export default function BattleArenaClient({
     setIsFullscreen((prev) => !prev);
   };
 
-  // 1. Lightweight poll for battle status & server clock skew (stops polling once COMPLETED/CANCELLED)
-  useEffect(() => {
-    let active = true;
-    async function syncBattleState() {
-      try {
-        const res = await fetch(`/api/coding/battles/${battle.id}?light=1`);
-        if (res.ok && active) {
-          const json = await res.json();
-          if (json.success && json.data) {
-            const nextBattle = hydrateBattleConfig(json.data);
-            setBattle((prev: any) => ({ ...prev, ...nextBattle }));
-            if (json.server_now) {
-              setServerNow(json.server_now);
-            }
-          }
+  const syncBattleState = useCallback(async () => {
+    try {
+      const uid = currentUser?.id;
+      const uname = currentUser?.name;
+      const res = await fetch(`/api/coding/battles/${battle.id}?light=1`, { cache: 'no-store' });
+      if (!res.ok) return;
+      const json = await res.json();
+      if (json.success && json.data) {
+        const nextBattle = hydrateBattleConfig(json.data);
+        setBattle((prev: any) => ({ ...prev, ...nextBattle }));
+        if (json.server_now) {
+          setServerNow(json.server_now);
         }
-      } catch (err) {
-        console.error('Failed to sync battle state:', err);
+        const ownPart = json.my_participant;
+        if (ownPart && ownPart.student_id && ownPart.student_id === uid) {
+          setParticipants((prev) => {
+            const exists = prev.some((p) => (p.student_id || p.profiles?.id) === ownPart.student_id);
+            if (!exists) {
+              return [...prev, { ...ownPart, profiles: { id: ownPart.student_id, full_name: uname || 'You' } }];
+            }
+            return prev.map((p) =>
+              (p.student_id || p.profiles?.id) === ownPart.student_id ? { ...p, ...ownPart } : p
+            );
+          });
+        }
       }
+    } catch (err) {
+      console.error('Failed to sync battle state:', err);
     }
-    syncBattleState();
-    if (battle.status === 'COMPLETED' || battle.status === 'CANCELLED') {
-      return () => {
-        active = false;
-      };
-    }
-    const interval = setInterval(syncBattleState, 10000);
-    return () => {
-      active = false;
-      clearInterval(interval);
-    };
-  }, [battle.id, battle.status]);
+  }, [battle.id, currentUser]);
 
-  // 2. Fetch Final Leaderboard once COMPLETED (participants cannot fetch live standings while LIVE/FINALIZING)
-  useEffect(() => {
+  const loadAuthorizedLeaderboard = useCallback(async () => {
     if (battle.status !== 'COMPLETED' && !isHost) {
       return;
     }
-
-    let active = true;
-    const loadFinalLeaderboard = async () => {
-      try {
-        const res = await fetch(`/api/coding/battles/${battle.id}/leaderboard`);
-        if (res.ok && active) {
-          const json = await res.json();
-          if (json.success && json.participants) {
-            setParticipants(json.participants);
-          }
+    try {
+      const res = await fetch(`/api/coding/battles/${battle.id}/leaderboard`, { cache: 'no-store' });
+      if (res.ok) {
+        const json = await res.json();
+        if (json.success && json.participants) {
+          setParticipants(json.participants);
         }
-      } catch (err) {
-        console.error('Leaderboard reload fail:', err);
       }
-    };
-
-    if (battle.status === 'COMPLETED') {
-      void loadFinalLeaderboard();
+    } catch (err) {
+      console.error('Leaderboard reload fail:', err);
     }
-
-    const supabaseBrowser = createClient();
-    const triggerDebouncedReload = () => {
-      if (realtimeRefreshTimerRef.current) return;
-      realtimeRefreshTimerRef.current = setTimeout(() => {
-        realtimeRefreshTimerRef.current = null;
-        void loadFinalLeaderboard();
-      }, 1500);
-    };
-
-    const channel = supabaseBrowser
-      .channel(`participants-activity:${battle.id}`)
-      .on(
-        'postgres_changes',
-        {
-          event: '*',
-          schema: 'public',
-          table: 'coding_battle_participants',
-          filter: `battle_id=eq.${battle.id}`,
-        },
-        triggerDebouncedReload
-      )
-      .subscribe();
-
-    return () => {
-      active = false;
-      if (realtimeRefreshTimerRef.current) {
-        clearTimeout(realtimeRefreshTimerRef.current);
-        realtimeRefreshTimerRef.current = null;
-      }
-      supabaseBrowser.removeChannel(channel);
-    };
   }, [battle.id, battle.status, isHost]);
+
+  const loadOwnSubmissions = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/coding/submissions?battleId=${battle.id}&mine=1`, { cache: 'no-store' });
+      if (res.ok) {
+        const data = await res.json();
+        setMySubmissions(data.data || []);
+      }
+    } catch (e) {
+      console.error('Failed to load submissions history', e);
+    }
+  }, [battle.id]);
+
+  // Independent Supabase Realtime subscription (falls back gracefully to periodic sync on error/disconnect)
+  const arenaRealtimeStatus = useBattleArenaRealtime({
+    battleId: isHostDashboardMounted ? null : battle.id,
+    currentUserId: currentUser?.id || null,
+    battleStatus: battle.status,
+    isHost,
+    onBattleStateChange: () => {
+      void syncBattleState();
+    },
+    onOwnSubmissionChange: () => {
+      void loadOwnSubmissions();
+      void syncBattleState();
+    },
+    onStandingsUnlocked: () => {
+      void loadAuthorizedLeaderboard();
+    },
+  });
+  const arenaFallbackPollMs = resolveRealtimeFallbackPollMs(arenaRealtimeStatus, 'arena');
+
+  // 1. Lightweight reconciliation poll (stops once COMPLETED/CANCELLED; slowed down when Realtime is active)
+  useEffect(() => {
+    if (isHostDashboardMounted) {
+      return;
+    }
+    void syncBattleState();
+    if (battle.status === 'COMPLETED' || battle.status === 'CANCELLED') {
+      return;
+    }
+    const interval = setInterval(() => {
+      void syncBattleState();
+    }, arenaFallbackPollMs);
+    return () => clearInterval(interval);
+  }, [syncBattleState, battle.status, arenaFallbackPollMs, isHostDashboardMounted]);
+
+  // 2. Fetch authorized Final Leaderboard once COMPLETED (never pulls hidden peer standings during active contest)
+  useEffect(() => {
+    if (isHostDashboardMounted) {
+      return;
+    }
+    if (battle.status === 'COMPLETED') {
+      void loadAuthorizedLeaderboard();
+    }
+  }, [battle.status, loadAuthorizedLeaderboard, isHostDashboardMounted]);
 
   // 3. Fetch student's OWN submission history on load (`mine=1` prevents host/peer cross-contamination)
   useEffect(() => {
-    async function loadSubmissions() {
-      try {
-        const res = await fetch(`/api/coding/submissions?battleId=${battle.id}&mine=1`);
-        if (res.ok) {
-          const data = await res.json();
-          setMySubmissions(data.data || []);
-        }
-      } catch (e) {
-        console.error('Failed to load submissions history', e);
-      }
-    }
-    void loadSubmissions();
-  }, [battle.id]);
+    void loadOwnSubmissions();
+  }, [loadOwnSubmissions]);
 
   // Trigger certificate issuance check only once battle is COMPLETED and student has solved >= 1 problem without disqualification
   useEffect(() => {
@@ -917,7 +927,6 @@ export default function BattleArenaClient({
   }
 
   // PHASE 3: Host Management Dashboard when battle creator opens an active/finalizing/completed contest
-  const canHostEnterParticipantArena = Boolean(isHost && hydratedConfig.host_mode === 'PARTICIPANT' && myParticipant);
   if (isHost && (!canHostEnterParticipantArena || hostArenaView === 'host')) {
     return (
       <BattleHostDashboard

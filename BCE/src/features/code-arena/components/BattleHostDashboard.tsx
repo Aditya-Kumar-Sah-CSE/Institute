@@ -5,6 +5,8 @@ import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import BattleTimer from './BattleTimer';
+import { useBattleHostRealtime } from '../hooks/useBattleRealtime';
+import { resolveRealtimeFallbackPollMs } from '../lib/battleRealtime';
 import {
   formatExactElapsedMs,
   formatExactTimestamp,
@@ -115,6 +117,15 @@ export default function BattleHostDashboard({
     [initialBattle, onBattleUpdated, page]
   );
 
+  const realtimeStatus = useBattleHostRealtime({
+    battleId: initialBattle?.id,
+    battleStatus: battle?.status,
+    onRefresh: () => {
+      void fetchDashboard(page);
+    },
+  });
+  const fallbackPollMs = resolveRealtimeFallbackPollMs(realtimeStatus, 'host');
+
   useEffect(() => {
     void fetchDashboard(page);
     if (battle?.status === 'COMPLETED' || battle?.status === 'CANCELLED') {
@@ -122,9 +133,9 @@ export default function BattleHostDashboard({
     }
     const timer = setInterval(() => {
       void fetchDashboard(page);
-    }, 4500);
+    }, fallbackPollMs);
     return () => clearInterval(timer);
-  }, [fetchDashboard, page, battle?.status]);
+  }, [fetchDashboard, page, battle?.status, fallbackPollMs]);
 
   const handleFinalizeBattle = async (forceTimeout = false) => {
     setFinalizing(true);
@@ -273,6 +284,36 @@ export default function BattleHostDashboard({
               >
                 Scoring: {scoringMode === 'ICPC' ? `ICPC (+${battle?.icpc_penalty_minutes ?? 20}m/WA)` : 'Points + Time'}
               </span>
+              {battle?.status !== 'COMPLETED' && battle?.status !== 'CANCELLED' && (
+                <span
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '5px',
+                    fontSize: '11px',
+                    fontWeight: 600,
+                    padding: '4px 10px',
+                    borderRadius: 'var(--radius-sm)',
+                    background: realtimeStatus === 'live' ? 'var(--subtle-green)' : 'var(--secondary)',
+                    border: `1px solid ${realtimeStatus === 'live' ? 'var(--subtle-green-border)' : 'var(--border)'}`,
+                    color: realtimeStatus === 'live' ? 'var(--primary)' : 'var(--muted-foreground)',
+                  }}
+                >
+                  <span
+                    style={{
+                      width: '6px',
+                      height: '6px',
+                      borderRadius: '50%',
+                      background: realtimeStatus === 'live' ? 'var(--primary)' : 'var(--muted-foreground)',
+                    }}
+                  />
+                  {realtimeStatus === 'live'
+                    ? 'Realtime Live'
+                    : realtimeStatus === 'connecting'
+                      ? 'Connecting Sync'
+                      : 'Polling Sync'}
+                </span>
+              )}
             </div>
 
             <h1 style={{ fontSize: 'clamp(18px, 3vw, 24px)', fontWeight: 700, margin: 0, color: 'var(--foreground)' }}>

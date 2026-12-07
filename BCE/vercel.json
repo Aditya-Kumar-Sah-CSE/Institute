@@ -24,10 +24,6 @@
     {
       "path": "/api/cron/cleanup-pending-users",
       "schedule": "0 3 * * *"
-    },
-    {
-      "path": "/api/cron/finalize-battles",
-      "schedule": "*/5 * * * *"
     }
   ]
 }
