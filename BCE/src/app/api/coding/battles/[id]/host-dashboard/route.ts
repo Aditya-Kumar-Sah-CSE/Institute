@@ -11,6 +11,8 @@ import { paginateList } from '@/features/code-arena/lib/battleService';
 import {
   computeBattleProblemStats,
   computeParticipantCompetitiveMetrics,
+  isDisqualifiedParticipant,
+  isExcludedFromBattleLeaderboard,
   PENDING_SUBMISSION_STATUSES,
   rankBattleParticipants,
   type BattleSubmissionRecord,
@@ -128,6 +130,8 @@ export async function GET(
     participants: enrichedParticipants,
     scoringMode: battle.scoring_mode,
     battleStartTime: battle.start_time || battle.created_at,
+    excludeCreatorId: rawBattle.created_by,
+    excludeFlagged: true,
   });
 
   const paged = paginateList(ranked, page, pageSize);
@@ -138,34 +142,27 @@ export async function GET(
   const studentsWithAtLeastOneSolve = ranked.filter((r) => r.solved_count >= 1).length;
   const activeParticipantsCount = enrichedParticipants.filter((p) => p.is_active).length;
 
-  const leadingEntry = ranked[0] && (ranked[0].solved_count > 0 || ranked[0].score > 0)
-    ? {
-        student_id: ranked[0].student_id,
-        name: ranked[0].raw?.profiles?.full_name || 'Participant',
-        score: ranked[0].score,
-        solved_count: ranked[0].solved_count,
-        penalty_minutes: ranked[0].penalty_minutes,
-      }
-    : null;
-
-  const problemStats = computeBattleProblemStats({
-    problems: battleProblems,
-    submissions: relevantSubs,
-    participantStudentIds,
-    battleEndTime: cutoffIso,
-  });
-
-  const rows = paged.items.map((entry) => {
-    const raw = entry.raw as any;
+  const mapHostRow = (entry: any, rank: number | null) => {
+    const raw = entry.raw ? (entry.raw as any) : entry;
     const prof = Array.isArray(raw.profiles) ? raw.profiles[0] : raw.profiles;
     const acSummary = deriveParticipantAntiCheatStatus({
       participant: raw,
       config: battle.anti_cheat_config,
     });
+    const isCreator =
+      raw.student_id === rawBattle.created_by || raw.participation_role === 'CREATOR_PARTICIPANT';
+    const exclusionReason = isCreator
+      ? 'HOST'
+      : acSummary.isDisqualified
+        ? 'DISQUALIFIED'
+        : acSummary.isFlagged
+          ? 'FLAGGED'
+          : null;
+
     return {
-      rank: entry.rank,
+      rank,
       student_id: entry.student_id,
-      name: prof?.full_name || 'Learner',
+      name: prof?.full_name || prof?.name || 'Learner',
       avatar_url: prof?.avatar_url || null,
       score: entry.score,
       solved_count: entry.solved_count,
@@ -174,10 +171,12 @@ export async function GET(
       pending_count: entry.pending_count,
       last_activity_at: entry.last_activity_at,
       finished_at: entry.finished_at,
-      elapsed_ms: entry.elapsed_ms,
+      elapsed_ms: entry.elapsed_ms ?? null,
       is_active: Boolean(raw.is_active),
+      is_creator: isCreator,
+      exclusion_reason: exclusionReason,
       is_flagged: acSummary.isFlagged,
-      is_disqualified: acSummary.isDisqualified,
+      is_disqualified: acSummary.isDisqualified || isDisqualifiedParticipant(raw),
       anti_cheat_status: acSummary.status,
       total_violations: acSummary.totalViolations,
       flag_threshold: acSummary.flagThreshold,
@@ -187,13 +186,40 @@ export async function GET(
       devtools_count: acSummary.counts.devtools,
       suspicious_log: Array.isArray(raw.suspicious_log) ? raw.suspicious_log : [],
     };
+  };
+
+  const leadingEntry = ranked[0] && (ranked[0].solved_count > 0 || ranked[0].score > 0)
+    ? {
+        student_id: ranked[0].student_id,
+        name: ranked[0].raw?.profiles?.full_name || ranked[0].raw?.profiles?.name || 'Participant',
+        avatar_url: ranked[0].raw?.profiles?.avatar_url || null,
+        score: ranked[0].score,
+        solved_count: ranked[0].solved_count,
+        penalty_minutes: ranked[0].penalty_minutes,
+      }
+    : null;
+
+  const topThreeRows = ranked.slice(0, 3).map((entry) => mapHostRow(entry, entry.rank));
+
+  const excludedRows = enrichedParticipants
+    .filter((part) => isExcludedFromBattleLeaderboard(part, rawBattle.created_by))
+    .map((part) => mapHostRow(part, null));
+
+  const problemStats = computeBattleProblemStats({
+    problems: battleProblems,
+    submissions: relevantSubs,
+    participantStudentIds,
+    battleEndTime: cutoffIso,
   });
+
+  const rows = paged.items.map((entry) => mapHostRow(entry, entry.rank));
 
   return NextResponse.json({
     success: true,
     battle: {
       id: battle.id,
       title: battle.title,
+      created_by: rawBattle.created_by,
       status: battle.status,
       join_code: battle.join_code,
       start_time: battle.start_time,
@@ -207,6 +233,8 @@ export async function GET(
     },
     metrics: {
       total_registered_participants: participantList.length,
+      competitive_participants_count: ranked.length,
+      excluded_participants_count: excludedRows.length,
       active_participants_count: activeParticipantsCount,
       total_problems: battleProblems.length,
       total_submissions: judgedSubmissions.length,
@@ -216,6 +244,15 @@ export async function GET(
       students_with_at_least_one_solve: studentsWithAtLeastOneSolve,
     },
     leading_student: leadingEntry,
+    top_three: topThreeRows,
+    excluded_participants: excludedRows,
+    winner_announcement:
+      battle.status === 'COMPLETED' && topThreeRows.length > 0
+        ? {
+            champion: topThreeRows[0],
+            podium: topThreeRows,
+          }
+        : null,
     pending_submissions: pendingSubmissions.slice(-20).map((s: any) => ({
       id: s.id,
       student_id: s.student_id,

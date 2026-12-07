@@ -10,6 +10,7 @@ import BattleArenaClient from '@/features/code-arena/components/BattleArenaClien
 import { hydrateBattleBranding } from '@/features/code-arena/lib/battleBranding';
 import { hydrateBattleConfig } from '@/features/code-arena/lib/battleConfig';
 import { sortBattleParticipants } from '@/features/code-arena/lib/battleService';
+import { isDisqualifiedParticipant } from '@/features/code-arena/lib/scoringEngine';
 import '@/features/code-arena/components/CodeArena.css';
 
 function fetchCachedBattleProblemsAndSamples(battleId: string) {
@@ -158,6 +159,7 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
         finished_at: p.last_accepted_at || p.finished_at || null,
         last_accepted_at: p.last_accepted_at || p.finished_at || null,
         is_flagged: Boolean(p.is_flagged),
+        is_disqualified: isDisqualifiedParticipant(p),
         team_id: p.team_id || null,
         participation_role: p.participation_role || 'PARTICIPANT',
         ...(isHostAdmin
@@ -183,6 +185,7 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
       joined_at: p.joined_at || null,
       finished_at: isSelf ? p.finished_at || null : null,
       is_flagged: isSelf ? Boolean(p.is_flagged) : false,
+      is_disqualified: isSelf ? isDisqualifiedParticipant(p) : false,
       team_id: p.team_id || null,
       participation_role: p.participation_role || 'PARTICIPANT',
       profiles: prof,
@@ -190,7 +193,10 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
   });
 
   const participants = revealStandings
-    ? sortBattleParticipants(preparedParticipants, battle.start_time || null, battle.scoring_mode)
+    ? sortBattleParticipants(preparedParticipants, battle.start_time || null, battle.scoring_mode, {
+        excludeCreatorId: battle.created_by,
+        excludeFlagged: true,
+      })
     : preparedParticipants;
 
   // 4. Set initial testcases for first problem from our fetched samples

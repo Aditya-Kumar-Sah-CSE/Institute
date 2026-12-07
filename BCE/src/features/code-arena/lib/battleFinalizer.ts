@@ -3,6 +3,7 @@ import { invalidateBattleLeaderboardCache } from './battleService';
 import { executeWithMissingColumnFallback } from './schemaFallback';
 import {
   computeParticipantCompetitiveMetrics,
+  isExcludedFromBattleLeaderboard,
   PENDING_SUBMISSION_STATUSES,
   rankBattleParticipants,
   type BattleSubmissionRecord,
@@ -174,23 +175,29 @@ export async function finalizeBattleIfEligible(args: {
     participants: computedList,
     scoringMode: battle.scoring_mode,
     battleStartTime: battle.start_time || battle.created_at,
+    excludeCreatorId: battle.created_by,
+    excludeFlagged: true,
   });
 
-  for (const entry of ranked) {
+  const rankedByStudentId = new Map(ranked.map((entry) => [entry.student_id, entry]));
+
+  for (const part of computedList) {
+    const rankedEntry = rankedByStudentId.get(part.student_id);
+    const isExcluded = !rankedEntry || isExcludedFromBattleLeaderboard(part, battle.created_by);
     await executeWithMissingColumnFallback({
       payload: {
-        score: entry.score,
-        rank: entry.rank,
-        solved_count: entry.solved_count,
-        penalty_minutes: entry.penalty_minutes,
-        attempts_count: entry.attempts_count,
+        score: rankedEntry?.score ?? Number(part.score || 0),
+        rank: isExcluded ? null : rankedEntry.rank,
+        solved_count: rankedEntry?.solved_count ?? Number(part.solved_count || 0),
+        penalty_minutes: rankedEntry?.penalty_minutes ?? Number(part.penalty_minutes || 0),
+        attempts_count: rankedEntry?.attempts_count ?? Number(part.attempts_count || 0),
         pending_count: 0,
-        first_score_achieved_at: entry.first_score_achieved_at,
-        last_accepted_at: entry.last_accepted_at,
-        problem_stats: entry.problem_stats,
-        finished_at: entry.finished_at,
-        eligible_for_certificate: entry.eligible_for_certificate,
-        certificate_tier: entry.certificate_tier,
+        first_score_achieved_at: rankedEntry?.first_score_achieved_at ?? part.first_score_achieved_at ?? null,
+        last_accepted_at: rankedEntry?.last_accepted_at ?? part.last_accepted_at ?? null,
+        problem_stats: rankedEntry?.problem_stats ?? part.problem_stats ?? {},
+        finished_at: rankedEntry?.finished_at ?? part.finished_at ?? null,
+        eligible_for_certificate: isExcluded ? false : rankedEntry.eligible_for_certificate,
+        certificate_tier: isExcluded ? 'NONE' : rankedEntry.certificate_tier,
       },
       optionalColumns: [
         'solved_count',
@@ -208,7 +215,7 @@ export async function finalizeBattleIfEligible(args: {
           .from('coding_battle_participants')
           .update(payload)
           .eq('battle_id', battleId)
-          .eq('student_id', entry.student_id),
+          .eq('student_id', part.student_id),
     });
   }
 

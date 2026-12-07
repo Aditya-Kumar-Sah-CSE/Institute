@@ -13,6 +13,10 @@ import {
 } from '@/features/code-arena/lib/certificateEligibility';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 import {
+  findLatestOwnedCertificate,
+  persistOwnedCertificate,
+} from '@/features/code-arena/lib/certificateService';
+import {
   computeParticipantCompetitiveMetrics,
   PENDING_SUBMISSION_STATUSES,
   rankBattleParticipants,
@@ -96,8 +100,11 @@ async function evaluateUserBattleCertificateContext(args: {
     participants: enriched,
     scoringMode: hydratedBattle.scoring_mode,
     battleStartTime: hydratedBattle.start_time || hydratedBattle.created_at,
+    excludeCreatorId: hydratedBattle.created_by,
+    excludeFlagged: true,
   });
 
+  const rawParticipant = enriched.find((p) => p.student_id === userId) || null;
   const targetRanked = ranked.find((r) => r.student_id === userId) || null;
   const userSubs = submissions.filter((s) => {
     if (s.student_id !== userId) return false;
@@ -108,12 +115,12 @@ async function evaluateUserBattleCertificateContext(args: {
     return true;
   });
 
-  const solvedCount = targetRanked?.solved_count ?? 0;
+  const solvedCount = targetRanked?.solved_count ?? rawParticipant?.solved_count ?? 0;
   const eligibility = evaluateBattleCertificateEligibility({
     battle: hydratedBattle,
     battleFinalized,
     hasPendingSubmissions: pendingCount > 0,
-    participant: targetRanked?.raw || null,
+    participant: rawParticipant,
     userId,
     rank: targetRanked?.rank ?? null,
     solvedCount,
@@ -172,17 +179,19 @@ export async function GET(
       );
     }
 
-    const { data: cert, error } = await readClient
+    const { data: certRows, error } = await readClient
       .from('certificates')
       .select('*, profiles(name, role), coding_battles(*)')
       .eq('user_id', user.id)
       .eq('battle_id', battleId)
-      .maybeSingle();
+      .order('issued_at', { ascending: false })
+      .limit(1);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    const cert = Array.isArray(certRows) ? certRows[0] || null : certRows || null;
     if (!cert) {
       return NextResponse.json({ success: true, data: null });
     }
@@ -280,124 +289,103 @@ export async function POST(
     const instructorSigVal = signatory.instructorSignature;
     const organizerLogoVal = signatory.organizerLogo;
 
-    const { data: existingCert } = await readClient
-      .from('certificates')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('battle_id', battleId)
-      .maybeSingle();
+    const { data: existingCert, error: lookupError } = await findLatestOwnedCertificate({
+      client: readClient,
+      userId: user.id,
+      scopeColumn: 'battle_id',
+      scopeId: battleId,
+    });
 
-    let certData;
-    if (existingCert) {
-      const keepManualDraw =
-        existingCert.signature_type === 'draw' && Boolean(existingCert.signature_image_url);
-      const certUpdates: Record<string, any> = {
-        xp_earned: scoreVal,
-        course_rank: computedRank,
-        tasks_completed: solvedCount,
-        total_tasks: totalProblems,
-        accuracy,
-        duration_minutes: duration,
-        company_name: companyName,
-        organizer_logo: organizerLogoVal || (existingCert as any).organizer_logo || null,
-        certificate_type: eligibility.tier,
-        achievement_tier: eligibility.achievementTier,
-        is_winner: eligibility.isWinner,
-      };
+    if (lookupError) {
+      return NextResponse.json({ error: lookupError.message }, { status: 500 });
+    }
 
-      if (!keepManualDraw) {
-        certUpdates.signature_type = instructorSigVal ? 'upload' : 'default';
-        certUpdates.signature_name = instructorNameVal;
-        certUpdates.signature_designation = instructorDesignationVal;
-        certUpdates.signature_image_url = instructorSigVal || existingCert.signature_image_url || null;
-        certUpdates.instructor_signature = instructorSigVal || existingCert.signature_image_url || null;
-      }
+    const optionalColumns = [
+      'certificate_type',
+      'achievement_tier',
+      'is_winner',
+      'instructor_signature',
+      'organizer_logo',
+    ];
 
-      const { result: updateRes } = await executeWithMissingColumnFallback({
-        payload: certUpdates,
-        optionalColumns: [
-          'certificate_type',
-          'achievement_tier',
-          'is_winner',
-          'instructor_signature',
-          'organizer_logo',
-        ],
-        run: async (payload) => {
-          const primary = await supabase
-            .from('certificates')
-            .update(payload)
-            .eq('id', existingCert.id)
-            .select()
-            .single();
-          if (primary.error && adminClient && shouldRetryWithAdminClient(primary.error)) {
-            return await adminClient
-              .from('certificates')
-              .update(payload)
-              .eq('id', existingCert.id)
-              .select()
-              .single();
-          }
-          return primary;
-        },
+    const keepManualDraw = Boolean(
+      existingCert?.signature_type === 'draw' && existingCert?.signature_image_url
+    );
+    const certUpdates: Record<string, any> = {
+      xp_earned: scoreVal,
+      course_rank: computedRank,
+      tasks_completed: solvedCount,
+      total_tasks: totalProblems,
+      accuracy,
+      duration_minutes: duration,
+      company_name: companyName,
+      organizer_logo: organizerLogoVal || (existingCert as any)?.organizer_logo || null,
+      certificate_type: eligibility.tier,
+      achievement_tier: eligibility.achievementTier,
+      is_winner: eligibility.isWinner,
+    };
+
+    if (!keepManualDraw) {
+      certUpdates.signature_type = instructorSigVal ? 'upload' : 'default';
+      certUpdates.signature_name = instructorNameVal;
+      certUpdates.signature_designation = instructorDesignationVal;
+      certUpdates.signature_image_url =
+        instructorSigVal || existingCert?.signature_image_url || null;
+      certUpdates.instructor_signature =
+        instructorSigVal || existingCert?.signature_image_url || null;
+    }
+
+    const certCode = existingCert?.certificate_code || generateSecureCertificateCode('DBZ-BTL');
+    const insertPayload: Record<string, any> = {
+      user_id: user.id,
+      battle_id: battleId,
+      xp_earned: scoreVal,
+      course_rank: computedRank,
+      tasks_completed: solvedCount,
+      total_tasks: totalProblems,
+      accuracy,
+      duration_minutes: duration,
+      company_name: companyName,
+      certificate_code: certCode,
+      signature_type: instructorSigVal ? 'upload' : 'default',
+      signature_name: instructorNameVal,
+      signature_designation: instructorDesignationVal,
+      signature_image_url: instructorSigVal || null,
+      instructor_signature: instructorSigVal || null,
+      organizer_logo: organizerLogoVal || null,
+      certificate_type: eligibility.tier,
+      achievement_tier: eligibility.achievementTier,
+      is_winner: eligibility.isWinner,
+    };
+
+    let { data: certData, error: persistError } = await persistOwnedCertificate({
+      supabase,
+      adminClient,
+      userId: user.id,
+      scopeColumn: 'battle_id',
+      scopeId: battleId,
+      existingCert,
+      insertPayload,
+      updatePayload: certUpdates,
+      optionalColumns,
+    });
+
+    if (persistError?.code === '23505') {
+      const raced = await findLatestOwnedCertificate({
+        client: readClient,
+        userId: user.id,
+        scopeColumn: 'battle_id',
+        scopeId: battleId,
       });
+      certData = raced.data;
+      persistError = raced.error;
+    }
 
-      if (updateRes.error) {
-        return NextResponse.json({ error: updateRes.error.message }, { status: 500 });
-      }
-      certData = updateRes.data;
-    } else {
-      const certCode = generateSecureCertificateCode('DBZ-BTL');
-      const { result: insertRes } = await executeWithMissingColumnFallback({
-        payload: {
-          user_id: user.id,
-          battle_id: battleId,
-          xp_earned: scoreVal,
-          course_rank: computedRank,
-          tasks_completed: solvedCount,
-          total_tasks: totalProblems,
-          accuracy,
-          duration_minutes: duration,
-          company_name: companyName,
-          certificate_code: certCode,
-          signature_type: instructorSigVal ? 'upload' : 'default',
-          signature_name: instructorNameVal,
-          signature_designation: instructorDesignationVal,
-          signature_image_url: instructorSigVal || null,
-          instructor_signature: instructorSigVal || null,
-          organizer_logo: organizerLogoVal || null,
-          certificate_type: eligibility.tier,
-          achievement_tier: eligibility.achievementTier,
-          is_winner: eligibility.isWinner,
-        },
-        optionalColumns: [
-          'certificate_type',
-          'achievement_tier',
-          'is_winner',
-          'instructor_signature',
-          'organizer_logo',
-        ],
-        run: async (payload) => {
-          const primary = await supabase.from('certificates').insert(payload).select().single();
-          if (primary.error && primary.error.code !== '23505' && adminClient && shouldRetryWithAdminClient(primary.error)) {
-            return await adminClient.from('certificates').insert(payload).select().single();
-          }
-          return primary;
-        },
-      });
-
-      if (insertRes.error?.code === '23505') {
-        const { data: racedCert } = await readClient
-          .from('certificates')
-          .select('*')
-          .eq('user_id', user.id)
-          .eq('battle_id', battleId)
-          .single();
-        certData = racedCert;
-      } else if (insertRes.error) {
-        return NextResponse.json({ error: insertRes.error.message }, { status: 500 });
-      } else {
-        certData = insertRes.data;
-      }
+    if (persistError || !certData) {
+      return NextResponse.json(
+        { error: persistError?.message || 'Unable to generate battle certificate.' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({

@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getOptionalAdminClient } from '@/features/code-arena/server';
+import {
+  findLatestOwnedCertificate,
+  persistOwnedCertificate,
+} from '@/features/code-arena/lib/certificateService';
 
 export async function GET(
   request: Request,
@@ -14,17 +19,22 @@ export async function GET(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { data: cert, error } = await supabase
+    const adminClient = await getOptionalAdminClient();
+    const readClient = adminClient || supabase;
+
+    const { data: certRows, error } = await readClient
       .from('certificates')
       .select('*, profiles(name, role)')
       .eq('user_id', user.id)
       .eq('sheet_id', sheetId)
-      .maybeSingle();
+      .order('issued_at', { ascending: false })
+      .limit(1);
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
+    const cert = Array.isArray(certRows) ? certRows[0] || null : certRows || null;
     return NextResponse.json({ success: true, data: cert });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Internal error' }, { status: 500 });
@@ -44,12 +54,15 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const adminClient = await getOptionalAdminClient();
+    const readClient = adminClient || supabase;
+
     // 1. Get sheet info + type
-    const { data: sheet, error: sheetError } = await supabase
+    const { data: sheet, error: sheetError } = await readClient
       .from('coding_sheets')
       .select('id, title, created_by, sheet_type')
       .eq('id', sheetId)
-      .single();
+      .maybeSingle();
 
     if (sheetError || !sheet) {
       return NextResponse.json({ error: 'Sheet not found' }, { status: 404 });
@@ -248,58 +261,56 @@ export async function POST(
     const rand = Math.floor(1000 + Math.random() * 9000);
     const certCode = `CS-${year}-${month}${day}-${solvedCount}-${rand}`;
 
-    // 8. Check if certificate already exists
-    const { data: existingCert } = await supabase
-      .from('certificates')
-      .select('*')
-      .eq('user_id', user.id)
-      .eq('sheet_id', sheetId)
-      .maybeSingle();
+    // 8. Check if certificate already exists without risking PGRST116
+    const { data: existingCert, error: lookupError } = await findLatestOwnedCertificate({
+      client: readClient,
+      userId: user.id,
+      scopeColumn: 'sheet_id',
+      scopeId: sheetId,
+    });
 
-    let certData;
-    if (existingCert) {
-      const { data: updatedCert, error: updateError } = await supabase
-        .from('certificates')
-        .update({
-          xp_earned: solvedCount * 100,
-          course_rank: rank,
-          tasks_completed: solvedCount,
-          total_tasks: totalProblems,
-          accuracy: 100,
-        })
-        .eq('id', existingCert.id)
-        .select()
-        .single();
+    if (lookupError) {
+      return NextResponse.json({ error: lookupError.message }, { status: 500 });
+    }
 
-      if (updateError) {
-        return NextResponse.json({ error: updateError.message }, { status: 500 });
-      }
-      certData = updatedCert;
-    } else {
-      const { data: newCert, error: insertError } = await supabase
-        .from('certificates')
-        .insert({
-          user_id: user.id,
-          sheet_id: sheetId,
-          xp_earned: solvedCount * 100,
-          course_rank: rank,
-          tasks_completed: solvedCount,
-          total_tasks: totalProblems,
-          accuracy: 100,
-          duration_minutes: 0,
-          company_name: companyName,
-          certificate_code: certCode,
-          signature_type: 'default',
-          signature_name: 'Aditya Kumar Sah',
-          signature_designation: 'The Developer & The Coder',
-        })
-        .select()
-        .single();
+    const sheetUpdatePayload = {
+      xp_earned: solvedCount * 100,
+      course_rank: rank,
+      tasks_completed: solvedCount,
+      total_tasks: totalProblems,
+      accuracy: 100,
+    };
 
-      if (insertError) {
-        return NextResponse.json({ error: insertError.message }, { status: 500 });
-      }
-      certData = newCert;
+    const { data: certData, error: persistError } = await persistOwnedCertificate({
+      supabase,
+      adminClient,
+      userId: user.id,
+      scopeColumn: 'sheet_id',
+      scopeId: sheetId,
+      existingCert,
+      updatePayload: sheetUpdatePayload,
+      insertPayload: {
+        user_id: user.id,
+        sheet_id: sheetId,
+        xp_earned: solvedCount * 100,
+        course_rank: rank,
+        tasks_completed: solvedCount,
+        total_tasks: totalProblems,
+        accuracy: 100,
+        duration_minutes: 0,
+        company_name: companyName,
+        certificate_code: existingCert?.certificate_code || certCode,
+        signature_type: 'default',
+        signature_name: 'Aditya Kumar Sah',
+        signature_designation: 'The Developer & The Coder',
+      },
+    });
+
+    if (persistError || !certData) {
+      return NextResponse.json(
+        { error: persistError?.message || 'Unable to generate sheet certificate.' },
+        { status: 500 }
+      );
     }
 
     return NextResponse.json({ success: true, data: certData });

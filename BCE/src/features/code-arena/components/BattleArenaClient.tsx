@@ -87,6 +87,7 @@ import { saveDraft, getDraft } from '../storage/problemStorage';
 import { downloadSvgAsImage, downloadSvgAsVector } from '@/lib/utils/certificateExporter';
 import PremiumCertificateSvg from './PremiumCertificateSvg';
 import LeaderboardCelebration from '@/components/shared/LeaderboardCelebration';
+import BattleWinnerAnnouncement from '@/components/shared/BattleWinnerAnnouncement';
 import './CodeArena.css';
 import { registerMonacoIntelliSense, intelliSenseEditorOptions } from '../lib/monacoIntelliSense';
 import {
@@ -282,12 +283,13 @@ export default function BattleArenaClient({
   const hydratedConfig = hydrateBattleConfig(battle);
   const antiCheat = hydratedConfig.anti_cheat_config;
   const canHostEnterParticipantArena = Boolean(isHost && hydratedConfig.host_mode === 'PARTICIPANT' && myParticipant);
+  const canHostOpenPublicView = canHostEnterParticipantArena || battle.status === 'COMPLETED';
   const isHostDashboardMounted = Boolean(
     isHost &&
       battle.status !== 'LOBBY' &&
       battle.status !== 'DRAFT' &&
       battle.status !== 'SCHEDULED' &&
-      (!canHostEnterParticipantArena || hostArenaView === 'host')
+      (!canHostOpenPublicView || hostArenaView === 'host')
   );
   const isAiLockSubject =
     isActiveParticipatingBattleStatus(battle.status) &&
@@ -1057,7 +1059,11 @@ export default function BattleArenaClient({
   const rankedParticipants = sortBattleParticipants(
     participants,
     battle?.start_time || null,
-    hydratedConfig.scoring_mode
+    hydratedConfig.scoring_mode,
+    {
+      excludeCreatorId: battle?.created_by || null,
+      excludeFlagged: true,
+    }
   );
 
   // User performance statistics (only computed when joined participant exists)
@@ -1108,7 +1114,7 @@ export default function BattleArenaClient({
   }
 
   // PHASE 3: Host Management Dashboard when battle creator opens an active/finalizing/completed contest
-  if (isHost && (!canHostEnterParticipantArena || hostArenaView === 'host')) {
+  if (isHost && (!canHostOpenPublicView || hostArenaView === 'host')) {
     return (
       <BattleHostDashboard
         battle={battle}
@@ -1121,6 +1127,10 @@ export default function BattleArenaClient({
         }}
         canEnterParticipantArena={canHostEnterParticipantArena}
         onEnterParticipantArena={() => setHostArenaView('participant')}
+        onViewFinalLeaderboard={() => {
+          setHostArenaView('participant');
+          setActiveTab('leaderboard');
+        }}
       />
     );
   }
@@ -1429,14 +1439,14 @@ export default function BattleArenaClient({
 
         {/* Center: Timer, Battle Info & Participant Personal Progress */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-          {canHostEnterParticipantArena && (
+          {(canHostEnterParticipantArena || (isHost && hostArenaView === 'participant')) && (
             <Button size="sm" variant="secondary" onClick={() => setHostArenaView('host')}>
               <Shield size={13} /> Host Dashboard
             </Button>
           )}
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--neon-gold)', background: 'rgba(234,179,8,0.1)', padding: '4px 10px', borderRadius: '12px', fontWeight: 600 }}>
-            <Flame size={14} /> {battle.status === 'FINALIZING' ? 'FINALIZING' : 'LIVE BATTLE'}
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: battle.status === 'COMPLETED' ? 'var(--primary)' : 'var(--neon-gold)', background: battle.status === 'COMPLETED' ? 'var(--subtle-green)' : 'rgba(234,179,8,0.1)', padding: '4px 10px', borderRadius: '12px', fontWeight: 600 }}>
+            <Flame size={14} /> {battle.status === 'COMPLETED' ? 'COMPLETED' : battle.status === 'FINALIZING' ? 'FINALIZING' : 'LIVE BATTLE'}
           </div>
 
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, background: 'var(--subtle-green)', border: '1px solid var(--border)', color: 'var(--primary)', padding: '4px 10px', borderRadius: '12px' }}>
@@ -2697,6 +2707,14 @@ export default function BattleArenaClient({
                 <PartyPopper size={14} /> Celebrate
               </button>
             </div>
+
+            {battle.status === 'COMPLETED' && (
+              <BattleWinnerAnnouncement
+                battleTitle={battle?.title}
+                topThree={podiumEntries}
+                onReplayCelebration={() => setLeaderboardCelebrateTick((t) => t + 1)}
+              />
+            )}
 
             {podiumEntries.length > 0 && <LeaderboardPodium entries={podiumEntries} />}
 

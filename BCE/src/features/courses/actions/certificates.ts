@@ -17,7 +17,7 @@ export async function completeCourseAndIssueCertificates(courseId: string) {
       .from('courses')
       .select('created_by, is_completed, title')
       .eq('id', courseId)
-      .single();
+      .maybeSingle();
 
     if (!course) {
       return { error: 'Course not found' };
@@ -31,7 +31,7 @@ export async function completeCourseAndIssueCertificates(courseId: string) {
       .from('profiles')
       .select('role')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     if (profile?.role !== 'admin' && course.created_by !== user.id) {
       return { error: 'Unauthorized to complete this course' };
@@ -41,7 +41,8 @@ export async function completeCourseAndIssueCertificates(courseId: string) {
     const { data: settings } = await supabase
       .from('company_settings')
       .select('company_name')
-      .single();
+      .limit(1)
+      .maybeSingle();
     
     const companyName = settings?.company_name || 'Debuggerzz';
 

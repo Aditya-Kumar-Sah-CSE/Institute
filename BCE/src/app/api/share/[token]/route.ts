@@ -13,7 +13,7 @@ export async function GET(
       .from('public_share_tokens')
       .select('*')
       .eq('token', token)
-      .single();
+      .maybeSingle();
 
     if (error || !tokenData) {
       return NextResponse.json({ error: 'Share link is invalid' }, { status: 404 });
@@ -53,7 +53,7 @@ export async function DELETE(
       .from('public_share_tokens')
       .select('created_by')
       .eq('token', token)
-      .single();
+      .maybeSingle();
 
     if (!tokenData) {
       return NextResponse.json({ error: 'Token not found' }, { status: 404 });

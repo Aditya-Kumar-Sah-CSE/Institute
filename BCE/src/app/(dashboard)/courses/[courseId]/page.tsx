@@ -31,7 +31,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
 
   if (!user) redirect('/login');
 
-  const { data: currentUserProfile } = await supabase.from('profiles').select('role').eq('id', user.id).single();
+  const { data: currentUserProfile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
   const isStaffUser = currentUserProfile && ['admin', 'instructor', 'developer'].includes(currentUserProfile.role);
 
   // Fetch course with explicit foreign key relationship and robust fallback to prevent false 404s
@@ -41,7 +41,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
     .from('courses')
     .select('*, profiles!courses_created_by_fkey(name)')
     .eq('id', courseId)
-    .single();
+    .maybeSingle();
 
   if (primaryCourse) {
     course = primaryCourse;
@@ -51,7 +51,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
       .from('courses')
       .select('*')
       .eq('id', courseId)
-      .single();
+      .maybeSingle();
 
     if (rawCourse) {
       const { data: creatorProfile } = await supabase
@@ -67,7 +67,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
         .from('courses')
         .select('*')
         .eq('id', courseId)
-        .single();
+        .maybeSingle();
         
       if (adminCourse) {
         const { data: creatorProfile } = await adminClient
@@ -103,7 +103,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
     .select('*')
     .eq('course_id', courseId)
     .eq('user_id', user.id)
-    .single();
+    .maybeSingle();
 
   const { data: lessonProgress } = await supabase
     .from('lesson_progress')
@@ -118,7 +118,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
     .select('id')
     .eq('course_id', courseId)
     .eq('user_id', user.id)
-    .single();
+    .maybeSingle();
 
   const adminClient = await createAdminClient();
   const [

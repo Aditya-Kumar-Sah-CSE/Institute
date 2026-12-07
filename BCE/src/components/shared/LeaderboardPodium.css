@@ -95,6 +95,40 @@
   white-space: nowrap;
 }
 
+.lb-step-tier {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 9999px;
+  margin-bottom: 4px;
+  max-width: 100%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rank-1-tier {
+  background: rgba(250, 204, 21, 0.16);
+  border: 1px solid rgba(250, 204, 21, 0.45);
+  color: #fde047;
+}
+
+.rank-2-tier {
+  background: rgba(148, 163, 184, 0.16);
+  border: 1px solid rgba(148, 163, 184, 0.4);
+  color: #e2e8f0;
+}
+
+.rank-3-tier {
+  background: rgba(217, 119, 6, 0.16);
+  border: 1px solid rgba(217, 119, 6, 0.4);
+  color: #fdba74;
+}
+
 .is-self .lb-step-name {
   color: var(--neon-cyan, #22d3ee);
 }
@@ -184,6 +218,12 @@
 
   .lb-step-name {
     font-size: 11px;
+  }
+
+  .lb-step-tier {
+    font-size: 8.5px;
+    padding: 2px 5px;
+    gap: 2px;
   }
 
   .lb-step-score {

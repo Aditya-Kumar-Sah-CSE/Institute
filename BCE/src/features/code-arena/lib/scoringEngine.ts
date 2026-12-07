@@ -56,6 +56,7 @@ export interface RankableParticipantInput {
   finished_at?: string | null;
   joined_at?: string | null;
   is_flagged?: boolean | null;
+  is_disqualified?: boolean | null;
   team_id?: string | null;
   problem_stats?: Record<string, ProblemAttemptSummary> | null;
   profiles?: any;
@@ -255,15 +256,80 @@ function compareNullableAsc(aIso?: string | null, bIso?: string | null): number 
  * - POINTS: higher score -> more solved -> lower penalty -> earlier score completion timestamp -> earlier join
  * - ICPC: more solved -> lower total ICPC penalty -> earlier last accepted timestamp -> earlier join
  */
+export function isDisqualifiedParticipant(
+  participant:
+    | {
+        is_disqualified?: boolean | null;
+        suspicious_log?: string[] | null;
+      }
+    | null
+    | undefined
+): boolean {
+  if (!participant) return false;
+  if (Boolean(participant.is_disqualified)) return true;
+  const logs = Array.isArray(participant.suspicious_log) ? participant.suspicious_log : [];
+  return logs.some((entry) => String(entry || '').includes('[DISQUALIFIED]'));
+}
+
+export function isExcludedFromBattleLeaderboard(
+  participant:
+    | {
+        student_id?: string | null;
+        profiles?: { id?: string | null } | { id?: string | null }[] | null;
+        is_flagged?: boolean | null;
+        is_disqualified?: boolean | null;
+        suspicious_log?: string[] | null;
+        participation_role?: string | null;
+      }
+    | null
+    | undefined,
+  creatorId?: string | null
+): boolean {
+  if (!participant) return true;
+  const profileObj = Array.isArray(participant.profiles)
+    ? participant.profiles[0]
+    : participant.profiles;
+  const participantId = participant.student_id || profileObj?.id || null;
+  if (creatorId && participantId === creatorId) return true;
+  if (participant.participation_role === 'CREATOR_PARTICIPANT') return true;
+  if (Boolean(participant.is_flagged)) return true;
+  if (isDisqualifiedParticipant(participant)) return true;
+  return false;
+}
+
 export function rankBattleParticipants<T extends RankableParticipantInput>(args: {
   participants: T[];
   scoringMode: BattleScoringMode;
   battleStartTime?: string | null;
+  excludeCreatorId?: string | null;
+  excludeCreator?: boolean;
+  excludeFlagged?: boolean;
 }): RankedStandingParticipant<T>[] {
-  const { participants, scoringMode, battleStartTime } = args;
+  const {
+    participants,
+    scoringMode,
+    battleStartTime,
+    excludeCreatorId = null,
+    excludeCreator = true,
+    excludeFlagged = true,
+  } = args;
   const startMs = toTimestampMs(battleStartTime);
 
-  const sorted = [...participants].sort((a, b) => {
+  const competitivePool = participants.filter((p) => {
+    if (
+      excludeCreator &&
+      ((excludeCreatorId && p.student_id === excludeCreatorId) ||
+        p.participation_role === 'CREATOR_PARTICIPANT')
+    ) {
+      return false;
+    }
+    if (excludeFlagged && (Boolean(p.is_flagged) || isDisqualifiedParticipant(p))) {
+      return false;
+    }
+    return true;
+  });
+
+  const sorted = [...competitivePool].sort((a, b) => {
     const aScore = Number(a.score || 0);
     const bScore = Number(b.score || 0);
     const aSolved = Number(a.solved_count ?? (aScore > 0 ? 1 : 0));

@@ -27,7 +27,7 @@ export default async function CertificatePage({
     .from('profiles')
     .select('name, role')
     .eq('id', user.id)
-    .single();
+    .maybeSingle();
 
   let cert: any;
   let isOwner = false;
@@ -122,7 +122,7 @@ export default async function CertificatePage({
       .from('certificates')
       .select('*, courses(title, created_by), coding_battles(*), coding_sheets(title, created_by), profiles!certificates_user_id_fkey(name, role)')
       .eq('id', id)
-      .single();
+      .maybeSingle();
 
     if (error || !fetchedCert) {
       notFound();

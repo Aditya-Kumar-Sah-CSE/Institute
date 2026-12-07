@@ -12,7 +12,11 @@ import {
   formatExactElapsedMs,
   formatExactTimestamp,
   LeaderboardPaginationBar,
+  LeaderboardPodium,
+  type SteppedPodiumEntry,
 } from '@/components/shared/LeaderboardPodium';
+import LeaderboardCelebration from '@/components/shared/LeaderboardCelebration';
+import BattleWinnerAnnouncement from '@/components/shared/BattleWinnerAnnouncement';
 import {
   Activity,
   AlertTriangle,
@@ -34,7 +38,7 @@ import {
 } from 'lucide-react';
 
 interface HostDashboardRow {
-  rank: number;
+  rank: number | null;
   student_id: string;
   name: string;
   avatar_url?: string | null;
@@ -47,6 +51,8 @@ interface HostDashboardRow {
   finished_at: string | null;
   elapsed_ms: number | null;
   is_active: boolean;
+  is_creator?: boolean;
+  exclusion_reason?: 'HOST' | 'FLAGGED' | 'DISQUALIFIED' | null;
   is_flagged: boolean;
   is_disqualified?: boolean;
   anti_cheat_status?: 'CLEAN' | 'WARNING' | 'FLAGGED' | 'DISQUALIFIED';
@@ -77,6 +83,7 @@ interface BattleHostDashboardProps {
   onBattleUpdated: (nextBattle: any) => void;
   canEnterParticipantArena?: boolean;
   onEnterParticipantArena?: () => void;
+  onViewFinalLeaderboard?: () => void;
 }
 
 export default function BattleHostDashboard({
@@ -84,6 +91,7 @@ export default function BattleHostDashboard({
   onBattleUpdated,
   canEnterParticipantArena = false,
   onEnterParticipantArena,
+  onViewFinalLeaderboard,
 }: BattleHostDashboardProps) {
   const [data, setData] = useState<any | null>(null);
   const [loading, setLoading] = useState(true);
@@ -95,6 +103,8 @@ export default function BattleHostDashboard({
   const [expandedViolatorId, setExpandedViolatorId] = useState<string | null>(null);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
   const [moderatingStudentId, setModeratingStudentId] = useState<string | null>(null);
+  const [hostCelebrateTick, setHostCelebrateTick] = useState(0);
+  const celebratedHostCompletionRef = useRef(false);
   const dashboardSeqGuardRef = useRef(createLatestRequestGuard());
 
   const battle = data?.battle || initialBattle;
@@ -214,12 +224,44 @@ export default function BattleHostDashboard({
   };
 
   const rows: HostDashboardRow[] = data?.leaderboard || [];
+  const excludedRows: HostDashboardRow[] = data?.excluded_participants || [];
+  const topThreeRaw: HostDashboardRow[] = data?.top_three || [];
   const problemStats: HostProblemStat[] = data?.problem_stats || [];
   const pendingList: any[] = data?.pending_submissions || [];
   const leadingStudent = data?.leading_student || null;
   const pagination = data?.pagination || { page: 1, pageSize: 20, total: rows.length, totalPages: 1 };
   const scoringMode = battle?.scoring_mode || 'POINTS';
   const antiCheat = battle?.anti_cheat_config || {};
+  const isCompleted = battle?.status === 'COMPLETED';
+
+  const completedPodiumEntries: SteppedPodiumEntry[] = topThreeRaw.slice(0, 3).map((row, idx) => {
+    const rankNum = Number(row.rank || idx + 1);
+    const elapsedStr = formatExactElapsedMs(row.elapsed_ms);
+    const clockStr = formatExactTimestamp(row.finished_at);
+    return {
+      id: row.student_id,
+      rank: rankNum,
+      name: row.name || 'Learner',
+      avatar_url: row.avatar_url || null,
+      primaryMetric: `${row.score ?? 0} pts`,
+      secondaryMetric: `${row.solved_count ?? 0} solved`,
+      exactTimeLabel: row.finished_at ? elapsedStr || clockStr || null : null,
+      exactTimeTooltip: row.finished_at
+        ? `Final submission: ${new Date(row.finished_at).toLocaleString()}`
+        : `${row.solved_count ?? 0} solved`,
+    };
+  });
+
+  useEffect(() => {
+    if (!isCompleted) {
+      celebratedHostCompletionRef.current = false;
+      return;
+    }
+    if (!celebratedHostCompletionRef.current) {
+      celebratedHostCompletionRef.current = true;
+      setHostCelebrateTick((t) => t + 1);
+    }
+  }, [isCompleted]);
 
   const statusBadgeColor =
     battle?.status === 'LIVE'
@@ -397,6 +439,12 @@ export default function BattleHostDashboard({
             <Button size="sm" variant="secondary" onClick={() => void fetchDashboard(page)}>
               <RefreshCw size={14} /> Refresh
             </Button>
+
+            {battle?.status === 'COMPLETED' && onViewFinalLeaderboard && (
+              <Button size="sm" variant="primary" onClick={onViewFinalLeaderboard}>
+                <Trophy size={14} /> Final Leaderboard
+              </Button>
+            )}
 
             {canEnterParticipantArena && onEnterParticipantArena && (
               <Button size="sm" variant="secondary" onClick={onEnterParticipantArena}>
@@ -578,7 +626,7 @@ export default function BattleHostDashboard({
             </div>
             <div>
               <div style={{ fontSize: '11px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>
-                Current Leading Student
+                {isCompleted ? 'Official Battle Champion' : 'Current Leading Student'}
               </div>
               <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--foreground)' }}>
                 {leadingStudent ? leadingStudent.name : 'Waiting for first accepted solution'}
@@ -636,7 +684,22 @@ export default function BattleHostDashboard({
         </Card>
       </div>
 
-      {/* Host-Only Private Dynamic Leaderboard */}
+      {/* Completed Celebration, Winner Announcement & Podium for Battle Creator */}
+      {isCompleted && (
+        <Card style={{ padding: '16px', position: 'relative' }}>
+          <LeaderboardCelebration triggerKey={hostCelebrateTick} intensity="grand" />
+          <BattleWinnerAnnouncement
+            battleTitle={battle?.title}
+            topThree={completedPodiumEntries}
+            onReplayCelebration={() => setHostCelebrateTick((t) => t + 1)}
+          />
+          {completedPodiumEntries.length > 0 && (
+            <LeaderboardPodium entries={completedPodiumEntries} />
+          )}
+        </Card>
+      )}
+
+      {/* Host Competitive Leaderboard (Excludes Battle Host, Flagged & Disqualified Participants) */}
       <Card style={{ padding: '16px', overflowX: 'auto' }}>
         <div
           style={{
@@ -650,10 +713,14 @@ export default function BattleHostDashboard({
         >
           <div>
             <h2 style={{ fontSize: '16px', fontWeight: 700, margin: 0, color: 'var(--foreground)' }}>
-              Private Host Dynamic Leaderboard ({pagination.total} participants)
+              {isCompleted
+                ? `Official Final Standings (${pagination.total} ranked)`
+                : `Private Host Dynamic Leaderboard (${pagination.total} ranked)`}
             </h2>
             <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--muted-foreground)' }}>
-              Live standings are visible strictly to the Battle Creator &amp; Authorized Admins. Participants unlock results after finalization.
+              {isCompleted
+                ? 'Battle finalized. Host and flagged or disqualified participants are excluded from competitive ranks.'
+                : 'Live standings are visible strictly to the Battle Creator & Authorized Admins. Participants unlock results after finalization.'}
             </p>
           </div>
         </div>
@@ -692,7 +759,7 @@ export default function BattleHostDashboard({
                         background: row.is_flagged ? 'var(--destructive-subtle)' : 'transparent',
                       }}
                     >
-                      <td style={{ padding: '10px', fontWeight: 700, color: row.rank <= 3 ? 'var(--primary)' : 'var(--muted-foreground)' }}>
+                      <td style={{ padding: '10px', fontWeight: 700, color: (row.rank ?? 99) <= 3 ? 'var(--primary)' : 'var(--muted-foreground)' }}>
                         #{row.rank}
                       </td>
                       <td style={{ padding: '10px', fontWeight: 600, color: 'var(--foreground)' }}>
@@ -853,6 +920,137 @@ export default function BattleHostDashboard({
           onPageChange={(nextPage) => setPage(nextPage)}
         />
       </Card>
+
+      {/* Excluded / Flagged / Disqualified & Host Telemetry Table */}
+      {excludedRows.length > 0 && (
+        <Card style={{ padding: '16px', overflowX: 'auto' }}>
+          <div style={{ marginBottom: '12px' }}>
+            <h2 style={{ fontSize: '15px', fontWeight: 700, margin: 0, color: 'var(--foreground)' }}>
+              Excluded from Competitive Rankings ({excludedRows.length})
+            </h2>
+            <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--muted-foreground)' }}>
+              Battle Creator, flagged participants, and disqualified entries retain submission telemetry here without occupying podium or competitive ranks.
+            </p>
+          </div>
+          <div style={{ width: '100%', overflowX: 'auto' }}>
+            <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '13px', minWidth: '640px' }}>
+              <thead>
+                <tr style={{ borderBottom: '1px solid var(--border)', textAlign: 'left', color: 'var(--muted-foreground)', fontSize: '11px', textTransform: 'uppercase' }}>
+                  <th style={{ padding: '8px 10px' }}>Rank</th>
+                  <th style={{ padding: '8px 10px' }}>Participant</th>
+                  <th style={{ padding: '8px 10px' }}>Status</th>
+                  <th style={{ padding: '8px 10px' }}>Score</th>
+                  <th style={{ padding: '8px 10px' }}>Solved</th>
+                  <th style={{ padding: '8px 10px' }}>Moderation / Logs</th>
+                </tr>
+              </thead>
+              <tbody>
+                {excludedRows.map((row) => {
+                  const totalViolations =
+                    row.suspicious_paste_count + row.tab_switch_count + row.focus_loss_count + row.devtools_count;
+                  const isExpanded = expandedViolatorId === row.student_id;
+
+                  return (
+                    <tr
+                      key={row.student_id}
+                      style={{
+                        borderBottom: '1px solid var(--border)',
+                        background: row.is_creator ? 'transparent' : 'var(--destructive-subtle)',
+                      }}
+                    >
+                      <td style={{ padding: '10px', fontWeight: 700, color: 'var(--muted-foreground)' }}>—</td>
+                      <td style={{ padding: '10px', fontWeight: 600, color: 'var(--foreground)' }}>{row.name}</td>
+                      <td style={{ padding: '10px' }}>
+                        <span
+                          style={{
+                            fontSize: '11px',
+                            fontWeight: 700,
+                            padding: '3px 8px',
+                            borderRadius: 'var(--radius-sm)',
+                            background: row.is_creator ? 'var(--secondary)' : 'var(--destructive-subtle)',
+                            border: `1px solid ${row.is_creator ? 'var(--border)' : 'var(--destructive-border)'}`,
+                            color: row.is_creator ? 'var(--muted-foreground)' : 'var(--destructive)',
+                          }}
+                        >
+                          {row.exclusion_reason || (row.is_disqualified ? 'DISQUALIFIED' : 'FLAGGED')}
+                        </span>
+                      </td>
+                      <td style={{ padding: '10px', fontWeight: 700, color: 'var(--muted-foreground)' }}>
+                        {row.score} pts
+                      </td>
+                      <td style={{ padding: '10px', color: 'var(--muted-foreground)' }}>
+                        {row.solved_count} / {metrics.total_problems}
+                      </td>
+                      <td style={{ padding: '10px' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                          {!row.is_creator && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              onClick={() => setExpandedViolatorId(isExpanded ? null : row.student_id)}
+                            >
+                              {isExpanded ? 'Hide Logs' : `Inspect (${totalViolations})`}
+                            </Button>
+                          )}
+                          {!row.is_creator && !row.is_disqualified && (
+                            <Button
+                              size="sm"
+                              variant="danger"
+                              disabled={moderatingStudentId === row.student_id}
+                              onClick={() => void handleModerateParticipant(row.student_id, 'disqualify')}
+                            >
+                              Disqualify
+                            </Button>
+                          )}
+                          {!row.is_creator && (row.is_flagged || row.is_disqualified) && (
+                            <Button
+                              size="sm"
+                              variant="secondary"
+                              disabled={moderatingStudentId === row.student_id}
+                              onClick={() => void handleModerateParticipant(row.student_id, 'clear_flag')}
+                            >
+                              Clear Flag
+                            </Button>
+                          )}
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+          {expandedViolatorId && (() => {
+            const target = excludedRows.find((r) => r.student_id === expandedViolatorId);
+            if (!target) return null;
+            return (
+              <div
+                style={{
+                  marginTop: '12px',
+                  padding: '12px',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--destructive-subtle)',
+                  border: '1px solid var(--destructive-border)',
+                  fontSize: '12px',
+                }}
+              >
+                <div style={{ fontWeight: 700, color: 'var(--destructive)', marginBottom: '6px' }}>
+                  Anti-Cheat Telemetry — {target.name} (Paste: {target.suspicious_paste_count}, Tab Switch: {target.tab_switch_count}, Focus/FS Exit: {target.focus_loss_count}, DevTools: {target.devtools_count})
+                </div>
+                {target.suspicious_log.length > 0 ? (
+                  <ul style={{ margin: 0, paddingLeft: '18px', color: 'var(--foreground)', maxHeight: '140px', overflowY: 'auto' }}>
+                    {target.suspicious_log.slice(-15).map((entry, idx) => (
+                      <li key={idx} style={{ fontFamily: 'var(--font-code)', fontSize: '11px' }}>{entry}</li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div style={{ color: 'var(--muted-foreground)' }}>No detailed timeline events logged.</div>
+                )}
+              </div>
+            );
+          })()}
+        </Card>
+      )}
 
       {/* Per-Problem Performance Statistics */}
       <Card style={{ padding: '16px', overflowX: 'auto' }}>

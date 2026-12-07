@@ -87,6 +87,12 @@ export function LeaderboardPodium({
 
     const badgeText = position === 'rank-1' ? '1' : position === 'rank-2' ? '2' : '3';
     const medalIcon = position === 'rank-1' ? '🥇' : position === 'rank-2' ? '🥈' : '🥉';
+    const tierLabel =
+      position === 'rank-1'
+        ? '1st Place — Gold'
+        : position === 'rank-2'
+          ? '2nd Place — Silver'
+          : '3rd Place — Bronze';
     const avatarSize = compact ? (position === 'rank-1' ? 46 : 38) : position === 'rank-1' ? 60 : 48;
 
     return (
@@ -105,6 +111,10 @@ export function LeaderboardPodium({
             <span className="lb-step-medal" aria-hidden="true">
               {medalIcon}
             </span>
+          </div>
+          <div className={`lb-step-tier ${position}-tier`}>
+            <span>{medalIcon}</span>
+            <span>{tierLabel}</span>
           </div>
           <div className="lb-step-name">{entry.name || 'Learner'}</div>
           <div className="lb-step-score">{entry.primaryMetric}</div>

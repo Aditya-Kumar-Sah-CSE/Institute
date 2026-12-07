@@ -11,6 +11,7 @@ import {
   paginateList,
   sortBattleParticipants,
 } from '@/features/code-arena/lib/battleService';
+import { isDisqualifiedParticipant } from '@/features/code-arena/lib/scoringEngine';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -100,6 +101,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       }
 
       // Sanitize sensitive anti-cheat logs/email out of participant leaderboard snapshot
+      // and exclude battle host, flagged, and disqualified contestants from rankings
       const sanitizedRows = (data || []).map((row: any) => ({
         student_id: row.student_id,
         score: Number(row.score || 0),
@@ -110,12 +112,17 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         finished_at: row.last_accepted_at || row.finished_at || null,
         last_accepted_at: row.last_accepted_at || row.finished_at || null,
         is_flagged: Boolean(row.is_flagged),
+        is_disqualified: isDisqualifiedParticipant(row),
+        participation_role: row.participation_role || 'PARTICIPANT',
         team_id: row.team_id || null,
         profiles: Array.isArray(row.profiles) ? row.profiles[0] || null : row.profiles || null,
       }));
 
       return {
-        ranked: sortBattleParticipants(sanitizedRows, battle.start_time || null, battle.scoring_mode),
+        ranked: sortBattleParticipants(sanitizedRows, battle.start_time || null, battle.scoring_mode, {
+          excludeCreatorId: battle.created_by,
+          excludeFlagged: true,
+        }),
         battleStartTime: battle.start_time || null,
       };
     });
@@ -125,6 +132,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const pageSize = Math.max(1, Math.min(100, Number(pageSizeParam || 20)));
     const page = pageParam ? Math.max(1, Number(pageParam)) : 1;
     const paged = paginateList(ranked, page, pageSize);
+    const champion = isFinalized ? topThree[0] || null : null;
 
     return NextResponse.json({
       success: true,
@@ -134,6 +142,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       participants: pageParam ? paged.items : ranked,
       paginatedParticipants: paged.items,
       topThree,
+      winnerAnnouncement: champion
+        ? {
+            student_id: champion.student_id,
+            name: champion.profiles?.full_name || champion.profiles?.name || 'Champion',
+            score: champion.score ?? 0,
+            solved_count: champion.solved_count ?? 0,
+            top_three: topThree.map((entry: any) => ({
+              rank: entry.rank,
+              student_id: entry.student_id,
+              name: entry.profiles?.full_name || entry.profiles?.name || 'Participant',
+              score: entry.score ?? 0,
+              solved_count: entry.solved_count ?? 0,
+            })),
+          }
+        : null,
       pagination: {
         page: paged.page,
         pageSize: paged.pageSize,

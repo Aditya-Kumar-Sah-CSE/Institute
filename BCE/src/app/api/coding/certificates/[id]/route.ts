@@ -52,7 +52,7 @@ export async function PATCH(
       .from('profiles')
       .select('role')
       .eq('id', user.id)
-      .single();
+      .maybeSingle();
 
     const roleLower = (profile?.role || '').toLowerCase();
     const isSystemAdmin = ['admin', 'super_admin', 'superadmin', 'developer'].includes(roleLower);
@@ -81,19 +81,25 @@ export async function PATCH(
       payload: updates,
       optionalColumns: ['instructor_signature', 'organizer_logo'],
       run: async (payload) => {
-        const primary = await supabase
+        const writeClient = adminClient || supabase;
+        const primary = await writeClient
           .from('certificates')
           .update(payload)
           .eq('id', id)
           .select()
-          .single();
-        if (primary.error && adminClient && shouldRetryWithAdminClient(primary.error)) {
+          .maybeSingle();
+        if (
+          primary.error &&
+          adminClient &&
+          writeClient !== adminClient &&
+          shouldRetryWithAdminClient(primary.error)
+        ) {
           return await adminClient
             .from('certificates')
             .update(payload)
             .eq('id', id)
             .select()
-            .single();
+            .maybeSingle();
         }
         return primary;
       },

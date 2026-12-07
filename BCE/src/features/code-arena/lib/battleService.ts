@@ -12,8 +12,18 @@ export interface RankedParticipantInput {
   score?: number | null;
   joined_at?: string | null;
   finished_at?: string | null;
+  is_flagged?: boolean | null;
+  is_disqualified?: boolean | null;
+  suspicious_log?: string[] | null;
+  participation_role?: string | null;
   profiles?: RankedProfileShape | RankedProfileShape[] | null;
   [key: string]: any;
+}
+
+export interface SortBattleParticipantsOptions {
+  excludeCreatorId?: string | null;
+  excludeCreator?: boolean;
+  excludeFlagged?: boolean;
 }
 
 export interface RankedBattleParticipant extends Omit<RankedParticipantInput, 'profiles'> {
@@ -69,9 +79,34 @@ export function computeElapsedMs(
 export function sortBattleParticipants<T extends RankedParticipantInput>(
   participants: T[],
   battleStartTime?: string | null,
-  scoringMode: 'POINTS' | 'ICPC' = 'POINTS'
+  scoringMode: 'POINTS' | 'ICPC' = 'POINTS',
+  options?: SortBattleParticipantsOptions
 ): (Omit<T, 'profiles'> & RankedBattleParticipant)[] {
-  const sorted = [...participants].sort((a, b) => {
+  const excludeCreatorId = options?.excludeCreatorId ?? null;
+  const excludeCreator = options?.excludeCreator ?? true;
+  const excludeFlagged = options?.excludeFlagged ?? true;
+
+  const competitivePool = participants.filter((row) => {
+    const profileObj = normalizeParticipantProfile(row.profiles);
+    const participantId = row.student_id || profileObj?.id || null;
+    if (
+      excludeCreator &&
+      ((excludeCreatorId && participantId === excludeCreatorId) ||
+        row.participation_role === 'CREATOR_PARTICIPANT')
+    ) {
+      return false;
+    }
+    const hasDisqualifiedLog =
+      Boolean(row.is_disqualified) ||
+      (Array.isArray(row.suspicious_log) &&
+        row.suspicious_log.some((entry) => String(entry || '').includes('[DISQUALIFIED]')));
+    if (excludeFlagged && (Boolean(row.is_flagged) || hasDisqualifiedLog)) {
+      return false;
+    }
+    return true;
+  });
+
+  const sorted = [...competitivePool].sort((a, b) => {
     const aScore = Number(a.score || 0);
     const bScore = Number(b.score || 0);
     const aSolved = Number(a.solved_count ?? (aScore > 0 ? 1 : 0));
@@ -162,7 +197,13 @@ export function shouldRetryWithAdminClient(
   error: { code?: string | null; message?: string | null } | null | undefined
 ): boolean {
   if (!error) return false;
-  return error.code === '42501' || /row-level security|permission denied/i.test(error.message || '');
+  return (
+    error.code === '42501' ||
+    error.code === 'PGRST116' ||
+    /row-level security|permission denied|cannot coerce the result to a single json object/i.test(
+      error.message || ''
+    )
+  );
 }
 
 export function sanitizeBattleForViewer<T extends Record<string, any>>(
