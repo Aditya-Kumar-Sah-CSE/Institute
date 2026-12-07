@@ -247,62 +247,62 @@ function CodeAnalysisRatingSection({
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            background: 'linear-gradient(90deg, rgba(139, 92, 246, 0.18) 0%, rgba(6, 182, 212, 0.12) 100%)',
-            border: '1px solid rgba(139, 92, 246, 0.45)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--primary)',
             borderRadius: '10px',
             padding: '8px 12px',
-            color: '#e0e7ff',
+            color: 'var(--foreground)',
           }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <div style={{
                 width: '28px',
                 height: '28px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, #8b5cf6, #06b6d4)',
+                background: 'var(--primary)',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
                 flexShrink: 0,
               }}>
-                <Zap size={15} style={{ color: '#ffffff', fill: '#ffffff' }} />
+                <Zap size={15} style={{ color: 'var(--primary-foreground)', fill: 'var(--primary-foreground)' }} />
               </div>
               <div>
-                <div style={{ fontWeight: 800, fontSize: '12px', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <div style={{ fontWeight: 800, fontSize: '12px', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                   +{xpAwarded} XP Earned!
                   {solveTimeSeconds > 0 && (
-                    <span style={{ fontSize: '11px', color: 'var(--neon-cyan)', fontWeight: 600 }}>
+                    <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', fontWeight: 600 }}>
                       • ⏱️ {Math.floor(solveTimeSeconds / 60)}m {solveTimeSeconds % 60}s
                     </span>
                   )}
                 </div>
-                <div style={{ fontSize: '10.5px', color: 'rgba(255, 255, 255, 0.72)' }}>
+                <div style={{ fontSize: '10.5px', color: 'var(--muted-foreground)' }}>
                   Credited to Debuggerzz XP &amp; Level • {passedTests}/{totalTests} passed
                 </div>
               </div>
             </div>
-            <span style={{ fontSize: '10.5px', fontWeight: 800, background: 'rgba(16, 185, 129, 0.2)', border: '1px solid rgba(16, 185, 129, 0.4)', padding: '3px 8px', borderRadius: '6px', color: '#34d399', flexShrink: 0 }}>
+            <span style={{ fontSize: '10.5px', fontWeight: 800, background: 'var(--primary)', padding: '3px 8px', borderRadius: '6px', color: 'var(--primary-foreground)', flexShrink: 0 }}>
               SOLVED ✓
             </span>
           </div>
 
           {/* Score + Runtime/Memory + Benchmark Graph + TC/SC */}
           <div style={{
-            background: 'rgba(15, 23, 42, 0.85)',
-            border: '1px solid var(--glass-border)',
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: '12px',
             padding: '12px 14px',
             display: 'flex',
             flexDirection: 'column',
             gap: '10px',
           }}>
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--glass-border)', paddingBottom: '8px', gap: '8px' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '8px', gap: '8px' }}>
               <div>
-                <div style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.4px' }}>
+                <div style={{ fontSize: '10px', textTransform: 'uppercase', color: 'var(--muted-foreground)', fontWeight: 700, letterSpacing: '0.4px' }}>
                   Solution Quality &amp; Score
                 </div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
-                  <span style={{ fontSize: '21px', fontWeight: 900, color: overallRating >= 8.5 ? '#34d399' : '#38bdf8', letterSpacing: '-0.5px' }}>
-                    {overallRating} <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>/ 10</span>
+                  <span style={{ fontSize: '21px', fontWeight: 900, color: 'var(--primary)', letterSpacing: '-0.5px' }}>
+                    {overallRating} <span style={{ fontSize: '12px', color: 'var(--muted-foreground)', fontWeight: 600 }}>/ 10</span>
                   </span>
                   <span style={{
                     fontSize: '9.5px',
@@ -310,9 +310,9 @@ function CodeAnalysisRatingSection({
                     textTransform: 'uppercase',
                     padding: '2px 7px',
                     borderRadius: '4px',
-                    background: overallRating >= 8.5 ? 'rgba(52, 211, 153, 0.15)' : 'rgba(56, 189, 248, 0.15)',
-                    color: overallRating >= 8.5 ? '#34d399' : '#38bdf8',
-                    border: `1px solid ${overallRating >= 8.5 ? 'rgba(52, 211, 153, 0.3)' : 'rgba(56, 189, 248, 0.3)'}`
+                    background: 'var(--subtle-green)',
+                    color: 'var(--primary)',
+                    border: '1px solid var(--border)'
                   }}>
                     {overallRating >= 9.0 ? 'Optimal Solution' : overallRating >= 8.0 ? 'High Efficiency' : 'Good Solution'}
                   </span>
@@ -320,13 +320,13 @@ function CodeAnalysisRatingSection({
               </div>
 
               <div style={{ display: 'flex', gap: '6px' }}>
-                <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '8px', padding: '4px 9px', textAlign: 'center' }}>
-                  <div style={{ fontSize: '8.5px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Runtime</div>
-                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#34d399' }}>{runtimeMs} ms</div>
+                <div style={{ background: 'var(--subtle-green)', border: '1px solid var(--border)', borderRadius: '8px', padding: '4px 9px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '8.5px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>Runtime</div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--primary)' }}>{runtimeMs} ms</div>
                 </div>
-                <div style={{ background: 'rgba(168, 85, 247, 0.12)', border: '1px solid rgba(168, 85, 247, 0.35)', borderRadius: '8px', padding: '4px 9px', textAlign: 'center' }}>
-                  <div style={{ fontSize: '8.5px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Memory</div>
-                  <div style={{ fontSize: '12px', fontWeight: 800, color: '#c084fc' }}>{memoryMb.toFixed(1)} MB</div>
+                <div style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '4px 9px', textAlign: 'center' }}>
+                  <div style={{ fontSize: '8.5px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>Memory</div>
+                  <div style={{ fontSize: '12px', fontWeight: 800, color: 'var(--foreground)' }}>{memoryMb.toFixed(1)} MB</div>
                 </div>
               </div>
             </div>
@@ -384,13 +384,13 @@ function CodeAnalysisRatingSection({
               </div>
               <div style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '7px 9px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-main)' }}>Memory Dist.</span>
-                  <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#c084fc' }}>Beats {memoryPercentile}%</span>
+                  <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--foreground)' }}>Memory Dist.</span>
+                  <span style={{ fontSize: '9.5px', fontWeight: 800, color: 'var(--primary)' }}>Beats {memoryPercentile}%</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '32px', borderBottom: '1px solid var(--glass-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '32px', borderBottom: '1px solid var(--border)' }}>
                   {memoryBins.map((bin, i) => (
                     <div key={i} style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end' }}>
-                      <div style={{ width: '100%', height: `${bin.height}%`, background: bin.active ? '#c084fc' : 'rgba(255, 255, 255, 0.08)', borderRadius: '2px 2px 0 0' }} />
+                      <div style={{ width: '100%', height: `${bin.height}%`, background: bin.active ? 'var(--primary)' : 'var(--secondary)', borderRadius: '2px 2px 0 0' }} />
                     </div>
                   ))}
                 </div>
@@ -403,49 +403,49 @@ function CodeAnalysisRatingSection({
 
         {/* RIGHT COLUMN: AI Analysis + Right Bottom Cross Question with Agent */}
         <div className="celebration-col-right" style={{
-          background: 'rgba(15, 23, 42, 0.85)',
-          border: '1px solid var(--glass-border)',
+          background: 'var(--card)',
+          border: '1px solid var(--border)',
           borderRadius: '12px',
           padding: '14px',
         }}>
           {/* Right Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--glass-border)', paddingBottom: '8px', paddingRight: '32px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '8px', paddingRight: '32px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Brain size={15} style={{ color: '#c084fc' }} />
-              <span style={{ fontSize: '12px', fontWeight: 800, color: '#f8fafc', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+              <Brain size={15} style={{ color: 'var(--primary)' }} />
+              <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--foreground)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                 AI Code Analysis
               </span>
             </div>
             {isRealAi ? (
-              <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'rgba(139, 92, 246, 0.22)', color: '#c084fc', border: '1px solid rgba(139, 92, 246, 0.45)' }}>
+              <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)' }}>
                 Smart Code Analysis
               </span>
             ) : isAiLoading ? (
-              <span style={{ fontSize: '10px', color: 'var(--neon-cyan)' }}>🤖 Analyzing with AI...</span>
+              <span style={{ fontSize: '10px', color: 'var(--primary)' }}>🤖 Analyzing with AI...</span>
             ) : (
-              <span style={{ fontSize: '9.5px', color: '#38bdf8', fontWeight: 700 }}>⚡ Smart Analyzer</span>
+              <span style={{ fontSize: '9.5px', color: 'var(--primary)', fontWeight: 700 }}>⚡ Smart Analyzer</span>
             )}
           </div>
 
           {/* Key Algorithmic Logic */}
           {complexity.keyLogic && complexity.keyLogic.length > 0 && (
             <div style={{
-              background: 'rgba(6, 182, 212, 0.06)',
-              border: '1px solid rgba(6, 182, 212, 0.25)',
+              background: 'var(--subtle-green)',
+              border: '1px solid var(--border)',
               borderRadius: '8px',
               padding: '9px 11px',
               display: 'flex',
               flexDirection: 'column',
               gap: '5px',
             }}>
-              <div style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--neon-cyan)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase' }}>
+              <div style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase' }}>
                 <Brain size={12} /> Key Algorithmic Logic
-                {isRealAi && <span style={{ fontSize: '9px', color: '#38bdf8', textTransform: 'none', fontWeight: 600 }}>• Code Specific</span>}
+                {isRealAi && <span style={{ fontSize: '9px', color: 'var(--primary)', textTransform: 'none', fontWeight: 600 }}>• Code Specific</span>}
               </div>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '11px', color: '#e2e8f0', lineHeight: 1.38 }}>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '3px', fontSize: '11px', color: 'var(--foreground)', lineHeight: 1.38 }}>
                 {complexity.keyLogic.map((item, idx) => (
                   <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-                    <span style={{ color: 'var(--neon-cyan)', fontWeight: 800 }}>•</span>
+                    <span style={{ color: 'var(--primary)', fontWeight: 800 }}>•</span>
                     <span>{item}</span>
                   </div>
                 ))}
@@ -456,18 +456,18 @@ function CodeAnalysisRatingSection({
           {/* Optimization Advice */}
           {complexity.optimizationTip && (
             <div style={{
-              background: 'rgba(139, 92, 246, 0.07)',
-              border: '1px solid rgba(139, 92, 246, 0.28)',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
               borderRadius: '8px',
               padding: '9px 11px',
               display: 'flex',
               flexDirection: 'column',
               gap: '4px',
             }}>
-              <div style={{ fontSize: '10.5px', fontWeight: 800, color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase' }}>
-                <Zap size={12} style={{ fill: '#c084fc' }} /> Optimization Advice (&le; 100 words)
+              <div style={{ fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase' }}>
+                <Zap size={12} style={{ fill: 'var(--primary)' }} /> Optimization Advice (&le; 100 words)
               </div>
-              <p style={{ margin: 0, fontSize: '11px', color: '#cbd5e1', lineHeight: 1.42 }}>
+              <p style={{ margin: 0, fontSize: '11px', color: 'var(--muted-foreground)', lineHeight: 1.42 }}>
                 {complexity.optimizationTip}
               </p>
             </div>
@@ -475,8 +475,8 @@ function CodeAnalysisRatingSection({
 
           {/* Extreme & Edge Cases */}
           {(extremeCase || edgeCases) && (
-            <div style={{ background: 'rgba(245, 158, 11, 0.06)', border: '1px solid rgba(245, 158, 11, 0.22)', borderRadius: '8px', padding: '7px 10px', fontSize: '10.5px', color: '#cbd5e1', lineHeight: 1.35 }}>
-              <span style={{ fontWeight: 700, color: '#fbbf24' }}>⚡ Extreme &amp; Edge Cases Verified: </span>
+            <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '8px', padding: '7px 10px', fontSize: '10.5px', color: 'var(--muted-foreground)', lineHeight: 1.35 }}>
+              <span style={{ fontWeight: 700, color: '#d97706' }}>⚡ Extreme &amp; Edge Cases Verified: </span>
               {edgeCases || extremeCase}
             </div>
           )}
@@ -484,8 +484,8 @@ function CodeAnalysisRatingSection({
           {/* RIGHT BOTTOM: Cross Question with Agent */}
           <div style={{
             marginTop: 'auto',
-            background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(139, 92, 246, 0.12))',
-            border: '1px solid rgba(6, 182, 212, 0.35)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
             borderRadius: '10px',
             padding: '10px 12px',
             display: 'flex',
@@ -493,8 +493,8 @@ function CodeAnalysisRatingSection({
             gap: '8px',
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-              <span style={{ fontSize: '11px', fontWeight: 800, color: '#e0f2fe', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-                <MessageSquare size={13} style={{ color: 'var(--neon-cyan)' }} /> Cross Question with Agent
+              <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--foreground)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                <MessageSquare size={13} style={{ color: 'var(--primary)' }} /> Cross Question with Agent
               </span>
               <div style={{ display: 'flex', gap: '5px', flexWrap: 'wrap' }}>
                 {quickPrompts.map((qp, idx) => (
@@ -507,9 +507,9 @@ function CodeAnalysisRatingSection({
                       fontWeight: 600,
                       padding: '2px 7px',
                       borderRadius: '999px',
-                      background: 'rgba(255, 255, 255, 0.07)',
-                      border: '1px solid rgba(255, 255, 255, 0.14)',
-                      color: '#cbd5e1',
+                      background: 'var(--card)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--foreground)',
                       cursor: 'pointer',
                     }}
                   >
@@ -521,8 +521,8 @@ function CodeAnalysisRatingSection({
 
             {crossAnswer && (
               <div style={{
-                background: 'rgba(2, 6, 23, 0.65)',
-                border: '1px solid rgba(56, 189, 248, 0.28)',
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
                 borderRadius: '8px',
                 padding: '7px 10px',
                 fontSize: '10.5px',
@@ -588,15 +588,15 @@ function CodeAnalysisRatingSection({
                   gap: '5px',
                   padding: '8px 12px',
                   borderRadius: '8px',
-                  background: 'linear-gradient(135deg, #8b5cf6, #06b6d4)',
+                  background: 'var(--primary)',
                   border: 'none',
-                  color: '#ffffff',
+                  color: 'var(--primary-foreground)',
                   fontSize: '11.5px',
                   fontWeight: 800,
                   cursor: 'pointer',
                   whiteSpace: 'nowrap',
                   flexShrink: 0,
-                  boxShadow: '0 0 14px rgba(6, 182, 212, 0.35)',
+                  boxShadow: 'var(--shadow-sm)',
                 }}
               >
                 <MessageSquare size={13} /> Cross Question with Agent <ArrowRight size={13} />
@@ -615,76 +615,75 @@ function CodeAnalysisRatingSection({
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'space-between',
-        background: 'linear-gradient(90deg, rgba(139, 92, 246, 0.18) 0%, rgba(6, 182, 212, 0.12) 100%)',
-        border: '1px solid rgba(139, 92, 246, 0.45)',
+        background: 'var(--subtle-green)',
+        border: '1px solid var(--primary)',
         borderRadius: '10px',
         padding: '10px 14px',
-        color: '#e0e7ff',
-        boxShadow: '0 4px 18px rgba(139, 92, 246, 0.15)'
+        color: 'var(--foreground)',
+        boxShadow: 'var(--shadow-sm)'
       }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
           <div style={{
             width: '32px',
             height: '32px',
             borderRadius: '50%',
-            background: 'linear-gradient(135deg, #8b5cf6, #06b6d4)',
+            background: 'var(--primary)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            boxShadow: '0 0 10px rgba(139, 92, 246, 0.6)'
           }}>
-            <Zap size={18} style={{ color: '#ffffff', fill: '#ffffff' }} />
+            <Zap size={18} style={{ color: 'var(--primary-foreground)', fill: 'var(--primary-foreground)' }} />
           </div>
           <div>
-            <div style={{ fontWeight: 800, fontSize: '13px', color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ fontWeight: 800, fontSize: '13px', color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
               +{xpAwarded} XP Earned!
               {solveTimeSeconds > 0 && (
-                <span style={{ fontSize: '11px', color: 'var(--neon-cyan)', fontWeight: 600 }}>
+                <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', fontWeight: 600 }}>
                   • ⏱️ {Math.floor(solveTimeSeconds / 60)}m {solveTimeSeconds % 60}s
                 </span>
               )}
             </div>
-            <div style={{ fontSize: '11px', color: 'rgba(255, 255, 255, 0.75)' }}>
+            <div style={{ fontSize: '11px', color: 'var(--muted-foreground)' }}>
               Problem solved! Credited to your Debuggerzz profile XP & Level.
             </div>
           </div>
         </div>
-        <span style={{ fontSize: '11px', fontWeight: 800, background: 'rgba(16, 185, 129, 0.2)', border: '1px solid rgba(16, 185, 129, 0.4)', padding: '4px 10px', borderRadius: '6px', color: '#34d399' }}>
+        <span style={{ fontSize: '11px', fontWeight: 800, background: 'var(--primary)', padding: '4px 10px', borderRadius: '6px', color: 'var(--primary-foreground)' }}>
           SOLVED ✓
         </span>
       </div>
 
       {/* Code Analysis & 1 to 10 Rating Card */}
       <div style={{
-        background: 'rgba(15, 23, 42, 0.85)',
-        border: '1px solid var(--glass-border)',
+        background: 'var(--card)',
+        border: '1px solid var(--border)',
         borderRadius: '12px',
         padding: '14px',
         display: 'flex',
         flexDirection: 'column',
         gap: '12px',
-        boxShadow: '0 8px 32px rgba(0,0,0,0.4)'
+        boxShadow: 'var(--shadow-card)'
       }}>
         {/* Rating Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--glass-border)', paddingBottom: '10px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '10px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700, letterSpacing: '0.5px' }}>
+              <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--muted-foreground)', fontWeight: 700, letterSpacing: '0.5px' }}>
                 Solution Quality & Efficiency Rating
               </div>
               {isRealAi ? (
-                <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', background: 'rgba(139, 92, 246, 0.22)', color: '#c084fc', border: '1px solid rgba(139, 92, 246, 0.45)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                   Smart Code Analysis
                 </span>
               ) : isAiLoading ? (
-                <span style={{ fontSize: '9px', color: 'var(--neon-cyan)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                <span style={{ fontSize: '9px', color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                   🤖 Analyzing with AI...
                 </span>
               ) : null}
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
-              <span style={{ fontSize: '22px', fontWeight: 900, color: overallRating >= 8.5 ? '#34d399' : '#38bdf8', letterSpacing: '-0.5px' }}>
-                {overallRating} <span style={{ fontSize: '13px', color: 'var(--text-muted)', fontWeight: 600 }}>/ 10</span>
+              <span style={{ fontSize: '22px', fontWeight: 900, color: 'var(--primary)', letterSpacing: '-0.5px' }}>
+                {overallRating} <span style={{ fontSize: '13px', color: 'var(--muted-foreground)', fontWeight: 600 }}>/ 10</span>
               </span>
               <span style={{
                 fontSize: '10px',
@@ -692,9 +691,9 @@ function CodeAnalysisRatingSection({
                 textTransform: 'uppercase',
                 padding: '2px 8px',
                 borderRadius: '4px',
-                background: overallRating >= 8.5 ? 'rgba(52, 211, 153, 0.15)' : 'rgba(56, 189, 248, 0.15)',
-                color: overallRating >= 8.5 ? '#34d399' : '#38bdf8',
-                border: `1px solid ${overallRating >= 8.5 ? 'rgba(52, 211, 153, 0.3)' : 'rgba(56, 189, 248, 0.3)'}`
+                background: 'var(--subtle-green)',
+                color: 'var(--primary)',
+                border: '1px solid var(--border)'
               }}>
                 {overallRating >= 9.0 ? 'Optimal Solution' : overallRating >= 8.0 ? 'High Efficiency' : 'Good Solution'}
               </span>
@@ -702,51 +701,50 @@ function CodeAnalysisRatingSection({
           </div>
 
           <div style={{ display: 'flex', gap: '6px' }}>
-            <div style={{ background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.35)', borderRadius: '8px', padding: '5px 10px', textAlign: 'center' }}>
-              <div style={{ fontSize: '9px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Runtime</div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#34d399' }}>{runtimeMs} ms</div>
+            <div style={{ background: 'var(--subtle-green)', border: '1px solid var(--border)', borderRadius: '8px', padding: '5px 10px', textAlign: 'center' }}>
+              <div style={{ fontSize: '9px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>Runtime</div>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)' }}>{runtimeMs} ms</div>
             </div>
-            <div style={{ background: 'rgba(168, 85, 247, 0.12)', border: '1px solid rgba(168, 85, 247, 0.35)', borderRadius: '8px', padding: '5px 10px', textAlign: 'center' }}>
-              <div style={{ fontSize: '9px', color: 'var(--text-muted)', textTransform: 'uppercase', fontWeight: 700 }}>Memory</div>
-              <div style={{ fontSize: '13px', fontWeight: 800, color: '#c084fc' }}>{memoryMb.toFixed(1)} MB</div>
+            <div style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '5px 10px', textAlign: 'center' }}>
+              <div style={{ fontSize: '9px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>Memory</div>
+              <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--foreground)' }}>{memoryMb.toFixed(1)} MB</div>
             </div>
           </div>
         </div>
 
         {/* 1-10 Visual Rating Progress Graph */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 700, color: 'var(--muted-foreground)' }}>
             <span>Algorithmic Benchmark Rating Graph</span>
-            <span style={{ color: 'var(--text-main)' }}>{Math.round(overallRating * 10)}% Score</span>
+            <span style={{ color: 'var(--foreground)' }}>{Math.round(overallRating * 10)}% Score</span>
           </div>
-          <div style={{ width: '100%', height: '8px', background: 'rgba(255,255,255,0.06)', borderRadius: '4px', overflow: 'hidden' }}>
+          <div style={{ width: '100%', height: '8px', background: 'var(--secondary)', borderRadius: '4px', overflow: 'hidden' }}>
             <div style={{
               width: `${Math.min(100, overallRating * 10)}%`,
               height: '100%',
-              background: 'linear-gradient(90deg, #06b6d4 0%, #34d399 50%, #facc15 100%)',
+              background: 'var(--primary)',
               borderRadius: '4px',
-              boxShadow: '0 0 10px rgba(52, 211, 153, 0.5)'
             }} />
           </div>
         </div>
 
         {/* Real Complexity Analysis: TC & SC */}
-        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', background: 'rgba(0,0,0,0.25)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '10px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px', background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '10px' }}>
           <div>
-            <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Time Complexity (TC)</div>
-            <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--neon-cyan)', marginTop: '2px', fontFamily: 'monospace' }}>
+            <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 700, textTransform: 'uppercase' }}>Time Complexity (TC)</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)', marginTop: '2px', fontFamily: 'monospace' }}>
               {complexity.analyzedTime}
             </div>
-            <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', marginTop: '2px' }}>
               {complexity.timeExplanation}
             </div>
           </div>
           <div>
-            <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Space Complexity (SC)</div>
-            <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--neon-purple)', marginTop: '2px', fontFamily: 'monospace' }}>
+            <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 700, textTransform: 'uppercase' }}>Space Complexity (SC)</div>
+            <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--foreground)', marginTop: '2px', fontFamily: 'monospace' }}>
               {complexity.analyzedSpace}
             </div>
-            <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px' }}>
+            <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', marginTop: '2px' }}>
               {complexity.spaceExplanation}
             </div>
           </div>
@@ -755,21 +753,21 @@ function CodeAnalysisRatingSection({
         {/* Key Algorithmic Logic (Crisp bullet points, no large paragraphs) */}
         {complexity.keyLogic && complexity.keyLogic.length > 0 && (
           <div style={{
-            background: 'rgba(6, 182, 212, 0.05)',
-            border: '1px solid rgba(6, 182, 212, 0.25)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
             borderRadius: '8px',
             padding: '10px 12px',
             display: 'flex',
             flexDirection: 'column',
             gap: '6px'
           }}>
-            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--neon-cyan)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-              <Brain size={13} /> Key Algorithmic Logic {isRealAi && <span style={{ fontSize: '9px', color: '#38bdf8', textTransform: 'none', fontWeight: 600 }}>• Code Specific</span>}
+            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+              <Brain size={13} /> Key Algorithmic Logic {isRealAi && <span style={{ fontSize: '9px', color: 'var(--primary)', textTransform: 'none', fontWeight: 600 }}>• Code Specific</span>}
             </div>
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11px', color: '#e2e8f0', lineHeight: 1.4 }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11px', color: 'var(--foreground)', lineHeight: 1.4 }}>
               {complexity.keyLogic.map((item, idx) => (
                 <div key={idx} style={{ display: 'flex', alignItems: 'flex-start', gap: '6px' }}>
-                  <span style={{ color: 'var(--neon-cyan)', fontWeight: 800 }}>•</span>
+                  <span style={{ color: 'var(--primary)', fontWeight: 800 }}>•</span>
                   <span>{item}</span>
                 </div>
               ))}
@@ -780,18 +778,18 @@ function CodeAnalysisRatingSection({
         {/* Concise Code Optimization Advice (<= 100 words) */}
         {complexity.optimizationTip && (
           <div style={{
-            background: 'rgba(139, 92, 246, 0.06)',
-            border: '1px solid rgba(139, 92, 246, 0.28)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
             borderRadius: '8px',
             padding: '10px 12px',
             display: 'flex',
             flexDirection: 'column',
             gap: '4px'
           }}>
-            <div style={{ fontSize: '11px', fontWeight: 800, color: '#c084fc', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
-              <Zap size={13} style={{ fill: '#c084fc' }} /> Optimization Advice (&le; 100 words) {isRealAi && <span style={{ fontSize: '9px', color: '#34d399', textTransform: 'none', fontWeight: 600 }}>• Solution Specific</span>}
+            <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
+              <Zap size={13} style={{ fill: 'var(--primary)' }} /> Optimization Advice (&le; 100 words) {isRealAi && <span style={{ fontSize: '9px', color: 'var(--primary)', textTransform: 'none', fontWeight: 600 }}>• Solution Specific</span>}
             </div>
-            <p style={{ margin: 0, fontSize: '11px', color: '#cbd5e1', lineHeight: 1.45 }}>
+            <p style={{ margin: 0, fontSize: '11px', color: 'var(--muted-foreground)', lineHeight: 1.45 }}>
               {complexity.optimizationTip}
             </p>
           </div>
@@ -799,56 +797,54 @@ function CodeAnalysisRatingSection({
 
         {/* Extreme Stress & Edge Cases Note */}
         {(extremeCase || edgeCases) && (
-          <div style={{ background: 'rgba(245, 158, 11, 0.05)', border: '1px solid rgba(245, 158, 11, 0.2)', borderRadius: '6px', padding: '8px 10px', fontSize: '11px', color: 'var(--text-secondary)' }}>
-            <span style={{ fontWeight: 700, color: '#f59e0b' }}>⚡ Extreme & Edge Cases Verified: </span>
+          <div style={{ background: 'rgba(245, 158, 11, 0.08)', border: '1px solid rgba(245, 158, 11, 0.25)', borderRadius: '6px', padding: '8px 10px', fontSize: '11px', color: 'var(--muted-foreground)' }}>
+            <span style={{ fontWeight: 700, color: '#d97706' }}>⚡ Extreme & Edge Cases Verified: </span>
             {edgeCases || extremeCase}
           </div>
         )}
 
         {/* Distribution Graphs */}
         <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px' }}>
-          <div style={{ background: 'rgba(0, 0, 0, 0.3)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '10px' }}>
+          <div style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-main)' }}>Runtime Distribution</span>
-              <span style={{ fontSize: '10px', fontWeight: 800, color: '#34d399' }}>Beats {runtimePercentile}%</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--foreground)' }}>Runtime Distribution</span>
+              <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--primary)' }}>Beats {runtimePercentile}%</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '65px', padding: '6px 2px 2px 2px', borderBottom: '1px solid var(--glass-border)' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '65px', padding: '6px 2px 2px 2px', borderBottom: '1px solid var(--border)' }}>
               {runtimeBins.map((bin, i) => (
                 <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
                   <div 
                     style={{ 
                       width: '100%', 
                       height: `${bin.height}%`, 
-                      background: bin.active ? 'linear-gradient(180deg, #34d399, #059669)' : 'rgba(255, 255, 255, 0.08)', 
+                      background: bin.active ? 'var(--primary)' : 'var(--border)', 
                       borderRadius: '2px 2px 0 0',
-                      boxShadow: bin.active ? '0 0 10px rgba(52, 211, 153, 0.6)' : 'none',
                     }} 
                     title={`${bin.label}: ${bin.active ? 'Your submission' : ''}`}
                   />
                 </div>
               ))}
             </div>
-            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '3px', fontSize: '8px', color: 'var(--text-muted)' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: '3px', fontSize: '8px', color: 'var(--muted-foreground)' }}>
               <span>Faster</span>
               <span>Slower</span>
             </div>
           </div>
 
-          <div style={{ background: 'rgba(0, 0, 0, 0.3)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '10px' }}>
+          <div style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '10px' }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-main)' }}>Memory Distribution</span>
-              <span style={{ fontSize: '10px', fontWeight: 800, color: '#c084fc' }}>Beats {memoryPercentile}%</span>
+              <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--foreground)' }}>Memory Distribution</span>
+              <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--primary)' }}>Beats {memoryPercentile}%</span>
             </div>
-            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '65px', padding: '6px 2px 2px 2px', borderBottom: '1px solid var(--glass-border)' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-end', gap: '4px', height: '65px', padding: '6px 2px 2px 2px', borderBottom: '1px solid var(--border)' }}>
               {memoryBins.map((bin, i) => (
                 <div key={i} style={{ flex: 1, display: 'flex', flexDirection: 'column', alignItems: 'center', height: '100%', justifyContent: 'flex-end' }}>
                   <div 
                     style={{ 
                       width: '100%', 
                       height: `${bin.height}%`, 
-                      background: bin.active ? 'linear-gradient(180deg, #c084fc, #7e22ce)' : 'rgba(255, 255, 255, 0.08)', 
+                      background: bin.active ? 'var(--primary)' : 'var(--border)', 
                       borderRadius: '2px 2px 0 0',
-                      boxShadow: bin.active ? '0 0 10px rgba(192, 132, 252, 0.6)' : 'none',
                     }} 
                     title={`${bin.label}: ${bin.active ? 'Your submission' : ''}`}
                   />
@@ -1704,16 +1700,16 @@ export default function CodeEditor({
                 alignItems: 'center',
                 gap: '5px',
                 fontSize: '11px',
-                color: 'var(--neon-cyan)',
-                background: 'rgba(6, 182, 212, 0.08)',
-                border: '1px solid rgba(6, 182, 212, 0.25)',
+                color: 'var(--primary)',
+                background: 'var(--subtle-green)',
+                border: '1px solid var(--border)',
                 borderRadius: '6px',
                 padding: '3px 8px',
                 cursor: 'default'
               }}
               title="Debuggerzz AI actively evaluates algorithmic complexity and code efficiency in the background"
             >
-              <Brain size={12} className={isAnalyzing ? 'animate-pulse' : ''} style={{ color: isAnalyzing ? '#f59e0b' : 'var(--neon-cyan)' }} />
+              <Brain size={12} className={isAnalyzing ? 'animate-pulse' : ''} style={{ color: isAnalyzing ? '#d97706' : 'var(--primary)' }} />
               <span style={{ fontWeight: 650 }}>
                 {isAnalyzing ? 'Debuggerzz AI: Analyzing…' : `AI: ${liveAnalysis.analyzedTime} • ${liveAnalysis.analyzedSpace} • ${liveAnalysis.overallRating}/10`}
               </span>
@@ -1729,9 +1725,9 @@ export default function CodeEditor({
               type="button"
               onClick={handleManualSave}
               style={{
-                background: 'rgba(6, 182, 212, 0.1)',
-                border: '1px solid rgba(6, 182, 212, 0.3)',
-                color: 'var(--neon-cyan)',
+                background: 'var(--subtle-green)',
+                border: '1px solid var(--border)',
+                color: 'var(--primary)',
                 fontSize: '11px',
                 padding: '4px 10px',
                 borderRadius: 'var(--radius-sm)',
@@ -1775,9 +1771,9 @@ export default function CodeEditor({
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                background: isViewingPastSolution ? 'rgba(168, 85, 247, 0.25)' : 'rgba(168, 85, 247, 0.1)',
-                border: '1px solid rgba(168, 85, 247, 0.35)',
-                color: isViewingPastSolution ? '#c084fc' : '#a855f7',
+                background: isViewingPastSolution ? 'var(--primary)' : 'var(--secondary)',
+                border: '1px solid var(--border)',
+                color: isViewingPastSolution ? 'var(--primary-foreground)' : 'var(--foreground)',
                 fontSize: '11px',
                 padding: '4px 10px',
                 borderRadius: 'var(--radius-sm)',
@@ -1824,18 +1820,18 @@ export default function CodeEditor({
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              background: 'linear-gradient(90deg, rgba(168, 85, 247, 0.18) 0%, rgba(59, 130, 246, 0.12) 100%)',
-              borderBottom: '1px solid rgba(168, 85, 247, 0.35)',
+              background: 'var(--subtle-green)',
+              borderBottom: '1px solid var(--border)',
               padding: '7px 14px',
               fontSize: '11.5px',
-              color: '#e9d5ff',
+              color: 'var(--foreground)',
               flexWrap: 'wrap',
               gap: '8px',
               zIndex: 5
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CheckCircle2 size={15} style={{ color: '#4ade80' }} />
-                <span style={{ fontWeight: 800, color: '#f3e8ff' }}>Past Accepted Solution (Terminal View)</span>
+                <CheckCircle2 size={15} style={{ color: 'var(--primary)' }} />
+                <span style={{ fontWeight: 800, color: 'var(--foreground)' }}>Past Accepted Solution (Terminal View)</span>
                 {pastSolutionData?.runtime !== undefined && (
                   <span style={{ color: '#86efac', fontSize: '11px', background: 'rgba(16,185,129,0.18)', padding: '2px 7px', borderRadius: '4px', fontWeight: 700 }}>
                     ⚡ {pastSolutionData.runtime} ms
@@ -2612,8 +2608,8 @@ export default function CodeEditor({
                     display: 'flex',
                     alignItems: 'center',
                     gap: '4px',
-                    background: activeTestCaseIdx === idx ? 'rgba(6, 182, 212, 0.12)' : 'rgba(0, 0, 0, 0.2)',
-                    border: activeTestCaseIdx === idx ? '1px solid rgba(6, 182, 212, 0.3)' : '1px solid var(--glass-border)',
+                    background: activeTestCaseIdx === idx ? 'var(--subtle-green)' : 'var(--secondary)',
+                    border: activeTestCaseIdx === idx ? '1px solid var(--primary)' : '1px solid var(--border)',
                     borderRadius: '6px',
                     padding: '4px 10px'
                   }}
@@ -2623,7 +2619,7 @@ export default function CodeEditor({
                     style={{
                       background: 'none',
                       border: 'none',
-                      color: activeTestCaseIdx === idx ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                      color: activeTestCaseIdx === idx ? 'var(--primary)' : 'var(--muted-foreground)',
                       fontSize: '12px',
                       fontWeight: 700,
                       cursor: 'pointer',
@@ -2693,7 +2689,7 @@ export default function CodeEditor({
               >
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minHeight: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#38bdf8', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                       Input
                     </span>
                     <button
@@ -2710,7 +2706,7 @@ export default function CodeEditor({
                   </div>
                   <textarea
                     className="oj-input-textarea"
-                    style={{ flex: 1, minHeight: '75px', fontFamily: 'monospace', fontSize: '12px', lineHeight: '1.4', background: 'rgba(0, 0, 0, 0.35)', border: '1px solid rgba(255, 255, 255, 0.1)', borderRadius: '6px', padding: '8px' }}
+                    style={{ flex: 1, minHeight: '75px', fontFamily: 'monospace', fontSize: '12px', lineHeight: '1.4', background: 'var(--secondary)', border: '1px solid var(--border)', color: 'var(--foreground)', borderRadius: '6px', padding: '8px' }}
                     value={testCases[activeTestCaseIdx].input}
                     onChange={(e) => {
                       const updated = [...testCases];
@@ -2722,14 +2718,14 @@ export default function CodeEditor({
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', minHeight: 0 }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 700, color: '#a78bfa', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--foreground)', letterSpacing: '0.05em', textTransform: 'uppercase' }}>
                       Expected Output {testCases[activeTestCaseIdx].expectedOutput ? '(Fed ✓)' : '(Optional)'}
                     </span>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                       <button
                         type="button"
                         title="Auto-feed expected output from judge or reference solution"
-                        style={{ background: 'none', border: 'none', color: '#06b6d4', fontSize: '10px', cursor: 'pointer', padding: '0 4px', fontWeight: 700 }}
+                        style={{ background: 'none', border: 'none', color: 'var(--primary)', fontSize: '10px', cursor: 'pointer', padding: '0 4px', fontWeight: 700 }}
                         onClick={async () => {
                           const curCase = testCases[activeTestCaseIdx];
                           if (!curCase?.input || !problemId) return;
@@ -2901,17 +2897,16 @@ export default function CodeEditor({
             </div>
             
             <div style={{
-              background: 'rgba(6, 182, 212, 0.05)',
-              border: '1px solid rgba(6, 182, 212, 0.2)',
+              background: 'var(--subtle-green)',
+              border: '1px solid var(--border)',
               padding: '14px 16px',
               borderRadius: 'var(--radius-md)',
-              color: 'var(--neon-cyan)',
+              color: 'var(--primary)',
               fontWeight: 700,
               fontSize: '13px',
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              boxShadow: 'inset 0 0 10px rgba(6, 182, 212, 0.05)'
             }}>
               <Zap size={15} style={{ animation: 'pulse 2s infinite' }} /> Secure Redirect Integration Active
             </div>
@@ -2985,15 +2980,15 @@ export default function CodeEditor({
                   window.open(submitUrl, '_blank');
                 }}
                 style={{
-                  background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
+                  background: 'var(--primary)',
                   border: 'none',
-                  color: 'white',
+                  color: 'var(--primary-foreground)',
                   padding: '10px 24px',
                   borderRadius: 'var(--radius-sm)',
                   cursor: 'pointer',
                   fontSize: '13px',
                   fontWeight: 700,
-                  boxShadow: '0 4px 15px rgba(6, 182, 212, 0.3)',
+                  boxShadow: 'var(--shadow-sm)',
                   transition: 'transform 0.2s'
                 }}
                 onMouseOver={(e) => { e.currentTarget.style.transform = 'translateY(-1px)'; }}
@@ -3173,8 +3168,8 @@ export default function CodeEditor({
           <div 
             className="code-celebration-modal-card no-scrollbar"
             style={{
-              background: 'linear-gradient(180deg, #0f172a 0%, #090d16 100%)',
-              border: '1px solid rgba(6, 182, 212, 0.45)',
+              background: 'var(--card)',
+              border: '1px solid var(--border)',
               borderRadius: '20px',
               maxWidth: 'min(1040px, 95vw)',
               width: '100%',
@@ -3182,7 +3177,7 @@ export default function CodeEditor({
               overflow: 'hidden',
               scrollbarWidth: 'none',
               msOverflowStyle: 'none',
-              boxShadow: '0 25px 60px -12px rgba(0, 0, 0, 0.95), 0 0 35px rgba(6, 182, 212, 0.3)',
+              boxShadow: 'var(--shadow-lg)',
               padding: '18px 22px',
               position: 'relative',
               display: 'flex',
@@ -3200,20 +3195,20 @@ export default function CodeEditor({
                 top: '14px',
                 right: '14px',
                 zIndex: 5,
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
                 borderRadius: '50%',
                 width: '30px',
                 height: '30px',
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'center',
-                color: 'var(--text-muted)',
+                color: 'var(--muted-foreground)',
                 cursor: 'pointer',
                 transition: 'all 0.2s ease',
               }}
-              onMouseEnter={(e) => { e.currentTarget.style.color = '#fff'; e.currentTarget.style.background = 'rgba(255,255,255,0.15)'; }}
-              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--text-muted)'; e.currentTarget.style.background = 'rgba(255,255,255,0.06)'; }}
+              onMouseEnter={(e) => { e.currentTarget.style.color = 'var(--foreground)'; e.currentTarget.style.background = 'var(--border)'; }}
+              onMouseLeave={(e) => { e.currentTarget.style.color = 'var(--muted-foreground)'; e.currentTarget.style.background = 'var(--secondary)'; }}
             >
               <X size={15} />
             </button>
@@ -3236,36 +3231,35 @@ export default function CodeEditor({
               problemTitle={problem.title}
               problemId={problem.id}
               headerSlot={(
-                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--glass-border)', borderRadius: '12px', padding: '10px 12px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '12px', background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '12px', padding: '10px 12px' }}>
                   <div 
                     style={{
                       width: '44px',
                       height: '44px',
                       borderRadius: '50%',
-                      background: 'linear-gradient(135deg, rgba(16, 185, 129, 0.25), rgba(6, 182, 212, 0.35))',
-                      border: '2px solid rgba(52, 211, 153, 0.6)',
+                      background: 'var(--subtle-green)',
+                      border: '2px solid var(--primary)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      boxShadow: '0 0 18px rgba(52, 211, 153, 0.35)',
                       flexShrink: 0,
                     }}
                   >
-                    <Trophy size={21} style={{ color: '#34d399' }} />
+                    <Trophy size={21} style={{ color: 'var(--primary)' }} />
                   </div>
                   <div style={{ minWidth: 0, flex: 1 }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <h3 style={{ fontSize: '1.15rem', fontWeight: 900, margin: 0, color: '#f8fafc' }}>
+                      <h3 style={{ fontSize: '1.15rem', fontWeight: 900, margin: 0, color: 'var(--foreground)' }}>
                         Problem Solved!
                       </h3>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'linear-gradient(90deg, rgba(139, 92, 246, 0.25), rgba(6, 182, 212, 0.25))', border: '1px solid rgba(139, 92, 246, 0.5)', borderRadius: '9999px', padding: '2px 10px', fontSize: '11px', fontWeight: 800, color: '#e0e7ff' }}>
-                        <Zap size={12} style={{ color: '#c084fc', fill: '#c084fc' }} /> +{submissionResult?.xp_awarded || defaultProblemXp} XP Credited!
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', background: 'var(--subtle-green)', border: '1px solid var(--border)', borderRadius: '9999px', padding: '2px 10px', fontSize: '11px', fontWeight: 800, color: 'var(--primary)' }}>
+                        <Zap size={12} style={{ color: 'var(--primary)', fill: 'var(--primary)' }} /> +{submissionResult?.xp_awarded || defaultProblemXp} XP Credited!
                       </span>
                     </div>
-                    <p style={{ fontSize: '11.5px', color: 'var(--text-muted)', margin: '3px 0 0 0', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                    <p style={{ fontSize: '11.5px', color: 'var(--muted-foreground)', margin: '3px 0 0 0', fontWeight: 600, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
                       {problem.title}
                       {lastSolveTime > 0 && (
-                        <span style={{ color: 'var(--neon-cyan)', marginLeft: '8px' }}>
+                        <span style={{ color: 'var(--primary)', marginLeft: '8px' }}>
                           • ⏱️ {Math.floor(lastSolveTime / 60)}m {lastSolveTime % 60}s
                         </span>
                       )}
@@ -3291,13 +3285,13 @@ export default function CodeEditor({
                         gap: '6px',
                         padding: '10px 16px',
                         borderRadius: '10px',
-                        background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-                        color: '#ffffff',
+                        background: 'var(--primary)',
+                        color: 'var(--primary-foreground)',
                         fontSize: '12.5px',
                         fontWeight: 800,
                         border: 'none',
                         cursor: 'pointer',
-                        boxShadow: '0 0 16px rgba(6, 182, 212, 0.35)',
+                        boxShadow: 'var(--shadow-sm)',
                         transition: 'all 0.2s ease',
                       }}
                     >
@@ -3312,9 +3306,9 @@ export default function CodeEditor({
                       flex: problem.navigation?.nextProblemId ? '0 0 auto' : '1',
                       padding: '10px 16px',
                       borderRadius: '10px',
-                      background: 'rgba(255, 255, 255, 0.06)',
-                      border: '1px solid rgba(255, 255, 255, 0.15)',
-                      color: 'var(--text-main)',
+                      background: 'var(--secondary)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--foreground)',
                       fontSize: '12.5px',
                       fontWeight: 700,
                       cursor: 'pointer',

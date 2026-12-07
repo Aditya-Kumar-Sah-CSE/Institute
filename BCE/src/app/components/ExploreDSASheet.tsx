@@ -161,9 +161,9 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
               <span style={{
-                background: 'rgba(6, 182, 212, 0.12)',
-                border: '1px solid rgba(6, 182, 212, 0.3)',
-                color: '#06b6d4',
+                background: 'var(--subtle-green)',
+                border: '1px solid var(--border)',
+                color: 'var(--primary)',
                 fontSize: '11px',
                 fontWeight: 700,
                 textTransform: 'uppercase',
@@ -174,8 +174,8 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
               </span>
               {sheet?.enrollment_access && (
                 <span style={{
-                  background: sheet.enrollment_access === 'restricted' ? 'rgba(251, 191, 36, 0.15)' : 'rgba(52, 211, 153, 0.15)',
-                  color: sheet.enrollment_access === 'restricted' ? '#fbbf24' : '#34d399',
+                  background: sheet.enrollment_access === 'restricted' ? 'rgba(245, 158, 11, 0.14)' : 'var(--subtle-green)',
+                  color: sheet.enrollment_access === 'restricted' ? '#d97706' : 'var(--primary)',
                   fontSize: '11px',
                   fontWeight: 600,
                   padding: '2px 8px',
@@ -186,7 +186,7 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
               )}
             </div>
             <h2 style={{
-              color: '#f8fafc',
+              color: 'var(--foreground)',
               fontSize: '1.25rem',
               fontWeight: 800,
               lineHeight: 1.3,
@@ -197,7 +197,7 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
               {sheet?.title || 'Loading Sheet...'}
             </h2>
             {sheet?.creatorName && (
-              <p style={{ color: '#06b6d4', fontSize: '0.8rem', fontWeight: 600, marginTop: '2px' }}>
+              <p style={{ color: 'var(--primary)', fontSize: '0.8rem', fontWeight: 600, marginTop: '2px' }}>
                 Curated by {sheet.creatorName}
               </p>
             )}
@@ -227,8 +227,8 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                 <span>{tab.label}</span>
                 {tab.count !== undefined && tab.count > 0 && (
                   <span style={{
-                    background: isActive ? 'rgba(0, 240, 255, 0.25)' : 'rgba(255, 255, 255, 0.1)',
-                    color: isActive ? '#00f0ff' : 'var(--text-muted, #64748b)',
+                    background: isActive ? 'var(--subtle-green)' : 'var(--secondary)',
+                    color: isActive ? 'var(--primary)' : 'var(--muted-foreground)',
                     fontSize: '10.5px',
                     padding: '1px 6px',
                     borderRadius: '10px',
@@ -246,8 +246,8 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
         <div className="explore-sheet-body" ref={bodyRef}>
           {loading ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 1rem', gap: '1rem' }}>
-              <Loader2 className="animate-spin" size={36} color="#06b6d4" />
-              <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.9rem' }}>Fetching DSA problems & stats...</p>
+              <Loader2 className="animate-spin" size={36} color="var(--primary)" />
+              <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>Fetching DSA problems & stats...</p>
             </div>
           ) : error ? (
             <div style={{ textAlign: 'center', padding: '3rem 1rem', background: 'rgba(239, 68, 68, 0.08)', borderRadius: '16px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
@@ -266,34 +266,34 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                     gap: '8px',
                     marginBottom: '16px',
                     padding: '12px',
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid rgba(255, 255, 255, 0.08)',
+                    background: 'var(--secondary)',
+                    border: '1px solid var(--border)',
                     borderRadius: '16px'
                   }}>
                     <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fff' }}>{difficultyStats.Total}</div>
-                      <div style={{ fontSize: '0.72rem', color: 'var(--text-muted, #64748b)' }}>Total</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: 'var(--foreground)' }}>{difficultyStats.Total}</div>
+                      <div style={{ fontSize: '0.72rem', color: 'var(--muted-foreground)' }}>Total</div>
                     </div>
                     <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#34d399' }}>{difficultyStats.Easy}</div>
-                      <div style={{ fontSize: '0.72rem', color: '#34d399' }}>Easy</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#16a34a' }}>{difficultyStats.Easy}</div>
+                      <div style={{ fontSize: '0.72rem', color: '#16a34a' }}>Easy</div>
                     </div>
                     <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#fbbf24' }}>{difficultyStats.Medium}</div>
-                      <div style={{ fontSize: '0.72rem', color: '#fbbf24' }}>Medium</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#d97706' }}>{difficultyStats.Medium}</div>
+                      <div style={{ fontSize: '0.72rem', color: '#d97706' }}>Medium</div>
                     </div>
                     <div style={{ textAlign: 'center' }}>
-                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#f87171' }}>{difficultyStats.Hard}</div>
-                      <div style={{ fontSize: '0.72rem', color: '#f87171' }}>Hard</div>
+                      <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#dc2626' }}>{difficultyStats.Hard}</div>
+                      <div style={{ fontSize: '0.72rem', color: '#dc2626' }}>Hard</div>
                     </div>
                   </div>
 
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', margin: 0 }}>
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)', margin: 0 }}>
                       Curated Questions ({totalProblems})
                     </h3>
                     {pageLoading && (
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: '#06b6d4', fontWeight: 600 }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: 'var(--primary)', fontWeight: 600 }}>
                         <Loader2 className="animate-spin" size={14} /> Loading page...
                       </span>
                     )}
@@ -301,8 +301,8 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
 
                   {problems.length === 0 ? (
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '2rem' }}>
-                      <Code size={30} color="#64748b" style={{ margin: '0 auto 8px' }} />
-                      <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.9rem' }}>Problems will be added soon.</p>
+                      <Code size={30} color="var(--muted-foreground)" style={{ margin: '0 auto 8px' }} />
+                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>Problems will be added soon.</p>
                     </div>
                   ) : (
                     <>
@@ -402,10 +402,10 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                   {sheet?.youtube_url && (
                     <div className="explore-card-item">
                       <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '8px' }}>
-                        <PlayCircle size={18} color="#f87171" />
-                        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>Video Walkthrough Available</h3>
+                        <PlayCircle size={18} color="#dc2626" />
+                        <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)' }}>Video Walkthrough Available</h3>
                       </div>
-                      <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary, #94a3b8)' }}>
+                      <p style={{ fontSize: '0.82rem', color: 'var(--muted-foreground)' }}>
                         Detailed video solutions and pattern walkthroughs are included with this sheet.
                       </p>
                     </div>
@@ -413,21 +413,21 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '12px' }}>
-                      <Code size={20} color="#06b6d4" style={{ margin: '0 auto 6px' }} />
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>{totalProblems}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>Problems</div>
+                      <Code size={20} color="var(--primary)" style={{ margin: '0 auto 6px' }} />
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--foreground)' }}>{totalProblems}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Problems</div>
                     </div>
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '12px' }}>
-                      <Users size={20} color="#34d399" style={{ margin: '0 auto 6px' }} />
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>{students.total}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>Practicing</div>
+                      <Users size={20} color="var(--primary)" style={{ margin: '0 auto 6px' }} />
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--foreground)' }}>{students.total}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Practicing</div>
                     </div>
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '12px' }}>
-                      <Star size={20} color="#f59e0b" style={{ margin: '0 auto 6px' }} />
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>
+                      <Star size={20} color="#d97706" style={{ margin: '0 auto 6px' }} />
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--foreground)' }}>
                         {reviews.averageRating > 0 ? reviews.averageRating : 'New'}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>({reviews.totalReviews} reviews)</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>({reviews.totalReviews} reviews)</div>
                     </div>
                   </div>
                 </div>
@@ -437,16 +437,16 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
               {activeTab === 'solvers' && (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <Trophy size={16} color="#fbbf24" /> Top Solvers Leaderboard
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <Trophy size={16} color="#d97706" /> Top Solvers Leaderboard
                     </h3>
                   </div>
 
                   {solvers.length === 0 ? (
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '2.5rem' }}>
-                      <Flame size={32} color="#64748b" style={{ margin: '0 auto 8px' }} />
-                      <h4 style={{ color: '#fff', fontSize: '0.95rem', fontWeight: 700 }}>Be the first solver!</h4>
-                      <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.85rem', marginTop: '4px' }}>
+                      <Flame size={32} color="var(--muted-foreground)" style={{ margin: '0 auto 8px' }} />
+                      <h4 style={{ color: 'var(--foreground)', fontSize: '0.95rem', fontWeight: 700 }}>Be the first solver!</h4>
+                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.85rem', marginTop: '4px' }}>
                         Solve problems from this sheet to earn your spot on the leaderboard.
                       </p>
                     </div>
@@ -454,15 +454,15 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                       {solvers.map((s: any, idx: number) => {
                         const isTop3 = idx < 3;
-                        const rankColors = ['#fbbf24', '#cbd5e1', '#d97706'];
+                        const rankColors = ['#d97706', 'var(--muted-foreground)', '#b45309'];
                         return (
                           <div key={idx} className="explore-card-item" style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                             <div style={{
                               width: '28px',
                               height: '28px',
                               borderRadius: '8px',
-                              background: isTop3 ? 'rgba(251, 191, 36, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                              color: isTop3 ? rankColors[idx] : 'var(--text-secondary, #94a3b8)',
+                              background: isTop3 ? 'rgba(245, 158, 11, 0.14)' : 'var(--secondary)',
+                              color: isTop3 ? rankColors[idx] : 'var(--muted-foreground)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',
@@ -478,23 +478,23 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                                 width: '34px',
                                 height: '34px',
                                 borderRadius: '50%',
-                                background: '#06b6d4',
+                                background: 'var(--primary)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
                                 fontWeight: 800,
                                 fontSize: '13px',
-                                color: '#fff'
+                                color: 'var(--primary-foreground)'
                               }}>
                                 {(s.name || 'C')[0].toUpperCase()}
                               </div>
                             )}
                             <div style={{ flex: 1, minWidth: 0 }}>
-                              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              <div style={{ fontSize: '0.88rem', fontWeight: 700, color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {s.name}
                               </div>
                             </div>
-                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#34d399', fontWeight: 800, fontSize: '0.85rem' }}>
+                            <div style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--primary)', fontWeight: 800, fontSize: '0.85rem' }}>
                               <CheckCircle size={14} />
                               <span>{s.solvedCount} Solved</span>
                             </div>
@@ -543,14 +543,14 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                         {reviews.items.map((r: any) => (
                           <div key={r.id} className="explore-card-item">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fff' }}>{r.authorName}</span>
+                              <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--foreground)' }}>{r.authorName}</span>
                               <div style={{ display: 'flex', gap: '2px' }}>
                                 {[1, 2, 3, 4, 5].map((s) => (
                                   <Star key={s} size={11} fill={s <= r.rating ? '#fbbf24' : 'transparent'} color="#fbbf24" />
                                 ))}
                               </div>
                             </div>
-                            <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary, #cbd5e1)', lineHeight: 1.4 }}>
+                            <p style={{ fontSize: '0.83rem', color: 'var(--muted-foreground)', lineHeight: 1.4 }}>
                               {r.reviewText}
                             </p>
                           </div>
@@ -565,15 +565,15 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
               {activeTab === 'students' && (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)' }}>
                       Practicing Coders ({students.total})
                     </h3>
                   </div>
 
                   {students.sample.length === 0 ? (
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '2rem' }}>
-                      <Users size={30} color="#64748b" style={{ margin: '0 auto 8px' }} />
-                      <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.85rem' }}>Be the first coder to practice this sheet!</p>
+                      <Users size={30} color="var(--muted-foreground)" style={{ margin: '0 auto 8px' }} />
+                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.85rem' }}>Be the first coder to practice this sheet!</p>
                     </div>
                   ) : (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(140px, 1fr))', gap: '10px' }}>
@@ -586,9 +586,9 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                               width: '36px',
                               height: '36px',
                               borderRadius: '50%',
-                              background: 'rgba(6, 182, 212, 0.25)',
-                              border: '1px solid rgba(6, 182, 212, 0.4)',
-                              color: '#06b6d4',
+                              background: 'var(--subtle-green)',
+                              border: '1px solid var(--border)',
+                              color: 'var(--primary)',
                               display: 'flex',
                               alignItems: 'center',
                               justifyContent: 'center',

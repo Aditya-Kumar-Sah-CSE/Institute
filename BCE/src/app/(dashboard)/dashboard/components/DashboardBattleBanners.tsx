@@ -86,23 +86,23 @@ export default function DashboardBattleBanners({ battles }: DashboardBattleBanne
         const isLobby = battle.status === 'LOBBY';
 
         let badgeText = 'Lobby Open';
-        let badgeBg = 'rgba(6, 182, 212, 0.12)';
-        let badgeColor = 'var(--neon-cyan)';
-        let borderShadow = '0 0 15px rgba(6, 182, 212, 0.15)';
-        let borderColor = 'rgba(6, 182, 212, 0.4)';
+        let badgeBg = 'var(--subtle-green)';
+        let badgeColor = 'var(--primary)';
+        let borderShadow = 'var(--shadow-sm)';
+        let borderColor = 'var(--primary)';
 
         if (isLive) {
-          badgeText = 'LIVE NOW ⚔️';
-          badgeBg = 'rgba(239, 68, 68, 0.15)';
-          badgeColor = '#f87171';
-          borderShadow = '0 0 20px rgba(239, 68, 68, 0.25)';
-          borderColor = 'rgba(239, 68, 68, 0.6)';
+          badgeText = 'LIVE NOW';
+          badgeBg = 'var(--destructive-subtle, rgba(239, 68, 68, 0.12))';
+          badgeColor = 'var(--destructive)';
+          borderShadow = 'var(--shadow-md)';
+          borderColor = 'var(--destructive)';
         } else if (isScheduled) {
           badgeText = 'Scheduled';
-          badgeBg = 'rgba(234, 179, 8, 0.12)';
-          badgeColor = '#eab308';
-          borderShadow = '0 0 15px rgba(234, 179, 8, 0.15)';
-          borderColor = 'rgba(234, 179, 8, 0.4)';
+          badgeBg = 'var(--warning-subtle, rgba(234, 179, 8, 0.12))';
+          badgeColor = 'var(--warning)';
+          borderShadow = 'var(--shadow-sm)';
+          borderColor = 'var(--warning)';
         }
 
         const scheduledTimeStr = battle.start_time
@@ -116,8 +116,8 @@ export default function DashboardBattleBanners({ battles }: DashboardBattleBanne
           <div
             key={battle.id}
             style={{
-              background: 'var(--bg-elevated)',
-              border: `1.5px solid ${borderColor}`,
+              background: 'var(--card)',
+              border: `1px solid ${borderColor}`,
               borderRadius: 'var(--radius-lg)',
               padding: 'var(--space-md) var(--space-lg)',
               display: 'flex',
@@ -130,7 +130,7 @@ export default function DashboardBattleBanners({ battles }: DashboardBattleBanne
               overflow: 'hidden',
             }}
           >
-            {/* Glow accent */}
+            {/* Status bar */}
             <div
               style={{
                 position: 'absolute',
@@ -139,10 +139,10 @@ export default function DashboardBattleBanners({ battles }: DashboardBattleBanne
                 bottom: 0,
                 width: '4px',
                 background: isLive
-                  ? 'linear-gradient(to bottom, #ef4444, #ec4899)'
+                  ? 'var(--destructive)'
                   : isScheduled
-                  ? 'linear-gradient(to bottom, #eab308, #f59e0b)'
-                  : 'linear-gradient(to bottom, var(--neon-cyan), var(--neon-purple))',
+                  ? 'var(--warning)'
+                  : 'var(--primary)',
               }}
             />
 
@@ -152,9 +152,9 @@ export default function DashboardBattleBanners({ battles }: DashboardBattleBanne
                   width: '44px',
                   height: '44px',
                   borderRadius: '10px',
-                  background: isLive ? 'rgba(239, 68, 68, 0.15)' : 'rgba(6, 182, 212, 0.1)',
-                  border: `1px solid ${isLive ? 'rgba(239, 68, 68, 0.3)' : 'rgba(6, 182, 212, 0.2)'}`,
-                  color: isLive ? '#ef4444' : 'var(--neon-cyan)',
+                  background: isLive ? 'var(--destructive-subtle, rgba(239, 68, 68, 0.12))' : 'var(--subtle-green)',
+                  border: `1px solid ${isLive ? 'var(--destructive-border, rgba(239, 68, 68, 0.3))' : 'var(--subtle-green-border, var(--border))'}`,
+                  color: isLive ? 'var(--destructive)' : 'var(--primary)',
                   display: 'grid',
                   placeItems: 'center',
                   flexShrink: 0,
@@ -205,17 +205,13 @@ export default function DashboardBattleBanners({ battles }: DashboardBattleBanne
 
             <Link href={`/code-arena/battles/${battle.id}`} style={{ textDecoration: 'none' }}>
               <Button
-                variant="primary"
+                variant={isLive ? 'danger' : 'primary'}
                 size="sm"
                 style={{
-                  background: isLive
-                    ? 'linear-gradient(135deg, #ef4444, #ec4899)'
-                    : 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
                   fontWeight: 800,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  boxShadow: isLive ? '0 0 10px rgba(239, 68, 68, 0.4)' : '0 0 10px rgba(6, 182, 212, 0.3)',
                 }}
               >
                 {isLive ? 'Enter Battle' : (isLobby ? 'Join Lobby' : 'View Arena')} <ArrowRight size={14} />

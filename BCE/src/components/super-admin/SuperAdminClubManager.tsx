@@ -495,8 +495,8 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
         {/* Event Photos */}
         <div
           style={{
-            background: 'rgba(15, 23, 42, 0.55)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
             borderRadius: '10px',
             padding: '12px',
           }}
@@ -511,15 +511,15 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
               marginBottom: '10px',
             }}
           >
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#e2e8f0' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--foreground)' }}>
               Event Photos ({photos.length})
             </span>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', alignItems: 'center' }}>
               <label
                 style={{
-                  background: 'rgba(6, 182, 212, 0.16)',
-                  border: '1px solid rgba(6, 182, 212, 0.35)',
-                  color: '#22d3ee',
+                  background: 'var(--subtle-green)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--primary)',
                   padding: '6px 11px',
                   borderRadius: '7px',
                   fontSize: '12px',
@@ -579,8 +579,8 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                       height: '20px',
                       borderRadius: '999px',
                       border: 'none',
-                      background: 'rgba(15, 23, 42, 0.88)',
-                      color: '#f87171',
+                      background: 'var(--card)',
+                      color: '#ef4444',
                       cursor: 'pointer',
                       display: 'flex',
                       alignItems: 'center',
@@ -629,8 +629,8 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
         {/* Winners Editor */}
         <div
           style={{
-            background: 'rgba(15, 23, 42, 0.55)',
-            border: '1px solid rgba(255, 255, 255, 0.08)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
             borderRadius: '10px',
             padding: '12px',
           }}
@@ -643,7 +643,7 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
               marginBottom: '8px',
             }}
           >
-            <span style={{ fontSize: '12px', fontWeight: 700, color: '#e2e8f0' }}>
+            <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--foreground)' }}>
               Winners ({winners.length})
             </span>
             <button
@@ -716,7 +716,7 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
         </div>
 
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px' }}>
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '12px', color: '#cbd5e1', cursor: 'pointer' }}>
+          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '7px', fontSize: '12px', color: 'var(--foreground)', cursor: 'pointer' }}>
             <input
               type="checkbox"
               checked={ev.is_active !== false}
@@ -802,8 +802,8 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
 
   if (loading) {
     return (
-      <div style={{ padding: '48px 16px', textAlign: 'center', color: '#94a3b8' }}>
-        <RefreshCw size={28} className="spin" style={{ color: '#06b6d4', marginBottom: '10px' }} />
+      <div style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--muted-foreground)' }}>
+        <RefreshCw size={28} className="spin" style={{ color: 'var(--primary)', marginBottom: '10px' }} />
         <div>Loading Debuggerzz Coding Club roster...</div>
       </div>
     );
@@ -824,10 +824,10 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
           }}
         >
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#38bdf8', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Award size={18} /> Faculty Heads &amp; Club Mentors ({mentors.length})
             </h3>
-            <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0 0' }}>
+            <p style={{ fontSize: '13px', color: 'var(--muted-foreground)', margin: '4px 0 0 0' }}>
               Edit photos, names, posts/departments, roles, timelines, and visibility directly on the landing page.
             </p>
           </div>
@@ -836,8 +836,8 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
             type="button"
             onClick={() => setShowAddMentor((v) => !v)}
             style={{
-              background: 'linear-gradient(135deg, #0ea5e9, #06b6d4)',
-              color: '#fff',
+              background: 'var(--primary)',
+              color: 'var(--primary-foreground)',
               border: 'none',
               padding: '9px 16px',
               borderRadius: '8px',
@@ -1008,8 +1008,8 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                     height: '68px',
                     borderRadius: '50%',
                     overflow: 'hidden',
-                    border: '2px solid rgba(6, 182, 212, 0.45)',
-                    background: 'rgba(14, 165, 233, 0.14)',
+                    border: '2px solid var(--primary)',
+                    background: 'var(--subtle-green)',
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'center',
@@ -1023,7 +1023,7 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                       style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                     />
                   ) : (
-                    <ImageIcon size={24} color="#38bdf8" />
+                    <ImageIcon size={24} color="var(--primary)" />
                   )}
                 </div>
 
@@ -1031,9 +1031,9 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                   <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
                     <label
                       style={{
-                        background: 'rgba(6, 182, 212, 0.15)',
-                        border: '1px solid rgba(6, 182, 212, 0.35)',
-                        color: '#38bdf8',
+                        background: 'var(--subtle-green)',
+                        border: '1px solid var(--border)',
+                        color: 'var(--primary)',
                         borderRadius: '8px',
                         padding: '6px 10px',
                         fontSize: '12px',
@@ -1060,7 +1060,7 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                       />
                     </label>
 
-                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: '#cbd5e1', cursor: 'pointer' }}>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--foreground)', cursor: 'pointer' }}>
                       <input
                         type="checkbox"
                         checked={mentor.is_active}
@@ -1196,9 +1196,9 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                   onClick={() => saveMentor(mentor, mentor.id)}
                   disabled={savingId === mentor.id}
                   style={{
-                    background: '#0ea5e9',
+                    background: 'var(--primary)',
                     border: 'none',
-                    color: '#fff',
+                    color: 'var(--primary-foreground)',
                     padding: '7px 16px',
                     borderRadius: '8px',
                     fontSize: '12.5px',
@@ -1218,7 +1218,7 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
       </section>
 
       {/* Section 2: Student Coordinators (Current & Past with Auto End-of-Year Transition) */}
-      <section style={{ borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '28px' }}>
+      <section style={{ borderTop: '1px solid var(--border)', paddingTop: '28px' }}>
         <div
           style={{
             display: 'flex',
@@ -1230,10 +1230,10 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
           }}
         >
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#22d3ee', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Users size={18} /> Student Coordinators ({counts.total})
             </h3>
-            <p style={{ fontSize: '13px', color: '#94a3b8', margin: '4px 0 0 0' }}>
+            <p style={{ fontSize: '13px', color: 'var(--muted-foreground)', margin: '4px 0 0 0' }}>
               Manage 2026 outgoing (27 Batch), active 2027–2028 (28 Batch), or upcoming coordinators — name &amp; portfolio/LinkedIn links.
             </p>
           </div>
@@ -1242,8 +1242,8 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
             type="button"
             onClick={() => setShowAddCoordinator((v) => !v)}
             style={{
-              background: 'linear-gradient(135deg, #06b6d4, #0ea5e9)',
-              color: '#fff',
+              background: 'var(--primary)',
+              color: 'var(--primary-foreground)',
               border: 'none',
               padding: '9px 16px',
               borderRadius: '8px',
@@ -1262,12 +1262,12 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
         {/* Auto-Archive Rule Notice */}
         <div
           style={{
-            background: 'rgba(6, 182, 212, 0.08)',
-            border: '1px solid rgba(6, 182, 212, 0.25)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
             borderRadius: '10px',
             padding: '10px 14px',
             fontSize: '12.5px',
-            color: '#cbd5e1',
+            color: 'var(--foreground)',
             marginBottom: '16px',
             display: 'flex',
             alignItems: 'center',
@@ -1275,7 +1275,7 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
             flexWrap: 'wrap',
           }}
         >
-          <Calendar size={15} color="#22d3ee" />
+          <Calendar size={15} color="var(--primary)" />
           <span>
             <strong>Auto-Transition Active (Today IST: {todayIst}):</strong> Any coordinator set to{' '}
             <code>Auto by End Date</code> stays <strong>Current</strong> through their <em>Term End Date</em> (e.g.{' '}
@@ -1286,8 +1286,8 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
         {showAddCoordinator && (
           <div
             style={{
-              background: 'rgba(6, 182, 212, 0.06)',
-              border: '1px solid rgba(6, 182, 212, 0.35)',
+              background: 'var(--card)',
+              border: '1px solid var(--border)',
               borderRadius: '14px',
               padding: '18px',
               marginBottom: '18px',
@@ -1334,9 +1334,9 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                   }))
                 }
                 style={{
-                  background: 'rgba(148, 163, 184, 0.16)',
-                  border: '1px solid rgba(148, 163, 184, 0.35)',
-                  color: '#cbd5e1',
+                  background: 'var(--secondary)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--foreground)',
                   borderRadius: '9999px',
                   padding: '4px 12px',
                   fontSize: '11.5px',
@@ -1451,9 +1451,9 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                   fontSize: '12.5px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  background: coordFilter === tab.id ? 'rgba(6, 182, 212, 0.2)' : 'rgba(255,255,255,0.04)',
-                  border: coordFilter === tab.id ? '1px solid #06b6d4' : '1px solid rgba(255,255,255,0.1)',
-                  color: coordFilter === tab.id ? '#22d3ee' : '#94a3b8',
+                  background: coordFilter === tab.id ? 'var(--subtle-green)' : 'var(--secondary)',
+                  border: coordFilter === tab.id ? '1px solid var(--primary)' : '1px solid var(--border)',
+                  color: coordFilter === tab.id ? 'var(--primary)' : 'var(--muted-foreground)',
                 }}
               >
                 {tab.label}
@@ -1501,9 +1501,9 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                       borderRadius: '9999px',
                       fontSize: '10.5px',
                       fontWeight: 800,
-                      background: liveStatus === 'active' ? 'rgba(16, 185, 129, 0.18)' : 'rgba(148, 163, 184, 0.16)',
-                      color: liveStatus === 'active' ? '#34d399' : '#cbd5e1',
-                      border: liveStatus === 'active' ? '1px solid rgba(16, 185, 129, 0.4)' : '1px solid rgba(148, 163, 184, 0.25)',
+                      background: liveStatus === 'active' ? 'var(--subtle-green)' : 'var(--secondary)',
+                      color: liveStatus === 'active' ? 'var(--primary)' : 'var(--muted-foreground)',
+                      border: liveStatus === 'active' ? '1px solid var(--primary)' : '1px solid var(--border)',
                     }}
                   >
                     {liveStatus === 'active' ? 'CURRENT' : 'PAST'}
@@ -1553,7 +1553,7 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                       target="_blank"
                       rel="noopener noreferrer"
                       title="Open link"
-                      style={{ color: '#38bdf8', flexShrink: 0 }}
+                      style={{ color: 'var(--primary)', flexShrink: 0 }}
                     >
                       <ExternalLink size={14} />
                     </a>
@@ -1634,9 +1634,9 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
                     disabled={savingId === coord.id}
                     title="Save Coordinator"
                     style={{
-                      background: '#0ea5e9',
+                      background: 'var(--primary)',
                       border: 'none',
-                      color: '#fff',
+                      color: 'var(--primary-foreground)',
                       padding: '7px 11px',
                       borderRadius: '7px',
                       fontWeight: 700,

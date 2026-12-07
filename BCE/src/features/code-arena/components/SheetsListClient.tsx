@@ -311,14 +311,14 @@ export default function SheetsListClient({
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 'bold' }}>
                         <span style={{ color: 'var(--text-secondary)' }}>PROGRESS</span>
-                        <span style={{ color: isCompleted ? '#22c55e' : 'var(--neon-cyan)' }}>{progressPct}% ({solvedProblems}/{totalProblems})</span>
+                        <span style={{ color: isCompleted ? 'var(--primary)' : 'var(--accent-primary)' }}>{progressPct}% ({solvedProblems}/{totalProblems})</span>
                       </div>
-                      <div style={{ position: 'relative', width: '100%', height: '6px', background: 'rgba(255,255,255,0.05)', borderRadius: '3px', overflow: 'visible', marginTop: '4px' }}>
+                      <div style={{ position: 'relative', width: '100%', height: '6px', background: 'var(--secondary)', borderRadius: '3px', overflow: 'visible', marginTop: '4px' }}>
                         <div 
                           style={{ 
                             width: `${progressPct}%`, 
                             height: '100%', 
-                            background: isCompleted ? 'linear-gradient(90deg, #22c55e, #4ade80)' : 'linear-gradient(90deg, var(--neon-cyan), var(--neon-purple))',
+                            background: isCompleted ? 'var(--primary)' : 'var(--accent-primary)',
                             borderRadius: '3px',
                             transition: 'width 0.4s ease'
                           }} 
@@ -332,27 +332,27 @@ export default function SheetsListClient({
                   <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                       {sheet.sheet_type === 'SQL' && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: '#c084fc', background: 'rgba(168,85,247,0.14)', border: '1px solid rgba(168,85,247,0.3)', padding: '2px 7px', borderRadius: '8px' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
                           <Database size={11} /> SQL + MCQ
                         </span>
                       )}
                       {sheet.sheet_type === 'APTITUDE' && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: '#34d399', background: 'rgba(16,185,129,0.14)', border: '1px solid rgba(16,185,129,0.3)', padding: '2px 7px', borderRadius: '8px' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
                           <Calculator size={11} /> Aptitude • 29 Chapters
                         </span>
                       )}
                       {sheet.sheet_type === 'TCS_PREP' && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: '#f59e0b', background: 'rgba(245,158,11,0.14)', border: '1px solid rgba(245,158,11,0.3)', padding: '2px 7px', borderRadius: '8px' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.28)', padding: '2px 7px', borderRadius: '8px' }}>
                           <Trophy size={11} /> TCS Prep · 13 Mocks
                         </span>
                       )}
                       {sheet.sheet_type === 'ROADMAP' && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: '#0284c7', background: 'rgba(14,165,233,0.14)', border: '1px solid rgba(14,165,233,0.3)', padding: '2px 7px', borderRadius: '8px' }}>
+                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
                           <Layers size={11} /> Levels 1–5 Roadmap
                         </span>
                       )}
                       {totalProblems > 0 && (
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: '#06b6d4', background: 'rgba(6,182,212,0.1)', padding: '2px 8px', borderRadius: '8px' }}>
+                        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 8px', borderRadius: '8px' }}>
                           {sheet.sheet_type === 'ROADMAP'
                             ? `${totalProblems} / ${sheet.metadata?.planned_total_count || 520} problems`
                             : `${totalProblems} ${sheet.sheet_type === 'SQL' || sheet.sheet_type === 'APTITUDE' || sheet.sheet_type === 'TCS_PREP' ? 'questions' : 'problems'}`}
@@ -386,14 +386,13 @@ export default function SheetsListClient({
                         justifyContent: 'center',
                         gap: '6px',
                         height: '36px',
-                        background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-                        color: 'white',
+                        background: 'var(--primary)',
+                        color: 'var(--primary-foreground)',
                         border: 'none',
                         borderRadius: '8px',
                         fontSize: '13px',
                         fontWeight: 700,
                         cursor: 'pointer',
-                        boxShadow: '0 0 12px rgba(6, 182, 212, 0.2)',
                       }}
                     >
                       <UserPlus size={14} /> Enroll
@@ -435,9 +434,9 @@ export default function SheetsListClient({
                         width: '36px',
                         height: '36px',
                         borderRadius: '6px',
-                        background: 'rgba(6, 182, 212, 0.08)',
-                        border: '1px solid rgba(6, 182, 212, 0.25)',
-                        color: '#22d3ee',
+                        background: 'var(--subtle-green)',
+                        border: '1px solid var(--border)',
+                        color: 'var(--primary)',
                         display: 'grid',
                         placeItems: 'center',
                         textDecoration: 'none',
@@ -494,8 +493,8 @@ export default function SheetsListClient({
           <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', padding: '8px 0' }}>
             <div
               style={{
-                background: 'rgba(6, 182, 212, 0.06)',
-                border: '1px solid rgba(6, 182, 212, 0.15)',
+                background: 'var(--subtle-green)',
+                border: '1px solid var(--border)',
                 borderRadius: '12px',
                 padding: '16px',
                 display: 'flex',
@@ -508,13 +507,14 @@ export default function SheetsListClient({
                   width: '44px',
                   height: '44px',
                   borderRadius: '10px',
-                  background: 'linear-gradient(135deg, #06b6d4, #a855f7)',
+                  background: 'var(--primary)',
+                  color: 'var(--primary-foreground)',
                   display: 'grid',
                   placeItems: 'center',
                   flexShrink: 0,
                 }}
               >
-                <BookOpen size={22} color="white" />
+                <BookOpen size={22} />
               </div>
               <div>
                 <div style={{ fontSize: '15px', fontWeight: 800 }}>
@@ -534,7 +534,7 @@ export default function SheetsListClient({
               </div>
             </div>
 
-            <p style={{ fontSize: '13px', color: '#cbd5e1', lineHeight: 1.6, margin: 0 }}>
+            <p style={{ fontSize: '13px', color: 'var(--muted-foreground)', lineHeight: 1.6, margin: 0 }}>
               {enrollSheet.enrollment_access === 'restricted'
                 ? "This coding sheet is restricted. You must enter the passcode provided by your instructor to enroll."
                 : "You'll be enrolled in this practice sheet. You can track your progress, submit solutions, and earn badges."}
@@ -594,9 +594,9 @@ export default function SheetsListClient({
                 style={{
                   padding: '10px 20px',
                   borderRadius: '8px',
-                  background: 'rgba(255, 255, 255, 0.06)',
-                  border: '1px solid rgba(255, 255, 255, 0.12)',
-                  color: '#94a3b8',
+                  background: 'var(--secondary)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--foreground)',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor: enrolling ? 'not-allowed' : 'pointer',
@@ -613,16 +613,15 @@ export default function SheetsListClient({
                 style={{
                   padding: '10px 24px',
                   borderRadius: '8px',
-                  background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+                  background: 'var(--primary)',
                   border: 'none',
-                  color: 'white',
+                  color: 'var(--primary-foreground)',
                   fontSize: '13px',
                   fontWeight: 700,
                   cursor: (enrolling || (enrollSheet.enrollment_access === 'restricted' && !passcodeInput.trim())) ? 'not-allowed' : 'pointer',
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '6px',
-                  boxShadow: '0 0 20px rgba(6, 182, 212, 0.3)',
                   opacity: (enrolling || (enrollSheet.enrollment_access === 'restricted' && !passcodeInput.trim())) ? 0.5 : 1,
                   transition: 'all 0.15s ease',
                 }}

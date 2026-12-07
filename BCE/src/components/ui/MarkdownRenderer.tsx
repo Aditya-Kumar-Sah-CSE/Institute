@@ -139,7 +139,7 @@ export function CodeBlockWrapper({
               width: '8px',
               height: '8px',
               borderRadius: '50%',
-              background: 'var(--neon-cyan, #06b6d4)',
+              background: 'var(--primary)',
             }}
           />
           <span style={{ textTransform: 'uppercase', letterSpacing: '0.5px', color: '#e2e8f0' }}>
@@ -263,9 +263,9 @@ export default function MarkdownRenderer({ content, compact = false }: MarkdownR
                   {...props}
                   className={className}
                   style={{
-                    background: 'rgba(255, 255, 255, 0.08)',
-                    border: '1px solid rgba(255, 255, 255, 0.12)',
-                    color: 'var(--neon-cyan, #06b6d4)',
+                    background: 'var(--secondary)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--primary)',
                     padding: compact ? '1px 5px' : '2px 6px',
                     borderRadius: '4px',
                     fontSize: compact ? '0.85em' : '0.9em',
@@ -316,7 +316,7 @@ export default function MarkdownRenderer({ content, compact = false }: MarkdownR
                   fontWeight: 700,
                   marginTop: compact ? '0.4rem' : '1.1rem',
                   marginBottom: compact ? '0.2rem' : '0.5rem',
-                  color: 'var(--neon-cyan, #06b6d4)',
+                  color: 'var(--primary)',
                 }}
               >
                 {children}
@@ -328,10 +328,10 @@ export default function MarkdownRenderer({ content, compact = false }: MarkdownR
                 style={{
                   margin: compact ? '4px 0' : '1rem 0',
                   padding: compact ? '6px 10px' : '10px 16px',
-                  background: 'rgba(6, 182, 212, 0.04)',
-                  borderLeft: '4px solid var(--neon-cyan, #06b6d4)',
+                  background: 'var(--subtle-green)',
+                  borderLeft: '4px solid var(--primary)',
                   borderRadius: '0 8px 8px 0',
-                  color: 'var(--text-secondary, #cbd5e1)',
+                  color: 'var(--muted-foreground)',
                   fontStyle: 'italic',
                 }}
               >
@@ -346,7 +346,7 @@ export default function MarkdownRenderer({ content, compact = false }: MarkdownR
                     width: '100%',
                     borderCollapse: 'collapse',
                     fontSize: compact ? '12px' : '14px',
-                    border: '1px solid var(--glass-border, rgba(255,255,255,0.12))',
+                    border: '1px solid var(--border)',
                     borderRadius: '8px',
                     overflow: 'hidden',
                   }}
@@ -359,12 +359,12 @@ export default function MarkdownRenderer({ content, compact = false }: MarkdownR
               <th
                 {...props}
                 style={{
-                  background: 'rgba(255, 255, 255, 0.06)',
+                  background: 'var(--secondary)',
                   padding: compact ? '5px 8px' : '8px 12px',
                   textAlign: 'left',
                   fontWeight: 700,
-                  borderBottom: '1px solid var(--glass-border, rgba(255,255,255,0.12))',
-                  color: 'var(--text-main, #ffffff)',
+                  borderBottom: '1px solid var(--border)',
+                  color: 'var(--foreground)',
                 }}
               >
                 {children}
@@ -375,8 +375,8 @@ export default function MarkdownRenderer({ content, compact = false }: MarkdownR
                 {...props}
                 style={{
                   padding: compact ? '5px 8px' : '8px 12px',
-                  borderBottom: '1px solid rgba(255, 255, 255, 0.06)',
-                  color: 'var(--text-secondary, #cbd5e1)',
+                  borderBottom: '1px solid var(--border)',
+                  color: 'var(--muted-foreground)',
                 }}
               >
                 {children}
@@ -458,7 +458,7 @@ export default function MarkdownRenderer({ content, compact = false }: MarkdownR
                   {...props}
                   target="_blank"
                   rel="noopener noreferrer"
-                  style={{ color: 'var(--neon-cyan, #06b6d4)', textDecoration: 'underline', wordBreak: 'break-all' }}
+                  style={{ color: 'var(--primary)', textDecoration: 'underline', wordBreak: 'break-all' }}
                 />
               );
             },

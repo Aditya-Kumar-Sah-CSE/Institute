@@ -248,10 +248,10 @@ export default function SuperAdminDashboardPage() {
 
   if (loading) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--background)', color: 'var(--foreground)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
         <div style={{ textAlign: 'center' }}>
-          <RefreshCw size={36} className="spin" style={{ color: '#06b6d4', marginBottom: '12px' }} />
-          <p style={{ color: '#94a3b8', fontWeight: 600 }}>Authenticating Platform Control Plane...</p>
+          <RefreshCw size={36} className="spin" style={{ color: 'var(--primary)', marginBottom: '12px' }} />
+          <p style={{ color: 'var(--muted-foreground)', fontWeight: 600 }}>Authenticating Platform Control Plane...</p>
         </div>
       </div>
     );
@@ -259,12 +259,12 @@ export default function SuperAdminDashboardPage() {
 
   if (error) {
     return (
-      <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#f8fafc', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
+      <div style={{ minHeight: '100vh', background: 'var(--background)', color: 'var(--foreground)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
         <div style={{ background: 'rgba(239, 68, 68, 0.05)', border: '1px solid rgba(239, 68, 68, 0.3)', borderRadius: '16px', padding: '40px', maxWidth: '500px', textAlign: 'center' }}>
           <AlertTriangle size={48} style={{ color: '#ef4444', marginBottom: '16px' }} />
           <h2 style={{ fontSize: '22px', color: '#ef4444', marginBottom: '12px' }}>403 Access Denied</h2>
-          <p style={{ color: '#94a3b8', fontSize: '14px', lineHeight: '1.6' }}>{error}</p>
-          <a href="/dashboard" style={{ marginTop: '20px', display: 'inline-block', background: '#06b6d4', color: '#fff', padding: '10px 24px', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold' }}>
+          <p style={{ color: 'var(--muted-foreground)', fontSize: '14px', lineHeight: '1.6' }}>{error}</p>
+          <a href="/dashboard" style={{ marginTop: '20px', display: 'inline-block', background: 'var(--primary)', color: 'var(--primary-foreground)', padding: '10px 24px', borderRadius: '8px', textDecoration: 'none', fontWeight: 'bold' }}>
             Back to Dashboard
           </a>
         </div>
@@ -273,16 +273,16 @@ export default function SuperAdminDashboardPage() {
   }
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#f8fafc', padding: '32px 24px', fontFamily: 'system-ui, sans-serif' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--background)', color: 'var(--foreground)', padding: '32px 24px', fontFamily: 'system-ui, sans-serif' }}>
       {/* Toast Notifications System */}
       <div style={{ position: 'fixed', top: '24px', right: '24px', zIndex: 9999, display: 'flex', flexDirection: 'column', gap: '10px', maxWidth: '380px' }}>
         {toasts.map((toast) => (
           <div
             key={toast.id}
             style={{
-              background: toast.type === 'success' ? '#064e3b' : toast.type === 'error' ? '#7f1d1d' : '#1e293b',
-              border: `1px solid ${toast.type === 'success' ? '#10b981' : toast.type === 'error' ? '#ef4444' : '#3b82f6'}`,
-              color: '#fff',
+              background: toast.type === 'success' ? '#14532d' : toast.type === 'error' ? '#7f1d1d' : 'var(--card)',
+              border: `1px solid ${toast.type === 'success' ? 'var(--primary)' : toast.type === 'error' ? '#ef4444' : 'var(--border)'}`,
+              color: toast.type === 'info' ? 'var(--foreground)' : '#fff',
               padding: '12px 16px',
               borderRadius: '8px',
               fontSize: '13px',
@@ -310,14 +310,14 @@ export default function SuperAdminDashboardPage() {
       {/* Confirmation Modal */}
       {confirmModal.isOpen && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,0.8)', zIndex: 9998, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px' }}>
-          <div style={{ background: '#1e293b', border: '1px solid rgba(255,255,255,0.15)', borderRadius: '16px', padding: '28px', maxWidth: '480px', width: '100%', boxShadow: '0 20px 40px rgba(0,0,0,0.6)' }}>
-            <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#f8fafc', margin: '0 0 12px 0' }}>{confirmModal.title}</h3>
-            <p style={{ color: '#cbd5e1', fontSize: '14px', lineHeight: '1.6', margin: '0 0 24px 0' }}>{confirmModal.description}</p>
+          <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '16px', padding: '28px', maxWidth: '480px', width: '100%', boxShadow: 'var(--shadow-lg)' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 800, color: 'var(--foreground)', margin: '0 0 12px 0' }}>{confirmModal.title}</h3>
+            <p style={{ color: 'var(--muted-foreground)', fontSize: '14px', lineHeight: '1.6', margin: '0 0 24px 0' }}>{confirmModal.description}</p>
             <div style={{ display: 'flex', gap: '12px', justifyContent: 'flex-end' }}>
-              <button onClick={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))} style={{ background: 'rgba(255,255,255,0.08)', color: '#cbd5e1', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}>
+              <button onClick={() => setConfirmModal((prev) => ({ ...prev, isOpen: false }))} style={{ background: 'var(--secondary)', color: 'var(--foreground)', border: '1px solid var(--border)', padding: '10px 18px', borderRadius: '8px', fontWeight: 600, cursor: 'pointer' }}>
                 Cancel
               </button>
-              <button onClick={executeConfirmedAction} style={{ background: confirmModal.actionType === 'deleteUser' || confirmModal.actionType === 'killswitch' ? '#ef4444' : '#06b6d4', color: '#fff', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>
+              <button onClick={executeConfirmedAction} style={{ background: confirmModal.actionType === 'deleteUser' || confirmModal.actionType === 'killswitch' ? '#ef4444' : 'var(--primary)', color: 'var(--primary-foreground)', border: 'none', padding: '10px 18px', borderRadius: '8px', fontWeight: 700, cursor: 'pointer' }}>
                 Confirm
               </button>
             </div>
@@ -330,30 +330,30 @@ export default function SuperAdminDashboardPage() {
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '20px', marginBottom: '32px' }}>
           <div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-              <h1 style={{ fontSize: '28px', fontWeight: 800, margin: 0, background: 'linear-gradient(135deg, #fff, #94a3b8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              <h1 style={{ fontSize: '28px', fontWeight: 800, margin: 0, color: 'var(--foreground)' }}>
                 Super Admin SaaS Control Plane
               </h1>
-              <span style={{ background: 'rgba(6, 182, 212, 0.15)', color: '#06b6d4', border: '1px solid rgba(6, 182, 212, 0.3)', padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700 }}>
+              <span style={{ background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)', padding: '2px 8px', borderRadius: '6px', fontSize: '11px', fontWeight: 700 }}>
                 ROOT AUTHORITY
               </span>
             </div>
-            <p style={{ color: '#94a3b8', fontSize: '14px', margin: '4px 0 0 0' }}>
+            <p style={{ color: 'var(--muted-foreground)', fontSize: '14px', margin: '4px 0 0 0' }}>
               Multi-tenant architecture control, global priority overrides, emergency kill switches, and audit trail.
             </p>
           </div>
 
           <SuperAdminBadge email={overviewData?.owner?.email} />
-          <a href="/super-admin/landing" style={{ color: '#06b6d4', fontWeight: 700, textDecoration: 'none' }}>Landing & Branding CMS →</a>
+          <a href="/super-admin/landing" style={{ color: 'var(--primary)', fontWeight: 700, textDecoration: 'none' }}>Landing & Branding CMS →</a>
         </div>
 
         {/* Navigation Tabs */}
-        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid rgba(255, 255, 255, 0.1)', paddingBottom: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
+        <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border)', paddingBottom: '12px', marginBottom: '24px', flexWrap: 'wrap' }}>
           <button
             onClick={() => setActiveTab('overview')}
             style={{
-              background: activeTab === 'overview' ? 'rgba(6, 182, 212, 0.2)' : 'transparent',
-              border: activeTab === 'overview' ? '1px solid #06b6d4' : '1px solid transparent',
-              color: activeTab === 'overview' ? '#06b6d4' : '#94a3b8',
+              background: activeTab === 'overview' ? 'var(--subtle-green)' : 'transparent',
+              border: activeTab === 'overview' ? '1px solid var(--primary)' : '1px solid transparent',
+              color: activeTab === 'overview' ? 'var(--primary)' : 'var(--muted-foreground)',
               padding: '8px 16px',
               borderRadius: '8px',
               cursor: 'pointer',
@@ -369,9 +369,9 @@ export default function SuperAdminDashboardPage() {
           <button
             onClick={() => setActiveTab('emergency')}
             style={{
-              background: activeTab === 'emergency' ? 'rgba(239, 68, 68, 0.2)' : 'transparent',
+              background: activeTab === 'emergency' ? 'rgba(239, 68, 68, 0.16)' : 'transparent',
               border: activeTab === 'emergency' ? '1px solid #ef4444' : '1px solid transparent',
-              color: activeTab === 'emergency' ? '#ef4444' : '#94a3b8',
+              color: activeTab === 'emergency' ? '#ef4444' : 'var(--muted-foreground)',
               padding: '8px 16px',
               borderRadius: '8px',
               cursor: 'pointer',
@@ -387,9 +387,9 @@ export default function SuperAdminDashboardPage() {
           <button
             onClick={() => setActiveTab('features')}
             style={{
-              background: activeTab === 'features' ? 'rgba(234, 179, 8, 0.2)' : 'transparent',
-              border: activeTab === 'features' ? '1px solid #eab308' : '1px solid transparent',
-              color: activeTab === 'features' ? '#facc15' : '#94a3b8',
+              background: activeTab === 'features' ? 'var(--subtle-green)' : 'transparent',
+              border: activeTab === 'features' ? '1px solid var(--primary)' : '1px solid transparent',
+              color: activeTab === 'features' ? 'var(--primary)' : 'var(--muted-foreground)',
               padding: '8px 16px',
               borderRadius: '8px',
               cursor: 'pointer',
@@ -405,9 +405,9 @@ export default function SuperAdminDashboardPage() {
           <button
             onClick={() => setActiveTab('users')}
             style={{
-              background: activeTab === 'users' ? 'rgba(168, 85, 247, 0.2)' : 'transparent',
-              border: activeTab === 'users' ? '1px solid #a855f7' : '1px solid transparent',
-              color: activeTab === 'users' ? '#c084fc' : '#94a3b8',
+              background: activeTab === 'users' ? 'var(--subtle-green)' : 'transparent',
+              border: activeTab === 'users' ? '1px solid var(--primary)' : '1px solid transparent',
+              color: activeTab === 'users' ? 'var(--primary)' : 'var(--muted-foreground)',
               padding: '8px 16px',
               borderRadius: '8px',
               cursor: 'pointer',
@@ -443,33 +443,33 @@ export default function SuperAdminDashboardPage() {
         {activeTab === 'overview' && (
           <div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '16px', marginBottom: '32px' }}>
-              <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '20px' }}>
-                <div style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Total Platform Users</div>
-                <div style={{ fontSize: '32px', fontWeight: 800, color: '#f8fafc', marginTop: '4px' }}>{overviewData?.stats?.totalUsers || 0}</div>
+              <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '12px', padding: '20px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>Total Platform Users</div>
+                <div style={{ fontSize: '32px', fontWeight: 800, color: 'var(--foreground)', marginTop: '4px' }}>{overviewData?.stats?.totalUsers || 0}</div>
               </div>
 
-              <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '20px' }}>
-                <div style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Admins & Developers</div>
-                <div style={{ fontSize: '32px', fontWeight: 800, color: '#a855f7', marginTop: '4px' }}>{overviewData?.stats?.totalAdmins || 0}</div>
+              <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '12px', padding: '20px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>Admins & Developers</div>
+                <div style={{ fontSize: '32px', fontWeight: 800, color: 'var(--primary)', marginTop: '4px' }}>{overviewData?.stats?.totalAdmins || 0}</div>
               </div>
 
-              <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '20px' }}>
-                <div style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Faculty / Instructors</div>
-                <div style={{ fontSize: '32px', fontWeight: 800, color: '#3b82f6', marginTop: '4px' }}>{overviewData?.stats?.totalFaculty || 0}</div>
+              <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '12px', padding: '20px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>Faculty / Instructors</div>
+                <div style={{ fontSize: '32px', fontWeight: 800, color: 'var(--foreground)', marginTop: '4px' }}>{overviewData?.stats?.totalFaculty || 0}</div>
               </div>
 
-              <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '12px', padding: '20px' }}>
-                <div style={{ fontSize: '12px', color: '#94a3b8', textTransform: 'uppercase', fontWeight: 700 }}>Students</div>
-                <div style={{ fontSize: '32px', fontWeight: 800, color: '#4ade80', marginTop: '4px' }}>{overviewData?.stats?.totalStudents || 0}</div>
+              <div style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '12px', padding: '20px' }}>
+                <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', textTransform: 'uppercase', fontWeight: 700 }}>Students</div>
+                <div style={{ fontSize: '32px', fontWeight: 800, color: 'var(--primary)', marginTop: '4px' }}>{overviewData?.stats?.totalStudents || 0}</div>
               </div>
             </div>
 
             {/* Hierarchy priority banner */}
-            <div style={{ background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.1), rgba(168, 85, 247, 0.1))', border: '1px solid rgba(6, 182, 212, 0.3)', borderRadius: '12px', padding: '20px', marginBottom: '32px' }}>
-              <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 8px 0', color: '#06b6d4' }}>
+            <div style={{ background: 'var(--subtle-green)', border: '1px solid var(--border)', borderRadius: '12px', padding: '20px', marginBottom: '32px' }}>
+              <h3 style={{ fontSize: '16px', fontWeight: 700, margin: '0 0 8px 0', color: 'var(--primary)' }}>
                 🛡️ Enforced Permission Priority Engine
               </h3>
-              <p style={{ fontSize: '13px', color: '#cbd5e1', margin: 0, lineHeight: '1.6' }}>
+              <p style={{ fontSize: '13px', color: 'var(--muted-foreground)', margin: 0, lineHeight: '1.6' }}>
                 <code>SUPER ADMIN GLOBAL CONTROL</code> ➔ <code>ADMIN FEATURE CONTROL</code> ➔ <code>ROLE PERMISSION</code> ➔ <code>USER PERMISSION</code>
                 <br />
                 When a feature is disabled globally by the Super Admin, no lower-level Admin or role configuration can override it.
@@ -486,7 +486,7 @@ export default function SuperAdminDashboardPage() {
                 <AlertTriangle size={24} style={{ color: '#ef4444' }} />
                 <div>
                   <h3 style={{ fontSize: '18px', fontWeight: 800, color: '#ef4444', margin: 0 }}>Emergency Platform Kill Switches</h3>
-                  <p style={{ fontSize: '13px', color: '#cbd5e1', margin: '4px 0 0 0' }}>
+                  <p style={{ fontSize: '13px', color: 'var(--muted-foreground)', margin: '4px 0 0 0' }}>
                     Instantaneous global kill switches overriding all platform operations.
                   </p>
                 </div>
@@ -498,8 +498,8 @@ export default function SuperAdminDashboardPage() {
                 <div
                   key={key}
                   style={{
-                    background: enabled ? 'rgba(239, 68, 68, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-                    border: enabled ? '1px solid #ef4444' : '1px solid rgba(255, 255, 255, 0.08)',
+                    background: enabled ? 'rgba(239, 68, 68, 0.15)' : 'var(--card)',
+                    border: enabled ? '1px solid #ef4444' : '1px solid var(--border)',
                     borderRadius: '12px',
                     padding: '20px',
                     display: 'flex',
@@ -509,10 +509,10 @@ export default function SuperAdminDashboardPage() {
                   }}
                 >
                   <div>
-                    <div style={{ fontSize: '15px', fontWeight: 700, color: enabled ? '#fca5a5' : '#f8fafc', textTransform: 'capitalize' }}>
+                    <div style={{ fontSize: '15px', fontWeight: 700, color: enabled ? '#ef4444' : 'var(--foreground)', textTransform: 'capitalize' }}>
                       {key.replace(/_/g, ' ')}
                     </div>
-                    <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '4px' }}>
+                    <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', marginTop: '4px' }}>
                       Status: {enabled ? '🚨 ACTIVATED' : '✓ Normal Operation'}
                     </div>
                   </div>
@@ -521,9 +521,9 @@ export default function SuperAdminDashboardPage() {
                     onClick={() => handleToggleEmergency(key, !!enabled)}
                     disabled={updatingKey === key}
                     style={{
-                      background: enabled ? '#ef4444' : 'rgba(255, 255, 255, 0.08)',
-                      color: enabled ? '#fff' : '#cbd5e1',
-                      border: 'none',
+                      background: enabled ? '#ef4444' : 'var(--secondary)',
+                      color: enabled ? '#fff' : 'var(--foreground)',
+                      border: '1px solid var(--border)',
                       padding: '10px 16px',
                       borderRadius: '8px',
                       fontWeight: 700,
@@ -685,16 +685,16 @@ export default function SuperAdminDashboardPage() {
                 </thead>
                 <tbody>
                   {filteredUsers.map((u) => (
-                    <tr key={u.id} style={{ borderBottom: '1px solid rgba(255,255,255,0.05)', background: u.isPlatformOwner ? 'rgba(234, 179, 8, 0.05)' : 'transparent' }}>
+                    <tr key={u.id} style={{ borderBottom: '1px solid var(--border)', background: u.isPlatformOwner ? 'rgba(234, 179, 8, 0.06)' : 'transparent' }}>
                       <td style={{ padding: '12px 16px', fontWeight: 600 }}>
                         {u.name || 'User'}
                         {u.isPlatformOwner && (
-                          <span style={{ marginLeft: '8px', fontSize: '10px', background: 'linear-gradient(135deg, #eab308, #ca8a04)', color: '#0f172a', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>
+                          <span style={{ marginLeft: '8px', fontSize: '10px', background: '#eab308', color: '#111827', padding: '2px 6px', borderRadius: '4px', fontWeight: 800 }}>
                             ROOT OWNER
                           </span>
                         )}
                       </td>
-                      <td style={{ padding: '12px 16px', color: '#cbd5e1', fontFamily: 'monospace' }}>{u.email}</td>
+                      <td style={{ padding: '12px 16px', color: 'var(--muted-foreground)', fontFamily: 'monospace' }}>{u.email}</td>
                       <td style={{ padding: '12px 16px' }}>
                         <span
                           style={{
@@ -702,17 +702,17 @@ export default function SuperAdminDashboardPage() {
                             borderRadius: '6px',
                             fontSize: '11px',
                             fontWeight: 700,
-                            background: u.role === 'super_admin' ? 'rgba(234, 179, 8, 0.2)' : u.role === 'admin' ? 'rgba(168, 85, 247, 0.2)' : 'rgba(59, 130, 246, 0.2)',
-                            color: u.role === 'super_admin' ? '#facc15' : u.role === 'admin' ? '#c084fc' : '#60a5fa',
+                            background: u.role === 'super_admin' ? 'rgba(234, 179, 8, 0.16)' : u.role === 'admin' ? 'var(--subtle-green)' : 'var(--secondary)',
+                            color: u.role === 'super_admin' ? '#d97706' : u.role === 'admin' ? 'var(--primary)' : 'var(--foreground)',
                           }}
                         >
                           {(u.role || 'student').toUpperCase()}
                         </span>
                       </td>
-                      <td style={{ padding: '12px 16px', color: '#4ade80' }}>Active</td>
+                      <td style={{ padding: '12px 16px', color: 'var(--primary)' }}>Active</td>
                       <td style={{ padding: '12px 16px', textAlign: 'right' }}>
                         {u.isPlatformOwner ? (
-                          <span style={{ fontSize: '11px', color: '#eab308', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
+                          <span style={{ fontSize: '11px', color: '#d97706', display: 'inline-flex', alignItems: 'center', gap: '4px', fontWeight: 600 }}>
                             <Lock size={12} /> IMMUTABLE OWNER
                           </span>
                         ) : (
@@ -721,7 +721,7 @@ export default function SuperAdminDashboardPage() {
                               value={u.role || 'student'}
                               disabled={updatingKey === u.id}
                               onChange={(e) => updateUserRole(u, e.target.value)}
-                              style={{ background: '#0b0f19', color: '#fff', border: '1px solid rgba(255,255,255,0.2)', padding: '4px 8px', borderRadius: '4px', fontSize: '11px' }}
+                              style={{ background: 'var(--secondary)', color: 'var(--foreground)', border: '1px solid var(--border)', padding: '4px 8px', borderRadius: '4px', fontSize: '11px' }}
                             >
                               <option value="student">Student</option>
                               <option value="instructor">Faculty</option>
@@ -730,7 +730,7 @@ export default function SuperAdminDashboardPage() {
                             <button
                               onClick={() => handleDeleteUser(u)}
                               disabled={updatingKey === u.id}
-                              style={{ background: 'rgba(239,68,68,0.2)', color: '#ef4444', border: 'none', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer' }}
+                              style={{ background: 'rgba(239,68,68,0.16)', color: '#ef4444', border: 'none', padding: '4px 8px', borderRadius: '4px', cursor: 'pointer' }}
                               title="Delete User"
                             >
                               <Trash2 size={13} />
@@ -749,18 +749,18 @@ export default function SuperAdminDashboardPage() {
         {/* Tab 5: Audit Logs */}
         {activeTab === 'audit' && (
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px', color: '#4ade80' }}>
+            <h3 style={{ fontSize: '18px', fontWeight: 700, marginBottom: '16px', color: 'var(--primary)' }}>
               System Audit Trail
             </h3>
 
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
               {auditLogs.map((log) => (
-                <div key={log.id} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: '10px', padding: '16px' }}>
+                <div key={log.id} style={{ background: 'var(--card)', border: '1px solid var(--border)', borderRadius: '10px', padding: '16px' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                    <span style={{ fontSize: '13px', fontWeight: 800, color: '#06b6d4' }}>{log.action}</span>
-                    <span style={{ fontSize: '11px', color: '#94a3b8', fontFamily: 'monospace' }}>{new Date(log.timestamp).toLocaleString()}</span>
+                    <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)' }}>{log.action}</span>
+                    <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', fontFamily: 'monospace' }}>{new Date(log.timestamp).toLocaleString()}</span>
                   </div>
-                  <div style={{ fontSize: '12px', color: '#cbd5e1' }}>
+                  <div style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>
                     Actor: <strong>{log.actorEmail}</strong> ➔ Target: <code>{log.target}</code>
                   </div>
                 </div>

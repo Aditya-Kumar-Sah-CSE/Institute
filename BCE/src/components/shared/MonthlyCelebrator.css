@@ -16,9 +16,10 @@
 
 .monthly-popup {
   position: relative;
-  background: linear-gradient(145deg, #121224, #0a0e1c);
-  border: 2px solid var(--neon-gold, #eab308);
-  border-radius: var(--radius-xl, 16px);
+  background: var(--card);
+  color: var(--foreground);
+  border: 2px solid var(--warning);
+  border-radius: var(--radius-xl, 12px);
   padding: var(--space-xl, 24px) var(--space-2xl, 36px);
   text-align: center;
   max-width: 600px;
@@ -214,8 +215,8 @@
 }
 
 .monthly-desc strong {
-  color: var(--neon-cyan, #06b6d4);
-  text-shadow: 0 0 8px rgba(6, 182, 212, 0.3);
+  color: var(--primary);
+  text-shadow: none;
 }
 
 .monthly-close-btn {
@@ -265,13 +266,16 @@
 }
 
 .story-btn {
-  background: linear-gradient(135deg, #d946ef, #8b5cf6);
-  box-shadow: 0 4px 15px rgba(139, 92, 246, 0.3);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
 }
 
 .share-btn {
-  background: linear-gradient(135deg, #06b6d4, #3b82f6);
-  box-shadow: 0 4px 15px rgba(59, 130, 246, 0.3);
+  background: var(--secondary);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-sm);
 }
 
 .glow-effect {
@@ -366,7 +370,7 @@
 }
 
 .exporting-image .monthly-desc strong {
-  color: #06b6d4 !important;
+  color: #22c55e !important;
   text-shadow: none !important;
 }
 

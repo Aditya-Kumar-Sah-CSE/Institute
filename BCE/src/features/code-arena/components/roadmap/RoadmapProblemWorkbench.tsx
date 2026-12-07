@@ -419,8 +419,8 @@ export default function RoadmapProblemWorkbench({
                 className="rm-btn-outline"
                 style={{
                   padding: '6px 11px',
-                  borderColor: isRevised ? '#8b5cf6' : undefined,
-                  color: isRevised ? '#7c3aed' : undefined,
+                  borderColor: isRevised ? 'var(--primary)' : undefined,
+                  color: isRevised ? 'var(--primary)' : undefined,
                 }}
                 title="Mark for Revision Done"
               >
@@ -463,9 +463,9 @@ export default function RoadmapProblemWorkbench({
               borderRadius: '8px',
               fontSize: '12px',
               fontWeight: 800,
-              background: 'rgba(2, 132, 199, 0.12)',
-              color: '#0284c7',
-              border: '1px solid rgba(2, 132, 199, 0.3)',
+              background: 'var(--subtle-green)',
+              color: 'var(--primary)',
+              border: '1px solid var(--border)',
             }}
           >
             {problem.problem_code}
@@ -525,10 +525,10 @@ export default function RoadmapProblemWorkbench({
 
         {problem.description && (
           <div className="rm-info-callout hinglish">
-            <span style={{ fontSize: '11px', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase' }}>
+            <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--primary)', textTransform: 'uppercase' }}>
               Hinglish Samajh (Problem Summary)
             </span>
-            <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.55, color: 'var(--text-primary, #0f172a)' }}>
+            <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.55, color: 'var(--foreground)' }}>
               {problem.description}
             </p>
           </div>
@@ -576,7 +576,7 @@ export default function RoadmapProblemWorkbench({
             {problem.test_cases.map((tc, idx) => (
               <div key={idx} className="rm-tc-card">
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#0284c7' }}>Case #{idx + 1}</span>
+                  <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--primary)' }}>Case #{idx + 1}</span>
                   <button
                     type="button"
                     className="rm-btn-outline"
@@ -739,7 +739,7 @@ export default function RoadmapProblemWorkbench({
                         <span className="rm-mono-pill" style={{ color: '#059669', fontWeight: 700 }}>
                           T: {problem.optimized?.time || 'N/A'}
                         </span>
-                        <span className="rm-mono-pill" style={{ color: '#0284c7', fontWeight: 700 }}>
+                        <span className="rm-mono-pill" style={{ color: 'var(--primary)', fontWeight: 700 }}>
                           S: {problem.optimized?.space || 'N/A'}
                         </span>
                       </div>
@@ -774,10 +774,10 @@ export default function RoadmapProblemWorkbench({
               {/* Hinglish Step-by-Step Explanation */}
               {problem.explanation && (
                 <div className="rm-info-callout hinglish">
-                  <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#0284c7', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
                     <Code2 size={14} /> HINGLISH STEP-BY-STEP EXPLANATION
                   </div>
-                  <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.6, color: 'var(--text-primary, #0f172a)' }}>
+                  <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.6, color: 'var(--foreground)' }}>
                     {problem.explanation}
                   </p>
                 </div>
@@ -878,7 +878,7 @@ export default function RoadmapProblemWorkbench({
 
           {customOutput !== null && (
             <div className="rm-info-callout hinglish">
-              <span style={{ fontSize: '11.5px', fontWeight: 800, color: '#0284c7' }}>Custom Input Stdout</span>
+              <span style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--primary)' }}>Custom Input Stdout</span>
               <code className="rm-mono-pill">{customOutput}</code>
             </div>
           )}

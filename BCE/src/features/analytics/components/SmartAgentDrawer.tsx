@@ -61,28 +61,28 @@ function AgentActivityCard({ msg }: { msg: any }) {
 
   return (
     <div style={{
-      background: 'rgba(6, 182, 212, 0.08)',
-      border: '1px solid rgba(6, 182, 212, 0.3)',
+      background: 'var(--subtle-green)',
+      border: '1px solid var(--subtle-green-border, var(--border))',
       borderRadius: '6px',
       padding: '6px 10px',
       fontSize: '11px',
-      color: '#e0f7fa',
+      color: 'var(--foreground)',
       width: '100%',
       marginBottom: '4px'
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 'bold', color: '#06b6d4', marginBottom: '4px', fontSize: '11px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 'bold', color: 'var(--primary)', marginBottom: '4px', fontSize: '11px' }}>
         <Bot size={13} /> Debuggerzz AI Activity
       </div>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', paddingLeft: '2px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
-          <span>🎯</span> <strong>Target found:</strong> <span style={{ color: '#a5f3fc' }}>{targetName}</span>
+          <span>🎯</span> <strong>Target found:</strong> <span style={{ color: 'var(--primary)' }}>{targetName}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: '5px' }}>
           <span>👆</span> <strong>Action:</strong> {actionLabel}
         </div>
         {isNav && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: '#67e8f9' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '5px', color: 'var(--primary)' }}>
             <span>🚀</span> <strong>Opening:</strong> {targetName}
           </div>
         )}
@@ -160,39 +160,39 @@ function AgentActionPlanCard({ plan }: { plan: any }) {
 
   const statusColor = (status: string) => {
     switch (status) {
-      case 'executing': return '#06b6d4';
-      case 'success': return '#22c55e';
-      case 'failed': return '#ef4444';
-      case 'skipped': return '#6b7280';
-      default: return '#94a3b8';
+      case 'executing': return 'var(--primary)';
+      case 'success': return 'var(--success)';
+      case 'failed': return 'var(--destructive)';
+      case 'skipped': return 'var(--muted-foreground)';
+      default: return 'var(--muted-foreground)';
     }
   };
 
   return (
     <div style={{
-      background: 'rgba(99, 102, 241, 0.08)',
-      border: '1px solid rgba(99, 102, 241, 0.3)',
+      background: 'var(--card)',
+      border: '1px solid var(--border)',
       borderRadius: '10px',
       padding: '12px 14px',
       fontSize: '12px',
-      color: '#e0f7fa',
+      color: 'var(--foreground)',
       width: '100%',
       marginBottom: '8px'
     }}>
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold', color: '#818cf8', marginBottom: '8px' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontWeight: 'bold', color: 'var(--primary)', marginBottom: '8px' }}>
         <Terminal size={14} /> Autonomous Action Plan
       </div>
 
-      <div style={{ fontSize: '11px', color: '#c7d2fe', marginBottom: '8px', fontStyle: 'italic' }}>
+      <div style={{ fontSize: '11px', color: 'var(--muted-foreground)', marginBottom: '8px', fontStyle: 'italic' }}>
         🎯 {plan.goal}
       </div>
 
       {/* Progress bar */}
-      <div style={{ position: 'relative', width: '100%', height: '4px', background: 'rgba(255,255,255,0.08)', borderRadius: '2px', marginTop: '6px', marginBottom: '10px', overflow: 'visible' }}>
+      <div style={{ position: 'relative', width: '100%', height: '4px', background: 'var(--secondary)', borderRadius: '2px', marginTop: '6px', marginBottom: '10px', overflow: 'visible' }}>
         <div style={{
           width: `${progressPct}%`,
           height: '100%',
-          background: plan.status === 'failed' ? '#ef4444' : plan.status === 'completed' ? '#22c55e' : 'linear-gradient(90deg, #6366f1, #06b6d4)',
+          background: plan.status === 'failed' ? 'var(--destructive)' : 'var(--primary)',
           borderRadius: '2px',
           transition: 'width 0.4s ease-out'
         }} />
@@ -210,26 +210,26 @@ function AgentActionPlanCard({ plan }: { plan: any }) {
               gap: '8px',
               padding: '3px 6px',
               borderRadius: '4px',
-              background: step.status === 'executing' ? 'rgba(6, 182, 212, 0.1)' : 'transparent',
+              background: step.status === 'executing' ? 'var(--subtle-green)' : 'transparent',
               transition: 'background 0.2s ease',
               color: statusColor(step.status)
             }}
           >
             <span style={{ fontSize: '13px' }}>{statusIcon(step.status)}</span>
-            <span style={{ flex: 1, fontSize: '11px', color: step.status === 'executing' ? '#a5f3fc' : step.status === 'success' ? '#86efac' : step.status === 'failed' ? '#fca5a5' : '#94a3b8' }}>
+            <span style={{ flex: 1, fontSize: '11px', color: step.status === 'executing' ? 'var(--primary)' : step.status === 'success' ? 'var(--success)' : step.status === 'failed' ? 'var(--destructive)' : 'var(--muted-foreground)' }}>
               {step.label || step.action}
             </span>
             {step.status === 'executing' && (
-              <Loader2 size={12} style={{ animation: 'spin 1s linear infinite', color: '#06b6d4' }} />
+              <Loader2 size={12} style={{ animation: 'spin 1s linear infinite', color: 'var(--primary)' }} />
             )}
           </div>
         ))}
       </div>
 
       {/* Status footer */}
-      <div style={{ marginTop: '8px', fontSize: '10px', color: '#94a3b8', display: 'flex', justifyContent: 'space-between' }}>
+      <div style={{ marginTop: '8px', fontSize: '10px', color: 'var(--muted-foreground)', display: 'flex', justifyContent: 'space-between' }}>
         <span>{completedSteps}/{totalSteps} steps</span>
-        <span style={{ color: plan.status === 'completed' ? '#22c55e' : plan.status === 'failed' ? '#ef4444' : '#818cf8' }}>
+        <span style={{ color: plan.status === 'completed' ? 'var(--success)' : plan.status === 'failed' ? 'var(--destructive)' : 'var(--primary)' }}>
           {plan.status === 'completed' ? '✓ Complete' : plan.status === 'failed' ? '✗ Failed' : 'Executing...'}
         </span>
       </div>
@@ -354,14 +354,14 @@ export default function SmartAgentDrawer() {
         {interimTranscript && (
           <div 
             style={{ 
-              background: 'rgba(15, 23, 42, 0.92)', 
-              border: '1px solid var(--neon-cyan)', 
+              background: 'var(--card)', 
+              border: '1px solid var(--primary)', 
               borderRadius: '12px', 
               padding: '8px 14px', 
               fontSize: '12px', 
-              color: 'var(--text-primary)',
+              color: 'var(--foreground)',
               maxWidth: '320px',
-              boxShadow: '0 8px 24px rgba(0, 229, 255, 0.25)',
+              boxShadow: 'var(--shadow-md)',
               backdropFilter: 'blur(12px)',
               fontStyle: 'italic'
             }}
@@ -376,9 +376,9 @@ export default function SmartAgentDrawer() {
             display: 'flex',
             alignItems: 'center',
             gap: '10px',
-            background: 'rgba(15, 23, 42, 0.92)',
-            border: '1px solid var(--neon-cyan)',
-            boxShadow: '0 8px 30px rgba(0, 229, 255, 0.35), 0 0 15px rgba(0, 229, 255, 0.2)',
+            background: 'var(--card)',
+            border: '1px solid var(--primary)',
+            boxShadow: 'var(--shadow-lg)',
             borderRadius: '24px',
             padding: '8px 16px',
             backdropFilter: 'blur(16px)',
@@ -846,7 +846,7 @@ export default function SmartAgentDrawer() {
             borderRadius: '8px'
           }}>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span style={{ fontSize: '11px', fontWeight: 'bold', color: connectionState === 'error' ? '#ef4444' : connectionState === 'ready' ? '#10b981' : '#06b6d4' }}>
+              <span style={{ fontSize: '11px', fontWeight: 'bold', color: connectionState === 'error' ? '#ef4444' : 'var(--primary)' }}>
                 {connectionState === 'starting' || connectionState === 'connecting'
                   ? '⚡ Connecting to Gemini Live…'
                   : connectionState === 'connected'

@@ -153,7 +153,7 @@ function MultiSelectFacultyDropdown({
           minHeight: '42px',
           padding: '0.5rem 0.875rem',
           background: 'var(--bg-input)',
-          border: isOpen ? '1px solid var(--accent-primary, #6366f1)' : '1px solid var(--glass-border)',
+          border: isOpen ? '1px solid var(--primary)' : '1px solid var(--border)',
           borderRadius: 'var(--radius-sm)',
           cursor: 'pointer',
           display: 'flex',
@@ -161,7 +161,7 @@ function MultiSelectFacultyDropdown({
           justifyContent: 'space-between',
           gap: '0.5rem',
           flexWrap: 'wrap',
-          boxShadow: isOpen ? '0 0 0 2px rgba(99, 102, 241, 0.2)' : 'none',
+          boxShadow: isOpen ? '0 0 0 2px var(--subtle-green)' : 'none',
           transition: 'all 0.2s ease'
         }}
       >
@@ -175,9 +175,9 @@ function MultiSelectFacultyDropdown({
               <span
                 key={inst.id}
                 style={{
-                  background: 'rgba(99, 102, 241, 0.2)',
-                  border: '1px solid rgba(99, 102, 241, 0.4)',
-                  color: 'var(--text-primary)',
+                  background: 'var(--subtle-green)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--foreground)',
                   fontSize: '0.75rem',
                   padding: '2px 8px',
                   borderRadius: '12px',
@@ -259,7 +259,7 @@ function MultiSelectFacultyDropdown({
                 <button
                   type="button"
                   onClick={handleSelectAll}
-                  style={{ background: 'none', border: 'none', color: 'var(--accent-primary, #6366f1)', cursor: 'pointer', fontSize: '0.75rem', textDecoration: 'underline' }}
+                  style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: '0.75rem', textDecoration: 'underline' }}
                 >
                   Select All
                 </button>
@@ -276,7 +276,7 @@ function MultiSelectFacultyDropdown({
 
           {/* Sync status */}
           {isLoading && (
-            <div style={{ padding: '0.375rem 0.75rem', fontSize: '0.7rem', color: 'var(--accent-primary, #6366f1)', textAlign: 'center', background: 'rgba(99, 102, 241, 0.05)' }}>
+            <div style={{ padding: '0.375rem 0.75rem', fontSize: '0.7rem', color: 'var(--primary)', textAlign: 'center', background: 'var(--subtle-green)' }}>
               Syncing list with server...
             </div>
           )}
@@ -589,8 +589,8 @@ export default function CourseManager({ courses, instructors = [], currentUserId
                         fontSize: '0.75rem',
                         fontWeight: 600,
                         borderRadius: '0.2rem',
-                        background: facultySelectionType === 'single' ? 'var(--accent-primary, #6366f1)' : 'transparent',
-                        color: facultySelectionType === 'single' ? '#ffffff' : 'var(--text-secondary)',
+                        background: facultySelectionType === 'single' ? 'var(--primary)' : 'transparent',
+                        color: facultySelectionType === 'single' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                         border: 'none',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease'
@@ -613,8 +613,8 @@ export default function CourseManager({ courses, instructors = [], currentUserId
                         fontSize: '0.75rem',
                         fontWeight: 600,
                         borderRadius: '0.2rem',
-                        background: facultySelectionType === 'multiple' ? 'var(--accent-primary, #6366f1)' : 'transparent',
-                        color: facultySelectionType === 'multiple' ? '#ffffff' : 'var(--text-secondary)',
+                        background: facultySelectionType === 'multiple' ? 'var(--primary)' : 'transparent',
+                        color: facultySelectionType === 'multiple' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                         border: 'none',
                         cursor: 'pointer',
                         transition: 'all 0.2s ease'

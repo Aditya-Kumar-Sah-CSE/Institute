@@ -88,40 +88,39 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
     return (
       <main style={{
         minHeight: '100vh',
-        background: 'radial-gradient(circle at center, #0f172a 0%, #020617 100%)',
+        background: 'var(--background)',
         display: 'grid',
         placeItems: 'center',
         padding: '24px',
         fontFamily: 'system-ui, sans-serif',
-        color: '#f8fafc'
+        color: 'var(--foreground)'
       }}>
         <div style={{
           maxWidth: '480px',
           width: '100%',
-          background: 'rgba(30, 41, 59, 0.4)',
-          border: '1px solid rgba(239, 68, 68, 0.2)',
+          background: 'var(--card)',
+          border: '1px solid rgba(239, 68, 68, 0.25)',
           borderRadius: '16px',
           padding: '40px 24px',
           textAlign: 'center',
-          backdropFilter: 'blur(12px)',
-          boxShadow: '0 20px 40px rgba(0,0,0,0.4)'
+          boxShadow: 'var(--shadow-lg)'
         }}>
-          <ShieldAlert size={64} style={{ color: '#f87171', marginBottom: '16px' }} />
-          <h1 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 12px 0', color: '#f87171' }}>Invalid Certificate</h1>
-          <p style={{ fontSize: '14px', color: '#94a3b8', margin: '0 0 24px 0', lineHeight: 1.6 }}>
+          <ShieldAlert size={64} style={{ color: '#ef4444', marginBottom: '16px' }} />
+          <h1 style={{ fontSize: '24px', fontWeight: 800, margin: '0 0 12px 0', color: '#ef4444' }}>Invalid Certificate</h1>
+          <p style={{ fontSize: '14px', color: 'var(--muted-foreground)', margin: '0 0 24px 0', lineHeight: 1.6 }}>
             The certificate ID you are trying to verify is invalid, has been revoked, or does not exist in the database.
           </p>
           <Link href="/" style={{
             display: 'inline-block',
-            background: 'rgba(255,255,255,0.05)',
-            border: '1px solid rgba(255,255,255,0.1)',
+            background: 'var(--primary)',
+            border: 'none',
             padding: '10px 24px',
             borderRadius: '8px',
-            color: '#ffffff',
+            color: 'var(--primary-foreground)',
             textDecoration: 'none',
             fontSize: '14px',
-            fontWeight: 600,
-            transition: 'background 0.2s'
+            fontWeight: 700,
+            transition: 'opacity 0.2s'
           }}>
             Return to Home
           </Link>
@@ -157,39 +156,25 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
   return (
     <main style={{
       minHeight: '100vh',
-      background: 'radial-gradient(circle at center, #0b0f19 0%, #020617 100%)',
+      background: 'var(--background)',
       display: 'grid',
       placeItems: 'center',
       padding: '32px 16px',
       fontFamily: 'system-ui, sans-serif',
-      color: '#f8fafc'
+      color: 'var(--foreground)'
     }}>
       <div style={{
         maxWidth: '560px',
         width: '100%',
-        background: 'rgba(15, 23, 42, 0.6)',
-        border: '1px solid rgba(6, 182, 212, 0.3)',
+        background: 'var(--card)',
+        border: '1px solid var(--border)',
         borderRadius: '20px',
         padding: '40px 32px',
-        backdropFilter: 'blur(16px)',
-        boxShadow: '0 0 40px rgba(6, 182, 212, 0.15)',
+        boxShadow: 'var(--shadow-lg)',
         position: 'relative',
-        overflow: 'hidden'
+        overflow: 'hidden',
+        color: 'var(--foreground)'
       }}>
-        {/* Glow Effects */}
-        <div style={{
-          position: 'absolute', top: '-10%', left: '-10%',
-          width: '200px', height: '200px',
-          background: 'rgba(6, 182, 212, 0.2)',
-          borderRadius: '50%', filter: 'blur(60px)'
-        }} />
-        <div style={{
-          position: 'absolute', bottom: '-10%', right: '-10%',
-          width: '200px', height: '200px',
-          background: 'rgba(168, 85, 247, 0.15)',
-          borderRadius: '50%', filter: 'blur(60px)'
-        }} />
-
         {/* Top Logos: Permanent Debuggerzz Logo on Left, Partner/Other Logo on Right */}
         <div style={{
           display: 'flex',
@@ -214,17 +199,17 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
               }}
             />
             <div>
-              <div style={{ fontSize: '12px', fontWeight: 900, letterSpacing: '0.1em', color: '#ffffff' }}>DEBUGGERZZ</div>
-              <div style={{ fontSize: '10px', color: '#38bdf8', fontWeight: 700 }}>OFFICIAL CREDENTIAL</div>
+              <div style={{ fontSize: '12px', fontWeight: 900, letterSpacing: '0.1em', color: 'var(--foreground)' }}>DEBUGGERZZ</div>
+              <div style={{ fontSize: '10px', color: 'var(--primary)', fontWeight: 700 }}>OFFICIAL CREDENTIAL</div>
             </div>
           </div>
 
           {logoPath && (
             <div style={{
-              background: 'rgba(255, 255, 255, 0.95)',
+              background: '#ffffff',
               padding: '6px 12px',
               borderRadius: '10px',
-              border: '1px solid rgba(251, 191, 36, 0.45)',
+              border: '1px solid var(--border)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -237,38 +222,37 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
         {/* Verification Status Header */}
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center', marginBottom: '32px' }}>
           <div style={{
-            background: 'rgba(34, 197, 94, 0.1)',
-            border: '2px solid #22c55e',
-            color: '#22c55e',
+            background: 'var(--subtle-green)',
+            border: '2px solid var(--primary)',
+            color: 'var(--primary)',
             width: '64px', height: '64px',
             borderRadius: '50%',
             display: 'grid', placeItems: 'center',
             marginBottom: '16px',
-            boxShadow: '0 0 20px rgba(34, 197, 94, 0.2)'
           }}>
             <BadgeCheck size={38} />
           </div>
           <div style={{
-            fontSize: '11px', fontWeight: 800, color: '#22c55e',
+            fontSize: '11px', fontWeight: 800, color: 'var(--primary)',
             textTransform: 'uppercase', letterSpacing: '2px', marginBottom: '6px'
           }}>
             Official Verification Successful
           </div>
-          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: 0, color: '#ffffff' }}>Verified Certificate</h1>
-          <div style={{ fontSize: '12px', color: '#38bdf8', marginTop: '4px', fontWeight: 600 }}>DEBUGGERZZ PLATFORM</div>
+          <h1 style={{ fontSize: '26px', fontWeight: 800, margin: 0, color: 'var(--foreground)' }}>Verified Certificate</h1>
+          <div style={{ fontSize: '12px', color: 'var(--primary)', marginTop: '4px', fontWeight: 600 }}>DEBUGGERZZ PLATFORM</div>
         </div>
 
         {/* Certificate Details */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', background: 'rgba(0,0,0,0.25)', padding: '24px', borderRadius: '12px', border: '1px solid rgba(255,255,255,0.06)', marginBottom: '32px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '20px', background: 'var(--secondary)', padding: '24px', borderRadius: '12px', border: '1px solid var(--border)', marginBottom: '32px' }}>
           <div>
-            <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Recipient Name</div>
-            <div style={{ fontSize: '20px', fontWeight: 800, color: '#ffffff' }}>{(cert.profiles as any)?.name || 'Participant'}</div>
+            <div style={{ fontSize: '11px', color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Recipient Name</div>
+            <div style={{ fontSize: '20px', fontWeight: 800, color: 'var(--foreground)' }}>{(cert.profiles as any)?.name || 'Participant'}</div>
           </div>
 
           <div>
-            <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Credential Title</div>
-            <div style={{ fontSize: '16px', fontWeight: 700, color: '#38bdf8', textShadow: '0 0 10px rgba(6, 182, 212, 0.2)' }}>{resourceTitle}</div>
-            <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
+            <div style={{ fontSize: '11px', color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Credential Title</div>
+            <div style={{ fontSize: '16px', fontWeight: 700, color: 'var(--primary)' }}>{resourceTitle}</div>
+            <div style={{ fontSize: '11px', color: 'var(--muted-foreground)', marginTop: '2px' }}>
               Credential Type:{' '}
               {isBattle
                 ? isWinnerCert
@@ -282,28 +266,28 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
 
           <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap' }}>
             <div style={{ flex: '1 1 120px' }}>
-              <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Issue Date</div>
-              <div style={{ fontSize: '14px', fontWeight: 600, color: '#e2e8f0', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Calendar size={14} style={{ color: '#a855f7' }} /> {issueDate}
+              <div style={{ fontSize: '11px', color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Issue Date</div>
+              <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                <Calendar size={14} style={{ color: 'var(--primary)' }} /> {issueDate}
               </div>
             </div>
 
             <div style={{ flex: '1 1 120px' }}>
-              <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Certificate ID</div>
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#fbbf24', fontFamily: 'monospace' }}>
+              <div style={{ fontSize: '11px', color: 'var(--muted-foreground)', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Certificate ID</div>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#d97706', fontFamily: 'monospace' }}>
                 {cert.certificate_code || cert.id.substring(0, 18).toUpperCase()}
               </div>
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', borderTop: '1px solid rgba(255,255,255,0.08)', paddingTop: '16px', marginTop: '4px' }}>
+          <div style={{ display: 'flex', gap: '16px', flexWrap: 'wrap', borderTop: '1px solid var(--border)', paddingTop: '16px', marginTop: '4px' }}>
             <div style={{ flex: '1 1 100px' }}>
-              <div style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase' }}>Score / Points</div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: '#e2e8f0' }}>{cert.xp_earned || 0} PTS</div>
+              <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Score / Points</div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: 'var(--foreground)' }}>{cert.xp_earned || 0} PTS</div>
             </div>
             <div style={{ flex: '1 1 100px' }}>
-              <div style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase' }}>Rank &amp; Badge</div>
-              <div style={{ fontSize: '15px', fontWeight: 700, color: rankVal === 1 ? '#fbbf24' : rankVal === 2 ? '#cbd5e1' : rankVal === 3 ? '#f97316' : '#38bdf8' }}>
+              <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Rank &amp; Badge</div>
+              <div style={{ fontSize: '15px', fontWeight: 700, color: rankVal === 1 ? '#d97706' : rankVal === 2 ? 'var(--muted-foreground)' : rankVal === 3 ? '#b45309' : 'var(--primary)' }}>
                 {rankVal === 1
                   ? '🥇 Rank #1 (Winner)'
                   : rankVal === 2

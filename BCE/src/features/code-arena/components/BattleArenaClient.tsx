@@ -1194,7 +1194,7 @@ export default function BattleArenaClient({
             <Flame size={14} /> {battle.status === 'FINALIZING' ? 'FINALIZING' : 'LIVE BATTLE'}
           </div>
 
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.25)', color: 'var(--neon-cyan)', padding: '4px 10px', borderRadius: '12px' }}>
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, background: 'var(--subtle-green)', border: '1px solid var(--border)', color: 'var(--primary)', padding: '4px 10px', borderRadius: '12px' }}>
             <span>Score: {userScore} pts</span>
             <span>•</span>
             <span>Solved: {officialSolvedProblemIds.size}/{problems.length}</span>
@@ -1666,8 +1666,8 @@ export default function BattleArenaClient({
               {isVirtualPractice && (
                 <Card
                   style={{
-                    background: 'linear-gradient(135deg, rgba(16,185,129,0.1), rgba(6,182,212,0.1))',
-                    border: '1px solid var(--neon-emerald)',
+                    background: 'var(--subtle-green)',
+                    border: '1px solid var(--primary)',
                     borderRadius: 'var(--radius-lg)',
                     padding: 'var(--space-md) var(--space-lg)',
                     display: 'flex',
@@ -1728,7 +1728,7 @@ export default function BattleArenaClient({
                   )}
                   <span>{p.title}</span>
                   {parseMcqProblem(p) && (
-                    <span style={{ fontSize: '9px', background: 'rgba(168,85,247,0.2)', color: '#d8b4fe', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
+                    <span style={{ fontSize: '9px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)', padding: '1px 5px', borderRadius: '4px', fontWeight: 700 }}>
                       MCQ
                     </span>
                   )}
@@ -1757,7 +1757,7 @@ export default function BattleArenaClient({
                 <section className="code-workspace-panel mcq-workspace-panel" style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '16px', overflowY: 'auto' }}>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '12px' }}>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', fontWeight: 800, background: currentMcq.selectionMode === 'multiple' ? 'rgba(168,85,247,0.16)' : 'rgba(6,182,212,0.16)', color: currentMcq.selectionMode === 'multiple' ? '#d8b4fe' : 'var(--neon-cyan)', border: currentMcq.selectionMode === 'multiple' ? '1px solid rgba(168,85,247,0.35)' : '1px solid rgba(6,182,212,0.35)' }}>
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', padding: '4px 10px', borderRadius: '9999px', fontSize: '11px', fontWeight: 800, background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)' }}>
                         {currentMcq.selectionMode === 'multiple' ? <CheckSquare size={13} /> : <CircleDot size={13} />}
                         {currentMcq.selectionMode === 'multiple' ? 'Multiple Correct (Select all that apply)' : 'Single Choice (Select 1 option)'}
                       </span>
@@ -1790,9 +1790,9 @@ export default function BattleArenaClient({
                             padding: '12px 14px',
                             borderRadius: '12px',
                             cursor: isLocked ? 'not-allowed' : 'pointer',
-                            background: isChecked ? 'rgba(6, 182, 212, 0.14)' : 'var(--bg-card)',
-                            border: isChecked ? '1.5px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
-                            color: 'var(--text-main)',
+                            background: isChecked ? 'var(--subtle-green)' : 'var(--card)',
+                            border: isChecked ? '1.5px solid var(--primary)' : '1px solid var(--border)',
+                            color: 'var(--foreground)',
                             transition: 'all 0.15s ease',
                           }}
                         >
@@ -1978,9 +1978,9 @@ export default function BattleArenaClient({
                         type="button"
                         onClick={handleManualSave}
                         style={{
-                          background: 'rgba(6, 182, 212, 0.1)',
-                          border: '1px solid rgba(6, 182, 212, 0.3)',
-                          color: 'var(--neon-cyan)',
+                          background: 'var(--subtle-green)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--primary)',
                           fontSize: '11px',
                           padding: '4px 10px',
                           borderRadius: 'var(--radius-sm)',

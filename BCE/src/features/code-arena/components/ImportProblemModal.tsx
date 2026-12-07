@@ -190,9 +190,9 @@ export default function ImportProblemModal({ isOpen, onClose }: ImportProblemMod
                 cursor: 'pointer',
                 letterSpacing: '0.04em',
                 transition: 'all 0.15s ease',
-                border: platform === p ? '1px solid var(--neon-cyan, #06b6d4)' : '1px solid var(--glass-border)',
-                background: platform === p ? 'rgba(6, 182, 212, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-                color: platform === p ? 'var(--neon-cyan, #06b6d4)' : 'var(--text-secondary)',
+                border: platform === p ? '1px solid var(--primary)' : '1px solid var(--border)',
+                background: platform === p ? 'var(--subtle-green)' : 'var(--secondary)',
+                color: platform === p ? 'var(--primary)' : 'var(--muted-foreground)',
               }}
             >
               {p}
@@ -216,10 +216,10 @@ export default function ImportProblemModal({ isOpen, onClose }: ImportProblemMod
                 flex: 1,
                 minWidth: '220px',
                 padding: '10px 14px',
-                background: 'rgba(0, 0, 0, 0.3)',
-                border: '1px solid var(--glass-border)',
+                background: 'var(--input)',
+                border: '1px solid var(--border)',
                 borderRadius: '8px',
-                color: 'var(--text-main)',
+                color: 'var(--foreground)',
                 fontSize: '13px',
                 outline: 'none',
               }}
@@ -236,12 +236,12 @@ export default function ImportProblemModal({ isOpen, onClose }: ImportProblemMod
                 borderRadius: '8px',
                 fontSize: '13px',
                 fontWeight: 600,
-                background: 'linear-gradient(135deg, var(--neon-cyan, #06b6d4), var(--neon-purple, #8b5cf6))',
-                color: '#fff',
-                border: 'none',
+                background: 'var(--primary)',
+                color: 'var(--primary-foreground)',
+                border: '1px solid var(--primary)',
                 cursor: loading ? 'not-allowed' : 'pointer',
                 opacity: loading ? 0.7 : 1,
-                boxShadow: '0 0 12px rgba(6, 182, 212, 0.3)',
+                boxShadow: 'var(--shadow-sm)',
                 whiteSpace: 'nowrap',
               }}
             >
@@ -306,13 +306,13 @@ export default function ImportProblemModal({ isOpen, onClose }: ImportProblemMod
                     justifyContent: 'space-between',
                     padding: '8px 12px',
                     borderRadius: '6px',
-                    background: 'rgba(255, 255, 255, 0.03)',
-                    border: '1px solid var(--glass-border)',
+                    background: 'var(--secondary)',
+                    border: '1px solid var(--border)',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                   }}
-                  onMouseOver={(e) => (e.currentTarget.style.borderColor = 'var(--neon-cyan, #06b6d4)')}
-                  onMouseOut={(e) => (e.currentTarget.style.borderColor = 'var(--glass-border)')}
+                  onMouseOver={(e) => (e.currentTarget.style.borderColor = 'var(--primary)')}
+                  onMouseOut={(e) => (e.currentTarget.style.borderColor = 'var(--border)')}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
                     <span
@@ -320,8 +320,8 @@ export default function ImportProblemModal({ isOpen, onClose }: ImportProblemMod
                         fontSize: '9px',
                         padding: '2px 6px',
                         borderRadius: '4px',
-                        background: 'rgba(6, 182, 212, 0.15)',
-                        color: 'var(--neon-cyan, #06b6d4)',
+                        background: 'var(--subtle-green)',
+                        color: 'var(--primary)',
                         fontWeight: 700,
                         textTransform: 'uppercase',
                         flexShrink: 0,

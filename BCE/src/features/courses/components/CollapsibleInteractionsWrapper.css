@@ -35,12 +35,12 @@
   width: 36px;
   height: 36px;
   border-radius: 10px;
-  background: rgba(0, 240, 255, 0.1);
-  color: var(--neon-cyan);
+  background: var(--subtle-green);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid rgba(0, 240, 255, 0.2);
+  border: 1px solid var(--border);
 }
 
 .interactions-header-title h3 {

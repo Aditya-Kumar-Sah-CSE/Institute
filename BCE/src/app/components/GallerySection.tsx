@@ -41,12 +41,10 @@ function FormattedColorfulText({
     .filter(Boolean);
 
   const palette = [
-    { bg: 'rgba(99, 102, 241, 0.08)', border: '#6366f1' },   // Indigo
-    { bg: 'rgba(6, 182, 212, 0.08)', border: '#06b6d4' },    // Cyan
-    { bg: 'rgba(168, 85, 247, 0.08)', border: '#a855f7' },   // Purple
-    { bg: 'rgba(16, 185, 129, 0.08)', border: '#10b981' },   // Emerald
-    { bg: 'rgba(244, 63, 94, 0.08)', border: '#f43f5e' },    // Rose
-    { bg: 'rgba(245, 158, 11, 0.08)', border: '#f59e0b' }    // Amber
+    { bg: 'var(--subtle-green)', border: 'var(--primary)' },
+    { bg: 'var(--secondary)', border: 'var(--primary)' },
+    { bg: 'rgba(16, 185, 129, 0.08)', border: '#10b981' },
+    { bg: 'rgba(245, 158, 11, 0.08)', border: '#f59e0b' }
   ];
 
   return (
@@ -63,7 +61,7 @@ function FormattedColorfulText({
               borderRadius: '0 8px 8px 0',
               fontSize: '0.88rem',
               lineHeight: '1.55',
-              color: 'var(--text-secondary, #cbd5e1)',
+              color: 'var(--foreground)',
               whiteSpace: 'pre-wrap',
               wordBreak: 'break-word',
               overflowWrap: 'break-word',
@@ -87,10 +85,10 @@ function FormattedColorfulText({
           style={{
             alignSelf: 'flex-start',
             marginTop: '0.35rem',
-            background: 'rgba(99, 102, 241, 0.12)',
-            border: '1px solid rgba(99, 102, 241, 0.3)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
             borderRadius: '20px',
-            color: 'var(--human-primary, #818cf8)',
+            color: 'var(--primary)',
             fontSize: '0.8rem',
             fontWeight: 600,
             cursor: 'pointer',
@@ -425,9 +423,9 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
                     transform: 'scale(0.98)'
                   }} 
                 />
-                <div style={{ position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', background: 'rgba(15, 23, 42, 0.75)', padding: '16px 28px', borderRadius: '16px', border: '1px solid rgba(255,255,255,0.1)', backdropFilter: 'blur(8px)' }}>
-                  <Loader2 size={32} className="animate-spin" style={{ color: 'var(--human-primary, #6366f1)' }} />
-                  <span style={{ color: '#e2e8f0', fontSize: '0.95rem', fontWeight: 500 }}>Loading Preview...</span>
+                <div style={{ position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', background: 'var(--card)', padding: '16px 28px', borderRadius: '16px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)' }}>
+                  <Loader2 size={32} className="animate-spin" style={{ color: 'var(--primary)' }} />
+                  <span style={{ color: 'var(--foreground)', fontSize: '0.95rem', fontWeight: 500 }}>Loading Preview...</span>
                 </div>
               </div>
             )}

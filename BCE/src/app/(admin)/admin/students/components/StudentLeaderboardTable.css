@@ -63,18 +63,18 @@
   .responsive-table tr.leaderboard-row {
     display: flex;
     flex-direction: column;
-    border: 1px solid var(--glass-border, rgba(255,255,255,0.12)) !important;
-    border-radius: var(--radius-lg, 12px);
-    background: rgba(15, 23, 42, 0.6);
+    border: 1px solid var(--border) !important;
+    border-radius: var(--radius-lg, 10px);
+    background: var(--card);
     padding: 14px;
     gap: 8px;
     position: relative;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+    box-shadow: var(--shadow-sm);
   }
 
   .responsive-table tr.leaderboard-row:hover {
-    background: rgba(30, 41, 59, 0.85);
-    border-color: rgba(0, 242, 254, 0.4) !important;
+    background: var(--subtle-green);
+    border-color: var(--primary) !important;
   }
 
   .responsive-table td {

@@ -304,95 +304,78 @@ const PROBLEM_STATEMENT_STYLES = `
     border-radius: 4px !important;
   }
   .problem-statement-body .input-specification {
-    background: rgba(6, 182, 212, 0.02) !important;
-    border-left: 3px solid var(--neon-cyan) !important;
+    background: var(--subtle-green) !important;
+    border-left: 3px solid var(--primary) !important;
     border-radius: 4px !important;
     padding: 8px 12px !important;
     margin: 12px 0 !important;
   }
   .problem-statement-body .input-specification .section-title {
-    color: var(--neon-cyan) !important;
+    color: var(--primary) !important;
     font-size: 13px !important;
     font-weight: 800 !important;
     margin-bottom: 6px !important;
   }
   .problem-statement-body .output-specification {
-    background: rgba(236, 72, 153, 0.02) !important;
-    border-left: 3px solid var(--neon-pink) !important;
+    background: var(--secondary) !important;
+    border-left: 3px solid var(--border-strong, var(--border)) !important;
     border-radius: 4px !important;
     padding: 8px 12px !important;
     margin: 12px 0 !important;
   }
   .problem-statement-body .output-specification .section-title {
-    color: var(--neon-pink) !important;
+    color: var(--foreground) !important;
     font-size: 13px !important;
     font-weight: 800 !important;
     margin-bottom: 6px !important;
   }
   
-  /* Cycling colors for paragraphs, list items, definition descriptions, and table cells */
+  /* Clean high-contrast typography for problem statements across light & dark modes */
+  .problem-statement-body p,
+  .problem-statement-body li,
+  .problem-statement-body td,
+  .problem-statement-body dd,
+  .problem-statement-body dt {
+    color: var(--foreground) !important;
+    transition: color 0.2s ease;
+  }
   .problem-statement-body p:nth-of-type(8n+1),
   .problem-statement-body li:nth-of-type(8n+1),
   .problem-statement-body td:nth-of-type(8n+1),
   .problem-statement-body dd:nth-of-type(8n+1),
-  .problem-statement-body dt:nth-of-type(8n+1) {
-    color: var(--neon-cyan) !important;
-    text-shadow: 0 0 1px rgba(0,0,0,0.5);
-    transition: color 0.3s ease;
-  }
+  .problem-statement-body dt:nth-of-type(8n+1),
   .problem-statement-body p:nth-of-type(8n+2),
   .problem-statement-body li:nth-of-type(8n+2),
   .problem-statement-body td:nth-of-type(8n+2),
   .problem-statement-body dd:nth-of-type(8n+2),
-  .problem-statement-body dt:nth-of-type(8n+2) {
-    color: #a855f7 !important;
-    text-shadow: 0 0 1px rgba(0,0,0,0.5);
-    transition: color 0.3s ease;
-  }
+  .problem-statement-body dt:nth-of-type(8n+2),
   .problem-statement-body p:nth-of-type(8n+3),
   .problem-statement-body li:nth-of-type(8n+3),
   .problem-statement-body td:nth-of-type(8n+3),
   .problem-statement-body dd:nth-of-type(8n+3),
-  .problem-statement-body dt:nth-of-type(8n+3) {
-    color: var(--neon-gold) !important;
-    text-shadow: 0 0 1px rgba(0,0,0,0.5);
-    transition: color 0.3s ease;
-  }
+  .problem-statement-body dt:nth-of-type(8n+3),
   .problem-statement-body p:nth-of-type(8n+4),
   .problem-statement-body li:nth-of-type(8n+4),
   .problem-statement-body td:nth-of-type(8n+4),
   .problem-statement-body dd:nth-of-type(8n+4),
-  .problem-statement-body dt:nth-of-type(8n+4) {
-    color: var(--neon-pink) !important;
-    text-shadow: 0 0 1px rgba(0,0,0,0.5);
-    transition: color 0.3s ease;
-  }
+  .problem-statement-body dt:nth-of-type(8n+4),
   .problem-statement-body p:nth-of-type(8n+5),
   .problem-statement-body li:nth-of-type(8n+5),
   .problem-statement-body td:nth-of-type(8n+5),
   .problem-statement-body dd:nth-of-type(8n+5),
-  .problem-statement-body dt:nth-of-type(8n+5) {
-    color: #3b82f6 !important;
-    text-shadow: 0 0 1px rgba(0,0,0,0.5);
-    transition: color 0.3s ease;
-  }
+  .problem-statement-body dt:nth-of-type(8n+5),
   .problem-statement-body p:nth-of-type(8n+6),
   .problem-statement-body li:nth-of-type(8n+6),
   .problem-statement-body td:nth-of-type(8n+6),
   .problem-statement-body dd:nth-of-type(8n+6),
-  .problem-statement-body dt:nth-of-type(8n+6) {
-    color: #10b981 !important;
-    text-shadow: 0 0 1px rgba(0,0,0,0.5);
-    transition: color 0.3s ease;
-  }
+  .problem-statement-body dt:nth-of-type(8n+6),
   .problem-statement-body p:nth-of-type(8n+7),
   .problem-statement-body li:nth-of-type(8n+7),
   .problem-statement-body td:nth-of-type(8n+7),
   .problem-statement-body dd:nth-of-type(8n+7),
   .problem-statement-body dt:nth-of-type(8n+7) {
-    color: #fb923c !important;
-    text-shadow: 0 0 1px rgba(0,0,0,0.5);
-    transition: color 0.3s ease;
+    color: var(--foreground) !important;
+    text-shadow: none;
   }
   .problem-statement-body p:nth-of-type(8n),
   .problem-statement-body li:nth-of-type(8n),
@@ -483,11 +466,10 @@ const PROBLEM_STATEMENT_STYLES = `
   }
   .ai-message.user {
     align-self: flex-end;
-    background: rgba(6, 182, 212, 0.15);
-    border: 1px solid rgba(6, 182, 212, 0.3);
-    color: var(--neon-cyan);
+    background: var(--subtle-green);
+    border: 1px solid var(--primary);
+    color: var(--primary);
     border-bottom-right-radius: 2px;
-    text-shadow: 0 0 1px rgba(0,0,0,0.5);
   }
   .ai-message p {
     margin: 0 0 8px 0 !important;
@@ -547,15 +529,15 @@ const PROBLEM_STATEMENT_STYLES = `
     transition: all 0.2s ease;
   }
   .ai-action-chip:hover {
-    background: rgba(6, 182, 212, 0.1);
-    border-color: rgba(6, 182, 212, 0.4);
-    color: var(--neon-cyan);
+    background: var(--subtle-green);
+    border-color: var(--primary);
+    color: var(--primary);
   }
   
   .ai-chat-input-container {
     padding: 12px 16px;
-    border-top: 1px solid var(--glass-border);
-    background: rgba(15, 23, 42, 0.2);
+    border-top: 1px solid var(--border);
+    background: var(--secondary);
     display: flex;
     flex-direction: column;
     gap: 8px;
@@ -567,34 +549,34 @@ const PROBLEM_STATEMENT_STYLES = `
   }
   .ai-chat-input {
     flex: 1;
-    background: rgba(0, 0, 0, 0.2);
-    border: 1px solid var(--glass-border);
+    background: var(--card);
+    border: 1px solid var(--border);
     border-radius: 20px;
     padding: 8px 14px;
-    color: white;
+    color: var(--foreground);
     font-size: 12.5px;
     outline: none;
     transition: border-color 0.2s;
   }
   .ai-chat-input:focus {
-    border-color: rgba(6, 182, 212, 0.5);
+    border-color: var(--primary);
   }
   .ai-chat-send {
-    background: linear-gradient(135deg, var(--neon-cyan), var(--neon-blue));
+    background: var(--primary);
     border: none;
     border-radius: 50%;
     width: 32px;
     height: 32px;
     display: grid;
     place-items: center;
-    color: black;
+    color: var(--primary-foreground);
     cursor: pointer;
     transition: all 0.2s;
     flex-shrink: 0;
   }
   .ai-chat-send:hover:not(:disabled) {
     transform: scale(1.05);
-    box-shadow: 0 0 10px rgba(6, 182, 212, 0.4);
+    opacity: 0.9;
   }
   .ai-chat-send:disabled {
     opacity: 0.5;
@@ -1227,9 +1209,9 @@ export default function ProblemStatementRenderer({
       };
     }
     return {
-      color: '#06b6d4',
-      background: 'rgba(6,182,212,0.08)',
-      border: '1px solid rgba(6,182,212,0.25)',
+      color: 'var(--primary)',
+      background: 'var(--subtle-green)',
+      border: '1px solid var(--border)',
     };
   };
 
@@ -1570,16 +1552,16 @@ export default function ProblemStatementRenderer({
       {/* Follow-up Section */}
       {!hideSpoilers && problem.follow_up && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderLeft: '3px solid var(--neon-purple)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', borderLeft: '3px solid var(--primary)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
             Follow-up
           </div>
           <div style={{
-            background: 'rgba(168, 85, 247, 0.03)',
-            border: '1px solid rgba(168, 85, 247, 0.15)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
             borderRadius: '6px',
             padding: '10px 12px',
             fontSize: '12.5px',
-            color: '#c084fc',
+            color: 'var(--foreground)',
             lineHeight: '1.5'
           }}>
             {problem.follow_up}
@@ -1606,11 +1588,11 @@ export default function ProblemStatementRenderer({
           }}>
             {problem.metadata.optimal_worst_case_time && (
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.25)', padding: '3px 9px', borderRadius: '5px', fontSize: '12px', color: '#60a5fa', fontWeight: 600 }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '3px 9px', borderRadius: '5px', fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>
                   ⏱️ Optimal Time: {problem.metadata.optimal_worst_case_time}
                 </span>
                 {problem.metadata.optimal_auxiliary_space && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'rgba(16, 185, 129, 0.12)', border: '1px solid rgba(16, 185, 129, 0.25)', padding: '3px 9px', borderRadius: '5px', fontSize: '12px', color: '#34d399', fontWeight: 600 }}>
+                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '3px 9px', borderRadius: '5px', fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>
                     💾 Auxiliary Space: {problem.metadata.optimal_auxiliary_space}
                   </span>
                 )}
@@ -1647,7 +1629,7 @@ export default function ProblemStatementRenderer({
       {/* Hints Section */}
       {!hideSpoilers && problem.hints && problem.hints.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderLeft: '3px solid #3b82f6', paddingLeft: '10px', letterSpacing: '0.5px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', borderLeft: '3px solid var(--primary)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
             Hints ({problem.hints.length})
           </div>
           <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
@@ -1781,7 +1763,7 @@ export default function ProblemStatementRenderer({
         size="sm"
       >
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', padding: '8px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--neon-cyan)', background: 'rgba(6,182,212,0.06)', border: '1px solid rgba(6,182,212,0.15)', padding: '12px', borderRadius: '8px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '12px', borderRadius: '8px' }}>
             <Bot size={20} style={{ flexShrink: 0 }} />
             <div style={{ fontSize: '13px', lineHeight: '1.5' }}>
               We have copied the high-quality solution prompt to your clipboard and opened ChatGPT in a new tab!

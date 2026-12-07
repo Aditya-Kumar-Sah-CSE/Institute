@@ -127,15 +127,15 @@ export default function SheetLeaderboardList({
                 padding: '10px 12px',
                 borderRadius: '10px',
                 background: row.isCurrentUser
-                  ? 'rgba(6, 182, 212, 0.12)'
+                  ? 'var(--subtle-green)'
                   : isPerfect
-                  ? 'rgba(34, 197, 94, 0.05)'
-                  : 'var(--bg-secondary, rgba(255, 255, 255, 0.02))',
+                  ? 'rgba(22, 163, 74, 0.08)'
+                  : 'var(--secondary)',
                 border: row.isCurrentUser
-                  ? '1px solid rgba(6, 182, 212, 0.35)'
+                  ? '1px solid var(--primary)'
                   : isPerfect
-                  ? '1px solid rgba(34, 197, 94, 0.3)'
-                  : '1px solid var(--border-default, var(--glass-border))',
+                  ? '1px solid rgba(22, 163, 74, 0.35)'
+                  : '1px solid var(--border)',
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 160px' }}>
@@ -147,11 +147,11 @@ export default function SheetLeaderboardList({
                     flexShrink: 0,
                     color:
                       computedRank === 1
-                        ? '#facc15'
+                        ? '#d97706'
                         : computedRank === 2
-                        ? '#cbd5e1'
+                        ? 'var(--muted-foreground)'
                         : computedRank === 3
-                        ? '#fbbf24'
+                        ? '#b45309'
                         : 'var(--text-secondary)',
                   }}
                 >

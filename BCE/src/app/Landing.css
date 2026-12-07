@@ -382,12 +382,7 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
 }
 
 .text-gradient-human {
-  background: linear-gradient(135deg, #0ea5e9, #06b6d4, #0ea5e9);
-  background-size: 200% auto;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  background-clip: text;
-  animation: shimmer 4s linear infinite;
+  color: var(--primary);
 }
 
 .hero-subtitle {
@@ -1302,17 +1297,15 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(15, 23, 42, 0.85);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #ffffff;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--foreground);
   display: flex !important;
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: var(--shadow-md);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .card-swap-btn-left {
@@ -1324,11 +1317,11 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
 }
 
 .card-swap-btn:hover:not(:disabled) {
-  background: rgba(6, 182, 212, 0.95);
-  border-color: #06b6d4;
-  color: #ffffff;
-  transform: translateY(-50%) scale(1.12);
-  box-shadow: 0 0 20px rgba(6, 182, 212, 0.5);
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  transform: translateY(-50%) scale(1.06);
+  box-shadow: var(--shadow-lg);
 }
 
 .card-swap-btn:active:not(:disabled) {
@@ -1384,10 +1377,10 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   right: 14%;
   height: 2px;
   border-radius: 0 0 4px 4px;
-  background: linear-gradient(90deg, transparent, #38bdf8, #818cf8, transparent);
+  background: var(--primary);
   opacity: 0;
   transform: scaleX(0.5);
-  transition: opacity 0.3s ease, transform 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity 0.25s ease, transform 0.25s ease;
 }
 .preview-course-card:hover::before,
 .preview-dsa-card:hover::before {
@@ -1395,27 +1388,27 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   transform: scaleX(1);
 }
 .preview-course-card:hover {
-  transform: translateY(-6px) !important;
-  border-color: rgba(99, 102, 241, 0.45) !important;
-  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.32), 0 0 22px rgba(99, 102, 241, 0.16) !important;
+  transform: translateY(-4px) !important;
+  border-color: var(--primary) !important;
+  box-shadow: var(--shadow-lg) !important;
 }
 
 .preview-dsa-card {
   position: relative;
   overflow: hidden;
-  transition: transform 0.32s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.32s ease, border-color 0.32s ease;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease, border-color 0.25s ease;
   box-shadow: var(--shadow-md);
 }
 .preview-dsa-card:hover {
-  transform: translateY(-6px) !important;
-  border-color: rgba(6, 182, 212, 0.48) !important;
-  box-shadow: 0 18px 36px rgba(15, 23, 42, 0.32), 0 0 22px rgba(6, 182, 212, 0.18) !important;
+  transform: translateY(-4px) !important;
+  border-color: var(--primary) !important;
+  box-shadow: var(--shadow-lg) !important;
 }
 .preview-dsa-card:hover .dsa-icon-box {
-  transform: scale(1.08);
+  transform: scale(1.06);
 }
 .preview-dsa-card .dsa-icon-box {
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1) !important;
 }
 
 .dsa-badge-container {
@@ -1430,9 +1423,10 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
 }
 .preview-course-btn:hover {
   transform: translateY(-1px);
-  background: rgba(99, 102, 241, 0.18) !important;
-  border-color: rgba(99, 102, 241, 0.65) !important;
-  box-shadow: 0 6px 16px rgba(99, 102, 241, 0.18);
+  background: var(--subtle-green) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+  box-shadow: var(--shadow-sm);
 }
 
 .preview-dsa-btn {
@@ -1440,9 +1434,10 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
 }
 .preview-dsa-btn:hover {
   transform: translateY(-1px);
-  background: rgba(6, 182, 212, 0.18) !important;
-  border-color: rgba(6, 182, 212, 0.65) !important;
-  box-shadow: 0 6px 16px rgba(6, 182, 212, 0.18);
+  background: var(--subtle-green) !important;
+  border-color: var(--primary) !important;
+  color: var(--primary) !important;
+  box-shadow: var(--shadow-sm);
 }
 
 /* ========================================= */
@@ -1484,10 +1479,10 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   background: var(--interactive-hover);
 }
 .category-tab.active {
-  border-color: rgba(6, 182, 212, 0.6);
-  color: #06b6d4;
-  background: rgba(6, 182, 212, 0.1);
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.2);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .preview-grid {
@@ -1497,7 +1492,7 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   gap: 24px;
   padding: 12px 4px 28px 4px;
   scrollbar-width: thin !important;
-  scrollbar-color: rgba(6, 182, 212, 0.4) rgba(15, 23, 42, 0.5);
+  scrollbar-color: var(--border-strong) var(--secondary);
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
@@ -1511,18 +1506,18 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
 }
 
 .preview-grid::-webkit-scrollbar-track {
-  background: rgba(15, 23, 42, 0.6);
+  background: var(--secondary);
   border-radius: 10px;
 }
 
 .preview-grid::-webkit-scrollbar-thumb {
-  background: rgba(6, 182, 212, 0.4);
+  background: var(--border-strong);
   border-radius: 10px;
-  border: 2px solid rgba(15, 23, 42, 0.6);
+  border: 2px solid var(--secondary);
 }
 
 .preview-grid::-webkit-scrollbar-thumb:hover {
-  background: rgba(6, 182, 212, 0.8);
+  background: var(--primary);
 }
 
 /* ========================================= */
@@ -1538,7 +1533,8 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   display: flex;
   flex-direction: column;
   gap: 0.75rem;
-  background: linear-gradient(to bottom, rgba(5, 7, 15, 0.96) 85%, transparent);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
   z-index: 10;
   box-sizing: border-box;
 }
@@ -1703,8 +1699,8 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   transform: scale(1) translateY(-4px);
   opacity: 1;
   filter: blur(0px);
-  box-shadow: 0 12px 30px rgba(6, 182, 212, 0.2) !important;
-  border-color: rgba(6, 182, 212, 0.4) !important;
+  box-shadow: var(--shadow-lg) !important;
+  border-color: var(--primary) !important;
   z-index: 2;
 }
 
@@ -1744,19 +1740,19 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   .carousel-dot.active {
     width: 18px;
     border-radius: 4px;
-    background: #06b6d4;
-    box-shadow: 0 0 8px rgba(6, 182, 212, 0.5);
+    background: var(--primary);
+    box-shadow: none;
   }
 }
 
 .gallery-card {
-  transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.3s ease, box-shadow 0.3s ease;
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.25s ease, box-shadow 0.25s ease;
 }
 
 .gallery-card:hover {
-  transform: translateY(-5px);
-  border-color: rgba(6, 182, 212, 0.45) !important;
-  box-shadow: 0 16px 32px rgba(15, 23, 42, 0.3) !important;
+  transform: translateY(-4px);
+  border-color: var(--primary) !important;
+  box-shadow: var(--shadow-lg) !important;
 }
 
 .gallery-card-img {
@@ -2411,9 +2407,9 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   width: 42px;
   height: 42px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(15, 23, 42, 0.85);
-  color: #f8fafc;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -2427,9 +2423,9 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   width: 44px;
   height: 44px;
   border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  background: rgba(15, 23, 42, 0.85);
-  color: #f8fafc;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--foreground);
   display: flex;
   align-items: center;
   justify-content: center;

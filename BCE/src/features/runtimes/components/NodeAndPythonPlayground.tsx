@@ -274,8 +274,8 @@ export default function NodeAndPythonPlayground() {
             gap: '10px',
             padding: '10px 14px',
             borderRadius: '12px',
-            background: 'rgba(15, 23, 42, 0.78)',
-            border: '1px solid rgba(148, 163, 184, 0.2)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
           }}
         >
           <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -310,9 +310,9 @@ export default function NodeAndPythonPlayground() {
                 fontWeight: 600,
                 fontSize: '13px',
                 cursor: 'pointer',
-                border: runtimeTab === 'python' ? '1px solid rgba(56, 189, 248, 0.6)' : '1px solid transparent',
-                background: runtimeTab === 'python' ? 'rgba(56, 189, 248, 0.16)' : 'transparent',
-                color: runtimeTab === 'python' ? '#38bdf8' : '#94a3b8',
+                border: runtimeTab === 'python' ? '1px solid var(--primary)' : '1px solid transparent',
+                background: runtimeTab === 'python' ? 'var(--subtle-green)' : 'transparent',
+                color: runtimeTab === 'python' ? 'var(--primary)' : 'var(--muted-foreground)',
               }}
             >
               <Sparkles size={15} /> Python + FastAPI .venv Hub
@@ -353,9 +353,9 @@ export default function NodeAndPythonPlayground() {
                         borderRadius: '6px',
                         fontSize: '12px',
                         cursor: 'pointer',
-                        background: activeFile === fname ? 'rgba(56,189,248,0.18)' : 'transparent',
-                        color: activeFile === fname ? '#e2e8f0' : '#94a3b8',
-                        border: activeFile === fname ? '1px solid #38bdf8' : '1px solid rgba(148,163,184,0.2)',
+                        background: activeFile === fname ? 'var(--subtle-green)' : 'transparent',
+                        color: activeFile === fname ? 'var(--foreground)' : 'var(--muted-foreground)',
+                        border: activeFile === fname ? '1px solid var(--primary)' : '1px solid var(--border)',
                       }}
                     >
                       <FileCode size={13} /> {fname}
@@ -371,9 +371,9 @@ export default function NodeAndPythonPlayground() {
                       setActiveFile('index.mjs');
                     }}
                     style={{
-                      background: '#0f172a',
-                      color: '#cbd5e1',
-                      border: '1px solid rgba(148,163,184,0.25)',
+                      background: 'var(--secondary)',
+                      color: 'var(--foreground)',
+                      border: '1px solid var(--border)',
                       borderRadius: '6px',
                       padding: '4px 8px',
                       fontSize: '12px',
@@ -468,7 +468,7 @@ export default function NodeAndPythonPlayground() {
                     <FolderGit2 size={14} /> Live Server Preview {previewUrl ? `(${previewUrl})` : ''}
                   </span>
                   {previewUrl && (
-                    <a href={previewUrl} target="_blank" rel="noreferrer" style={{ color: '#38bdf8' }}>
+                    <a href={previewUrl} target="_blank" rel="noreferrer" style={{ color: 'var(--primary)' }}>
                       Open
                     </a>
                   )}
@@ -491,7 +491,7 @@ export default function NodeAndPythonPlayground() {
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '12px', minHeight: '620px' }}>
             <div style={{ display: 'flex', flexDirection: 'column', borderRadius: '12px', overflow: 'hidden', border: '1px solid rgba(148,163,184,0.2)', background: '#0b1120' }}>
               <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '8px 12px', borderBottom: '1px solid rgba(148,163,184,0.16)' }}>
-                <span style={{ fontSize: '12px', color: '#38bdf8', fontWeight: 600 }}>main.py (.venv / Pyodide WASM)</span>
+                <span style={{ fontSize: '12px', color: '#4ade80', fontWeight: 600 }}>main.py (.venv / Pyodide WASM)</span>
                 <button
                   type="button"
                   onClick={() => void handleBootFastApi(false)}
@@ -505,8 +505,8 @@ export default function NodeAndPythonPlayground() {
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    background: '#0ea5e9',
-                    color: '#fff',
+                    background: 'var(--primary)',
+                    color: 'var(--primary-foreground)',
                     border: 'none',
                   }}
                 >

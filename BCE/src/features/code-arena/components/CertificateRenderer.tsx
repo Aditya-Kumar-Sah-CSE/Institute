@@ -400,13 +400,14 @@ export default function CertificateRenderer({
                 variant="secondary"
                 onClick={() => setShowDownloadDropdown(!showDownloadDropdown)}
                 style={{
-                  background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-                  fontWeight: 800,
+                  background: 'var(--primary)',
+                  fontWeight: 700,
                   display: 'inline-flex',
                   alignItems: 'center',
                   gap: '8px',
-                  color: '#fff',
-                  boxShadow: '0 0 15px rgba(0, 240, 255, 0.25)',
+                  color: 'var(--primary-foreground)',
+                  border: '1px solid var(--primary)',
+                  boxShadow: 'var(--shadow-sm)',
                 }}
               >
                 <Download size={16} /> Download Certificate <ChevronDown size={14} />
@@ -419,16 +420,16 @@ export default function CertificateRenderer({
                     top: 'calc(100% + 8px)',
                     left: '50%',
                     transform: 'translateX(-50%)',
-                    background: '#0b0f19',
-                    border: '1px solid var(--neon-cyan)',
-                    borderRadius: '12px',
+                    background: 'var(--card)',
+                    border: '1px solid var(--border)',
+                    borderRadius: '10px',
                     padding: '8px',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: '4px',
                     minWidth: '230px',
                     zIndex: 1000,
-                    boxShadow: '0 10px 30px rgba(0,0,0,0.9), 0 0 15px rgba(0,240,255,0.2)',
+                    boxShadow: 'var(--shadow-lg)',
                   }}
                 >
                   <button
@@ -436,13 +437,13 @@ export default function CertificateRenderer({
                     style={{
                       display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
                       padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                      border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
+                      border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
                       cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(0, 240, 255, 0.15)'}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--subtle-green)'}
                     onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                   >
-                    <ImageIcon size={16} style={{ color: 'var(--neon-cyan)' }} />
+                    <ImageIcon size={16} style={{ color: 'var(--primary)' }} />
                     <div>
                       <div>PNG Certificate</div>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>High-res image (.png)</div>
@@ -454,13 +455,13 @@ export default function CertificateRenderer({
                     style={{
                       display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
                       padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                      border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
+                      border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
                       cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(168, 85, 247, 0.15)'}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--subtle-green)'}
                     onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                   >
-                    <FileImage size={16} style={{ color: '#a855f7' }} />
+                    <FileImage size={16} style={{ color: 'var(--primary)' }} />
                     <div>
                       <div>JPG Certificate</div>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Standard image (.jpg)</div>
@@ -472,13 +473,13 @@ export default function CertificateRenderer({
                     style={{
                       display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
                       padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                      border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
+                      border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
                       cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
                     }}
-                    onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(251, 191, 36, 0.15)'}
+                    onMouseEnter={(e) => e.currentTarget.style.background = 'var(--subtle-green)'}
                     onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                   >
-                    <FileCode size={16} style={{ color: '#fbbf24' }} />
+                    <FileCode size={16} style={{ color: 'var(--warning)' }} />
                     <div>
                       <div>SVG Certificate</div>
                       <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Vector graphics file (.svg)</div>
@@ -532,7 +533,7 @@ export default function CertificateRenderer({
               <label style={{ display: 'block', fontSize: '10px', fontWeight: 600, color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>
                 Partner / Other Logo (Top-Right)
               </label>
-              <div style={{ fontSize: '10px', color: '#38bdf8', marginBottom: '6px' }}>
+              <div style={{ fontSize: '10px', color: 'var(--primary)', marginBottom: '6px' }}>
                 Debuggerzz logo is permanently anchored on Top-Left.
               </div>
               <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap' }}>
@@ -574,8 +575,8 @@ export default function CertificateRenderer({
                     gap: '10px',
                     padding: '8px 12px',
                     borderRadius: '8px',
-                    border: signatureType === opt.value ? '1px solid rgba(6,182,212,0.3)' : '1px solid transparent',
-                    background: signatureType === opt.value ? 'rgba(6,182,212,0.05)' : 'rgba(255,255,255,0.01)',
+                    border: signatureType === opt.value ? '1px solid var(--primary)' : '1px solid transparent',
+                    background: signatureType === opt.value ? 'var(--subtle-green)' : 'transparent',
                     cursor: 'pointer',
                     transition: 'all 0.15s ease',
                   }}

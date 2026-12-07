@@ -372,7 +372,7 @@ export default function SolutionEditor({
               position: 'fixed',
               inset: 0,
               zIndex: 99999,
-              background: 'var(--bg-main, #0b0f19)',
+              background: 'var(--background)',
               padding: '20px',
               overflowY: 'auto',
             }
@@ -405,7 +405,7 @@ export default function SolutionEditor({
               gap: '6px',
             }}
           >
-            <Edit3 size={15} style={{ color: 'var(--neon-cyan, #06b6d4)' }} /> {title}
+            <Edit3 size={15} style={{ color: 'var(--primary)' }} /> {title}
           </h4>
           <span
             style={{
@@ -429,8 +429,8 @@ export default function SolutionEditor({
           <div
             style={{
               display: 'inline-flex',
-              background: 'rgba(0, 0, 0, 0.4)',
-              border: '1px solid var(--glass-border, rgba(255, 255, 255, 0.12))',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
               borderRadius: '6px',
               padding: '2px',
             }}
@@ -447,8 +447,8 @@ export default function SolutionEditor({
                 fontSize: '11px',
                 fontWeight: 700,
                 border: 'none',
-                background: mode === 'edit' ? 'var(--neon-cyan, #06b6d4)' : 'transparent',
-                color: mode === 'edit' ? '#000000' : 'var(--text-muted, #94a3b8)',
+                background: mode === 'edit' ? 'var(--primary)' : 'transparent',
+                color: mode === 'edit' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
               }}
@@ -468,8 +468,8 @@ export default function SolutionEditor({
                 fontSize: '11px',
                 fontWeight: 700,
                 border: 'none',
-                background: mode === 'split' ? 'var(--neon-cyan, #06b6d4)' : 'transparent',
-                color: mode === 'split' ? '#000000' : 'var(--text-muted, #94a3b8)',
+                background: mode === 'split' ? 'var(--primary)' : 'transparent',
+                color: mode === 'split' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
               }}
@@ -489,8 +489,8 @@ export default function SolutionEditor({
                 fontSize: '11px',
                 fontWeight: 700,
                 border: 'none',
-                background: mode === 'preview' ? 'var(--neon-cyan, #06b6d4)' : 'transparent',
-                color: mode === 'preview' ? '#000000' : 'var(--text-muted, #94a3b8)',
+                background: mode === 'preview' ? 'var(--primary)' : 'transparent',
+                color: mode === 'preview' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                 cursor: 'pointer',
                 transition: 'all 0.15s ease',
               }}
@@ -508,9 +508,9 @@ export default function SolutionEditor({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '4px',
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid var(--glass-border, rgba(255, 255, 255, 0.12))',
-              color: 'var(--text-main, #ffffff)',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
+              color: 'var(--foreground)',
               padding: '5px 10px',
               borderRadius: '6px',
               fontSize: '11px',
@@ -532,8 +532,8 @@ export default function SolutionEditor({
             alignItems: 'center',
             flexWrap: 'wrap',
             gap: '4px',
-            background: 'rgba(20, 20, 30, 0.7)',
-            border: '1px solid var(--glass-border, rgba(255,255,255,0.12))',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
             borderRadius: '6px',
             padding: '4px 8px',
           }}
@@ -617,9 +617,9 @@ export default function SolutionEditor({
                 ...toolbarBtnStyle,
                 gap: '4px',
                 padding: '3px 8px',
-                background: 'rgba(6, 182, 212, 0.15)',
-                border: '1px solid rgba(6, 182, 212, 0.3)',
-                color: 'var(--neon-cyan, #06b6d4)',
+                background: 'var(--subtle-green)',
+                border: '1px solid var(--border)',
+                color: 'var(--primary)',
               }}
               title="Insert Code Block with Language"
               aria-label="Code Block Language Selector"
@@ -636,10 +636,10 @@ export default function SolutionEditor({
                   top: '100%',
                   left: 0,
                   marginTop: '4px',
-                  background: '#161922',
-                  border: '1px solid var(--glass-border, rgba(255,255,255,0.15))',
+                  background: 'var(--card)',
+                  border: '1px solid var(--border)',
                   borderRadius: '6px',
-                  boxShadow: '0 8px 24px rgba(0,0,0,0.6)',
+                  boxShadow: 'var(--shadow-card)',
                   zIndex: 1000,
                   minWidth: '160px',
                   padding: '4px 0',
@@ -647,7 +647,7 @@ export default function SolutionEditor({
                   overflowY: 'auto',
                 }}
               >
-                <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderBottom: '1px solid rgba(255,255,255,0.06)' }}>
+                <div style={{ padding: '4px 10px', fontSize: '10px', fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', borderBottom: '1px solid var(--border)' }}>
                   Code Language
                 </div>
                 {SUPPORTED_LANGUAGES.map((lang) => (
@@ -659,8 +659,8 @@ export default function SolutionEditor({
                       width: '100%',
                       textAlign: 'left',
                       padding: '6px 12px',
-                      background: selectedLanguage === lang.value ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
-                      color: selectedLanguage === lang.value ? 'var(--neon-cyan, #06b6d4)' : 'var(--text-main, #e2e8f0)',
+                      background: selectedLanguage === lang.value ? 'var(--subtle-green)' : 'transparent',
+                      color: selectedLanguage === lang.value ? 'var(--primary)' : 'var(--foreground)',
                       border: 'none',
                       fontSize: '12px',
                       fontWeight: 600,
@@ -669,10 +669,10 @@ export default function SolutionEditor({
                       alignItems: 'center',
                       justifyContent: 'space-between',
                     }}
-                    onMouseEnter={(e) => (e.currentTarget.style.background = 'rgba(255,255,255,0.08)')}
+                    onMouseEnter={(e) => (e.currentTarget.style.background = 'var(--secondary)')}
                     onMouseLeave={(e) =>
                       (e.currentTarget.style.background =
-                        selectedLanguage === lang.value ? 'rgba(6, 182, 212, 0.15)' : 'transparent')
+                        selectedLanguage === lang.value ? 'var(--subtle-green)' : 'transparent')
                     }
                   >
                     <span>{lang.label}</span>
@@ -752,15 +752,14 @@ export default function SolutionEditor({
                 minHeight: isFullscreen ? '450px' : '260px',
                 padding: '14px 16px',
                 borderRadius: '8px',
-                background: 'var(--bg-card, #12131a)',
-                border: '1px solid var(--glass-border, rgba(255, 255, 255, 0.12))',
-                color: 'var(--text-main, #ffffff)',
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
                 fontSize: '14px',
                 fontFamily: "'Fira Code', 'Cascadia Code', Consolas, Monaco, monospace",
                 lineHeight: '1.65',
                 outline: 'none',
                 resize: 'vertical',
-                boxShadow: 'inset 0 2px 4px rgba(0,0,0,0.3)',
               }}
             />
             <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', color: 'var(--text-muted, #94a3b8)', padding: '0 4px' }}>
@@ -774,10 +773,10 @@ export default function SolutionEditor({
         {mode !== 'edit' && (
           <div
             style={{
-              border: '1px solid var(--glass-border, rgba(255,255,255,0.12))',
+              border: '1px solid var(--border)',
               borderRadius: '8px',
               padding: '16px 20px',
-              background: 'rgba(10, 14, 23, 0.6)',
+              background: 'var(--card)',
               maxHeight: isFullscreen ? 'calc(100vh - 180px)' : '420px',
               overflowY: 'auto',
             }}
@@ -786,11 +785,11 @@ export default function SolutionEditor({
               style={{
                 fontSize: '10px',
                 fontWeight: 800,
-                color: 'var(--neon-cyan, #06b6d4)',
+                color: 'var(--primary)',
                 textTransform: 'uppercase',
                 letterSpacing: '1px',
                 marginBottom: '12px',
-                borderBottom: '1px solid rgba(255,255,255,0.06)',
+                borderBottom: '1px solid var(--border)',
                 paddingBottom: '6px',
               }}
             >
@@ -824,9 +823,9 @@ export default function SolutionEditor({
             onClick={onCancel}
             disabled={saving}
             style={{
-              background: 'rgba(255, 255, 255, 0.05)',
-              border: '1px solid var(--glass-border, rgba(255,255,255,0.12))',
-              color: 'var(--text-main, #ffffff)',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
+              color: 'var(--foreground)',
               padding: '8px 16px',
               borderRadius: '6px',
               fontSize: '12px',
@@ -846,15 +845,14 @@ export default function SolutionEditor({
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
-              background: 'linear-gradient(135deg, var(--neon-cyan, #06b6d4), var(--neon-purple, #a855f7))',
+              background: 'var(--primary)',
               border: 'none',
-              color: '#ffffff',
+              color: 'var(--primary-foreground)',
               padding: '8px 20px',
               borderRadius: '6px',
               fontSize: '12px',
               fontWeight: 700,
               cursor: saving ? 'wait' : 'pointer',
-              boxShadow: '0 2px 10px rgba(6, 182, 212, 0.25)',
             }}
           >
             <Save size={14} />

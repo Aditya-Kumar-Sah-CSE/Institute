@@ -39,9 +39,7 @@
 .lesson-xp {
   font-weight: var(--weight-bold);
   font-size: var(--text-lg);
-  background: linear-gradient(135deg, var(--neon-cyan), var(--neon-magenta));
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--primary);
 }
 
 .lesson-completed-badge {
@@ -106,9 +104,9 @@
 }
 
 .lesson-tab.active {
-  color: var(--neon-cyan);
-  border-bottom-color: var(--neon-cyan);
-  background: rgba(0, 240, 255, 0.04);
+  color: var(--primary);
+  border-bottom-color: var(--primary);
+  background: var(--subtle-green);
 }
 
 .lesson-tab .tab-icon {
@@ -118,8 +116,8 @@
 }
 
 .lesson-tab .tab-badge {
-  background: rgba(0, 240, 255, 0.15);
-  color: var(--neon-cyan);
+  background: var(--subtle-green);
+  color: var(--primary);
   font-size: 11px;
   font-weight: 700;
   padding: 2px 8px;
@@ -133,7 +131,8 @@
 }
 
 .lesson-tab.active .tab-badge {
-  background: rgba(0, 240, 255, 0.25);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 /* ── Tab Content Area ── */
@@ -184,15 +183,15 @@
   align-items: center;
   gap: var(--space-lg);
   padding: var(--space-lg);
-  background: rgba(0, 240, 255, 0.04);
-  border: 1px solid rgba(0, 240, 255, 0.15);
+  background: var(--subtle-green);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   transition: border-color 0.3s, box-shadow 0.3s;
 }
 
 .lesson-external-link:hover {
-  border-color: rgba(0, 240, 255, 0.3);
-  box-shadow: 0 0 20px rgba(0, 240, 255, 0.08);
+  border-color: var(--primary);
+  box-shadow: var(--shadow-sm);
 }
 
 .lesson-external-link .link-icon {
@@ -201,7 +200,8 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  background: rgba(0, 240, 255, 0.1);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-md);
   font-size: 24px;
   flex-shrink: 0;
@@ -331,21 +331,23 @@
   align-items: center;
   gap: 10px;
   padding: 14px 32px;
-  background: linear-gradient(135deg, var(--neon-cyan), #00c9db);
-  color: #0a0a1a;
+  background: var(--primary);
+  color: var(--primary-foreground);
   font-weight: 700;
   font-size: var(--text-md);
-  border: none;
-  border-radius: var(--radius-full);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
   cursor: pointer;
-  transition: transform 0.2s, box-shadow 0.2s;
-  box-shadow: 0 4px 20px rgba(0, 240, 255, 0.25);
+  transition: transform 0.2s, background-color 0.2s, box-shadow 0.2s;
+  box-shadow: var(--shadow-sm);
   font-family: inherit;
 }
 
 .lesson-complete-btn:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(0, 240, 255, 0.35);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
+  transform: translateY(-1px);
+  box-shadow: var(--shadow-md);
 }
 
 .lesson-complete-btn:active {
@@ -459,8 +461,8 @@
 }
 
 .lesson-notes-content .wb-lesson pre {
-  background: #0f172a;
-  color: #e2e8f0;
+  background: #141414;
+  color: #f4f4f5;
   padding: 0.9rem 1rem;
   border-radius: var(--radius-md);
   border: 1px solid var(--border-strong);

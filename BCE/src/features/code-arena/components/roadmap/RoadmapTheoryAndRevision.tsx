@@ -145,10 +145,10 @@ export function RoadmapTheoryModulesView({
             <div key={`${mod.topic}-${idx}`} className="rm-panel" style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '8px' }}>
                 <div>
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#0284c7', textTransform: 'uppercase' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary)', textTransform: 'uppercase' }}>
                     {mod.batch || `Module ${idx + 1}`}
                   </span>
-                  <h3 style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 800, color: 'var(--text-primary, #0f172a)' }}>
+                  <h3 style={{ margin: '2px 0 0', fontSize: '16px', fontWeight: 800, color: 'var(--foreground)' }}>
                     {mod.topic}
                   </h3>
                 </div>
@@ -165,20 +165,20 @@ export function RoadmapTheoryModulesView({
               </div>
 
               <div className="rm-info-callout hinglish">
-                <span style={{ fontSize: '11px', fontWeight: 800, color: '#0284c7', textTransform: 'uppercase' }}>
+                <span style={{ fontSize: '11px', fontWeight: 800, color: 'var(--primary)', textTransform: 'uppercase' }}>
                   Concept Intuition
                 </span>
-                <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.55, color: 'var(--text-primary, #0f172a)' }}>
+                <p style={{ margin: 0, fontSize: '13.5px', lineHeight: 1.55, color: 'var(--foreground)' }}>
                   {mod.concept}
                 </p>
               </div>
 
               {Array.isArray(mod.key_points) && mod.key_points.length > 0 && (
                 <div>
-                  <div style={{ fontSize: '11.5px', fontWeight: 800, color: '#059669', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
+                  <div style={{ fontSize: '11.5px', fontWeight: 800, color: 'var(--primary)', marginBottom: '6px', display: 'flex', alignItems: 'center', gap: '5px' }}>
                     <CheckCircle2 size={14} /> KEY TAKEAWAYS
                   </div>
-                  <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', color: 'var(--text-secondary, #334155)', lineHeight: 1.5 }}>
+                  <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '5px', fontSize: '13px', color: 'var(--muted-foreground)', lineHeight: 1.5 }}>
                     {mod.key_points.map((pt, i) => (
                       <li key={i}>{pt}</li>
                     ))}
@@ -187,9 +187,9 @@ export function RoadmapTheoryModulesView({
               )}
 
               {mod.template_cpp && (
-                <div style={{ borderRadius: '10px', border: '1px solid rgba(14, 165, 233, 0.25)', background: '#0b1220', overflow: 'hidden' }}>
-                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 12px', background: 'rgba(14, 165, 233, 0.12)', borderBottom: '1px solid rgba(14, 165, 233, 0.2)' }}>
-                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#38bdf8', display: 'flex', alignItems: 'center', gap: '5px', textTransform: 'uppercase' }}>
+                <div style={{ borderRadius: '10px', border: '1px solid var(--border)', background: '#141414', overflow: 'hidden' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '7px 12px', background: '#1c1c1c', borderBottom: '1px solid #292929' }}>
+                    <span style={{ fontSize: '11px', fontWeight: 800, color: '#4ade80', display: 'flex', alignItems: 'center', gap: '5px', textTransform: 'uppercase' }}>
                       <Code2 size={13} /> C++17 Pattern Template
                     </span>
                     <button
@@ -199,7 +199,7 @@ export function RoadmapTheoryModulesView({
                         setCopiedTplIdx(idx);
                         setTimeout(() => setCopiedTplIdx(null), 1500);
                       }}
-                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '6px', border: '1px solid rgba(56, 189, 248, 0.3)', background: 'rgba(56, 189, 248, 0.1)', color: '#7dd3fc', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
+                      style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', padding: '3px 8px', borderRadius: '6px', border: '1px solid #3f3f46', background: '#27272a', color: '#f4f4f5', fontSize: '11px', fontWeight: 700, cursor: 'pointer' }}
                     >
                       {copiedTplIdx === idx ? <Check size={11} /> : <Copy size={11} />}
                       {copiedTplIdx === idx ? 'Copied' : 'Copy'}
@@ -307,7 +307,7 @@ export function RoadmapRevisionView({
                   style={{ borderColor: isSolved ? 'rgba(16, 185, 129, 0.45)' : 'var(--border-default, #e2e8f0)' }}
                 >
                   <div style={{ minWidth: 0 }}>
-                    <div style={{ fontSize: '11px', fontWeight: 800, color: isSolved ? '#059669' : '#0284c7' }}>
+                    <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--primary)' }}>
                       {id} {prob ? `• ${prob.topic}` : ''}
                     </div>
                     <div style={{ fontSize: '13px', fontWeight: 700, marginTop: '2px' }}>
@@ -325,7 +325,7 @@ export function RoadmapRevisionView({
       {/* Decision Guide (when present, e.g. Level 2 Pattern Selection) */}
       {Array.isArray(rev.decision_guide) && rev.decision_guide.length > 0 && (
         <div className="rm-panel">
-          <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: '#0284c7', display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Compass size={18} /> Pattern Decision Guide (Problem → Pattern)
           </h3>
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '8px' }}>
@@ -335,11 +335,11 @@ export function RoadmapRevisionView({
                 style={{
                   padding: '9px 12px',
                   borderRadius: '10px',
-                  background: 'rgba(2, 132, 199, 0.06)',
-                  border: '1px solid rgba(2, 132, 199, 0.18)',
+                  background: 'var(--subtle-green)',
+                  border: '1px solid var(--border)',
                   fontSize: '13px',
                   fontWeight: 600,
-                  color: 'var(--text-primary, #0f172a)',
+                  color: 'var(--foreground)',
                   lineHeight: 1.45,
                 }}
               >
@@ -353,8 +353,8 @@ export function RoadmapRevisionView({
       {/* Pattern Cheat Sheet */}
       {Array.isArray(rev.pattern_cheat_sheet) && rev.pattern_cheat_sheet.length > 0 && (
         <div className="rm-panel">
-          <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: 'var(--text-primary, #0f172a)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Zap size={18} color="#0284c7" /> Pattern Cheat Sheet (When To Use What)
+          <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Zap size={18} color="var(--primary)" /> Pattern Cheat Sheet (When To Use What)
           </h3>
           <div className="rm-revision-table-wrap">
             <table className="rm-revision-table">
@@ -403,8 +403,8 @@ export function RoadmapRevisionView({
       <div className="rm-compare-grid">
         {Array.isArray(rev.complexity_cheat_sheet) && rev.complexity_cheat_sheet.length > 0 && (
           <div className="rm-panel">
-            <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: 'var(--text-primary, #0f172a)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <Layers size={18} color="#8b5cf6" /> Complexity Cheat Sheet
+            <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Layers size={18} color="var(--primary)" /> Complexity Cheat Sheet
             </h3>
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
               {rev.complexity_cheat_sheet.map((c, idx) => (
@@ -417,7 +417,7 @@ export function RoadmapRevisionView({
                     gap: '10px',
                     padding: '9px 12px',
                     borderRadius: '10px',
-                    background: 'rgba(139, 92, 246, 0.06)',
+                    background: 'var(--subtle-green)',
                     border: '1px solid rgba(139, 92, 246, 0.16)',
                   }}
                 >
@@ -485,10 +485,10 @@ export function RoadmapRevisionView({
 
         {Array.isArray(rev.cpp_tips) && rev.cpp_tips.length > 0 && (
           <div className="rm-panel">
-            <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: '#0284c7', display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Terminal size={18} /> C++17 STL & Interview Tips
             </h3>
-            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13.5px', color: 'var(--text-primary, #0f172a)', lineHeight: 1.5 }}>
+            <ul style={{ margin: 0, paddingLeft: '18px', display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '13.5px', color: 'var(--foreground)', lineHeight: 1.5 }}>
               {rev.cpp_tips.map((tip, idx) => (
                 <li key={idx}>{tip}</li>
               ))}
@@ -502,8 +502,8 @@ export function RoadmapRevisionView({
         <div
           className="rm-panel"
           style={{
-            background: 'linear-gradient(135deg, rgba(14, 165, 233, 0.08), rgba(139, 92, 246, 0.1))',
-            borderColor: 'rgba(99, 102, 241, 0.35)',
+            background: 'var(--subtle-green)',
+            borderColor: 'var(--border)',
           }}
         >
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '12px' }}>
@@ -511,15 +511,15 @@ export function RoadmapRevisionView({
               <span className="rm-badge-primary">
                 <Code2 size={12} /> Coming Up Next — Level {rev.next_level_preview.level}
               </span>
-              <h3 style={{ margin: '8px 0 4px', fontSize: '17px', fontWeight: 800, color: 'var(--text-primary, #0f172a)' }}>
+              <h3 style={{ margin: '8px 0 4px', fontSize: '17px', fontWeight: 800, color: 'var(--foreground)' }}>
                 {rev.next_level_preview.title}
                 {nextLevelTargetCount ? ` (~${nextLevelTargetCount} Problems)` : ''}
               </h3>
-              <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--text-secondary, #475569)', maxWidth: '760px' }}>
+              <p style={{ margin: 0, fontSize: '13.5px', color: 'var(--muted-foreground)', maxWidth: '760px' }}>
                 {rev.next_level_preview.why}
               </p>
             </div>
-            <BookOpen size={28} color="#6366f1" />
+            <BookOpen size={28} color="var(--primary)" />
           </div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', marginTop: '12px' }}>
             {(rev.next_level_preview.topics || []).map((t, idx) => (

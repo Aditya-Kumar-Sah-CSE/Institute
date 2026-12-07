@@ -80,24 +80,23 @@ const starters: Record<CodeLanguage, string> = {
   <style>
     body {
       font-family: system-ui, -apple-system, sans-serif;
-      background: #0f172a;
-      color: #f8fafc;
+      background: #090909;
+      color: #f4f4f5;
       padding: 20px;
       display: grid;
       place-items: center;
       min-height: 80vh;
     }
     .card {
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.1);
+      background: #151515;
+      border: 1px solid #292929;
       padding: 24px;
       border-radius: 12px;
       text-align: center;
-      backdrop-filter: blur(10px);
     }
     button {
-      background: #06b6d4;
-      color: white;
+      background: #22c55e;
+      color: #052e16;
       border: none;
       padding: 8px 16px;
       border-radius: 6px;
@@ -1543,8 +1542,8 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               alignItems: 'center',
               justifyContent: 'center',
               gap: '4px',
-              background: workspaceMode === 'cloud' ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
-              color: workspaceMode === 'cloud' ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+              background: workspaceMode === 'cloud' ? 'var(--subtle-green)' : 'transparent',
+              color: workspaceMode === 'cloud' ? 'var(--primary)' : 'var(--text-secondary)',
               transition: 'all 0.2s'
             }}
           >
@@ -1564,8 +1563,8 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               alignItems: 'center',
               justifyContent: 'center',
               gap: '4px',
-              background: workspaceMode === 'local' ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
-              color: workspaceMode === 'local' ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+              background: workspaceMode === 'local' ? 'var(--subtle-green)' : 'transparent',
+              color: workspaceMode === 'local' ? 'var(--primary)' : 'var(--text-secondary)',
               transition: 'all 0.2s'
             }}
           >
@@ -1608,9 +1607,9 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               justifyContent: 'center',
               gap: '6px',
               borderRadius: '4px',
-              border: '1px solid var(--glass-border)',
-              background: 'rgba(6, 182, 212, 0.05)',
-              color: 'var(--neon-cyan)',
+              border: '1px solid var(--border)',
+              background: 'var(--subtle-green)',
+              color: 'var(--primary)',
               fontWeight: 600,
               flexShrink: 0
             }}
@@ -1628,9 +1627,9 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               justifyContent: 'space-between',
               gap: '6px',
               borderRadius: '4px',
-              border: '1px solid var(--glass-border)',
-              background: 'rgba(6, 182, 212, 0.05)',
-              color: 'var(--neon-cyan)',
+              border: '1px solid var(--border)',
+              background: 'var(--subtle-green)',
+              color: 'var(--primary)',
               fontWeight: 600,
               flexShrink: 0,
               padding: '0 8px'
@@ -1854,9 +1853,9 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 borderRadius: '4px',
-                border: '1px solid var(--glass-border)',
-                background: activeTab === 'input' && !isConsoleCollapsed ? 'rgba(0, 240, 255, 0.15)' : 'transparent',
-                color: activeTab === 'input' && !isConsoleCollapsed ? 'var(--neon-cyan)' : 'var(--text-secondary)'
+                border: '1px solid var(--border)',
+                background: activeTab === 'input' && !isConsoleCollapsed ? 'var(--subtle-green)' : 'transparent',
+                color: activeTab === 'input' && !isConsoleCollapsed ? 'var(--primary)' : 'var(--text-secondary)'
               }}
             >
               <FileText size={13} /> Testcase
@@ -1881,9 +1880,9 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 borderRadius: '4px',
-                border: '1px solid var(--glass-border)',
-                background: activeTab === 'output' && !isConsoleCollapsed ? 'rgba(0, 240, 255, 0.15)' : 'transparent',
-                color: activeTab === 'output' && !isConsoleCollapsed ? 'var(--neon-cyan)' : 'var(--text-secondary)'
+                border: '1px solid var(--border)',
+                background: activeTab === 'output' && !isConsoleCollapsed ? 'var(--subtle-green)' : 'transparent',
+                color: activeTab === 'output' && !isConsoleCollapsed ? 'var(--primary)' : 'var(--text-secondary)'
               }}
             >
               <BarChart2 size={13} /> Output
@@ -1908,7 +1907,7 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 borderRadius: '4px',
-                border: '1px solid var(--glass-border)',
+                border: '1px solid var(--border)',
                 background: activeTab === 'error' && !isConsoleCollapsed ? 'rgba(239, 68, 68, 0.12)' : 'transparent',
                 color: activeTab === 'error' && !isConsoleCollapsed ? '#ef4444' : 'var(--text-secondary)'
               }}
@@ -1935,9 +1934,9 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                 fontWeight: 'bold',
                 cursor: 'pointer',
                 borderRadius: '4px',
-                border: '1px solid var(--glass-border)',
-                background: activeTab === 'terminal' && !isConsoleCollapsed ? 'rgba(0, 240, 255, 0.15)' : 'transparent',
-                color: activeTab === 'terminal' && !isConsoleCollapsed ? 'var(--neon-cyan)' : 'var(--text-secondary)'
+                border: '1px solid var(--border)',
+                background: activeTab === 'terminal' && !isConsoleCollapsed ? 'var(--subtle-green)' : 'transparent',
+                color: activeTab === 'terminal' && !isConsoleCollapsed ? 'var(--primary)' : 'var(--text-secondary)'
               }}
             >
               <Terminal size={13} /> Browser Shell
@@ -1963,9 +1962,9 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                   fontWeight: 'bold',
                   cursor: 'pointer',
                   borderRadius: '4px',
-                  border: '1px solid var(--glass-border)',
-                  background: activeTab === 'preview' && !isConsoleCollapsed ? 'rgba(0, 240, 255, 0.15)' : 'transparent',
-                  color: activeTab === 'preview' && !isConsoleCollapsed ? 'var(--neon-cyan)' : 'var(--text-secondary)'
+                  border: '1px solid var(--border)',
+                  background: activeTab === 'preview' && !isConsoleCollapsed ? 'var(--subtle-green)' : 'transparent',
+                  color: activeTab === 'preview' && !isConsoleCollapsed ? 'var(--primary)' : 'var(--text-secondary)'
                 }}
               >
                 <Globe size={13} /> UI Preview
@@ -2038,7 +2037,7 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               disabled={running}
               title="Run Code (Ctrl+Enter)"
               className="oj-icon-btn"
-              style={{ color: 'var(--neon-cyan)', border: '1px solid rgba(6, 182, 212, 0.25)', padding: '6px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
+              style={{ color: 'var(--primary)', border: '1px solid var(--border)', background: 'var(--subtle-green)', padding: '6px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
             >
               <Play size={14} fill="currentColor" />
             </button>
@@ -2096,7 +2095,7 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               flexDirection: 'column',
               alignItems: 'center',
               justifyContent: 'center',
-              background: 'radial-gradient(circle at center, rgba(30,41,59,0.8) 0%, rgba(15,23,42,1) 100%)',
+              background: 'var(--secondary)',
               padding: '24px',
               gap: '16px',
               position: 'relative'
@@ -2255,9 +2254,9 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                           gap: '6px',
                           padding: '6px 12px',
                           borderRadius: '6px',
-                          border: '1px solid var(--glass-border)',
-                          background: idx === activeTestcaseIdx ? 'rgba(0, 240, 255, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-                          color: idx === activeTestcaseIdx ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                          border: '1px solid var(--border)',
+                          background: idx === activeTestcaseIdx ? 'var(--subtle-green)' : 'var(--secondary)',
+                          color: idx === activeTestcaseIdx ? 'var(--primary)' : 'var(--text-secondary)',
                           cursor: 'pointer',
                           fontSize: '11px',
                           fontWeight: 'bold',
@@ -2401,10 +2400,10 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                               gap: '6px',
                               padding: '6px 12px',
                               borderRadius: '6px',
-                              border: '1px solid var(--glass-border)',
-                              background: idx === activeTestcaseIdx ? 'rgba(0, 240, 255, 0.15)' : 'rgba(255, 255, 255, 0.03)',
+                              border: '1px solid var(--border)',
+                              background: idx === activeTestcaseIdx ? 'var(--subtle-green)' : 'var(--secondary)',
                               color: idx === activeTestcaseIdx 
-                                ? 'var(--neon-cyan)' 
+                                ? 'var(--primary)' 
                                 : hasOutcome 
                                   ? (matched ? '#10b981' : '#ef4444')
                                   : 'var(--text-secondary)',
@@ -2696,8 +2695,8 @@ function FileExplorerItem({
           justifyContent: 'space-between',
           padding: '6px 8px',
           paddingLeft: `${depth * 12 + 8}px`,
-          background: isActive ? 'rgba(6, 182, 212, 0.12)' : 'transparent',
-          borderLeft: isActive ? '2px solid var(--neon-cyan)' : '2px solid transparent',
+          background: isActive ? 'var(--subtle-green)' : 'transparent',
+          borderLeft: isActive ? '2px solid var(--primary)' : '2px solid transparent',
           cursor: 'pointer',
           borderRadius: '4px',
           transition: 'all 0.15s',
@@ -3027,10 +3026,10 @@ function PromptModal({
           style={{
             width: '100%',
             padding: '10px 14px',
-            background: 'rgba(15, 23, 42, 0.6)',
-            border: '1px solid var(--glass-border)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
             borderRadius: '6px',
-            color: 'var(--text-primary)',
+            color: 'var(--foreground)',
             fontSize: 'var(--text-sm)',
             outline: 'none',
             transition: 'border-color 0.2s',

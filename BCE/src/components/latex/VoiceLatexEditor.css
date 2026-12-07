@@ -173,8 +173,8 @@
   padding: 0.35rem 0.75rem;
   border-radius: 6px;
   background: transparent;
-  border: none;
-  color: #94a3b8;
+  border: 1px solid transparent;
+  color: var(--muted-foreground);
   font-size: 0.8rem;
   font-weight: 500;
   cursor: pointer;
@@ -182,9 +182,9 @@
 }
 
 .lang-chip.active {
-  background: rgba(6, 182, 212, 0.2);
-  color: #38bdf8;
-  border: 1px solid rgba(6, 182, 212, 0.4);
+  background: var(--subtle-green);
+  color: var(--primary);
+  border: 1px solid var(--subtle-green-border, var(--primary));
 }
 
 .cheatsheet-toggle-btn {
@@ -193,16 +193,17 @@
   gap: 0.4rem;
   padding: 0.5rem 0.85rem;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--foreground);
   font-size: 0.82rem;
   cursor: pointer;
 }
 
 .cheatsheet-toggle-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
+  background: var(--subtle-green);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .transcript-feedback-bar {
@@ -217,19 +218,19 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.5rem 0.85rem;
-  background: rgba(6, 182, 212, 0.08);
-  border: 1px solid rgba(6, 182, 212, 0.2);
+  background: var(--subtle-green);
+  border: 1px solid var(--subtle-green-border, var(--border));
   border-radius: 8px;
   font-size: 0.85rem;
 }
 
 .transcript-label {
-  color: #38bdf8;
+  color: var(--primary);
   font-weight: 600;
 }
 
 .transcript-text {
-  color: #f1f5f9;
+  color: var(--foreground);
   font-style: italic;
 }
 
@@ -265,18 +266,18 @@
 .voice-test-badge {
   padding: 0.25rem 0.6rem;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--foreground);
   font-size: 0.78rem;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .voice-test-badge:hover {
-  background: rgba(59, 130, 246, 0.15);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: var(--subtle-green);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 /* Symbol Toolbar */
@@ -284,8 +285,8 @@
   display: flex;
   align-items: center;
   gap: 0.75rem;
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.6rem 1rem;
   margin-bottom: 1.25rem;
@@ -295,7 +296,7 @@
 .toolbar-label {
   font-size: 0.8rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   white-space: nowrap;
 }
 
@@ -309,9 +310,9 @@
 .symbol-chip {
   padding: 0.3rem 0.65rem;
   border-radius: 6px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #e2e8f0;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--foreground);
   font-size: 0.8rem;
   white-space: nowrap;
   cursor: pointer;
@@ -319,9 +320,9 @@
 }
 
 .symbol-chip:hover {
-  background: rgba(6, 182, 212, 0.2);
-  border-color: rgba(6, 182, 212, 0.4);
-  color: #38bdf8;
+  background: var(--subtle-green);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 /* Main Grid Layout */
@@ -346,8 +347,8 @@
 }
 
 .latex-editor-wrapper {
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: #141414;
+  border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
   display: flex;
@@ -360,7 +361,7 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.75rem 1rem;
-  background: rgba(30, 41, 59, 0.7);
+  background: #1c1c1c;
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -414,13 +415,13 @@
   display: flex;
   flex: 1;
   overflow: hidden;
-  background: #090d16;
+  background: #0e0e0e;
 }
 
 .line-numbers {
   padding: 0.75rem 0.5rem;
-  background: rgba(15, 23, 42, 0.9);
-  border-right: 1px solid rgba(255, 255, 255, 0.05);
+  background: #141414;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
   user-select: none;
   text-align: right;
   min-width: 40px;
@@ -482,10 +483,10 @@
 .preview-tab-bar {
   display: flex;
   gap: 0.4rem;
-  background: rgba(15, 23, 42, 0.8);
+  background: var(--secondary);
   padding: 0.3rem;
   border-radius: 10px;
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  border: 1px solid var(--border);
 }
 
 .preview-tab-btn {
@@ -497,23 +498,23 @@
   padding: 0.5rem;
   border-radius: 8px;
   background: transparent;
-  border: none;
-  color: #94a3b8;
+  border: 1px solid transparent;
+  color: var(--muted-foreground);
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
 }
 
 .preview-tab-btn.active {
-  background: rgba(6, 182, 212, 0.2);
-  color: #38bdf8;
-  border: 1px solid rgba(6, 182, 212, 0.4);
+  background: var(--subtle-green);
+  color: var(--primary);
+  border: 1px solid var(--subtle-green-border, var(--primary));
 }
 
 .preview-render-container {
   height: 460px;
-  background: #0f172a;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 12px;
   overflow: hidden;
   display: flex;
@@ -532,8 +533,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 0.65rem 1rem;
-  background: rgba(30, 41, 59, 0.7);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--secondary);
+  border-bottom: 1px solid var(--border);
 }
 
 .preview-title {
@@ -542,6 +543,7 @@
   gap: 0.5rem;
   font-weight: 600;
   font-size: 0.88rem;
+  color: var(--foreground);
 }
 
 .zoom-controls {
@@ -553,15 +555,15 @@
 .zoom-btn, .preview-copy-btn {
   padding: 0.3rem;
   border-radius: 4px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--foreground);
   cursor: pointer;
 }
 
 .zoom-indicator {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   padding: 0 0.3rem;
 }
 
@@ -569,12 +571,12 @@
   flex: 1;
   padding: 1.5rem;
   overflow: auto;
-  background: #0b0f19;
+  background: var(--background);
 }
 
 .katex-formula-card {
-  background: rgba(30, 41, 59, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 1.25rem;
   margin-bottom: 1rem;
@@ -660,8 +662,8 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 0.75rem;
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 10px;
   padding: 0.75rem 1rem;
 }
@@ -684,21 +686,21 @@
 }
 
 .export-btn.primary {
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-  border: none;
-  color: #ffffff;
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: var(--primary-foreground);
 }
 
 .export-btn.secondary {
-  background: rgba(16, 185, 129, 0.15);
-  border: 1px solid rgba(16, 185, 129, 0.4);
-  color: #34d399;
+  background: var(--subtle-green);
+  border: 1px solid var(--subtle-green-border, var(--primary));
+  color: var(--primary);
 }
 
 .export-btn.outline {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  color: #cbd5e1;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--foreground);
 }
 
 .export-btn:hover {
@@ -707,9 +709,9 @@
 
 /* Template Library Catalog */
 .template-library-container {
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 12px;
   padding: 1.5rem;
 }
 
@@ -725,7 +727,7 @@
 .template-header h2 {
   font-size: 1.15rem;
   font-weight: 700;
-  color: #f1f5f9;
+  color: var(--foreground);
   margin: 0;
 }
 
@@ -741,16 +743,16 @@
   transform: translateY(-50%);
   width: 16px;
   height: 16px;
-  color: #64748b;
+  color: var(--muted-foreground);
 }
 
 .search-input-wrapper input {
   width: 100%;
   padding: 0.5rem 0.75rem 0.5rem 2.4rem;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--input);
+  border: 1px solid var(--border);
   border-radius: 8px;
-  color: #e2e8f0;
+  color: var(--foreground);
   font-size: 0.85rem;
   outline: none;
 }
@@ -768,18 +770,18 @@
   gap: 0.4rem;
   padding: 0.45rem 0.85rem;
   border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
-  color: #94a3b8;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
   font-size: 0.82rem;
   cursor: pointer;
   white-space: nowrap;
 }
 
 .category-tab.active {
-  background: rgba(59, 130, 246, 0.2);
-  border-color: rgba(59, 130, 246, 0.4);
-  color: #60a5fa;
+  background: var(--subtle-green);
+  border-color: var(--primary);
+  color: var(--primary);
 }
 
 .templates-grid {
@@ -789,9 +791,9 @@
 }
 
 .template-card {
-  background: rgba(30, 41, 59, 0.5);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 12px;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  border-radius: 10px;
   padding: 1.25rem;
   cursor: pointer;
   transition: all 0.2s ease;
@@ -799,13 +801,13 @@
 
 .template-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(6, 182, 212, 0.4);
-  background: rgba(30, 41, 59, 0.8);
+  border-color: var(--primary);
+  background: var(--subtle-green);
 }
 
 .template-card.selected {
-  border-color: #06b6d4;
-  background: rgba(6, 182, 212, 0.1);
+  border-color: var(--primary);
+  background: var(--subtle-green);
 }
 
 .template-card-header {
@@ -824,22 +826,22 @@
   text-transform: uppercase;
 }
 
-.badge-math { background: rgba(59, 130, 246, 0.2); color: #60a5fa; }
-.badge-physics { background: rgba(168, 85, 247, 0.2); color: #c084fc; }
-.badge-chemistry { background: rgba(16, 185, 129, 0.2); color: #34d399; }
-.badge-exam { background: rgba(245, 158, 11, 0.2); color: #fbbf24; }
-.badge-resume { background: rgba(236, 72, 153, 0.2); color: #f472b6; }
+.badge-math { background: var(--subtle-green); color: var(--primary); }
+.badge-physics { background: var(--secondary); color: var(--foreground); border: 1px solid var(--border); }
+.badge-chemistry { background: var(--subtle-green); color: var(--success); }
+.badge-exam { background: var(--warning-subtle, rgba(245, 158, 11, 0.2)); color: var(--warning); }
+.badge-resume { background: var(--secondary); color: var(--muted-foreground); border: 1px solid var(--border); }
 
 .template-card h3 {
   font-size: 0.95rem;
   font-weight: 600;
-  color: #f8fafc;
+  color: var(--foreground);
   margin: 0;
 }
 
 .template-desc {
   font-size: 0.82rem;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   line-height: 1.4;
   margin-bottom: 0.75rem;
 }
@@ -852,13 +854,13 @@
 
 .tag-pill {
   font-size: 0.72rem;
-  color: #64748b;
+  color: var(--muted-foreground);
 }
 
 .voice-cheatsheet-modal {
   margin-top: 1rem;
-  background: #090d16;
-  border: 1px solid rgba(6, 182, 212, 0.3);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: 12px;
   padding: 1.25rem;
 }
@@ -873,7 +875,7 @@
 .cheatsheet-header h3 {
   margin: 0;
   font-size: 0.95rem;
-  color: #38bdf8;
+  color: var(--primary);
 }
 
 .cheatsheet-grid {
@@ -883,7 +885,8 @@
 }
 
 .command-card {
-  background: rgba(30, 41, 59, 0.4);
+  background: var(--secondary);
+  border: 1px solid var(--border);
   border-radius: 8px;
   padding: 0.75rem;
 }
@@ -891,11 +894,11 @@
 .command-card h4 {
   margin: 0 0 0.4rem 0;
   font-size: 0.85rem;
-  color: #f1f5f9;
+  color: var(--foreground);
 }
 
 .command-card p {
   margin: 0.2rem 0;
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--muted-foreground);
 }

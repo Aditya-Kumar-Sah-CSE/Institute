@@ -189,9 +189,9 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
                   fontSize: '11px',
                   fontWeight: 700,
                   cursor: 'pointer',
-                  border: importPlatform === plat ? '1px solid var(--neon-cyan)' : '1px solid rgba(255,255,255,0.1)',
-                  background: importPlatform === plat ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
-                  color: importPlatform === plat ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                  border: importPlatform === plat ? '1px solid var(--primary)' : '1px solid var(--border)',
+                  background: importPlatform === plat ? 'var(--subtle-green)' : 'transparent',
+                  color: importPlatform === plat ? 'var(--primary)' : 'var(--muted-foreground)',
                   transition: 'all 0.2s'
                 }}
               >
@@ -218,11 +218,11 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
               flex: '1 1 240px',
               minWidth: '200px',
               height: '42px',
-              background: 'var(--bg-input, rgba(0,0,0,0.3))',
-              border: '1px solid var(--border-default, rgba(255,255,255,0.12))',
+              background: 'var(--input)',
+              border: '1px solid var(--border)',
               borderRadius: '8px',
               padding: '0 14px',
-              color: 'var(--text-main)',
+              color: 'var(--foreground)',
               fontSize: '13.5px',
               outline: 'none',
               boxSizing: 'border-box'
@@ -235,17 +235,17 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
               height: '42px',
               padding: '0 20px',
               borderRadius: '8px',
-              background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-              color: '#fff',
-              border: 'none',
-              fontWeight: 800,
+              background: 'var(--primary)',
+              color: 'var(--primary-foreground)',
+              border: '1px solid var(--primary)',
+              fontWeight: 700,
               fontSize: '13px',
               cursor: 'pointer',
               display: 'inline-flex',
               alignItems: 'center',
               gap: '6px',
               flexShrink: 0,
-              boxShadow: '0 4px 15px rgba(6,182,212,0.2)'
+              boxShadow: 'var(--shadow-sm)'
             }}
           >
             {importing ? 'Importing...' : 'Import & Solve →'}
@@ -306,9 +306,9 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
                 style={{
                   height: '38px',
                   padding: '0 14px',
-                  background: showFilters ? 'rgba(6,182,212,0.15)' : 'rgba(255,255,255,0.05)',
-                  border: showFilters ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
-                  color: showFilters ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                  background: showFilters ? 'var(--subtle-green)' : 'var(--secondary)',
+                  border: showFilters ? '1px solid var(--primary)' : '1px solid var(--border)',
+                  color: showFilters ? 'var(--primary)' : 'var(--muted-foreground)',
                   borderRadius: '8px',
                   cursor: 'pointer',
                   display: 'inline-flex',
@@ -352,8 +352,8 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
               flexWrap: 'wrap',
               gap: '12px',
               padding: '12px 16px',
-              background: 'rgba(15, 18, 26, 0.6)',
-              border: '1px solid var(--glass-border)',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
               borderRadius: '8px'
             }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
@@ -369,9 +369,9 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
                       fontSize: '11px',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      border: platform === plat ? '1px solid var(--neon-cyan)' : '1px solid transparent',
-                      background: platform === plat ? 'rgba(6, 182, 212, 0.2)' : 'rgba(255,255,255,0.05)',
-                      color: platform === plat ? 'var(--neon-cyan)' : 'var(--text-secondary)'
+                      border: platform === plat ? '1px solid var(--primary)' : '1px solid var(--border)',
+                      background: platform === plat ? 'var(--subtle-green)' : 'var(--card)',
+                      color: platform === plat ? 'var(--primary)' : 'var(--muted-foreground)'
                     }}
                   >
                     {plat}
@@ -392,9 +392,9 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
                       fontSize: '11px',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      border: difficulty === diff ? '1px solid var(--neon-purple)' : '1px solid transparent',
-                      background: difficulty === diff ? 'rgba(124, 58, 237, 0.2)' : 'rgba(255,255,255,0.05)',
-                      color: difficulty === diff ? 'var(--neon-purple)' : 'var(--text-secondary)'
+                      border: difficulty === diff ? '1px solid var(--primary)' : '1px solid var(--border)',
+                      background: difficulty === diff ? 'var(--subtle-green)' : 'var(--card)',
+                      color: difficulty === diff ? 'var(--primary)' : 'var(--muted-foreground)'
                     }}
                   >
                     {diff}
@@ -420,20 +420,20 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
           justifyContent: 'center',
           textAlign: 'center',
           padding: '40px 20px',
-          background: 'rgba(20, 20, 28, 0.3)',
-          border: '1px dashed var(--glass-border)',
-          borderRadius: '16px',
+          background: 'var(--card)',
+          border: '1px dashed var(--border)',
+          borderRadius: '12px',
           gap: '12px'
         }}>
           <div style={{
             width: '60px',
             height: '60px',
             borderRadius: '50%',
-            background: 'rgba(6, 182, 212, 0.1)',
-            border: '1px solid rgba(6, 182, 212, 0.3)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--subtle-green-border, var(--border))',
             display: 'grid',
             placeItems: 'center',
-            color: 'var(--neon-cyan)'
+            color: 'var(--primary)'
           }}>
             <Code2 size={28} />
           </div>

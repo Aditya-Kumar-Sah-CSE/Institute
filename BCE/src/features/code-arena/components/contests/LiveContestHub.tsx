@@ -105,17 +105,17 @@ export default function LiveContestHub({ contest, onClose }: LiveContestHubProps
 
   return (
     <div className="live-contest-hub" style={{
-      background: '#090d16',
-      border: '1px solid rgba(239, 68, 68, 0.4)',
+      background: 'var(--card)',
+      border: '1px solid var(--border)',
       borderRadius: 'var(--radius-lg)',
       overflow: 'hidden',
       marginBottom: '24px',
-      boxShadow: '0 12px 40px rgba(239, 68, 68, 0.15)',
+      boxShadow: 'var(--shadow-card)',
     }}>
       {/* Contest Header */}
       <div style={{
-        background: 'linear-gradient(90deg, rgba(239, 68, 68, 0.2), rgba(15, 23, 42, 0.8))',
-        borderBottom: '1px solid rgba(239, 68, 68, 0.3)',
+        background: 'var(--secondary)',
+        borderBottom: '1px solid var(--border)',
         padding: '12px 20px',
         display: 'flex',
         alignItems: 'center',
@@ -128,7 +128,7 @@ export default function LiveContestHub({ contest, onClose }: LiveContestHubProps
             display: 'inline-flex',
             alignItems: 'center',
             gap: '4px',
-            background: '#ef4444',
+            background: '#dc2626',
             color: '#fff',
             padding: '3px 10px',
             borderRadius: '12px',
@@ -137,18 +137,18 @@ export default function LiveContestHub({ contest, onClose }: LiveContestHubProps
           }}>
             <Radio size={12} /> LIVE CONTEST
           </span>
-          <h2 style={{ margin: 0, fontSize: 'var(--text-md)', fontWeight: 800, color: '#fff' }}>
+          <h2 style={{ margin: 0, fontSize: 'var(--text-md)', fontWeight: 800, color: 'var(--foreground)' }}>
             {contest.title}
           </h2>
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#ef4444', fontWeight: 800 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '13px', color: '#dc2626', fontWeight: 800 }}>
             <Timer size={16} />
             <span>Ends in {formatTimeRemaining(contest.endTime)}</span>
           </div>
           {onClose && (
-            <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '12px' }}>
+            <button onClick={onClose} style={{ background: 'transparent', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', fontSize: '12px' }}>
               ✕ Close
             </button>
           )}
@@ -158,8 +158,8 @@ export default function LiveContestHub({ contest, onClose }: LiveContestHubProps
       {/* Problem Tabs */}
       <div style={{
         display: 'flex',
-        background: 'rgba(0, 0, 0, 0.4)',
-        borderBottom: '1px solid var(--glass-border)',
+        background: 'var(--secondary)',
+        borderBottom: '1px solid var(--border)',
         padding: '0 16px',
         gap: '4px',
         overflowX: 'auto',
@@ -175,9 +175,9 @@ export default function LiveContestHub({ contest, onClose }: LiveContestHubProps
               borderTop: 'none',
               borderLeft: 'none',
               borderRight: 'none',
-              background: activeProblemIdx === idx ? 'rgba(255, 255, 255, 0.08)' : 'transparent',
-              color: activeProblemIdx === idx ? 'var(--neon-emerald)' : 'var(--text-muted)',
-              borderBottom: activeProblemIdx === idx ? '2px solid var(--neon-emerald)' : '2px solid transparent',
+              background: activeProblemIdx === idx ? 'var(--subtle-green)' : 'transparent',
+              color: activeProblemIdx === idx ? 'var(--primary)' : 'var(--muted-foreground)',
+              borderBottom: activeProblemIdx === idx ? '2px solid var(--primary)' : '2px solid transparent',
               cursor: 'pointer',
               display: 'flex',
               alignItems: 'center',
@@ -195,34 +195,34 @@ export default function LiveContestHub({ contest, onClose }: LiveContestHubProps
         display: 'grid',
         gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))',
         gap: '1px',
-        background: 'var(--glass-border)',
+        background: 'var(--border)',
       }}>
         {/* Left Column: Problem Statement */}
-        <div style={{ background: '#0b0f19', padding: '16px 20px', overflowY: 'auto', maxHeight: '520px' }}>
-          <h3 style={{ margin: '0 0 8px 0', fontSize: '15px', color: 'var(--text-main)' }}>{activeProblem.title}</h3>
-          <p style={{ margin: '0 0 14px 0', fontSize: '11px', color: 'var(--neon-cyan)', fontWeight: 600 }}>{activeProblem.constraints}</p>
+        <div style={{ background: 'var(--card)', padding: '16px 20px', overflowY: 'auto', maxHeight: '520px' }}>
+          <h3 style={{ margin: '0 0 8px 0', fontSize: '15px', color: 'var(--foreground)' }}>{activeProblem.title}</h3>
+          <p style={{ margin: '0 0 14px 0', fontSize: '11px', color: 'var(--primary)', fontWeight: 600 }}>{activeProblem.constraints}</p>
 
           <div
             dangerouslySetInnerHTML={{ __html: activeProblem.statement }}
-            style={{ fontSize: '13px', color: '#cbd5e1', lineHeight: '1.6', marginBottom: '16px' }}
+            style={{ fontSize: '13px', color: 'var(--muted-foreground)', lineHeight: '1.6', marginBottom: '16px' }}
           />
 
-          <div style={{ background: 'rgba(0,0,0,0.3)', padding: '12px', borderRadius: '6px', border: '1px solid var(--glass-border)' }}>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', color: 'var(--text-muted)' }}>Sample Input:</h4>
-            <pre style={{ margin: '0 0 10px 0', background: '#070a10', padding: '8px', borderRadius: '4px', fontSize: '11px', color: 'var(--neon-green)', fontFamily: 'monospace' }}>
+          <div style={{ background: 'var(--secondary)', padding: '12px', borderRadius: '6px', border: '1px solid var(--border)' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', color: 'var(--muted-foreground)' }}>Sample Input:</h4>
+            <pre style={{ margin: '0 0 10px 0', background: '#141414', padding: '8px', borderRadius: '4px', fontSize: '11px', color: '#4ade80', fontFamily: 'monospace' }}>
               {activeProblem.sampleInput}
             </pre>
-            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', color: 'var(--text-muted)' }}>Sample Output:</h4>
-            <pre style={{ margin: 0, background: '#070a10', padding: '8px', borderRadius: '4px', fontSize: '11px', color: 'var(--neon-cyan)', fontFamily: 'monospace' }}>
+            <h4 style={{ margin: '0 0 6px 0', fontSize: '12px', color: 'var(--muted-foreground)' }}>Sample Output:</h4>
+            <pre style={{ margin: 0, background: '#141414', padding: '8px', borderRadius: '4px', fontSize: '11px', color: '#f4f4f5', fontFamily: 'monospace' }}>
               {activeProblem.sampleOutput}
             </pre>
           </div>
         </div>
 
         {/* Right Column: Code Editor & Submission Controls */}
-        <div style={{ background: '#070a10', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+        <div style={{ background: 'var(--card)', padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--text-muted)' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--muted-foreground)' }}>
               <Code2 size={15} />
               <span>Solution Editor</span>
             </div>
@@ -230,9 +230,9 @@ export default function LiveContestHub({ contest, onClose }: LiveContestHubProps
               value={language}
               onChange={(e) => setLanguage(e.target.value as any)}
               style={{
-                background: '#0f172a',
-                border: '1px solid var(--glass-border)',
-                color: 'var(--text-main)',
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
                 fontSize: '11px',
                 padding: '4px 8px',
                 borderRadius: '4px',

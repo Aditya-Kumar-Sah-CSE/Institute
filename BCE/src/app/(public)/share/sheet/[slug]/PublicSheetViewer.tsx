@@ -208,16 +208,15 @@ export default function PublicSheetViewer({
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: '#0b0f19', color: '#f8fafc', paddingBottom: '4rem' }}>
+    <div style={{ minHeight: '100vh', background: 'var(--background)', color: 'var(--foreground)', paddingBottom: '4rem' }}>
       {/* Top Banner Nav */}
       <nav
         style={{
           position: 'sticky',
           top: 0,
           zIndex: 50,
-          background: 'rgba(11, 15, 25, 0.85)',
-          backdropFilter: 'blur(12px)',
-          borderBottom: '1px solid rgba(255, 255, 255, 0.08)',
+          background: 'var(--card)',
+          borderBottom: '1px solid var(--border)',
           padding: '14px 24px',
           display: 'flex',
           justifyContent: 'space-between',
@@ -230,19 +229,19 @@ export default function PublicSheetViewer({
               width: '36px',
               height: '36px',
               borderRadius: '10px',
-              background: 'linear-gradient(135deg, #06b6d4, #a855f7)',
+              background: 'var(--primary)',
               display: 'grid',
               placeItems: 'center',
-              boxShadow: '0 0 16px rgba(6, 182, 212, 0.4)',
+              color: 'var(--primary-foreground)',
             }}
           >
-            <BookOpen size={20} color="white" />
+            <BookOpen size={20} />
           </div>
           <div>
-            <div style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.3px', background: 'linear-gradient(90deg, #fff, #94a3b8)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+            <div style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.3px', color: 'var(--foreground)' }}>
               Debuggerzz Code Arena
             </div>
-            <div style={{ fontSize: '10px', color: '#06b6d4', fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase' }}>
+            <div style={{ fontSize: '10px', color: 'var(--primary)', fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase' }}>
               Public Practice Sheet
             </div>
           </div>
@@ -258,9 +257,9 @@ export default function PublicSheetViewer({
               gap: '6px',
               padding: '8px 16px',
               borderRadius: '8px',
-              background: copied ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255, 255, 255, 0.06)',
-              border: copied ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid rgba(255, 255, 255, 0.12)',
-              color: copied ? '#4ade80' : '#f8fafc',
+              background: copied ? 'var(--subtle-green)' : 'var(--secondary)',
+              border: copied ? '1px solid var(--primary)' : '1px solid var(--border)',
+              color: copied ? 'var(--primary)' : 'var(--foreground)',
               fontSize: '12px',
               fontWeight: 700,
               cursor: 'pointer',
@@ -280,17 +279,13 @@ export default function PublicSheetViewer({
               gap: '6px',
               padding: '8px 16px',
               borderRadius: '8px',
-              background: enrolled
-                ? 'linear-gradient(135deg, #22c55e, #16a34a)'
-                : 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-              color: 'white',
+              background: 'var(--primary)',
+              color: 'var(--primary-foreground)',
               fontSize: '12px',
               fontWeight: 700,
               border: 'none',
               cursor: 'pointer',
-              boxShadow: enrolled
-                ? '0 0 14px rgba(34, 197, 94, 0.3)'
-                : '0 0 14px rgba(6, 182, 212, 0.3)',
+              boxShadow: 'var(--shadow-sm)',
               transition: 'all 0.2s ease',
             }}
           >
@@ -313,11 +308,11 @@ export default function PublicSheetViewer({
         <div
           style={{
             position: 'relative',
-            background: 'linear-gradient(135deg, rgba(15, 23, 42, 0.8), rgba(30, 41, 59, 0.6))',
-            border: '1px solid rgba(255, 255, 255, 0.1)',
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
             borderRadius: '16px',
             padding: '32px',
-            boxShadow: '0 20px 40px rgba(0, 0, 0, 0.4)',
+            boxShadow: 'var(--shadow-card)',
             overflow: 'hidden',
           }}
         >
@@ -342,11 +337,11 @@ export default function PublicSheetViewer({
                   style={{
                     fontSize: '11px',
                     fontWeight: 700,
-                    color: '#06b6d4',
-                    background: 'rgba(6, 182, 212, 0.1)',
+                    color: 'var(--primary)',
+                    background: 'var(--subtle-green)',
                     padding: '3px 10px',
                     borderRadius: '12px',
-                    border: '1px solid rgba(6, 182, 212, 0.2)',
+                    border: '1px solid var(--border)',
                   }}
                 >
                   <Code2 size={11} style={{ display: 'inline', marginRight: '4px' }} />
@@ -354,17 +349,17 @@ export default function PublicSheetViewer({
                 </span>
 
                 {sheet.enrollment_access === 'restricted' && (
-                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#facc15', background: 'rgba(250, 204, 21, 0.1)', padding: '3px 10px', borderRadius: '12px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 700, color: '#d97706', background: 'rgba(245, 158, 11, 0.12)', padding: '3px 10px', borderRadius: '12px' }}>
                     Passcode Required for Arena
                   </span>
                 )}
               </div>
 
-              <h1 style={{ fontSize: '28px', fontWeight: 900, margin: '0 0 10px 0', letterSpacing: '-0.5px', color: '#ffffff' }}>
+              <h1 style={{ fontSize: '28px', fontWeight: 900, margin: '0 0 10px 0', letterSpacing: '-0.5px', color: 'var(--foreground)' }}>
                 {sheet.title}
               </h1>
 
-              <p style={{ fontSize: '14px', color: '#94a3b8', margin: '0 0 16px 0', lineHeight: 1.6, maxWidth: '640px' }}>
+              <p style={{ fontSize: '14px', color: 'var(--muted-foreground)', margin: '0 0 16px 0', lineHeight: 1.6, maxWidth: '640px' }}>
                 {sheet.description || 'Master key algorithm patterns with this curated practice sheet.'}
               </p>
 
@@ -407,16 +402,16 @@ export default function PublicSheetViewer({
                         gap: '8px',
                         padding: '8px 16px',
                         borderRadius: '8px',
-                        background: sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.06)' : 'rgba(6,182,212,0.08)',
-                        border: sheet.attachment_type === 'pdf' ? '1px solid rgba(239,68,68,0.2)' : '1px solid rgba(6,182,212,0.25)',
-                        color: sheet.attachment_type === 'pdf' ? '#f87171' : '#06b6d4',
+                        background: sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.06)' : 'var(--subtle-green)',
+                        border: sheet.attachment_type === 'pdf' ? '1px solid rgba(239,68,68,0.2)' : '1px solid var(--border)',
+                        color: sheet.attachment_type === 'pdf' ? '#ef4444' : 'var(--primary)',
                         fontSize: '12px',
                         fontWeight: 700,
                         textDecoration: 'none',
                         transition: 'all 0.2s ease',
                       }}
-                      onMouseEnter={(e) => { e.currentTarget.style.background = sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.12)' : 'rgba(6,182,212,0.15)'; }}
-                      onMouseLeave={(e) => { e.currentTarget.style.background = sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.06)' : 'rgba(6,182,212,0.08)'; }}
+                      onMouseEnter={(e) => { e.currentTarget.style.background = sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.12)' : 'var(--secondary)'; }}
+                      onMouseLeave={(e) => { e.currentTarget.style.background = sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.06)' : 'var(--subtle-green)'; }}
                     >
                       {sheet.attachment_type === 'pdf' ? <FileText size={14} /> : <Image size={14} />}
                       {sheet.attachment_type === 'pdf' ? 'Download Reference PDF' : 'View Reference Image'}
@@ -433,21 +428,21 @@ export default function PublicSheetViewer({
                       width: '32px',
                       height: '32px',
                       borderRadius: '50%',
-                      background: 'linear-gradient(135deg, #a855f7, #ec4899)',
+                      background: 'var(--primary)',
                       display: 'grid',
                       placeItems: 'center',
                       fontWeight: 700,
                       fontSize: '13px',
-                      color: 'white',
+                      color: 'var(--primary-foreground)',
                     }}
                   >
                     {sheet.creator.name ? sheet.creator.name.charAt(0).toUpperCase() : 'I'}
                   </div>
                   <div>
-                    <div style={{ fontSize: '12px', fontWeight: 700, color: '#f8fafc' }}>
+                    <div style={{ fontSize: '12px', fontWeight: 700, color: 'var(--foreground)' }}>
                       {sheet.creator.name || 'Instructor'}
                     </div>
-                    <div style={{ fontSize: '10px', color: '#64748b' }}>Curator</div>
+                    <div style={{ fontSize: '10px', color: 'var(--muted-foreground)' }}>Curator</div>
                   </div>
                 </div>
               )}
@@ -459,16 +454,16 @@ export default function PublicSheetViewer({
                 display: 'grid',
                 gridTemplateColumns: 'repeat(2, 1fr)',
                 gap: '12px',
-                background: 'rgba(15, 23, 42, 0.6)',
-                border: '1px solid rgba(255, 255, 255, 0.08)',
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
                 borderRadius: '12px',
                 padding: '16px',
                 minWidth: '220px',
               }}
             >
               <div>
-                <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Total Problems</div>
-                <div style={{ fontSize: '22px', fontWeight: 900, color: '#06b6d4' }}>{problems.length}</div>
+                <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 700, textTransform: 'uppercase' }}>Total Problems</div>
+                <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--primary)' }}>{problems.length}</div>
               </div>
               <div>
                 <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Difficulty Mix</div>
@@ -531,9 +526,9 @@ export default function PublicSheetViewer({
                 style={{
                   padding: '6px 14px',
                   borderRadius: '8px',
-                  border: selectedDifficulty === diff ? '1px solid #06b6d4' : '1px solid rgba(255, 255, 255, 0.08)',
-                  background: selectedDifficulty === diff ? 'rgba(6, 182, 212, 0.15)' : 'rgba(255, 255, 255, 0.03)',
-                  color: selectedDifficulty === diff ? '#06b6d4' : '#94a3b8',
+                  border: selectedDifficulty === diff ? '1px solid var(--primary)' : '1px solid var(--border)',
+                  background: selectedDifficulty === diff ? 'var(--subtle-green)' : 'var(--secondary)',
+                  color: selectedDifficulty === diff ? 'var(--primary)' : 'var(--muted-foreground)',
                   fontSize: '11px',
                   fontWeight: 700,
                   cursor: 'pointer',
@@ -549,10 +544,10 @@ export default function PublicSheetViewer({
         {/* Problems List */}
         <section style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {filteredProblems.length === 0 ? (
-            <div style={{ textAlign: 'center', padding: '48px 24px', background: 'rgba(30, 41, 59, 0.3)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.05)' }}>
-              <BookOpen size={32} style={{ color: '#64748b', marginBottom: '12px' }} />
-              <div style={{ fontSize: '14px', fontWeight: 700 }}>No matching problems found</div>
-              <div style={{ fontSize: '12px', color: '#64748b', marginTop: '4px' }}>Try adjusting your search query or filter settings.</div>
+            <div style={{ textAlign: 'center', padding: '48px 24px', background: 'var(--card)', borderRadius: '12px', border: '1px solid var(--border)' }}>
+              <BookOpen size={32} style={{ color: 'var(--muted-foreground)', marginBottom: '12px' }} />
+              <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--foreground)' }}>No matching problems found</div>
+              <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', marginTop: '4px' }}>Try adjusting your search query or filter settings.</div>
             </div>
           ) : (() => {
             const totalPages = Math.max(1, Math.ceil(filteredProblems.length / PROBLEMS_PER_PAGE));
@@ -564,7 +559,7 @@ export default function PublicSheetViewer({
                 {pagedFilteredProblems.map((problem, idx) => {
                   const overallIndex = startIdx + idx + 1;
                   const diffClass = (problem.difficulty || 'EASY').toUpperCase();
-                  const diffColor = diffClass === 'EASY' ? '#4ade80' : diffClass === 'MEDIUM' ? '#facc15' : '#f87171';
+                  const diffColor = diffClass === 'EASY' ? '#16a34a' : diffClass === 'MEDIUM' ? '#d97706' : '#dc2626';
 
                   return (
                     <div
@@ -572,26 +567,26 @@ export default function PublicSheetViewer({
                       className="practice-row-item"
                       style={{
                         borderRadius: '12px',
-                        background: 'rgba(30, 41, 59, 0.4)',
-                        border: '1px solid rgba(255, 255, 255, 0.07)',
+                        background: 'var(--card)',
+                        border: '1px solid var(--border)',
                         transition: 'all 0.15s ease',
                       }}
                       onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(30, 41, 59, 0.7)';
-                        e.currentTarget.style.borderColor = 'rgba(6, 182, 212, 0.3)';
+                        e.currentTarget.style.background = 'var(--secondary)';
+                        e.currentTarget.style.borderColor = 'var(--primary)';
                       }}
                       onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(30, 41, 59, 0.4)';
-                        e.currentTarget.style.borderColor = 'rgba(255, 255, 255, 0.07)';
+                        e.currentTarget.style.background = 'var(--card)';
+                        e.currentTarget.style.borderColor = 'var(--border)';
                       }}
                     >
                       <div className="row-item-left" style={{ gap: '14px' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 800, color: '#64748b', width: '24px' }}>
+                        <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--muted-foreground)', width: '24px' }}>
                           {overallIndex}.
                         </span>
 
                         <div className="row-problem-meta">
-                          <div className="row-problem-title" style={{ fontSize: '14px', fontWeight: 700, color: '#f8fafc' }}>
+                          <div className="row-problem-title" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--foreground)' }}>
                             {problem.title}
                           </div>
 
@@ -600,8 +595,9 @@ export default function PublicSheetViewer({
                               style={{
                                 fontSize: '9px',
                                 fontWeight: 800,
-                                color: '#06b6d4',
-                                background: 'rgba(6, 182, 212, 0.1)',
+                                color: 'var(--primary)',
+                                background: 'var(--subtle-green)',
+                                border: '1px solid var(--border)',
                                 padding: '1px 6px',
                                 borderRadius: '4px',
                               }}
@@ -610,7 +606,7 @@ export default function PublicSheetViewer({
                             </span>
 
                             {(problem.tags || []).slice(0, 3).map((tag) => (
-                              <span key={tag} style={{ fontSize: '9px', color: '#94a3b8' }}>
+                              <span key={tag} style={{ fontSize: '9px', color: 'var(--muted-foreground)' }}>
                                 #{tag}
                               </span>
                             ))}
@@ -689,9 +685,9 @@ export default function PublicSheetViewer({
                               width: '32px',
                               height: '32px',
                               borderRadius: '6px',
-                              background: 'rgba(168, 85, 247, 0.1)',
-                              border: '1px solid rgba(168, 85, 247, 0.3)',
-                              color: '#a855f7',
+                              background: 'var(--secondary)',
+                              border: '1px solid var(--border)',
+                              color: 'var(--foreground)',
                               cursor: 'pointer',
                             }}
                           >
@@ -730,8 +726,8 @@ export default function PublicSheetViewer({
                             gap: '6px',
                             padding: '6px 12px',
                             borderRadius: '6px',
-                            background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
-                            color: 'white',
+                            background: 'var(--primary)',
+                            color: 'var(--primary-foreground)',
                             fontSize: '11px',
                             fontWeight: 700,
                             textDecoration: 'none',
@@ -756,9 +752,9 @@ export default function PublicSheetViewer({
                   const pageNumbers = getVisiblePageNumbers(currentPage, totalPages);
 
                   return (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginTop: '16px', padding: '12px 16px', background: 'rgba(30, 41, 59, 0.4)', borderRadius: '12px', border: '1px solid rgba(255, 255, 255, 0.08)', maxWidth: '100%' }}>
-                      <div style={{ fontSize: '12px', color: '#94a3b8', fontWeight: 600 }}>
-                        Showing <strong style={{ color: '#ffffff' }}>{startIdx + 1}–{Math.min(startIdx + PROBLEMS_PER_PAGE, filteredProblems.length)}</strong> of <strong style={{ color: '#06b6d4' }}>{filteredProblems.length}</strong> problems
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginTop: '16px', padding: '12px 16px', background: 'var(--card)', borderRadius: '12px', border: '1px solid var(--border)', maxWidth: '100%' }}>
+                      <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', fontWeight: 600 }}>
+                        Showing <strong style={{ color: 'var(--foreground)' }}>{startIdx + 1}–{Math.min(startIdx + PROBLEMS_PER_PAGE, filteredProblems.length)}</strong> of <strong style={{ color: 'var(--primary)' }}>{filteredProblems.length}</strong> problems
                       </div>
 
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', maxWidth: '100%', overflowX: 'auto' }}>
@@ -772,9 +768,9 @@ export default function PublicSheetViewer({
                             gap: '4px',
                             padding: '6px 12px',
                             borderRadius: '8px',
-                            background: currentPage === 1 ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.06)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: currentPage === 1 ? '#64748b' : '#f8fafc',
+                            background: 'var(--secondary)',
+                            border: '1px solid var(--border)',
+                            color: currentPage === 1 ? 'var(--muted-foreground)' : 'var(--foreground)',
                             fontSize: '12px',
                             fontWeight: 700,
                             cursor: currentPage === 1 ? 'not-allowed' : 'pointer',
@@ -787,7 +783,7 @@ export default function PublicSheetViewer({
                         {pageNumbers.map((pageNum, idx) => {
                           if (pageNum === '...') {
                             return (
-                              <span key={`dots-${idx}`} style={{ padding: '0 4px', color: '#64748b', fontSize: '12px', fontWeight: 700 }}>
+                              <span key={`dots-${idx}`} style={{ padding: '0 4px', color: 'var(--muted-foreground)', fontSize: '12px', fontWeight: 700 }}>
                                 ...
                               </span>
                             );
@@ -804,9 +800,9 @@ export default function PublicSheetViewer({
                                 height: '32px',
                                 padding: '0 6px',
                                 borderRadius: '8px',
-                                background: currentPage === pNum ? 'linear-gradient(135deg, #06b6d4, #3b82f6)' : 'rgba(255,255,255,0.04)',
-                                border: currentPage === pNum ? 'none' : '1px solid rgba(255, 255, 255, 0.1)',
-                                color: currentPage === pNum ? '#000000' : '#94a3b8',
+                                background: currentPage === pNum ? 'var(--primary)' : 'var(--secondary)',
+                                border: currentPage === pNum ? 'none' : '1px solid var(--border)',
+                                color: currentPage === pNum ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                                 fontSize: '12px',
                                 fontWeight: 800,
                                 cursor: 'pointer',
@@ -853,8 +849,8 @@ export default function PublicSheetViewer({
             marginTop: '20px',
             padding: '24px',
             borderRadius: '12px',
-            background: 'rgba(6, 182, 212, 0.05)',
-            border: '1px solid rgba(6, 182, 212, 0.2)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
             display: 'flex',
             justifyContent: 'space-between',
             alignItems: 'center',
@@ -863,16 +859,16 @@ export default function PublicSheetViewer({
           }}
         >
           <div>
-            <div style={{ fontSize: '15px', fontWeight: 800, color: '#ffffff' }}>Want to track your progress & earn badges?</div>
-            <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>Sign in to Debuggerzz Code Arena to submit code, earn daily streaks, and get certified!</div>
+            <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--foreground)' }}>Want to track your progress & earn badges?</div>
+            <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', marginTop: '2px' }}>Sign in to Debuggerzz Code Arena to submit code, earn daily streaks, and get certified!</div>
           </div>
           <Link
             href={`/login?next=${encodeURIComponent(`/share/sheet/${sheet.slug}`)}`}
             style={{
               padding: '10px 20px',
               borderRadius: '8px',
-              background: '#06b6d4',
-              color: '#000',
+              background: 'var(--primary)',
+              color: 'var(--primary-foreground)',
               fontWeight: 800,
               fontSize: '12px',
               textDecoration: 'none',
@@ -957,8 +953,8 @@ export default function PublicSheetViewer({
           {/* Sheet info summary */}
           <div
             style={{
-              background: 'rgba(6, 182, 212, 0.06)',
-              border: '1px solid rgba(6, 182, 212, 0.15)',
+              background: 'var(--subtle-green)',
+              border: '1px solid var(--border)',
               borderRadius: '12px',
               padding: '16px',
               display: 'flex',
@@ -971,25 +967,26 @@ export default function PublicSheetViewer({
                 width: '44px',
                 height: '44px',
                 borderRadius: '10px',
-                background: 'linear-gradient(135deg, #06b6d4, #a855f7)',
+                background: 'var(--primary)',
                 display: 'grid',
                 placeItems: 'center',
                 flexShrink: 0,
+                color: 'var(--primary-foreground)',
               }}
             >
-              <BookOpen size={22} color="white" />
+              <BookOpen size={22} />
             </div>
             <div>
-              <div style={{ fontSize: '15px', fontWeight: 800, color: '#f8fafc' }}>
+              <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--foreground)' }}>
                 {sheet.title}
               </div>
-              <div style={{ fontSize: '12px', color: '#94a3b8', marginTop: '2px' }}>
+              <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', marginTop: '2px' }}>
                 {problems.length} problems · {sheet.creator?.name ? `by ${sheet.creator.name}` : 'Curated Sheet'}
               </div>
             </div>
           </div>
 
-          <p style={{ fontSize: '13px', color: '#cbd5e1', lineHeight: 1.6, margin: 0 }}>
+          <p style={{ fontSize: '13px', color: 'var(--muted-foreground)', lineHeight: 1.6, margin: 0 }}>
             You&apos;ll be enrolled in this practice sheet. You can track your progress, submit solutions, and earn badges.
           </p>
 
@@ -1019,9 +1016,9 @@ export default function PublicSheetViewer({
               style={{
                 padding: '10px 20px',
                 borderRadius: '8px',
-                background: 'rgba(255, 255, 255, 0.06)',
-                border: '1px solid rgba(255, 255, 255, 0.12)',
-                color: '#94a3b8',
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: enrolling ? 'not-allowed' : 'pointer',
@@ -1038,16 +1035,16 @@ export default function PublicSheetViewer({
               style={{
                 padding: '10px 24px',
                 borderRadius: '8px',
-                background: 'linear-gradient(135deg, #06b6d4, #3b82f6)',
+                background: 'var(--primary)',
                 border: 'none',
-                color: 'white',
+                color: 'var(--primary-foreground)',
                 fontSize: '13px',
                 fontWeight: 700,
                 cursor: enrolling ? 'not-allowed' : 'pointer',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '6px',
-                boxShadow: '0 0 20px rgba(6, 182, 212, 0.3)',
+                boxShadow: 'var(--shadow-sm)',
                 opacity: enrolling ? 0.8 : 1,
                 transition: 'all 0.15s ease',
               }}

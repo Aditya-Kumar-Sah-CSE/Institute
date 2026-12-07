@@ -40,8 +40,8 @@ export default function UnifiedLabWorkspace({ initialTab = 'sql' }: { initialTab
           gap: '10px',
           padding: '10px 14px',
           borderRadius: '12px',
-          background: 'rgba(15, 23, 42, 0.72)',
-          border: '1px solid rgba(148, 163, 184, 0.2)',
+          background: 'var(--card)',
+          border: '1px solid var(--border)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -59,9 +59,9 @@ export default function UnifiedLabWorkspace({ initialTab = 'sql' }: { initialTab
               fontSize: '13px',
               fontWeight: 600,
               cursor: 'pointer',
-              border: activeTab === 'sql' ? '1px solid rgba(6, 182, 212, 0.6)' : '1px solid transparent',
-              background: activeTab === 'sql' ? 'rgba(6, 182, 212, 0.16)' : 'transparent',
-              color: activeTab === 'sql' ? '#22d3ee' : '#94a3b8',
+              border: activeTab === 'sql' ? '1px solid var(--primary)' : '1px solid transparent',
+              background: activeTab === 'sql' ? 'var(--subtle-green)' : 'transparent',
+              color: activeTab === 'sql' ? 'var(--primary)' : 'var(--muted-foreground)',
             }}
           >
             <Database size={15} /> SQL Lab
@@ -80,20 +80,20 @@ export default function UnifiedLabWorkspace({ initialTab = 'sql' }: { initialTab
               fontSize: '13px',
               fontWeight: 600,
               cursor: 'pointer',
-              border: activeTab === 'latex' ? '1px solid rgba(168, 85, 247, 0.6)' : '1px solid transparent',
-              background: activeTab === 'latex' ? 'rgba(168, 85, 247, 0.16)' : 'transparent',
-              color: activeTab === 'latex' ? '#c084fc' : '#94a3b8',
+              border: activeTab === 'latex' ? '1px solid var(--primary)' : '1px solid transparent',
+              background: activeTab === 'latex' ? 'var(--subtle-green)' : 'transparent',
+              color: activeTab === 'latex' ? 'var(--primary)' : 'var(--muted-foreground)',
             }}
           >
             <FileText size={15} /> LaTeX &amp; PDF Lab
           </button>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12px', color: '#94a3b8' }}>
-          <Link href="/dashboard/sql-editor" style={{ color: '#38bdf8', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12px', color: 'var(--muted-foreground)' }}>
+          <Link href="/dashboard/sql-editor" style={{ color: 'var(--primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
             Standalone SQL <ArrowUpRight size={13} />
           </Link>
-          <Link href="/latex-editor" style={{ color: '#c084fc', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+          <Link href="/latex-editor" style={{ color: 'var(--primary)', textDecoration: 'none', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
             Standalone LaTeX <ArrowUpRight size={13} />
           </Link>
         </div>

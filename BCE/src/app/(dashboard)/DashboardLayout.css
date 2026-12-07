@@ -302,13 +302,23 @@ body.sidebar-is-collapsed:not(.agent-drawer-open):not(.mentor-drawer-open) .side
 }
 
 .dashboard-continue-btn--course {
-  background: linear-gradient(135deg, #06b6d4, #0284c7);
-  box-shadow: 0 0 10px rgba(6, 182, 212, 0.35);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
+}
+
+.dashboard-continue-btn--course:hover {
+  background: var(--primary-hover);
 }
 
 .dashboard-continue-btn--sheets {
-  background: linear-gradient(135deg, #10b981, #059669);
-  box-shadow: 0 0 10px rgba(16, 185, 129, 0.35);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
+}
+
+.dashboard-continue-btn--sheets:hover {
+  background: var(--primary-hover);
 }
 
 .dashboard-continue-desktop {
@@ -788,10 +798,10 @@ body.agent-drawer-open .sidebar-wrapper {
   border-radius: 9999px;
   font-size: 11.5px;
   font-weight: 700;
-  color: var(--neon-cyan);
-  background: rgba(6, 182, 212, 0.12);
-  border: 1px solid rgba(6, 182, 212, 0.32);
-  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.2);
+  color: var(--primary);
+  background: var(--subtle-green);
+  border: 1px solid var(--subtle-green-border, var(--border));
+  box-shadow: var(--shadow-sm);
 }
 
 .companion-mascot-svg {

@@ -33,7 +33,7 @@
 .lazy-video-fallback-bg {
   width: 100%;
   height: 100%;
-  background: linear-gradient(135deg, rgba(0,0,0,0.8), rgba(20,20,40,0.8));
+  background: var(--secondary);
 }
 
 .lazy-video-overlay {
@@ -45,9 +45,9 @@
 }
 
 .lazy-video-play-btn {
-  background: linear-gradient(135deg, var(--neon-cyan), #00c9db);
-  color: #0a0a1a;
-  border: none;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border: 1px solid var(--primary);
   border-radius: 50%;
   width: 72px;
   height: 72px;
@@ -55,8 +55,8 @@
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: all 0.3s ease;
-  box-shadow: 0 0 25px rgba(0, 240, 255, 0.4);
+  transition: all 0.2s ease;
+  box-shadow: var(--shadow-md);
 }
 
 .lazy-video-play-btn svg {
@@ -65,7 +65,7 @@
 
 .lazy-video-thumbnail-wrapper:hover .lazy-video-play-btn {
   transform: scale(1.1);
-  box-shadow: 0 0 35px rgba(0, 240, 255, 0.7);
+  box-shadow: 0 8px 24px rgba(22, 163, 74, 0.35);
 }
 
 .lesson-video-frame {

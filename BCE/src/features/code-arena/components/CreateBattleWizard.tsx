@@ -771,7 +771,7 @@ export default function CreateBattleWizard({
                 </div>
 
                 {/* Competitive Scoring Mode & Creator Host Mode */}
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(6, 182, 212, 0.05)', border: '1px solid rgba(6, 182, 212, 0.2)' }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: 'var(--subtle-green)', border: '1px solid var(--border)' }}>
                   <div>
                     <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 700, marginBottom: '6px', color: 'var(--neon-cyan)' }}>
                       Scoring &amp; Ranking Rule
@@ -842,9 +842,9 @@ export default function CreateBattleWizard({
                           fontSize: '11px',
                           fontWeight: 700,
                           cursor: 'pointer',
-                          background: durationMinutes === preset ? 'rgba(6, 182, 212, 0.2)' : 'var(--bg-card)',
-                          border: durationMinutes === preset ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
-                          color: durationMinutes === preset ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                          background: durationMinutes === preset ? 'var(--subtle-green)' : 'var(--card)',
+                          border: durationMinutes === preset ? '1px solid var(--primary)' : '1px solid var(--border)',
+                          color: durationMinutes === preset ? 'var(--primary)' : 'var(--muted-foreground)',
                         }}
                       >
                         {preset < 60 ? `${preset}m` : `${preset / 60}h${preset % 60 ? ` ${preset % 60}m` : ''}`}
@@ -966,9 +966,9 @@ export default function CreateBattleWizard({
                             fontSize: '10px',
                             fontWeight: 700,
                             cursor: 'pointer',
-                            background: maxParticipants === cap ? 'rgba(6, 182, 212, 0.2)' : 'var(--bg-card)',
-                            border: maxParticipants === cap ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
-                            color: maxParticipants === cap ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                            background: maxParticipants === cap ? 'var(--subtle-green)' : 'var(--card)',
+                            border: maxParticipants === cap ? '1px solid var(--primary)' : '1px solid var(--border)',
+                            color: maxParticipants === cap ? 'var(--primary)' : 'var(--muted-foreground)',
                           }}
                         >
                           {cap}
@@ -1177,7 +1177,7 @@ export default function CreateBattleWizard({
                       <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '4px' }}>
                         Partner / Other Logo (Top-Right of Certificate - PNG, JPG, SVG)
                       </label>
-                      <span style={{ display: 'block', fontSize: '10px', color: '#38bdf8', marginBottom: '6px' }}>
+                      <span style={{ display: 'block', fontSize: '10px', color: 'var(--primary)', marginBottom: '6px' }}>
                         Debuggerzz logo stays permanently anchored on the Top-Left of every certificate.
                       </span>
                       
@@ -1209,9 +1209,9 @@ export default function CreateBattleWizard({
                             gap: '8px',
                             padding: '8px 16px',
                             borderRadius: 'var(--radius-sm)',
-                            background: 'rgba(6, 182, 212, 0.1)',
-                            border: '1px solid rgba(6, 182, 212, 0.3)',
-                            color: 'var(--neon-cyan)',
+                            background: 'var(--subtle-green)',
+                            border: '1px solid var(--border)',
+                            color: 'var(--primary)',
                             fontSize: '12px',
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -1306,9 +1306,9 @@ export default function CreateBattleWizard({
                             gap: '8px',
                             padding: '8px 16px',
                             borderRadius: 'var(--radius-sm)',
-                            background: 'rgba(168, 85, 247, 0.1)',
-                            border: '1px solid rgba(168, 85, 247, 0.3)',
-                            color: '#c084fc',
+                            background: 'var(--subtle-green)',
+                            border: '1px solid var(--border)',
+                            color: 'var(--primary)',
                             fontSize: '12px',
                             fontWeight: 700,
                             cursor: 'pointer',
@@ -1392,7 +1392,7 @@ export default function CreateBattleWizard({
                       type="button"
                       size="sm"
                       variant="secondary"
-                      style={{ border: '1px dashed #c084fc', color: '#e9d5ff', background: 'rgba(168, 85, 247, 0.1)' }}
+                      style={{ border: '1px dashed var(--primary)', color: 'var(--primary)', background: 'var(--subtle-green)' }}
                       onClick={() => setShowMcqCreatorModal(true)}
                     >
                       <ListChecks size={14} /> + Create MCQ
@@ -1447,8 +1447,8 @@ export default function CreateBattleWizard({
                       gap: '12px',
                       padding: '12px',
                       borderRadius: 'var(--radius-md)',
-                      background: 'rgba(15, 23, 42, 0.55)',
-                      border: '1px solid var(--glass-border)',
+                      background: 'var(--secondary)',
+                      border: '1px solid var(--border)',
                     }}
                   >
                     {/* Source Kind Switcher */}
@@ -1612,9 +1612,9 @@ export default function CreateBattleWizard({
                                   fontSize: '11px',
                                   fontWeight: 700,
                                   cursor: 'pointer',
-                                  border: active ? '1px solid #c084fc' : '1px solid var(--glass-border)',
-                                  background: active ? 'rgba(168, 85, 247, 0.18)' : 'var(--bg-card)',
-                                  color: active ? '#e9d5ff' : 'var(--text-muted)',
+                                  border: active ? '1px solid var(--primary)' : '1px solid var(--border)',
+                                  background: active ? 'var(--subtle-green)' : 'var(--card)',
+                                  color: active ? 'var(--primary)' : 'var(--muted-foreground)',
                                 }}
                               >
                                 {kind === 'ALL' ? 'All' : kind}
@@ -1655,12 +1655,12 @@ export default function CreateBattleWizard({
                         justifyContent: 'space-between',
                         padding: '10px 12px',
                         borderRadius: 'var(--radius-sm)',
-                        background: 'rgba(168, 85, 247, 0.08)',
-                        border: '1px solid rgba(168, 85, 247, 0.25)',
+                        background: 'var(--subtle-green)',
+                        border: '1px solid var(--border)',
                       }}
                     >
                       <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', alignItems: 'center' }}>
-                        <span style={{ fontSize: '12px', fontWeight: 700, color: '#e9d5ff', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                           <Shuffle size={13} /> Random N:
                         </span>
                         <input
@@ -1693,9 +1693,9 @@ export default function CreateBattleWizard({
                               fontSize: '11px',
                               fontWeight: 700,
                               cursor: 'pointer',
-                              border: randomCount === preset ? '1px solid #c084fc' : '1px solid var(--glass-border)',
-                              background: randomCount === preset ? 'rgba(168, 85, 247, 0.24)' : 'var(--bg-card)',
-                              color: 'var(--text-main)',
+                              border: randomCount === preset ? '1px solid var(--primary)' : '1px solid var(--border)',
+                              background: randomCount === preset ? 'var(--subtle-green)' : 'var(--card)',
+                              color: randomCount === preset ? 'var(--primary)' : 'var(--foreground)',
                             }}
                           >
                             {preset}
@@ -1910,9 +1910,10 @@ export default function CreateBattleWizard({
                                     borderRadius: '999px',
                                     background:
                                       item.itemType === 'MCQ'
-                                        ? 'rgba(168, 85, 247, 0.16)'
-                                        : 'rgba(34, 211, 238, 0.14)',
-                                    color: item.itemType === 'MCQ' ? '#e9d5ff' : '#67e8f9',
+                                        ? 'var(--secondary)'
+                                        : 'var(--subtle-green)',
+                                    color: item.itemType === 'MCQ' ? 'var(--foreground)' : 'var(--primary)',
+                                    border: '1px solid var(--border)',
                                   }}
                                 >
                                   {item.itemType === 'MCQ'

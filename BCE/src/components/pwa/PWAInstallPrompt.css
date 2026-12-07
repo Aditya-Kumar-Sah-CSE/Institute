@@ -14,13 +14,13 @@
 }
 
 .pwa-prompt-modal {
-  background: var(--bg-primary);
-  border: 1px solid var(--neon-cyan);
+  background: var(--card);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
   padding: var(--space-xl);
   width: 100%;
   max-width: 400px;
-  box-shadow: 0 10px 25px rgba(0, 240, 255, 0.2);
+  box-shadow: var(--shadow-lg);
   animation: pwaSlideUp 0.3s ease-out;
 }
 
@@ -53,7 +53,7 @@
 }
 
 .pwa-close-btn:hover {
-  color: var(--neon-purple);
+  color: var(--primary);
 }
 
 .pwa-prompt-body p {
@@ -63,11 +63,11 @@
 }
 
 .ios-instructions {
-  background-color: var(--bg-secondary);
+  background-color: var(--secondary);
   padding: var(--space-md);
   border-radius: var(--radius-md);
   margin-bottom: var(--space-md);
-  border: 1px solid var(--neon-cyan);
+  border: 1px solid var(--border);
 }
 
 .ios-instructions p {
@@ -110,20 +110,20 @@
 }
 
 .pwa-btn-primary {
-  background: var(--neon-cyan);
+  background: var(--primary);
   border: none;
-  color: var(--bg-primary);
+  color: var(--primary-foreground);
   padding: var(--space-sm) var(--space-md);
   border-radius: var(--radius-md);
   cursor: pointer;
   font-weight: var(--weight-bold);
   transition: all var(--transition-fast);
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
+  box-shadow: var(--shadow-sm);
 }
 
 .pwa-btn-primary:hover {
   transform: translateY(-1px);
-  box-shadow: 0 0 15px rgba(0, 240, 255, 0.6);
-  background: var(--neon-purple);
-  color: white;
+  opacity: 0.92;
+  background: var(--primary-hover);
+  color: var(--primary-foreground);
 }

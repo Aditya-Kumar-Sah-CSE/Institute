@@ -291,15 +291,11 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
               textTransform: 'uppercase',
               letterSpacing: '0.5px',
               background: (profile.role === 'admin' || profile.role === 'developer' || profile.role === 'super_admin')
-                ? (profile.role === 'developer' ? 'rgba(255, 42, 133, 0.1)' : 'rgba(255, 215, 0, 0.1)')
-                : profile.role === 'instructor' 
-                  ? 'rgba(176, 38, 255, 0.1)' 
-                  : 'rgba(0, 240, 255, 0.1)',
+                ? (profile.role === 'developer' ? 'var(--secondary)' : 'rgba(234, 179, 8, 0.12)')
+                : 'var(--subtle-green)',
               color: (profile.role === 'admin' || profile.role === 'developer' || profile.role === 'super_admin')
-                ? (profile.role === 'developer' ? 'var(--neon-pink)' : 'var(--neon-gold)')
-                : profile.role === 'instructor'
-                  ? 'var(--neon-purple)'
-                  : 'var(--neon-cyan)',
+                ? (profile.role === 'developer' ? 'var(--foreground)' : '#d97706')
+                : 'var(--primary)',
               border: '1px solid currentColor'
             }}>
               {profile.role === 'developer'
@@ -359,9 +355,9 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                 gap: '6px',
                 padding: '8px 16px',
                 borderRadius: 'var(--radius-md)',
-                background: 'rgba(0, 240, 255, 0.1)',
-                border: '1px solid var(--neon-cyan)',
-                color: 'var(--neon-cyan)',
+                background: 'var(--subtle-green)',
+                border: '1px solid var(--primary)',
+                color: 'var(--primary)',
                 fontSize: '0.9rem',
                 fontWeight: 'bold',
                 textDecoration: 'none'
@@ -390,7 +386,7 @@ export default async function PublicProfilePage({ params }: { params: Promise<{ 
                       <h3 style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: 'var(--space-xs)' }}>Skills</h3>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                         {profile.skills.map((s: string) => (
-                          <span key={s} style={{ padding: '3px 10px', borderRadius: '12px', background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.3)', color: 'var(--neon-cyan)', fontSize: '12px', fontWeight: 600 }}>
+                          <span key={s} style={{ padding: '3px 10px', borderRadius: '12px', background: 'var(--subtle-green)', border: '1px solid var(--border)', color: 'var(--primary)', fontSize: '12px', fontWeight: 600 }}>
                             {s}
                           </span>
                         ))}

@@ -141,7 +141,7 @@ export default function SheetReviewsSection({
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-          <Button onClick={handleOpenForm} style={{ background: 'linear-gradient(135deg, #06b6d4, #3b82f6)', color: '#fff', fontWeight: 800, border: 'none', display: 'flex', alignItems: 'center', gap: '6px', boxShadow: '0 0 16px rgba(6, 182, 212, 0.3)' }}>
+          <Button onClick={handleOpenForm} variant="primary" style={{ fontWeight: 700, display: 'flex', alignItems: 'center', gap: '6px' }}>
             <Edit3 size={16} /> {userReview ? 'Edit Your Review' : 'Write a Review'}
           </Button>
 
@@ -183,16 +183,16 @@ export default function SheetReviewsSection({
             onSubmit={handleSubmitReview}
             style={{
               padding: 'var(--space-lg)',
-              background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.08) 0%, rgba(147, 51, 234, 0.08) 100%)',
+              background: 'var(--card)',
               borderRadius: 'var(--radius-lg)',
-              border: '1px solid rgba(6, 182, 212, 0.35)',
-              boxShadow: '0 0 25px rgba(6, 182, 212, 0.12)',
+              border: '1px solid var(--primary)',
+              boxShadow: 'var(--shadow-sm)',
               display: 'flex',
               flexDirection: 'column',
               gap: 'var(--space-md)'
             }}
           >
-            <h3 style={{ margin: 0, fontSize: 'var(--text-md)', color: 'var(--neon-cyan)', fontWeight: 800 }}>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-md)', color: 'var(--primary)', fontWeight: 800 }}>
               {userReview ? 'Edit Your Sheet Review' : 'Rate & Feedback this Practice Sheet'}
             </h3>
 
@@ -240,7 +240,7 @@ export default function SheetReviewsSection({
               </label>
 
               <div style={{ display: 'flex', gap: 'var(--space-sm)' }}>
-                <Button type="submit" isLoading={isLoading} style={{ background: 'linear-gradient(135deg, #06b6d4, #3b82f6)', color: '#fff', fontWeight: 800 }}>
+                <Button type="submit" variant="primary" isLoading={isLoading} style={{ fontWeight: 700 }}>
                   Submit Review
                 </Button>
                 <Button type="button" variant="ghost" onClick={() => setIsFormOpen(false)} disabled={isLoading}>
@@ -265,7 +265,7 @@ export default function SheetReviewsSection({
         >
           {/* Average Rating Block */}
           <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', textAlign: 'center', borderRight: '1px solid var(--border-default)', paddingRight: 'var(--space-lg)' }}>
-            <div style={{ fontSize: '3.2rem', fontWeight: 900, background: 'linear-gradient(135deg, var(--text-primary) 0%, #06b6d4 100%)', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent', lineHeight: 1 }}>
+            <div style={{ fontSize: '3.2rem', fontWeight: 900, color: 'var(--primary)', lineHeight: 1 }}>
               {stats.averageRating > 0 ? stats.averageRating : '—'}
             </div>
             <div style={{ margin: '8px 0' }}>
@@ -287,7 +287,7 @@ export default function SheetReviewsSection({
                     {starNum} <Star size={11} fill="#f59e0b" color="#f59e0b" />
                   </span>
                   <div style={{ flex: 1, height: '8px', borderRadius: '4px', background: 'var(--interactive-hover)', overflow: 'hidden' }}>
-                    <div style={{ width: `${pct}%`, height: '100%', background: 'linear-gradient(90deg, #06b6d4, #3b82f6)', borderRadius: '4px', transition: 'width 0.5s ease' }} />
+                    <div style={{ width: `${pct}%`, height: '100%', background: 'var(--primary)', borderRadius: '4px', transition: 'width 0.5s ease' }} />
                   </div>
                   <span style={{ width: '38px', textAlign: 'right', color: 'var(--text-muted)', fontWeight: 600 }}>{pct}%</span>
                 </div>
@@ -308,9 +308,9 @@ export default function SheetReviewsSection({
               borderRadius: '20px',
               fontSize: '12px',
               fontWeight: 700,
-              background: filterStar === null ? 'linear-gradient(135deg, #06b6d4, #3b82f6)' : 'var(--bg-secondary)',
-              color: filterStar === null ? '#fff' : 'var(--text-secondary)',
-              border: filterStar === null ? 'none' : '1px solid var(--border-default)',
+              background: filterStar === null ? 'var(--primary)' : 'var(--bg-secondary)',
+              color: filterStar === null ? 'var(--primary-foreground)' : 'var(--text-secondary)',
+              border: filterStar === null ? '1px solid var(--primary)' : '1px solid var(--border-default)',
               cursor: 'pointer',
               transition: 'all 0.2s ease'
             }}
@@ -388,11 +388,11 @@ export default function SheetReviewsSection({
                               {r.is_public ? (r.profile?.name || 'Verified Coder') : 'Verified Coder'}
                             </span>
                             {r.profile?.role === 'instructor' || r.profile?.role === 'admin' ? (
-                              <span style={{ fontSize: '10px', background: 'rgba(176, 38, 255, 0.2)', color: 'var(--neon-purple)', padding: '2px 8px', borderRadius: '10px', fontWeight: 800, border: '1px solid rgba(176, 38, 255, 0.3)' }}>
+                              <span style={{ fontSize: '10px', background: 'var(--subtle-green)', color: 'var(--primary)', padding: '2px 8px', borderRadius: '10px', fontWeight: 800, border: '1px solid var(--border)' }}>
                                 FACULTY
                               </span>
                             ) : (
-                              <span style={{ fontSize: '10px', background: 'rgba(6, 182, 212, 0.15)', color: 'var(--neon-cyan)', padding: '2px 8px', borderRadius: '10px', fontWeight: 800, border: '1px solid rgba(6, 182, 212, 0.3)' }}>
+                              <span style={{ fontSize: '10px', background: 'var(--secondary)', color: 'var(--foreground)', padding: '2px 8px', borderRadius: '10px', fontWeight: 800, border: '1px solid var(--border)' }}>
                                 CODER
                               </span>
                             )}
@@ -452,7 +452,7 @@ export default function SheetReviewsSection({
 
                     {/* Review Text */}
                     {r.review_text && (
-                      <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-line', background: 'var(--bg-secondary)', padding: '10px 14px', borderRadius: '10px', borderLeft: '3px solid #06b6d4' }}>
+                      <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-secondary)', lineHeight: 1.6, whiteSpace: 'pre-line', background: 'var(--bg-secondary)', padding: '10px 14px', borderRadius: '10px', borderLeft: '3px solid var(--primary)' }}>
                         "{r.review_text}"
                       </p>
                     )}

@@ -553,7 +553,7 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
                             draft.thumbPreviewUrl ? (
                               <NextImage src={draft.thumbPreviewUrl} alt="Video thumb" fill style={{ objectFit: 'cover' }} unoptimized />
                             ) : (
-                              <div style={{ width: '100%', height: '100%', background: 'linear-gradient(135deg, #1e293b, #0f172a)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#22d3ee', fontSize: '18px' }}>
+                              <div style={{ width: '100%', height: '100%', background: 'var(--secondary)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', fontSize: '18px' }}>
                                 ▶
                               </div>
                             )
@@ -572,14 +572,14 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
                           width: '4rem',
                           height: '4rem',
                           borderRadius: '0.75rem',
-                          border: '2px dashed rgba(34, 211, 238, 0.4)',
-                          backgroundColor: 'rgba(34, 211, 238, 0.05)',
+                          border: '2px dashed var(--primary)',
+                          backgroundColor: 'var(--subtle-green)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
                           cursor: 'pointer',
                           flexShrink: 0,
-                          color: '#22d3ee'
+                          color: 'var(--primary)'
                         }}
                       >
                         +
@@ -612,8 +612,8 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
                       fontWeight: 700,
                       fontSize: '0.95rem',
                       cursor: mediaDrafts.length ? 'pointer' : 'not-allowed',
-                      background: mediaDrafts.length ? 'linear-gradient(135deg, #22d3ee, #818cf8)' : 'rgba(100,116,139,0.3)',
-                      color: mediaDrafts.length ? 'white' : '#64748b',
+                      background: mediaDrafts.length ? 'var(--primary)' : 'var(--secondary)',
+                      color: mediaDrafts.length ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
@@ -938,19 +938,19 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
                   </div>
 
                   {/* Action Buttons */}
-                  <div style={{ position: 'sticky', bottom: 0, zIndex: 2, display: 'flex', gap: '0.5rem', marginTop: '0.75rem', padding: '0.5rem 0 max(0.75rem, env(safe-area-inset-bottom, 0.75rem))', background: 'linear-gradient(180deg, rgba(15,23,42,0.92), rgba(15,23,42,1))' }}>
+                  <div style={{ position: 'sticky', bottom: 0, zIndex: 2, display: 'flex', gap: '0.5rem', marginTop: '0.75rem', padding: '0.5rem 0 max(0.75rem, env(safe-area-inset-bottom, 0.75rem))', background: 'var(--card)' }}>
                     <button
                       onClick={handleAddTextSlide}
                       disabled={!textContent.trim()}
                       style={{
                         padding: '0.75rem 1rem',
                         borderRadius: '0.75rem',
-                        border: '1px solid rgba(34,211,238,0.4)',
+                        border: '1px solid var(--border)',
                         fontWeight: 600,
                         fontSize: '0.85rem',
                         cursor: textContent.trim() ? 'pointer' : 'not-allowed',
-                        background: 'rgba(34,211,238,0.1)',
-                        color: textContent.trim() ? '#22d3ee' : '#64748b',
+                        background: 'var(--subtle-green)',
+                        color: textContent.trim() ? 'var(--primary)' : 'var(--muted-foreground)',
                         whiteSpace: 'nowrap'
                       }}
                     >
@@ -967,8 +967,8 @@ export default function StoryComposerSheet({ isOpen, onClose, onStoryAdded }: St
                         fontWeight: 700,
                         fontSize: '0.95rem',
                         cursor: (textDrafts.length || textContent.trim()) ? 'pointer' : 'not-allowed',
-                        background: (textDrafts.length || textContent.trim()) ? 'linear-gradient(135deg, #22d3ee, #818cf8)' : 'rgba(100,116,139,0.3)',
-                        color: (textDrafts.length || textContent.trim()) ? 'white' : '#64748b',
+                        background: (textDrafts.length || textContent.trim()) ? 'var(--primary)' : 'var(--secondary)',
+                        color: (textDrafts.length || textContent.trim()) ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                         display: 'flex',
                         alignItems: 'center',
                         justifyContent: 'center',

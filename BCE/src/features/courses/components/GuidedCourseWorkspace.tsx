@@ -211,9 +211,9 @@ function wrapJsIntoHtmlTemplate(rawJs: string, title = 'HTML Playground'): strin
   <meta charset="UTF-8" />
   <title>${title.replace(/</g, '&lt;')}</title>
   <style>
-    body { font-family: system-ui, sans-serif; padding: 20px; background: #0f172a; color: #f8fafc; margin: 0; }
-    .card { max-width: 520px; background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 16px; }
-    button { background: #06b6d4; color: #082f49; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    body { font-family: system-ui, sans-serif; padding: 20px; background: #090909; color: #f4f4f5; margin: 0; }
+    .card { max-width: 520px; background: #151515; border: 1px solid #292929; border-radius: 10px; padding: 16px; }
+    button { background: #22c55e; color: #052e16; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; }
   </style>
 </head>
 <body>
@@ -395,8 +395,8 @@ function buildLiveHtmlDocument(rawCode: string, lang: EditorRuntimeMode = 'html'
 <head>
   <meta charset="UTF-8" />
   <style>
-    body { font-family: system-ui, sans-serif; padding: 16px; background: #0f172a; color: #f8fafc; margin: 0; }
-    button { background: #06b6d4; color: #082f49; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    body { font-family: system-ui, sans-serif; padding: 16px; background: #090909; color: #f4f4f5; margin: 0; }
+    button { background: #22c55e; color: #052e16; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; }
   </style>
   ${bridge}
 </head>
@@ -412,14 +412,14 @@ ${trimmed}
 <head>
   <meta charset="UTF-8" />
   <style>
-    body { font-family: system-ui, sans-serif; padding: 14px; background: #0f172a; color: #f8fafc; margin: 0; }
-    .sl-badge { font-size: 11px; color: #38bdf8; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 8px; }
-    #__sl_console__ { background: #020617; border: 1px solid #334155; border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; min-height: 52px; }
+    body { font-family: system-ui, sans-serif; padding: 14px; background: #090909; color: #f4f4f5; margin: 0; }
+    .sl-badge { font-size: 11px; color: #4ade80; font-weight: 700; letter-spacing: 0.03em; margin-bottom: 8px; }
+    #__sl_console__ { background: #141414; border: 1px solid #292929; border-radius: 8px; padding: 10px 12px; font-family: ui-monospace, monospace; font-size: 12.5px; line-height: 1.55; white-space: pre-wrap; min-height: 52px; }
     .sl-line { padding: 1px 0; }
     .sl-err { color: #f87171; }
     .sl-warn { color: #fbbf24; }
     .sl-dlg { color: #34d399; }
-    button { background: #06b6d4; color: #082f49; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; }
+    button { background: #22c55e; color: #052e16; border: none; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-weight: 700; }
   </style>
   ${bridge}
 </head>
@@ -440,7 +440,7 @@ function buildStandaloneBrowserHtml(rawCode: string, title: string, lang: Editor
     return trimmed;
   }
   if (isHtmlMarkup(trimmed)) {
-    return `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8" /><title>${title.replace(/</g, '&lt;')}</title></head>\n<body style="font-family:system-ui,sans-serif;padding:24px;background:#0f172a;color:#f8fafc">\n${trimmed}\n</body>\n</html>`;
+    return `<!DOCTYPE html>\n<html lang="en">\n<head><meta charset="UTF-8" /><title>${title.replace(/</g, '&lt;')}</title></head>\n<body style="font-family:system-ui,sans-serif;padding:24px;background:#090909;color:#f4f4f5">\n${trimmed}\n</body>\n</html>`;
   }
   const safeJs = trimmed.replace(/<\/script>/gi, '<\\/script>');
   const bridge = buildBrowserRuntimeBridgeScript('standalone');
@@ -450,10 +450,10 @@ function buildStandaloneBrowserHtml(rawCode: string, title: string, lang: Editor
   <meta charset="UTF-8" />
   <title>${title.replace(/</g, '&lt;')} — Browser Runner</title>
   <style>
-    body { font-family: system-ui, sans-serif; background: #0f172a; color: #e2e8f0; padding: 24px; max-width: 820px; margin: 0 auto; }
-    h1 { font-size: 18px; color: #38bdf8; margin-bottom: 6px; }
-    p { font-size: 13px; color: #94a3b8; margin-top: 0; }
-    #__sl_console__ { background: #020617; border: 1px solid #334155; border-radius: 10px; padding: 14px; font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; min-height: 80px; }
+    body { font-family: system-ui, sans-serif; background: #090909; color: #f4f4f5; padding: 24px; max-width: 820px; margin: 0 auto; }
+    h1 { font-size: 18px; color: #4ade80; margin-bottom: 6px; }
+    p { font-size: 13px; color: #a1a1aa; margin-top: 0; }
+    #__sl_console__ { background: #141414; border: 1px solid #292929; border-radius: 10px; padding: 14px; font-family: ui-monospace, monospace; font-size: 13px; white-space: pre-wrap; min-height: 80px; }
     .sl-err { color: #f87171; }
     .sl-warn { color: #fbbf24; }
     .sl-dlg { color: #34d399; }
@@ -2156,7 +2156,7 @@ export default function GuidedCourseWorkspace({
                           srcDoc={previewSrcDoc || buildLiveHtmlDocument(editorCode, editorLang)}
                         />
                         {(consoleOut || consoleErr) && (
-                          <div style={{ background: '#0f172a', color: '#e2e8f0', borderRadius: '6px', padding: '6px 10px', fontSize: '11.5px', fontFamily: 'var(--font-code)', maxHeight: '72px', overflowY: 'auto' }}>
+                          <div style={{ background: '#141414', color: '#f4f4f5', border: '1px solid #292929', borderRadius: '6px', padding: '6px 10px', fontSize: '11.5px', fontFamily: 'var(--font-code)', maxHeight: '72px', overflowY: 'auto' }}>
                             {consoleOut && <div>{consoleOut}</div>}
                             {consoleErr && <div style={{ color: '#f87171' }}>{consoleErr}</div>}
                           </div>

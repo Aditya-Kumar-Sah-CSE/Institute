@@ -510,7 +510,7 @@ export default function SheetEditorModal({
             {selectedItem && (
               <form onSubmit={handleSaveQuestion} style={{ display: 'flex', flexDirection: 'column', gap: '10px', borderTop: '1px solid var(--border-default, rgba(148,163,184,0.18))', paddingTop: '12px' }}>
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-                  <span style={{ fontSize: '12.5px', fontWeight: 800, color: '#38bdf8', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+                  <span style={{ fontSize: '12.5px', fontWeight: 800, color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
                     <Edit3 size={14} /> Editing: {sheetType === 'ROADMAP' ? selectedItem.problem_code : sheetType === 'DSA' ? selectedItem.title : `Question #${selectedItem.question_number}`}
                   </span>
                 </div>

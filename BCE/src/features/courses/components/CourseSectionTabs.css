@@ -43,11 +43,11 @@
 }
 
 .course-section-tabs__button.is-active {
-  border-color: rgba(0, 240, 255, 0.45);
-  background: linear-gradient(135deg, rgba(0, 240, 255, 0.14), rgba(59, 130, 246, 0.1));
-  color: var(--neon-cyan);
+  border-color: var(--primary);
+  background: var(--subtle-green);
+  color: var(--primary);
   font-weight: 700;
-  box-shadow: 0 4px 14px rgba(0, 240, 255, 0.1);
+  box-shadow: var(--shadow-sm);
 }
 
 .course-section-tabs__count {
@@ -55,13 +55,13 @@
   font-weight: 700;
   padding: 2px 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.06);
-  color: var(--text-muted);
+  background: var(--secondary);
+  color: var(--muted-foreground);
 }
 
 .course-section-tabs__count.is-active {
-  background: rgba(0, 240, 255, 0.16);
-  color: var(--neon-cyan);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .course-section-tab-panel {

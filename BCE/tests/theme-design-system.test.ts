@@ -109,3 +109,31 @@ test('04. Light-mode regressions and mobile breakpoints are cleanly fixed', () =
   assert.ok(compilerTsx.includes('compiler-explorer-aside'), 'PersonalCompiler must use responsive CSS width classes');
 });
 
+test('05. Global CSS sheets, landing CMS, and public viewers are token-unified without navy/cyan gradients', () => {
+  const exploreCss = readBceFile('src/app/components/ExploreSheet.css');
+  const landingCmsCss = readBceFile('src/app/super-admin/landing/landing-cms.css');
+  const roadmapCss = readBceFile('src/features/code-arena/components/roadmap/RoadmapSheet.css');
+  const sqlCss = readBceFile('src/features/code-arena/components/sql-sheet/SqlSheet.css');
+  const tcsCss = readBceFile('src/features/code-arena/components/tcs-prep/TcsPrepSheet.css');
+  const publicSheetTsx = readBceFile('src/app/(public)/share/sheet/[slug]/PublicSheetViewer.tsx');
+  const verifyCertTsx = readBceFile('src/app/(public)/verify/certificate/[id]/page.tsx');
+
+  for (const [label, src] of [
+    ['ExploreSheet.css', exploreCss],
+    ['landing-cms.css', landingCmsCss],
+    ['RoadmapSheet.css', roadmapCss],
+    ['SqlSheet.css', sqlCss],
+    ['TcsPrepSheet.css', tcsCss],
+    ['PublicSheetViewer.tsx', publicSheetTsx],
+    ['verify/certificate/[id]/page.tsx', verifyCertTsx],
+  ] as const) {
+    assert.ok(!src.includes('#00f0ff'), `${label} must not contain #00f0ff`);
+    assert.ok(!src.includes('#06b6d4'), `${label} must not contain #06b6d4`);
+    assert.ok(!src.includes('rgba(15, 23, 42'), `${label} must not contain dark-only navy rgba(15, 23, 42)`);
+    assert.ok(!src.includes('#090d16'), `${label} must not contain #090d16`);
+  }
+
+  assert.ok(verifyCertTsx.includes("background: 'var(--background)'"), 'Certificate verification page must use semantic --background');
+  assert.ok(publicSheetTsx.includes("background: 'var(--primary)'"), 'Public sheet viewer must use semantic --primary green CTA');
+});
+

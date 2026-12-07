@@ -161,9 +161,9 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
           <div style={{ flex: 1, minWidth: 0 }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '4px' }}>
               <span style={{
-                background: 'rgba(0, 240, 255, 0.1)',
-                border: '1px solid rgba(0, 240, 255, 0.3)',
-                color: '#00f0ff',
+                background: 'var(--subtle-green)',
+                border: '1px solid var(--border)',
+                color: 'var(--primary)',
                 fontSize: '11px',
                 fontWeight: 700,
                 textTransform: 'uppercase',
@@ -174,8 +174,8 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
               </span>
               {course?.difficulty && (
                 <span style={{
-                  background: 'rgba(255, 255, 255, 0.08)',
-                  color: 'var(--text-secondary, #94a3b8)',
+                  background: 'var(--secondary)',
+                  color: 'var(--muted-foreground)',
                   fontSize: '11px',
                   fontWeight: 600,
                   padding: '2px 8px',
@@ -186,7 +186,7 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
               )}
             </div>
             <h2 style={{
-              color: '#f8fafc',
+              color: 'var(--foreground)',
               fontSize: '1.25rem',
               fontWeight: 800,
               lineHeight: 1.3,
@@ -197,7 +197,7 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
               {course?.title || 'Loading Course...'}
             </h2>
             {course?.profiles?.name && (
-              <p style={{ color: '#818cf8', fontSize: '0.8rem', fontWeight: 600, marginTop: '2px' }}>
+              <p style={{ color: 'var(--primary)', fontSize: '0.8rem', fontWeight: 600, marginTop: '2px' }}>
                 By {course.profiles.name}
               </p>
             )}
@@ -227,8 +227,8 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                 <span>{tab.label}</span>
                 {tab.count !== undefined && tab.count > 0 && (
                   <span style={{
-                    background: isActive ? 'rgba(0, 240, 255, 0.25)' : 'rgba(255, 255, 255, 0.1)',
-                    color: isActive ? '#00f0ff' : 'var(--text-muted, #64748b)',
+                    background: isActive ? 'var(--subtle-green)' : 'var(--secondary)',
+                    color: isActive ? 'var(--primary)' : 'var(--muted-foreground)',
                     fontSize: '10.5px',
                     padding: '1px 6px',
                     borderRadius: '10px',
@@ -246,8 +246,8 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
         <div className="explore-sheet-body" ref={bodyRef}>
           {loading ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 1rem', gap: '1rem' }}>
-              <Loader2 className="animate-spin" size={36} color="#00f0ff" />
-              <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.9rem' }}>Fetching course modules & interactions...</p>
+              <Loader2 className="animate-spin" size={36} color="var(--primary)" />
+              <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>Fetching course modules & interactions...</p>
             </div>
           ) : error ? (
             <div style={{ textAlign: 'center', padding: '3rem 1rem', background: 'rgba(239, 68, 68, 0.08)', borderRadius: '16px', border: '1px solid rgba(239, 68, 68, 0.2)' }}>
@@ -260,18 +260,18 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
               {activeTab === 'curriculum' && (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)' }}>
                       Course Curriculum ({totalLessonsCount} Lessons)
                     </h3>
-                    <span style={{ fontSize: '0.8rem', color: '#00f0ff', fontWeight: 600 }}>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--primary)', fontWeight: 600 }}>
                       ⚡ {course?.total_xp || (curriculum.reduce((s: number, c: any) => s + (c.xpReward || 0), 0))} XP Total
                     </span>
                   </div>
 
                   {curriculum.length === 0 ? (
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '2rem' }}>
-                      <BookOpen size={28} color="#64748b" style={{ margin: '0 auto 8px' }} />
-                      <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.9rem' }}>Curriculum outline will be published soon.</p>
+                      <BookOpen size={28} color="var(--muted-foreground)" style={{ margin: '0 auto 8px' }} />
+                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>Curriculum outline will be published soon.</p>
                     </div>
                   ) : (
                     <>
@@ -285,12 +285,12 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                                 height: '32px',
                                 padding: '0 6px',
                                 borderRadius: '10px',
-                                background: 'rgba(0, 240, 255, 0.1)',
-                                border: '1px solid rgba(0, 240, 255, 0.25)',
+                                background: 'var(--subtle-green)',
+                                border: '1px solid var(--border)',
                                 display: 'flex',
                                 alignItems: 'center',
                                 justifyContent: 'center',
-                                color: '#00f0ff',
+                                color: 'var(--primary)',
                                 fontSize: '12px',
                                 fontWeight: 800,
                                 flexShrink: 0
@@ -299,28 +299,28 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                               </div>
                               <div style={{ flex: 1, minWidth: 0 }}>
                                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                                  <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#f8fafc', lineHeight: 1.3 }}>
+                                  <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--foreground)', lineHeight: 1.3 }}>
                                     {lesson.title}
                                   </h4>
                                   {lesson.xpReward > 0 && (
-                                    <span style={{ fontSize: '0.75rem', color: '#fbbf24', fontWeight: 700, background: 'rgba(251, 191, 36, 0.1)', padding: '2px 8px', borderRadius: '10px', flexShrink: 0 }}>
+                                    <span style={{ fontSize: '0.75rem', color: '#d97706', fontWeight: 700, background: 'rgba(245, 158, 11, 0.12)', padding: '2px 8px', borderRadius: '10px', flexShrink: 0 }}>
                                       +{lesson.xpReward} XP
                                     </span>
                                   )}
                                 </div>
                                 {lesson.notes && (
-                                  <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #94a3b8)', marginTop: '4px', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                                  <p style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)', marginTop: '4px', lineHeight: 1.4, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                     {lesson.notes}
                                   </p>
                                 )}
-                                <div style={{ display: 'flex', gap: '8px', marginTop: '6px', fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
+                                <div style={{ display: 'flex', gap: '8px', marginTop: '6px', fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
                                   {lesson.hasVideo && (
-                                    <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#06b6d4' }}>
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--primary)' }}>
                                       <PlayCircle size={12} /> Video Lecture
                                     </span>
                                   )}
                                   {lesson.hasPdf && (
-                                    <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: '#818cf8' }}>
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: '3px', color: 'var(--muted-foreground)' }}>
                                       <FileText size={12} /> Study Notes
                                     </span>
                                   )}
@@ -350,8 +350,8 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {/* Summary card */}
                   <div className="explore-card-item">
-                    <h3 style={{ fontSize: '1rem', fontWeight: 700, color: '#fff', marginBottom: '8px' }}>About this Course</h3>
-                    <p style={{ fontSize: '0.88rem', color: 'var(--text-secondary, #cbd5e1)', lineHeight: 1.6, whiteSpace: 'pre-line' }}>
+                    <h3 style={{ fontSize: '1rem', fontWeight: 700, color: 'var(--foreground)', marginBottom: '8px' }}>About this Course</h3>
+                    <p style={{ fontSize: '0.88rem', color: 'var(--muted-foreground)', lineHeight: 1.6, whiteSpace: 'pre-line' }}>
                       {course?.description || 'No detailed description provided.'}
                     </p>
 
@@ -379,49 +379,49 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                   {/* Highlights Grid */}
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(130px, 1fr))', gap: '10px' }}>
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '12px' }}>
-                      <Layers size={20} color="#00f0ff" style={{ margin: '0 auto 6px' }} />
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>{course?.lesson_count || totalLessonsCount}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>Modules</div>
+                      <Layers size={20} color="var(--primary)" style={{ margin: '0 auto 6px' }} />
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--foreground)' }}>{course?.lesson_count || totalLessonsCount}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Modules</div>
                     </div>
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '12px' }}>
-                      <Award size={20} color="#fbbf24" style={{ margin: '0 auto 6px' }} />
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>{course?.total_xp || 0}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>XP Points</div>
+                      <Award size={20} color="#d97706" style={{ margin: '0 auto 6px' }} />
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--foreground)' }}>{course?.total_xp || 0}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>XP Points</div>
                     </div>
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '12px' }}>
-                      <Users size={20} color="#34d399" style={{ margin: '0 auto 6px' }} />
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>{students.total}</div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>Students</div>
+                      <Users size={20} color="var(--primary)" style={{ margin: '0 auto 6px' }} />
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--foreground)' }}>{students.total}</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>Students</div>
                     </div>
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '12px' }}>
-                      <Star size={20} color="#f59e0b" style={{ margin: '0 auto 6px' }} />
-                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: '#fff' }}>
+                      <Star size={20} color="#d97706" style={{ margin: '0 auto 6px' }} />
+                      <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--foreground)' }}>
                         {reviews.averageRating > 0 ? reviews.averageRating : 'New'}
                       </div>
-                      <div style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>({reviews.totalReviews} reviews)</div>
+                      <div style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>({reviews.totalReviews} reviews)</div>
                     </div>
                   </div>
 
                   {/* Instructor Bio */}
                   <div className="explore-card-item">
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', marginBottom: '10px' }}>Instructors</h3>
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)', marginBottom: '10px' }}>Instructors</h3>
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                       {course?.profiles?.avatar_url ? (
                         <img 
                           src={course.profiles.avatar_url} 
                           alt={course.profiles.name || 'Instructor'} 
-                          style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid rgba(0, 240, 255, 0.4)' }}
+                          style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }}
                         />
                       ) : (
                         <div style={{
                           width: '48px',
                           height: '48px',
                           borderRadius: '50%',
-                          background: 'linear-gradient(135deg, #06b6d4 0%, #3b82f6 100%)',
+                          background: 'var(--primary)',
                           display: 'flex',
                           alignItems: 'center',
                           justifyContent: 'center',
-                          color: '#fff',
+                          color: 'var(--primary-foreground)',
                           fontWeight: 800,
                           fontSize: '18px'
                         }}>
@@ -429,8 +429,8 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                         </div>
                       )}
                       <div>
-                        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>{course?.profiles?.name || 'Lead Instructor'}</div>
-                        <div style={{ fontSize: '0.8rem', color: '#00f0ff', fontWeight: 500 }}>Lead Course Instructor</div>
+                        <div style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)' }}>{course?.profiles?.name || 'Lead Instructor'}</div>
+                        <div style={{ fontSize: '0.8rem', color: 'var(--primary)', fontWeight: 500 }}>Lead Course Instructor</div>
                       </div>
                     </div>
                   </div>
@@ -442,27 +442,27 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
                   {/* Course Notices */}
                   <div>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      <MessageSquare size={16} color="#00f0ff" /> Course Notices & Updates ({notices.length})
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)', marginBottom: '10px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <MessageSquare size={16} color="var(--primary)" /> Course Notices & Updates ({notices.length})
                     </h3>
                     {notices.length === 0 ? (
                       <div className="explore-card-item" style={{ textAlign: 'center', padding: '1.5rem' }}>
-                        <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.85rem' }}>No notices published yet.</p>
+                        <p style={{ color: 'var(--muted-foreground)', fontSize: '0.85rem' }}>No notices published yet.</p>
                       </div>
                     ) : (
                       <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                         {notices.map((n: any) => (
                           <div key={n.id} className="explore-card-item">
                             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                              <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#00f0ff' }}>{n.title}</h4>
-                              <span style={{ fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
+                              <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--primary)' }}>{n.title}</h4>
+                              <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)' }}>
                                 {new Date(n.createdAt).toLocaleDateString()}
                               </span>
                             </div>
-                            <p style={{ fontSize: '0.85rem', color: 'var(--text-secondary, #cbd5e1)', lineHeight: 1.5, whiteSpace: 'pre-line' }}>
+                            <p style={{ fontSize: '0.85rem', color: 'var(--foreground)', lineHeight: 1.5, whiteSpace: 'pre-line' }}>
                               {n.content}
                             </p>
-                            <span style={{ fontSize: '0.75rem', color: '#818cf8', marginTop: '6px', display: 'inline-block' }}>
+                            <span style={{ fontSize: '0.75rem', color: 'var(--muted-foreground)', marginTop: '6px', display: 'inline-block' }}>
                               Posted by {n.authorName}
                             </span>
                           </div>
@@ -554,7 +554,7 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                           )}
                           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '8px', fontSize: '0.75rem', color: 'var(--text-muted, #64748b)' }}>
                             <span>Asked by {d.authorName}</span>
-                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: '#00f0ff' }}>
+                            <span style={{ display: 'flex', alignItems: 'center', gap: '4px', color: 'var(--primary)' }}>
                               <ThumbsUp size={12} /> {d.likesCount}
                             </span>
                           </div>
@@ -569,16 +569,16 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
               {activeTab === 'mcq' && (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)' }}>
                       Assignments & MCQs ({assignments.length})
                     </h3>
                   </div>
 
                   {assignments.length === 0 ? (
                     <div className="explore-card-item" style={{ textAlign: 'center', padding: '2.5rem' }}>
-                      <Award size={32} color="#64748b" style={{ margin: '0 auto 8px' }} />
-                      <h4 style={{ color: '#fff', fontSize: '0.95rem', fontWeight: 700 }}>No assignments published yet</h4>
-                      <p style={{ color: 'var(--text-secondary, #94a3b8)', fontSize: '0.85rem', marginTop: '4px' }}>
+                      <Award size={32} color="var(--muted-foreground)" style={{ margin: '0 auto 8px' }} />
+                      <h4 style={{ color: 'var(--foreground)', fontSize: '0.95rem', fontWeight: 700 }}>No assignments published yet</h4>
+                      <p style={{ color: 'var(--muted-foreground)', fontSize: '0.85rem', marginTop: '4px' }}>
                         Hands-on quizzes, coding tasks, and homework will be available once enrolled.
                       </p>
                     </div>
@@ -591,19 +591,19 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                               <span style={{
                                 fontSize: '0.7rem',
                                 fontWeight: 700,
-                                color: '#00f0ff',
-                                background: 'rgba(0, 240, 255, 0.1)',
+                                color: 'var(--primary)',
+                                background: 'var(--subtle-green)',
                                 padding: '1px 6px',
                                 borderRadius: '8px'
                               }}>
                                 {a.type || 'QUIZ'}
                               </span>
-                              <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#fff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                              <h4 style={{ fontSize: '0.9rem', fontWeight: 700, color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                                 {a.title}
                               </h4>
                             </div>
                             {a.description && (
-                              <p style={{ fontSize: '0.8rem', color: 'var(--text-secondary, #94a3b8)', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+                              <p style={{ fontSize: '0.8rem', color: 'var(--muted-foreground)', display: '-webkit-box', WebkitLineClamp: 1, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
                                 {a.description}
                               </p>
                             )}
@@ -680,17 +680,17 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                                   width: '28px',
                                   height: '28px',
                                   borderRadius: '50%',
-                                  background: '#06b6d4',
+                                  background: 'var(--primary)',
                                   display: 'flex',
                                   alignItems: 'center',
                                   justifyContent: 'center',
                                   fontSize: '11px',
                                   fontWeight: 800,
-                                  color: '#fff'
+                                  color: 'var(--primary-foreground)'
                                 }}>
                                   {r.authorName[0]?.toUpperCase() || 'S'}
                                 </div>
-                                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: '#fff' }}>{r.authorName}</span>
+                                <span style={{ fontSize: '0.85rem', fontWeight: 700, color: 'var(--foreground)' }}>{r.authorName}</span>
                               </div>
                               <div style={{ display: 'flex', gap: '2px' }}>
                                 {[1, 2, 3, 4, 5].map((s) => (
@@ -698,7 +698,7 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                                 ))}
                               </div>
                             </div>
-                            <p style={{ fontSize: '0.83rem', color: 'var(--text-secondary, #cbd5e1)', lineHeight: 1.4 }}>
+                            <p style={{ fontSize: '0.83rem', color: 'var(--muted-foreground)', lineHeight: 1.4 }}>
                               {r.reviewText}
                             </p>
                           </div>
@@ -713,10 +713,10 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
               {activeTab === 'students' && (
                 <div>
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
-                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: '#fff' }}>
+                    <h3 style={{ fontSize: '0.95rem', fontWeight: 700, color: 'var(--foreground)' }}>
                       Enrolled Learners ({students.total})
                     </h3>
-                    <span style={{ fontSize: '0.8rem', color: '#00f0ff', fontWeight: 600 }}>Active batch</span>
+                    <span style={{ fontSize: '0.8rem', color: 'var(--primary)', fontWeight: 600 }}>Active batch</span>
                   </div>
 
                   {students.sample.length === 0 ? (

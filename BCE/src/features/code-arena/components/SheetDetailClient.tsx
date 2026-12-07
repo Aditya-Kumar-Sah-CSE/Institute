@@ -474,9 +474,9 @@ export default function SheetDetailClient({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: syncingAccounts ? 'rgba(6,182,212,0.15)' : 'rgba(255,255,255,0.05)',
-              border: syncingAccounts ? '1px solid rgba(6,182,212,0.4)' : '1px solid var(--glass-border)',
-              color: syncingAccounts ? 'var(--neon-cyan)' : 'var(--text-main)',
+              background: syncingAccounts ? 'var(--subtle-green)' : 'var(--secondary)',
+              border: syncingAccounts ? '1px solid var(--primary)' : '1px solid var(--border)',
+              color: syncingAccounts ? 'var(--primary)' : 'var(--foreground)',
               padding: '4px 12px',
               borderRadius: '6px',
               fontSize: '12px',
@@ -519,9 +519,9 @@ export default function SheetDetailClient({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              background: isHeaderCollapsed ? 'rgba(6, 182, 212, 0.14)' : 'rgba(255,255,255,0.05)',
-              border: isHeaderCollapsed ? '1px solid rgba(6, 182, 212, 0.4)' : '1px solid var(--glass-border)',
-              color: isHeaderCollapsed ? 'var(--neon-cyan)' : 'var(--text-main)',
+              background: isHeaderCollapsed ? 'var(--subtle-green)' : 'var(--secondary)',
+              border: isHeaderCollapsed ? '1px solid var(--primary)' : '1px solid var(--border)',
+              color: isHeaderCollapsed ? 'var(--primary)' : 'var(--foreground)',
               padding: '4px 12px',
               borderRadius: '6px',
               fontSize: '12px',
@@ -629,9 +629,9 @@ export default function SheetDetailClient({
                     gap: '8px',
                     padding: '8px 14px',
                     borderRadius: '8px',
-                    background: 'rgba(6, 182, 212, 0.1)',
-                    border: '1px solid rgba(6, 182, 212, 0.3)',
-                    color: 'var(--neon-cyan)',
+                    background: 'var(--subtle-green)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--primary)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -650,9 +650,9 @@ export default function SheetDetailClient({
                     gap: '8px',
                     padding: '8px 14px',
                     borderRadius: '8px',
-                    background: 'rgba(168, 85, 247, 0.1)',
-                    border: '1px solid rgba(168, 85, 247, 0.3)',
-                    color: '#a855f7',
+                    background: 'var(--secondary)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--foreground)',
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
@@ -697,16 +697,16 @@ export default function SheetDetailClient({
                     gap: '8px',
                     padding: '8px 16px',
                     borderRadius: '8px',
-                    background: sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.06)' : 'rgba(6,182,212,0.08)',
-                    border: sheet.attachment_type === 'pdf' ? '1px solid rgba(239,68,68,0.2)' : '1px solid rgba(6,182,212,0.25)',
-                    color: sheet.attachment_type === 'pdf' ? '#f87171' : 'var(--neon-cyan)',
+                    background: sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.06)' : 'var(--subtle-green)',
+                    border: sheet.attachment_type === 'pdf' ? '1px solid rgba(239,68,68,0.2)' : '1px solid var(--border)',
+                    color: sheet.attachment_type === 'pdf' ? '#ef4444' : 'var(--primary)',
                     fontSize: '12px',
                     fontWeight: 700,
                     textDecoration: 'none',
                     transition: 'all 0.2s ease',
                   }}
-                  onMouseEnter={(e) => { e.currentTarget.style.background = sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.12)' : 'rgba(6,182,212,0.15)'; }}
-                  onMouseLeave={(e) => { e.currentTarget.style.background = sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.06)' : 'rgba(6,182,212,0.08)'; }}
+                  onMouseEnter={(e) => { e.currentTarget.style.background = sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.12)' : 'var(--secondary)'; }}
+                  onMouseLeave={(e) => { e.currentTarget.style.background = sheet.attachment_type === 'pdf' ? 'rgba(239,68,68,0.06)' : 'var(--subtle-green)'; }}
                 >
                   {sheet.attachment_type === 'pdf' ? <FileText size={14} /> : <Image size={14} />}
                   {sheet.attachment_type === 'pdf' ? 'Download Reference PDF' : 'View Reference Image'}
@@ -1037,9 +1037,9 @@ export default function SheetDetailClient({
                     fontSize: '12px',
                     fontWeight: 700,
                     cursor: 'pointer',
-                    border: selectedLevelFilter === 'ALL' ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid var(--glass-border)',
-                    background: selectedLevelFilter === 'ALL' ? 'rgba(6, 182, 212, 0.14)' : 'rgba(255,255,255,0.03)',
-                    color: selectedLevelFilter === 'ALL' ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                    border: selectedLevelFilter === 'ALL' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                    background: selectedLevelFilter === 'ALL' ? 'var(--subtle-green)' : 'var(--secondary)',
+                    color: selectedLevelFilter === 'ALL' ? 'var(--primary)' : 'var(--muted-foreground)',
                   }}
                 >
                   All Active ({problems.length})
@@ -1070,9 +1070,9 @@ export default function SheetDetailClient({
                         fontWeight: 700,
                         cursor: lvl.is_unlocked ? 'pointer' : 'not-allowed',
                         opacity: lvl.is_unlocked ? 1 : 0.5,
-                        border: isActive ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid var(--glass-border)',
-                        background: isActive ? 'rgba(6, 182, 212, 0.14)' : 'rgba(255,255,255,0.03)',
-                        color: isActive ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                        border: isActive ? '1px solid var(--primary)' : '1px solid var(--border)',
+                        background: isActive ? 'var(--subtle-green)' : 'var(--secondary)',
+                        color: isActive ? 'var(--primary)' : 'var(--muted-foreground)',
                       }}
                       title={lvl.subtitle || lvl.title}
                     >
@@ -1098,9 +1098,9 @@ export default function SheetDetailClient({
                       fontSize: '11.5px',
                       fontWeight: 700,
                       cursor: 'pointer',
-                      border: '1px solid rgba(168, 85, 247, 0.4)',
-                      background: 'rgba(168, 85, 247, 0.12)',
-                      color: '#c084fc',
+                      border: '1px solid var(--primary)',
+                      background: 'var(--subtle-green)',
+                      color: 'var(--primary)',
                     }}
                   >
                     Topic: {selectedTopicFilter} ×
@@ -1132,8 +1132,8 @@ export default function SheetDetailClient({
                     style={{ 
                       textDecoration: 'none', 
                       cursor: 'default',
-                      border: isSolved ? '1px solid rgba(6, 182, 212, 0.25)' : '1px solid var(--glass-border)',
-                      background: isSolved ? 'rgba(6, 182, 212, 0.03)' : 'rgba(255,255,255,0.01)',
+                      border: isSolved ? '1px solid var(--primary)' : '1px solid var(--border)',
+                      background: isSolved ? 'var(--subtle-green)' : 'var(--card)',
                     }}
                   >
                     <div className="row-item-left">
@@ -1161,7 +1161,7 @@ export default function SheetDetailClient({
                                 </span>
                               )}
                               {sources.includes('CODEFORCES') && (
-                                <span style={{ fontSize: '9px', fontWeight: 700, color: '#3b82f6', background: 'rgba(59, 130, 246, 0.12)', border: '1px solid rgba(59, 130, 246, 0.3)', padding: '1px 6px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                                <span style={{ fontSize: '9px', fontWeight: 700, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '1px 6px', borderRadius: '4px', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                                   <Check size={10} /> Solved on Codeforces
                                 </span>
                               )}
@@ -1208,10 +1208,10 @@ export default function SheetDetailClient({
                               alignItems: 'center',
                               gap: '4px',
                               padding: '4px 8px',
-                              background: 'rgba(6, 182, 212, 0.1)',
-                              border: '1px solid rgba(6, 182, 212, 0.3)',
+                              background: 'var(--subtle-green)',
+                              border: '1px solid var(--border)',
                               borderRadius: '6px',
-                              color: 'var(--neon-cyan)',
+                              color: 'var(--primary)',
                               fontSize: '10px',
                               fontWeight: 700,
                               cursor: 'pointer',
@@ -1253,7 +1253,7 @@ export default function SheetDetailClient({
                             onClick={() => handleReadSolution(problem)}
                             className="oj-icon-btn"
                             title="Read Text Solution"
-                            style={{ display: 'grid', placeItems: 'center', width: '32px', height: '32px', background: 'rgba(168, 85, 247, 0.1)', border: '1px solid rgba(168, 85, 247, 0.3)', borderRadius: '6px', color: '#a855f7', cursor: 'pointer' }}
+                            style={{ display: 'grid', placeItems: 'center', width: '32px', height: '32px', background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '6px', color: 'var(--foreground)', cursor: 'pointer' }}
                           >
                             <FileText size={13} />
                           </button>
@@ -1394,9 +1394,9 @@ export default function SheetDetailClient({
                             height: '32px',
                             padding: '0 6px',
                             borderRadius: '8px',
-                            background: safePage === pNum ? 'linear-gradient(135deg, var(--neon-cyan), #3b82f6)' : 'rgba(255,255,255,0.04)',
-                            border: safePage === pNum ? 'none' : '1px solid var(--glass-border)',
-                            color: safePage === pNum ? '#000' : 'var(--text-secondary)',
+                            background: safePage === pNum ? 'var(--primary)' : 'var(--secondary)',
+                            border: safePage === pNum ? 'none' : '1px solid var(--border)',
+                            color: safePage === pNum ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                             fontSize: '12px',
                             fontWeight: 800,
                             cursor: 'pointer',

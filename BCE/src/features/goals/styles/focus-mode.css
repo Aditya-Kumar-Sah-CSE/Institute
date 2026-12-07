@@ -4,31 +4,29 @@
 
 .focus-window-container {
   position: fixed;
-  background: rgba(15, 23, 42, 0.35);
-  backdrop-filter: blur(16px) saturate(180%);
-  -webkit-backdrop-filter: blur(16px) saturate(180%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5), inset 0 1px 1px rgba(255, 255, 255, 0.05);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-lg);
   border-radius: 12px;
   overflow: hidden;
   z-index: 10000;
   display: flex;
   flex-direction: column;
-  color: #f8fafc;
+  color: var(--foreground);
   transition: border-color 0.2s, box-shadow 0.2s;
   user-select: none;
   contain: layout style;
 }
 
 .focus-window-container.active-focus {
-  border-color: var(--neon-cyan, #06b6d4);
-  box-shadow: 0 0 20px rgba(6, 182, 212, 0.25), 0 20px 40px rgba(0, 0, 0, 0.6);
+  border-color: var(--primary);
+  box-shadow: 0 0 0 1px var(--ring), var(--shadow-lg);
 }
 
 .focus-window-header {
   height: 38px;
-  background: rgba(30, 41, 59, 0.5);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+  background: var(--secondary);
+  border-bottom: 1px solid var(--border);
   padding: 0 12px;
   display: flex;
   align-items: center;
@@ -43,7 +41,7 @@
 .focus-window-title {
   font-size: 13px;
   font-weight: 700;
-  color: var(--text-secondary, #94a3b8);
+  color: var(--muted-foreground);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -63,7 +61,7 @@
   background: transparent;
   border: none;
   font-size: 14px;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   cursor: pointer;
   width: 24px;
   height: 24px;
@@ -75,13 +73,13 @@
 }
 
 .focus-window-header-btn:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #f1f5f9;
+  background: var(--interactive-hover);
+  color: var(--foreground);
 }
 
 .focus-window-header-btn.exit-btn:hover {
-  background: rgba(239, 68, 68, 0.2);
-  color: #ef4444;
+  background: var(--destructive-subtle);
+  color: var(--destructive);
 }
 
 .focus-window-body {
@@ -96,23 +94,20 @@
 }
 
 .focus-window-time-display {
-  font-family: monospace;
+  font-family: var(--font-code, monospace);
   font-weight: 800;
   letter-spacing: 2px;
   display: flex;
   align-items: center;
   justify-content: center;
-  background: linear-gradient(135deg, var(--neon-cyan, #06b6d4), var(--neon-purple, #a855f7));
-  background-clip: text;
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
+  color: var(--foreground);
   width: 100%;
 }
 
 .focus-window-progress-track {
   width: 100%;
   height: 6px;
-  background: rgba(255, 255, 255, 0.05);
+  background: var(--secondary);
   border-radius: 3px;
   overflow: visible;
   margin-top: 14px;
@@ -121,7 +116,7 @@
 
 .focus-window-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--neon-cyan, #06b6d4), var(--neon-purple, #a855f7));
+  background: var(--primary);
   border-radius: 3px;
   transition: width 0.1s linear;
 }
@@ -137,56 +132,57 @@
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border);
+  background: var(--secondary);
   display: grid;
   place-items: center;
   cursor: pointer;
   transition: all 0.2s ease;
-  color: #94a3b8;
+  color: var(--muted-foreground);
 }
 
 .focus-action-round-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 255, 255, 0.2);
-  color: #f1f5f9;
+  background: var(--subtle-green);
+  border-color: var(--primary);
+  color: var(--primary);
   transform: scale(1.05);
 }
 
 .focus-action-round-btn.play-btn {
-  color: #22c55e;
-  border-color: rgba(34, 197, 94, 0.3);
-  background: rgba(34, 197, 94, 0.05);
+  color: var(--success);
+  border-color: var(--subtle-green-border, var(--border));
+  background: var(--subtle-green);
 }
 
 .focus-action-round-btn.play-btn:hover {
-  border-color: #22c55e;
-  background: rgba(34, 197, 94, 0.15);
-  box-shadow: 0 0 10px rgba(34, 197, 94, 0.2);
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  box-shadow: var(--shadow-sm);
 }
 
 .focus-action-round-btn.pause-btn {
-  color: #eab308;
-  border-color: rgba(234, 179, 8, 0.3);
-  background: rgba(234, 179, 8, 0.05);
+  color: var(--warning);
+  border-color: var(--warning-border, var(--border));
+  background: var(--warning-subtle, rgba(234, 179, 8, 0.08));
 }
 
 .focus-action-round-btn.pause-btn:hover {
-  border-color: #eab308;
-  background: rgba(234, 179, 8, 0.15);
-  box-shadow: 0 0 10px rgba(234, 179, 8, 0.2);
+  border-color: var(--warning);
+  background: var(--warning-subtle, rgba(234, 179, 8, 0.15));
+  box-shadow: var(--shadow-sm);
 }
 
 .focus-action-round-btn.reset-btn {
-  color: #a855f7;
-  border-color: rgba(168, 85, 247, 0.3);
-  background: rgba(168, 85, 247, 0.05);
+  color: var(--muted-foreground);
+  border-color: var(--border);
+  background: var(--secondary);
 }
 
 .focus-action-round-btn.reset-btn:hover {
-  border-color: #a855f7;
-  background: rgba(168, 85, 247, 0.15);
-  box-shadow: 0 0 10px rgba(168, 85, 247, 0.2);
+  border-color: var(--border-hover);
+  background: var(--interactive-hover);
+  color: var(--foreground);
 }
 
 .focus-window-resize-handle {
@@ -228,6 +224,6 @@
   display: flex;
   flex-direction: column;
   gap: 16px;
-  color: #fff;
+  color: var(--foreground);
   padding: 8px 0;
 }

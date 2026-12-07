@@ -279,16 +279,14 @@ export default function PinnedGoalAlert() {
       <div 
         style={{
           marginBottom: '20px',
-          background: 'linear-gradient(135deg, rgba(6,182,212,0.15), rgba(168,85,247,0.1))',
-          border: '1px solid rgba(6,182,212,0.4)',
+          background: 'var(--card)',
+          border: '1px solid var(--border)',
           borderRadius: '16px',
           padding: '16px 24px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          boxShadow: '0 8px 32px 0 rgba(0,0,0,0.37), inset 0 1px 0 rgba(255,255,255,0.05)',
-          backdropFilter: 'blur(12px)',
-          animation: 'alertGlowPulse 2.5s infinite',
+          boxShadow: 'var(--shadow-card)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -298,18 +296,18 @@ export default function PinnedGoalAlert() {
             width: '44px',
             height: '44px',
             borderRadius: '12px',
-            background: 'rgba(6,182,212,0.15)',
-            border: '1px solid rgba(6,182,212,0.3)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
             animation: isPaused ? undefined : 'alertRotate 4s linear infinite',
-            color: 'var(--neon-cyan)',
+            color: 'var(--primary)',
           }}>
             <Clock size={22} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: '6px' }}>
               ⏱️ Pinned Focus Session
               {activeSession.task_id && (
-                <span style={{ fontSize: '10px', background: 'rgba(168,85,247,0.2)', color: '#c084fc', padding: '2px 8px', borderRadius: '12px' }}>
+                <span style={{ fontSize: '10px', background: 'var(--subtle-green)', color: 'var(--primary)', padding: '2px 8px', borderRadius: '12px' }}>
                   Routine Slot
                 </span>
               )}
@@ -414,15 +412,14 @@ export default function PinnedGoalAlert() {
         key="active-goal"
         style={{
           marginBottom: '20px',
-          background: 'linear-gradient(135deg, rgba(6,182,212,0.15), rgba(20,20,30,0.5))',
-          border: '1px solid rgba(6,182,212,0.3)',
+          background: 'var(--card)',
+          border: '1px solid var(--border)',
           borderRadius: '16px',
           padding: '16px 24px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          boxShadow: '0 8px 32px 0 rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05)',
-          backdropFilter: 'blur(12px)',
+          boxShadow: 'var(--shadow-card)',
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
@@ -432,20 +429,20 @@ export default function PinnedGoalAlert() {
             width: '44px',
             height: '44px',
             borderRadius: '12px',
-            background: 'rgba(6,182,212,0.1)',
-            border: '1px solid rgba(6,182,212,0.2)',
-            color: 'var(--neon-cyan)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
+            color: 'var(--primary)',
           }}>
             <Target size={22} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--text-main)' }}>
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--foreground)' }}>
               🎯 Today's Focus Goal
             </h3>
-            <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
-              Active Goal: <span style={{ color: 'var(--neon-cyan)', fontWeight: 700 }}>{activeGoal.goal_text}</span>
+            <p style={{ margin: '4px 0 0 0', fontSize: '13px', color: 'var(--muted-foreground)' }}>
+              Active Goal: <span style={{ color: 'var(--primary)', fontWeight: 700 }}>{activeGoal.goal_text}</span>
             </p>
-            <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: 'var(--text-muted)' }}>
+            <p style={{ margin: '2px 0 0 0', fontSize: '11px', color: 'var(--muted-foreground)' }}>
               {progressText}
             </p>
           </div>
@@ -454,11 +451,11 @@ export default function PinnedGoalAlert() {
         <button 
           onClick={() => handleStartGoalFocus(activeGoal)}
           style={{
-            background: 'rgba(6,182,212,0.15)',
-            border: '1px solid rgba(6,182,212,0.3)',
+            background: 'var(--primary)',
+            border: 'none',
             borderRadius: '8px',
             padding: '10px 20px',
-            color: 'var(--neon-cyan)',
+            color: 'var(--primary-foreground)',
             fontSize: '12px',
             fontWeight: 800,
             cursor: 'pointer',
@@ -479,15 +476,14 @@ export default function PinnedGoalAlert() {
         key="add-goal"
         style={{
           marginBottom: '20px',
-          background: 'linear-gradient(135deg, rgba(6,182,212,0.15), rgba(168,85,247,0.1))',
-          border: '1px solid rgba(6,182,212,0.3)',
+          background: 'var(--card)',
+          border: '1px solid var(--border)',
           borderRadius: '16px',
           padding: '16px 24px',
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
-          boxShadow: '0 8px 32px 0 rgba(0,0,0,0.3), inset 0 1px 0 rgba(255,255,255,0.05)',
-          backdropFilter: 'blur(12px)',
+          boxShadow: 'var(--shadow-card)',
           transition: 'all 0.2s',
         }}
       >
@@ -498,27 +494,27 @@ export default function PinnedGoalAlert() {
             width: '44px',
             height: '44px',
             borderRadius: '12px',
-            background: 'rgba(6,182,212,0.15)',
-            border: '1px solid rgba(6,182,212,0.3)',
-            color: 'var(--neon-cyan)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
+            color: 'var(--primary)',
           }}>
             <Target size={22} />
           </div>
           <div>
-            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--text-main)' }}>
-              🎯 Set  Goal
+            <h3 style={{ margin: 0, fontSize: '15px', fontWeight: 800, color: 'var(--foreground)' }}>
+              🎯 Set Goal
             </h3>
           </div>
         </div>
-        
-        <button 
+
+        <button
           onClick={() => window.dispatchEvent(new CustomEvent('open-goal-modal'))}
           style={{
-            background: 'var(--neon-cyan)',
+            background: 'var(--primary)',
             border: 'none',
             borderRadius: '8px',
             padding: '10px 20px',
-            color: '#000',
+            color: 'var(--primary-foreground)',
             fontSize: '13px',
             fontWeight: 800,
             cursor: 'pointer',
