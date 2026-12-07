@@ -19,6 +19,8 @@ export interface PremiumCertificateSvgProps {
   instructorDesignation?: string | null;
   instructorSignature?: string | null;
   isPreviewWatermark?: boolean;
+  isWinner?: boolean;
+  certificateTier?: 'WINNER' | 'PARTICIPATION';
 }
 
 function clampText(raw: string, maxLen: number): string {
@@ -43,6 +45,8 @@ export default function PremiumCertificateSvg({
   instructorDesignation,
   instructorSignature: rawInstructorSignature,
   isPreviewWatermark = false,
+  isWinner,
+  certificateTier,
 }: PremiumCertificateSvgProps) {
   const pfx = svgId.replace(/[^a-zA-Z0-9_-]/g, '') || 'cert';
   const cleanName = String(recipientName || 'Learner').trim() || 'Learner';
@@ -53,20 +57,6 @@ export default function PremiumCertificateSvg({
     resourceTitle || (credentialType === 'BATTLE' ? 'Code Arena Battle' : 'Learning Track'),
     58
   );
-  const subtitleText =
-    credentialType === 'BATTLE'
-      ? 'OF CODING BATTLE'
-      : credentialType === 'SHEET'
-      ? 'OF CODING SHEET'
-      : 'OF COURSE COMPLETION';
-
-  const descriptionLead =
-    credentialType === 'BATTLE'
-      ? `has successfully competed in the Coding Battle "${cleanResource}" and demonstrated`
-      : credentialType === 'SHEET'
-      ? `has mastered all problem challenges in Coding Sheet "${cleanResource}" and demonstrated`
-      : `has successfully completed the Course "${cleanResource}" and demonstrated`;
-
   const displayOrg = clampText(organizerName || 'Debuggerzz Code Arena', 36);
   const signer = clampText(instructorName || 'Aditya Kumar Sah', 32);
   const signerTitle = clampText(instructorDesignation || 'The Developer & The Coder', 40);
@@ -76,7 +66,28 @@ export default function PremiumCertificateSvg({
   const isRank1 = numericRank === 1;
   const isRank2 = numericRank === 2;
   const isRank3 = numericRank === 3;
+  const effectiveWinner = Boolean(
+    isWinner ?? (certificateTier ? certificateTier === 'WINNER' : isRank1 || isRank2 || isRank3)
+  );
   const rankDisplay = rank ? `#${rank}` : 'Verified';
+
+  const subtitleText =
+    credentialType === 'BATTLE'
+      ? effectiveWinner
+        ? 'OF BATTLE VICTORY'
+        : 'OF PARTICIPATION'
+      : credentialType === 'SHEET'
+      ? 'OF CODING SHEET'
+      : 'OF COURSE COMPLETION';
+
+  const descriptionLead =
+    credentialType === 'BATTLE'
+      ? effectiveWinner
+        ? `has achieved Rank #${rank || 1} victory in the Coding Battle "${cleanResource}" and demonstrated`
+        : `has officially participated and solved challenges in the Coding Battle "${cleanResource}" demonstrating`
+      : credentialType === 'SHEET'
+      ? `has mastered all problem challenges in Coding Sheet "${cleanResource}" and demonstrated`
+      : `has successfully completed the Course "${cleanResource}" and demonstrated`;
 
   return (
     <svg

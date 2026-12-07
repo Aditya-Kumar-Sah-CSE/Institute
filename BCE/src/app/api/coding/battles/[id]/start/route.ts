@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
 import { revalidateTag } from 'next/cache';
 import { getCodeArenaActor } from '@/features/code-arena/server';
+import { invalidateBattleAiGuardCache } from '@/features/code-arena/lib/battleAiGuard';
+import { hydrateBattleBranding } from '@/features/code-arena/lib/battleBranding';
+import { hydrateBattleConfig } from '@/features/code-arena/lib/battleConfig';
 import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
 
 export async function POST(
@@ -96,8 +99,9 @@ export async function POST(
         end_time: endTime.toISOString(),
       })
       .eq('id', battleId)
+      .in('status', ['LOBBY', 'SCHEDULED'])
       .select()
-      .single();
+      .maybeSingle();
 
     if (updateErr) {
       console.error('[START BATTLE ERROR]', updateErr);
@@ -107,12 +111,20 @@ export async function POST(
       );
     }
 
+    if (!updatedBattle) {
+      return NextResponse.json(
+        { success: false, error: { code: 'ALREADY_LIVE', message: 'Battle was already started.' } },
+        { status: 409 }
+      );
+    }
+
     revalidateTag(`battle-problems-${battleId}`, { expire: 0 });
     invalidateBattleLeaderboardCache(battleId);
+    invalidateBattleAiGuardCache();
 
     return NextResponse.json({
       success: true,
-      battle: updatedBattle,
+      battle: hydrateBattleConfig(hydrateBattleBranding(updatedBattle)),
       server_now: now.toISOString(),
     });
   } catch (err: any) {

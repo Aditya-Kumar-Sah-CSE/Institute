@@ -691,10 +691,23 @@ export function SmartAgentSessionProvider({ children }: { children: React.ReactN
     }
   };
 
-  const toggleDrawer = () => setIsOpen(prev => !prev);
+  const isBattleAiBlocked = () =>
+    typeof document !== 'undefined' && document.documentElement.dataset.battleAiLocked === '1';
+
+  const toggleDrawer = () => {
+    if (isBattleAiBlocked()) {
+      closeDrawer();
+      return;
+    }
+    setIsOpen(prev => !prev);
+  };
   const toggleWrap = () => setIsWrapped(prev => !prev);
   
   const openDrawer = (initialPrompt?: string) => {
+    if (isBattleAiBlocked()) {
+      closeDrawer();
+      return;
+    }
     setIsOpen(true);
     setIsWrapped(false);
     setAgentSessionActive(true);

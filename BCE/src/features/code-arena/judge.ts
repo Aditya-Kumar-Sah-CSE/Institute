@@ -75,13 +75,15 @@ function parseHarnessCapturedState(stdout: string): ExecutionCapturedState {
 }
 
 export interface SingleTestResult {
-  status: 'PASSED' | 'WRONG_ANSWER' | 'RUNTIME_ERROR' | 'COMPILATION_ERROR' | 'TIME_LIMIT_EXCEEDED';
+  status: 'PASSED' | 'WRONG_ANSWER' | 'RUNTIME_ERROR' | 'COMPILATION_ERROR' | 'TIME_LIMIT_EXCEEDED' | 'SYSTEM_ERROR';
   input: string;
   expectedOutput: string;
   actualOutput: string;
   passed: boolean;
   mismatchInfo?: string;
   stderr?: string;
+  executionTimeMs?: number | null;
+  memoryUsedMb?: number | null;
 }
 
 async function runSingleTestCase(
@@ -121,8 +123,21 @@ async function runSingleTestCase(
         stderr: execRes.stderr || 'Time Limit Exceeded',
       };
     }
-    // 3. Runtime Error / System Error
-    if (execRes.status === 'RUNTIME_ERROR' || execRes.status === 'SYSTEM_ERROR' || (execRes.exitCode !== null && execRes.exitCode !== 0)) {
+    // 3. System Error (infrastructure failure — excluded from wrong-attempt penalty)
+    if (execRes.status === 'SYSTEM_ERROR') {
+      return {
+        status: 'SYSTEM_ERROR',
+        input,
+        expectedOutput: expected,
+        actualOutput: execRes.stdout,
+        passed: false,
+        stderr: execRes.stderr || execRes.message || 'Execution server unavailable',
+        executionTimeMs: execRes.executionTimeMs ?? null,
+        memoryUsedMb: execRes.memoryUsedMb ?? null,
+      };
+    }
+    // 4. Runtime Error
+    if (execRes.status === 'RUNTIME_ERROR' || (execRes.exitCode !== null && execRes.exitCode !== 0)) {
       return {
         status: 'RUNTIME_ERROR',
         input,
@@ -130,10 +145,12 @@ async function runSingleTestCase(
         actualOutput: execRes.stdout,
         passed: false,
         stderr: execRes.stderr || execRes.message || `Exited with code ${execRes.exitCode}`,
+        executionTimeMs: execRes.executionTimeMs ?? null,
+        memoryUsedMb: execRes.memoryUsedMb ?? null,
       };
     }
 
-    // 4. Universal Output Contract Validation
+    // 5. Universal Output Contract Validation
     const capturedState = parseHarnessCapturedState(execRes.stdout);
 
     // If expected output is omitted/empty (e.g. custom testcase or raw input), treat successful execution as PASSED
@@ -147,6 +164,8 @@ async function runSingleTestCase(
         expectedOutput: '',
         actualOutput: actualVal,
         passed: true,
+        executionTimeMs: execRes.executionTimeMs ?? null,
+        memoryUsedMb: execRes.memoryUsedMb ?? null,
       };
     }
 
@@ -159,6 +178,8 @@ async function runSingleTestCase(
         expectedOutput: validation.expectedFormatted,
         actualOutput: validation.actualFormatted,
         passed: true,
+        executionTimeMs: execRes.executionTimeMs ?? null,
+        memoryUsedMb: execRes.memoryUsedMb ?? null,
       };
     } else {
       return {
@@ -168,6 +189,8 @@ async function runSingleTestCase(
         actualOutput: validation.actualFormatted,
         passed: false,
         mismatchInfo: validation.mismatchInfo || `Expected ${validation.expectedFormatted}, got ${validation.actualFormatted}`,
+        executionTimeMs: execRes.executionTimeMs ?? null,
+        memoryUsedMb: execRes.memoryUsedMb ?? null,
       };
     }
   } catch (err: any) {
@@ -193,9 +216,10 @@ export const judgeService: JudgeService = {
 
     if (!testCases || testCases.length === 0) {
       return {
-        status: 'ACCEPTED',
+        status: 'SYSTEM_ERROR',
         passedTests: 0,
         totalTests: 0,
+        compilerOutput: 'No test cases configured for evaluation.',
         runtimeOutput: JSON.stringify([]),
       };
     }
@@ -265,15 +289,20 @@ export const judgeService: JudgeService = {
       };
     }
 
-    // 2. If Test Case 1 compiled successfully, execute remaining test cases concurrently in parallel
+    // 2. If Test Case 1 compiled successfully, run remaining test cases in bounded batches of 4
     let allResults: SingleTestResult[] = [firstResult];
     if (testCases.length > 1) {
-      const restResults = await Promise.all(
-        testCases.slice(1).map((tc) =>
-          runSingleTestCase(compiler, sourceCode, tc.input, tc.expectedOutput, language, signature)
-        )
-      );
-      allResults = [firstResult, ...restResults];
+      const remaining = testCases.slice(1);
+      const batchSize = 4;
+      for (let i = 0; i < remaining.length; i += batchSize) {
+        const batch = remaining.slice(i, i + batchSize);
+        const batchResults = await Promise.all(
+          batch.map((tc) =>
+            runSingleTestCase(compiler, sourceCode, tc.input, tc.expectedOutput, language, signature)
+          )
+        );
+        allResults.push(...batchResults);
+      }
     }
     const passedCount = allResults.filter(r => r.status === 'PASSED').length;
 
@@ -282,6 +311,8 @@ export const judgeService: JudgeService = {
     
     if (statuses.includes('COMPILATION_ERROR')) {
       overallStatus = 'COMPILATION_ERROR';
+    } else if (statuses.includes('SYSTEM_ERROR')) {
+      overallStatus = 'SYSTEM_ERROR';
     } else if (statuses.includes('TIME_LIMIT_EXCEEDED')) {
       overallStatus = 'TIME_LIMIT_EXCEEDED';
     } else if (statuses.includes('RUNTIME_ERROR')) {
@@ -291,14 +322,18 @@ export const judgeService: JudgeService = {
     }
 
     const totalTime = Date.now() - startTime;
+    const maxExecTime = allResults.reduce((max, r) => Math.max(max, Number(r.executionTimeMs || 0)), 0);
+    const maxMem = allResults.reduce((max, r) => Math.max(max, Number(r.memoryUsedMb || 0)), 0);
     if (process.env.NODE_ENV === 'development') {
-      console.log(`[CodeArena Perf] Mode: ${mode} (Parallel Fallback), SigLookup: ${signatureLookupTime}ms, Total: ${totalTime}ms`);
+      console.log(`[CodeArena Perf] Mode: ${mode} (Bounded Batch), SigLookup: ${signatureLookupTime}ms, Total: ${totalTime}ms`);
     }
 
     return {
       status: overallStatus,
       passedTests: passedCount,
       totalTests: testCases.length,
+      executionTimeMs: maxExecTime > 0 ? maxExecTime : totalTime,
+      memoryUsedMb: maxMem > 0 ? maxMem : undefined,
       compilerOutput: allResults.map(r => r.stderr || '').filter(Boolean).join('\n') || undefined,
       runtimeOutput: JSON.stringify(allResults),
     };

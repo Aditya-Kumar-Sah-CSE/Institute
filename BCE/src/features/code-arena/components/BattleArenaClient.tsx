@@ -44,12 +44,15 @@ import {
   Clock,
   ArrowRight,
   PartyPopper,
+  Lock,
+  ShieldAlert,
 } from 'lucide-react';
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
 import { getMcqLanguageForMode, MCQ_OPTION_LABELS, parseMcqProblem } from '../lib/mcq';
 import { shouldHideBattleExplanation, sortBattleParticipants } from '../lib/battleService';
 import { isExactBattleCreator } from '../utils/battleUtils';
 import { normalizeCertificateImageHref, resolveBattleSignatoryDefaults } from '../lib/battleBranding';
+import { hydrateBattleConfig } from '../lib/battleConfig';
 import {
   formatExactElapsedMs,
   formatExactTimestamp,
@@ -58,6 +61,7 @@ import {
   LeaderboardPodium,
 } from '@/components/shared/LeaderboardPodium';
 import BattleLobby from './BattleLobby';
+import BattleHostDashboard from './BattleHostDashboard';
 import BattleTimer from './BattleTimer';
 import BattleEndScreen from './BattleEndScreen';
 import BattleAnalyticsView from './BattleAnalyticsView';
@@ -76,7 +80,10 @@ import {
   restoreBackupIfNewer,
   VersionTracker,
 } from '../lib/saveManager';
-import { practiceAndBattleClipboardProps } from '../lib/clipboardPolicy';
+import {
+  createBattleClipboardProps,
+  recordInternalCopy,
+} from '../lib/clipboardPolicy';
 
 const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,
@@ -109,9 +116,22 @@ export default function BattleArenaClient({
   currentUser: any;
   isInstructor: boolean;
 }) {
-  const [battle, setBattle] = useState(initialBattle);
+  const [battle, setBattle] = useState(() => hydrateBattleConfig(initialBattle));
   const [participants, setParticipants] = useState(initialParticipants);
-  const [activeProblemIdx, setActiveProblemIdx] = useState(0);
+  const [activeProblemIdx, setActiveProblemIdx] = useState<number>(() => {
+    if (typeof window !== 'undefined' && problems.length > 0) {
+      const urlIdx = Number(new URLSearchParams(window.location.search).get('problem'));
+      if (Number.isInteger(urlIdx) && urlIdx >= 0 && urlIdx < problems.length) {
+        return urlIdx;
+      }
+      const saved = Number(window.sessionStorage.getItem(`bce:battle-prob:${initialBattle?.id}`));
+      if (Number.isInteger(saved) && saved >= 0 && saved < problems.length) {
+        return saved;
+      }
+    }
+    return 0;
+  });
+  const [hostArenaView, setHostArenaView] = useState<'host' | 'participant'>('host');
   const [activeTab, setActiveTab] = useState<'arena' | 'leaderboard' | 'submissions' | 'analytics'>('arena');
   const [consoleTab, setConsoleTab] = useState<ConsoleTab>('output');
 
@@ -174,11 +194,13 @@ export default function BattleArenaClient({
 
   const [dismissCompletedBanner, setDismissCompletedBanner] = useState(false);
   const [issuedCert, setIssuedCert] = useState<any | null>(null);
+  const [certError, setCertError] = useState<string | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [siteOrigin, setSiteOrigin] = useState('https://debuggerzz.in');
   const [leaderboardCelebrateTick, setLeaderboardCelebrateTick] = useState(0);
   const celebratedLeaderboardVisitRef = useRef(false);
   const realtimeRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastFocusViolationRef = useRef<number>(0);
 
   useEffect(() => {
     setIsMounted(true);
@@ -192,11 +214,12 @@ export default function BattleArenaClient({
       celebratedLeaderboardVisitRef.current = false;
       return;
     }
-    if (participants.length > 0 && !celebratedLeaderboardVisitRef.current) {
+    const isFinalReady = battle.status === 'COMPLETED';
+    if (isFinalReady && participants.length > 0 && !celebratedLeaderboardVisitRef.current) {
       celebratedLeaderboardVisitRef.current = true;
       setLeaderboardCelebrateTick((t) => t + 1);
     }
-  }, [activeTab, participants.length]);
+  }, [activeTab, participants.length, battle.status]);
   const myParticipant = participants.find(p => (p.student_id || p.profiles?.id) === currentUser?.id);
   const signatoryDefaults = resolveBattleSignatoryDefaults(battle, battle?.profiles || null);
   const studentName =
@@ -214,28 +237,201 @@ export default function BattleArenaClient({
     try {
       const res = await fetch(`/api/coding/battles/${battle.id}/certificate`, { method: 'POST' });
       const json = await res.json();
-      if (json.success && json.data) {
+      if (res.ok && json.success && json.data) {
         setIssuedCert(json.data);
+        setCertError(null);
         return json.data;
       }
-    } catch (e) {
-      console.error('Failed to issue battle certificate:', e);
+      setCertError(json.error || 'Certificate is restricted to eligible participants.');
+    } catch (e: any) {
+      setCertError(e?.message || 'Failed to verify certificate eligibility.');
     }
     return null;
   };
 
-  useEffect(() => {
-    if (battle.status === 'COMPLETED' && myParticipant && !issuedCert?.certificate_code) {
-      void ensureIssuedCertificate();
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [battle.status, battle.id, myParticipant?.student_id]);
-
   const currentProblem = problems[activeProblemIdx];
   const currentMcq = currentProblem ? parseMcqProblem(currentProblem) : null;
-  const isHost = isExactBattleCreator(battle, currentUser?.id);
+  const isHost = isExactBattleCreator(battle, currentUser?.id) || Boolean(isInstructor && battle.is_host_admin);
+  const hydratedConfig = hydrateBattleConfig(battle);
+  const antiCheat = hydratedConfig.anti_cheat_config;
+  const isParticipatingLive =
+    battle.status === 'LIVE' &&
+    !isVirtualPractice &&
+    (!isHost || (hydratedConfig.host_mode === 'PARTICIPANT' && Boolean(myParticipant)));
 
-  // 1. Lightweight poll for battle status & server clock skew (stops polling once battle is COMPLETED/CANCELLED)
+  // Keep active problem selection intact across mobile reloads & viewport switches
+  useEffect(() => {
+    if (typeof window === 'undefined' || problems.length === 0) return;
+    if (activeProblemIdx < 0 || activeProblemIdx >= problems.length) {
+      setActiveProblemIdx(0);
+      return;
+    }
+    try {
+      window.sessionStorage.setItem(`bce:battle-prob:${battle.id}`, String(activeProblemIdx));
+      const url = new URL(window.location.href);
+      url.searchParams.set('problem', String(activeProblemIdx));
+      window.history.replaceState(null, '', url.toString());
+    } catch {
+      // Ignore storage/history restrictions
+    }
+  }, [activeProblemIdx, battle.id, problems.length]);
+
+  // BUG 3: Broadcast live competitive AI lock across Navbar, SmartAgentDrawer, and ProblemStatementRenderer
+  useEffect(() => {
+    if (typeof document === 'undefined') return;
+    const shouldLockAi = Boolean(isParticipatingLive && antiCheat.disable_ai_assistant !== false);
+    document.documentElement.dataset.battleAiLocked = shouldLockAi ? '1' : '0';
+    window.dispatchEvent(
+      new CustomEvent('bce:battle-ai-lock', {
+        detail: { locked: shouldLockAi, battleId: battle.id },
+      })
+    );
+    return () => {
+      document.documentElement.dataset.battleAiLocked = '0';
+      window.dispatchEvent(
+        new CustomEvent('bce:battle-ai-lock', {
+          detail: { locked: false, battleId: battle.id },
+        })
+      );
+    };
+  }, [isParticipatingLive, antiCheat.disable_ai_assistant, battle.id]);
+
+  // Trigger anti-cheat activity reporter + timed UI warning per creator settings
+  const reportAntiCheatViolation = async (
+    eventType: 'paste' | 'tab_switch' | 'focus_loss' | 'fullscreen_exit' | 'devtools',
+    detail: string,
+    warningText: string
+  ) => {
+    if (!isParticipatingLive || !antiCheat.anti_cheat_enabled) return;
+    if (antiCheat.enable_warnings) {
+      setCheatWarning(warningText);
+      setTimeout(() => {
+        setCheatWarning((prev) => (prev === warningText ? null : prev));
+      }, 4500);
+    }
+    try {
+      const res = await fetch(`/api/coding/battles/${battle.id}/report-activity`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ eventType, detail }),
+      });
+      if (res.ok) {
+        const json = await res.json();
+        if (json?.data?.is_flagged) {
+          setCheatWarning('Your battle participation has been flagged due to multiple anti-cheat policy violations.');
+          setParticipants((prev) =>
+            prev.map((p) => (p.student_id === currentUser?.id ? { ...p, is_flagged: true } : p))
+          );
+        }
+      }
+    } catch {
+      // Non-blocking telemetry
+    }
+  };
+
+  // Wire tab switch, window focus loss, fullscreen exit, and devtools/screenshot listeners
+  useEffect(() => {
+    if (!isParticipatingLive || !antiCheat.anti_cheat_enabled) return;
+
+    const handleVisibilityChange = () => {
+      if (document.hidden && antiCheat.track_tab_switches) {
+        void reportAntiCheatViolation(
+          'tab_switch',
+          'Browser tab switched or minimized',
+          'Warning: Tab switch detected and logged for host review.'
+        );
+      }
+    };
+
+    const handleWindowBlur = () => {
+      if (!antiCheat.track_tab_switches || document.hidden) return;
+      const now = Date.now();
+      if (now - lastFocusViolationRef.current < 2500) return;
+      lastFocusViolationRef.current = now;
+      void reportAntiCheatViolation(
+        'focus_loss',
+        'Window focus left battle workspace',
+        'Warning: Window focus loss detected and logged.'
+      );
+    };
+
+    const handleFullscreenChange = () => {
+      const fsActive = Boolean(document.fullscreenElement);
+      setIsFullscreen(fsActive);
+      if (antiCheat.fullscreen_required && !fsActive) {
+        void reportAntiCheatViolation(
+          'fullscreen_exit',
+          'Exited fullscreen mode during live contest',
+          'Warning: Fullscreen mode exited. Please return to fullscreen.'
+        );
+      }
+    };
+
+    const handleRestrictedKeys = (e: KeyboardEvent) => {
+      const key = e.key?.toLowerCase();
+      const isDevToolsShortcut =
+        e.key === 'F12' ||
+        ((e.ctrlKey || e.metaKey) && e.shiftKey && ['i', 'j', 'c'].includes(key)) ||
+        (e.metaKey && e.altKey && ['i', 'j'].includes(key));
+
+      if (isDevToolsShortcut) {
+        e.preventDefault();
+        void reportAntiCheatViolation(
+          'devtools',
+          `Restricted shortcut (${e.key}) pressed`,
+          'Warning: Developer tools shortcut blocked and logged.'
+        );
+      } else if (e.key === 'PrintScreen') {
+        setIsScreenHidden(true);
+        setTimeout(() => setIsScreenHidden(false), 1600);
+        void reportAntiCheatViolation(
+          'focus_loss',
+          'Screenshot key detected',
+          'Warning: Screen capture attempt detected.'
+        );
+      }
+    };
+
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('blur', handleWindowBlur);
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    window.addEventListener('keydown', handleRestrictedKeys, true);
+
+    return () => {
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('blur', handleWindowBlur);
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      window.removeEventListener('keydown', handleRestrictedKeys, true);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [
+    isParticipatingLive,
+    antiCheat.anti_cheat_enabled,
+    antiCheat.track_tab_switches,
+    antiCheat.fullscreen_required,
+    antiCheat.enable_warnings,
+    battle.id,
+  ]);
+
+  const toggleWorkspaceFullscreen = async () => {
+    try {
+      if (typeof document !== 'undefined' && document.fullscreenElement) {
+        await document.exitFullscreen();
+        setIsFullscreen(false);
+        return;
+      }
+      if (typeof document !== 'undefined' && document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+        setIsFullscreen(true);
+        return;
+      }
+    } catch {
+      // Fallback to CSS overlay maximize when native fullscreen is blocked on mobile/WebView
+    }
+    setIsFullscreen((prev) => !prev);
+  };
+
+  // 1. Lightweight poll for battle status & server clock skew (stops polling once COMPLETED/CANCELLED)
   useEffect(() => {
     let active = true;
     async function syncBattleState() {
@@ -244,7 +440,8 @@ export default function BattleArenaClient({
         if (res.ok && active) {
           const json = await res.json();
           if (json.success && json.data) {
-            setBattle((prev: any) => ({ ...prev, ...json.data }));
+            const nextBattle = hydrateBattleConfig(json.data);
+            setBattle((prev: any) => ({ ...prev, ...nextBattle }));
             if (json.server_now) {
               setServerNow(json.server_now);
             }
@@ -267,25 +464,38 @@ export default function BattleArenaClient({
     };
   }, [battle.id, battle.status]);
 
-  // 2. Debounced Realtime listener to coalesce 50-100 concurrent participant updates cleanly
+  // 2. Fetch Final Leaderboard once COMPLETED (participants cannot fetch live standings while LIVE/FINALIZING)
   useEffect(() => {
+    if (battle.status !== 'COMPLETED' && !isHost) {
+      return;
+    }
+
+    let active = true;
+    const loadFinalLeaderboard = async () => {
+      try {
+        const res = await fetch(`/api/coding/battles/${battle.id}/leaderboard`);
+        if (res.ok && active) {
+          const json = await res.json();
+          if (json.success && json.participants) {
+            setParticipants(json.participants);
+          }
+        }
+      } catch (err) {
+        console.error('Leaderboard reload fail:', err);
+      }
+    };
+
+    if (battle.status === 'COMPLETED') {
+      void loadFinalLeaderboard();
+    }
+
     const supabaseBrowser = createClient();
     const triggerDebouncedReload = () => {
       if (realtimeRefreshTimerRef.current) return;
-      realtimeRefreshTimerRef.current = setTimeout(async () => {
+      realtimeRefreshTimerRef.current = setTimeout(() => {
         realtimeRefreshTimerRef.current = null;
-        try {
-          const res = await fetch(`/api/coding/battles/${battle.id}/leaderboard`);
-          if (res.ok) {
-            const json = await res.json();
-            if (json.success && json.participants) {
-              setParticipants(json.participants);
-            }
-          }
-        } catch (err) {
-          console.error('Realtime sync reload fail:', err);
-        }
-      }, 1200);
+        void loadFinalLeaderboard();
+      }, 1500);
     };
 
     const channel = supabaseBrowser
@@ -303,19 +513,20 @@ export default function BattleArenaClient({
       .subscribe();
 
     return () => {
+      active = false;
       if (realtimeRefreshTimerRef.current) {
         clearTimeout(realtimeRefreshTimerRef.current);
         realtimeRefreshTimerRef.current = null;
       }
       supabaseBrowser.removeChannel(channel);
     };
-  }, [battle.id]);
+  }, [battle.id, battle.status, isHost]);
 
-  // 3. Fetch student submission history on load
+  // 3. Fetch student's OWN submission history on load (`mine=1` prevents host/peer cross-contamination)
   useEffect(() => {
     async function loadSubmissions() {
       try {
-        const res = await fetch(`/api/coding/submissions?battleId=${battle.id}`);
+        const res = await fetch(`/api/coding/submissions?battleId=${battle.id}&mine=1`);
         if (res.ok) {
           const data = await res.json();
           setMySubmissions(data.data || []);
@@ -324,13 +535,29 @@ export default function BattleArenaClient({
         console.error('Failed to load submissions history', e);
       }
     }
-    loadSubmissions();
+    void loadSubmissions();
   }, [battle.id]);
 
-
+  // Trigger certificate issuance check only once battle is COMPLETED and student has solved >= 1 problem without disqualification
+  useEffect(() => {
+    if (battle.status !== 'COMPLETED' || !myParticipant || myParticipant.is_flagged || issuedCert?.certificate_code) {
+      return;
+    }
+    const solvedAny = mySubmissions.some(
+      (s) => s.battle_id === battle.id && s.status === 'ACCEPTED'
+    );
+    if (solvedAny) {
+      void ensureIssuedCertificate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle.status, battle.id, myParticipant?.student_id, myParticipant?.is_flagged, mySubmissions.length]);
 
   const downloadPNG = async () => {
-    await ensureIssuedCertificate();
+    const cert = await ensureIssuedCertificate();
+    if (!cert?.certificate_code) {
+      alert(certError || 'Only eligible registered participants can download a battle certificate.');
+      return;
+    }
     await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsImage('battle-certificate-svg-arena', {
@@ -342,7 +569,11 @@ export default function BattleArenaClient({
   };
 
   const downloadJPG = async () => {
-    await ensureIssuedCertificate();
+    const cert = await ensureIssuedCertificate();
+    if (!cert?.certificate_code) {
+      alert(certError || 'Only eligible registered participants can download a battle certificate.');
+      return;
+    }
     await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsImage('battle-certificate-svg-arena', {
@@ -354,14 +585,23 @@ export default function BattleArenaClient({
   };
 
   const downloadCertificate = async () => {
-    await ensureIssuedCertificate();
+    const cert = await ensureIssuedCertificate();
+    if (!cert?.certificate_code) {
+      alert(certError || 'Only eligible registered participants can download a battle certificate.');
+      return;
+    }
     await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsVector('battle-certificate-svg-arena', `${cleanTitle}_BCE_Certificate`);
   };
 
   const shareToStatus = async () => {
-    downloadPNG();
+    const cert = await ensureIssuedCertificate();
+    if (!cert?.certificate_code) {
+      alert(certError || 'Only eligible registered participants can share a battle certificate.');
+      return;
+    }
+    await downloadPNG();
     const statusCaption = `🔥 Just completed "${battle.title}" SDE Battle on BCE Code Arena!\n🏆 Rank: #${userRank} | 🎯 Score: ${userScore} PTS\n✅ Solved: ${officialSolvedProblemIds.size}/${problems.length} Problems (${userAccuracy}% Accuracy)\n\n#Coding #BCECodeArena #Programmer #SDE`;
     
     if (navigator.share) {
@@ -390,7 +630,7 @@ export default function BattleArenaClient({
     const storageProbId = `${battle.id}:${problem.id}`;
     const workspaceId = `battle:${battle.id}`;
     
-    let initialCode = problem.starterCode?.[lang] || starters[lang];
+    let initialCode = problem.starterCode?.[lang] || problem.starter_code?.[lang] || starters[lang];
     let lastSavedTime = 0;
 
     const draft = await getDraft(uid, storageProbId, lang);
@@ -413,19 +653,21 @@ export default function BattleArenaClient({
     return initialCode;
   };
 
-  // Load initial code draft on mount
+  // Load initial code draft on mount for restored problem index
   useEffect(() => {
     async function initCode() {
-      if (problems && problems[0] && !parseMcqProblem(problems[0])) {
-        const initialCode = await loadDraftOrStarter(problems[0], language);
+      const targetProblem = problems?.[activeProblemIdx] || problems?.[0];
+      if (targetProblem && !parseMcqProblem(targetProblem)) {
+        const initialCode = await loadDraftOrStarter(targetProblem, language);
         setCode(initialCode);
         lastSavedCodeRef.current = initialCode;
-        lastSavedProblemIdRef.current = problems[0].id;
+        lastSavedProblemIdRef.current = targetProblem.id;
         lastSavedLangRef.current = language;
         setSaveStatus('Saved');
       }
     }
     initCode();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [problems, currentUser]);
 
   const saveCode = async (newCode: string, probId: string, lang: CodeLanguage) => {
@@ -615,7 +857,7 @@ export default function BattleArenaClient({
   const resetCode = () => {
     if (confirm(`Reset code editor to starter template for ${language}?`)) {
       if (currentProblem) {
-        const starter = currentProblem.starterCode?.[language] || starters[language];
+        const starter = currentProblem.starterCode?.[language] || currentProblem.starter_code?.[language] || starters[language];
         setCode(starter);
         if (saveTimeoutRef.current) {
           clearTimeout(saveTimeoutRef.current);
@@ -641,12 +883,16 @@ export default function BattleArenaClient({
     officialSubmissions.filter((s) => s.status === 'ACCEPTED').map((s) => s.problem_id)
   );
 
-  // Ranked participants with deterministic tiebreak on exact finished_at
-  const rankedParticipants = sortBattleParticipants(participants, battle?.start_time || null);
+  // Ranked participants with deterministic tiebreak (points or ICPC)
+  const rankedParticipants = sortBattleParticipants(
+    participants,
+    battle?.start_time || null,
+    hydratedConfig.scoring_mode
+  );
 
-  // User performance statistics
+  // User performance statistics (only computed when joined participant exists)
   const myRankedEntry = rankedParticipants.find((p) => (p.student_id || p.profiles?.id) === currentUser?.id);
-  const userRank = myRankedEntry?.rank || 1;
+  const userRank = myRankedEntry?.rank ?? null;
   const userScore = myRankedEntry?.score || 0;
   const userAccuracy = officialSubmissions.length > 0 ? Math.round((officialSubmissions.filter((s) => s.status === 'ACCEPTED').length / officialSubmissions.length) * 100) : 0;
 
@@ -665,7 +911,20 @@ export default function BattleArenaClient({
         participants={participants}
         currentUser={currentUser}
         isHost={isHost}
-        onBattleStarted={(updatedBattle) => setBattle(updatedBattle)}
+        onBattleStarted={(updatedBattle) => setBattle(hydrateBattleConfig(updatedBattle))}
+      />
+    );
+  }
+
+  // PHASE 3: Host Management Dashboard when battle creator opens an active/finalizing/completed contest
+  const canHostEnterParticipantArena = Boolean(isHost && hydratedConfig.host_mode === 'PARTICIPANT' && myParticipant);
+  if (isHost && (!canHostEnterParticipantArena || hostArenaView === 'host')) {
+    return (
+      <BattleHostDashboard
+        battle={battle}
+        onBattleUpdated={(next) => setBattle((prev: any) => ({ ...prev, ...hydrateBattleConfig(next) }))}
+        canEnterParticipantArena={canHostEnterParticipantArena}
+        onEnterParticipantArena={() => setHostArenaView('participant')}
       />
     );
   }
@@ -734,7 +993,11 @@ export default function BattleArenaClient({
 
       const json = await res.json();
       if (!res.ok) {
-        setLastSubmission({ error: json.error || 'Submission failed' });
+        const errMsg =
+          typeof json.error === 'string'
+            ? json.error
+            : json.error?.message || 'Submission failed';
+        setLastSubmission({ error: errMsg });
         setConsoleTab('error');
         return;
       }
@@ -742,20 +1005,28 @@ export default function BattleArenaClient({
       setLastSubmission(json.data);
       setConsoleTab('tests');
 
-      // Refresh student submission history
-      const subRes = await fetch(`/api/coding/submissions?battleId=${battle.id}`);
+      // Refresh student's own submission history
+      const subRes = await fetch(`/api/coding/submissions?battleId=${battle.id}&mine=1`);
       if (subRes.ok) {
         const subData = await subRes.json();
         setMySubmissions(subData.data || []);
       }
 
-      // Refresh battle leaderboard
-      if (!isVirtualPractice) {
-        const partRes = await fetch(`/api/coding/battles/${battle.id}/leaderboard`);
-        if (partRes.ok) {
-          const partData = await partRes.json();
-          if (partData.participants) setParticipants(partData.participants);
-        }
+      // Sync participant's own live score/solved metrics immediately without pulling hidden peer standings
+      if (!isVirtualPractice && json.data?.battle_score !== null && json.data?.battle_score !== undefined) {
+        setParticipants((prev) =>
+          prev.map((p) =>
+            p.student_id === currentUser?.id
+              ? {
+                  ...p,
+                  score: json.data.battle_score,
+                  solved_count: json.data.battle_solved_count ?? p.solved_count,
+                  penalty_minutes: json.data.battle_penalty_minutes ?? p.penalty_minutes,
+                  finished_at: json.data.battle_finished_at ?? p.finished_at,
+                }
+              : p
+          )
+        );
       }
     } catch (e: any) {
       setLastSubmission({ error: 'Error submitting code: ' + e.message });
@@ -815,18 +1086,26 @@ export default function BattleArenaClient({
 
       setLastSubmission(json.data);
 
-      const subRes = await fetch(`/api/coding/submissions?battleId=${battle.id}`);
+      const subRes = await fetch(`/api/coding/submissions?battleId=${battle.id}&mine=1`);
       if (subRes.ok) {
         const subData = await subRes.json();
         setMySubmissions(subData.data || []);
       }
 
-      if (!isVirtualPractice) {
-        const partRes = await fetch(`/api/coding/battles/${battle.id}/leaderboard`);
-        if (partRes.ok) {
-          const partData = await partRes.json();
-          if (partData.participants) setParticipants(partData.participants);
-        }
+      if (!isVirtualPractice && json.data?.battle_score !== null && json.data?.battle_score !== undefined) {
+        setParticipants((prev) =>
+          prev.map((p) =>
+            p.student_id === currentUser?.id
+              ? {
+                  ...p,
+                  score: json.data.battle_score,
+                  solved_count: json.data.battle_solved_count ?? p.solved_count,
+                  penalty_minutes: json.data.battle_penalty_minutes ?? p.penalty_minutes,
+                  finished_at: json.data.battle_finished_at ?? p.finished_at,
+                }
+              : p
+          )
+        );
       }
     } catch (e: any) {
       setLastSubmission({ error: 'Error submitting MCQ answer: ' + e.message });
@@ -848,7 +1127,7 @@ export default function BattleArenaClient({
       : 0;
 
   return (
-    <div className="code-arena-page">
+    <div className="code-arena-page ide-mode">
       {/* Visual Overlay for Screenshot Blocker */}
       {isScreenHidden && (
         <div style={{
@@ -903,10 +1182,24 @@ export default function BattleArenaClient({
       <header className="code-arena-header-compact">
 
 
-        {/* Center: Timer & Battle Info */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+        {/* Center: Timer, Battle Info & Participant Personal Progress */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          {canHostEnterParticipantArena && (
+            <Button size="sm" variant="secondary" onClick={() => setHostArenaView('host')}>
+              <Shield size={13} /> Host Dashboard
+            </Button>
+          )}
+
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--neon-gold)', background: 'rgba(234,179,8,0.1)', padding: '4px 10px', borderRadius: '12px', fontWeight: 600 }}>
-            <Flame size={14} /> LIVE BATTLE
+            <Flame size={14} /> {battle.status === 'FINALIZING' ? 'FINALIZING' : 'LIVE BATTLE'}
+          </div>
+
+          <div style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11px', fontWeight: 700, background: 'rgba(6, 182, 212, 0.1)', border: '1px solid rgba(6, 182, 212, 0.25)', color: 'var(--neon-cyan)', padding: '4px 10px', borderRadius: '12px' }}>
+            <span>Score: {userScore} pts</span>
+            <span>•</span>
+            <span>Solved: {officialSolvedProblemIds.size}/{problems.length}</span>
+            <span>•</span>
+            <span>Q{activeProblemIdx + 1}/{Math.max(1, problems.length)}</span>
           </div>
 
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', background: 'var(--bg-card)', border: '1px solid var(--glass-border)', padding: '4px 10px', borderRadius: 'var(--radius-sm)' }}>
@@ -924,7 +1217,7 @@ export default function BattleArenaClient({
               if (isVirtualPractice) {
                 alert('Virtual practice session has expired! You can still submit and test solution drafts.');
               } else {
-                setBattle((prev: any) => ({ ...prev, status: 'COMPLETED' }));
+                setBattle((prev: any) => ({ ...prev, status: 'FINALIZING' }));
               }
             }}
           />
@@ -937,7 +1230,8 @@ export default function BattleArenaClient({
               <Code2 size={14} /> Arena
             </Button>
             <Button size="sm" variant={activeTab === 'leaderboard' ? 'primary' : 'secondary'} onClick={() => setActiveTab('leaderboard')} style={{ width: '100%' }}>
-              <Trophy size={14} /> Leaderboard
+              {battle.status !== 'COMPLETED' && !isHost ? <Lock size={13} /> : <Trophy size={14} />}
+              {battle.status !== 'COMPLETED' && !isHost ? 'Standings Locked' : 'Leaderboard'}
             </Button>
             <Button size="sm" variant={activeTab === 'submissions' ? 'primary' : 'secondary'} onClick={() => setActiveTab('submissions')} style={{ width: '100%' }}>
               <History size={14} /> Submissions
@@ -946,10 +1240,35 @@ export default function BattleArenaClient({
               <BarChart2 size={14} /> Analytics
             </Button>
           </div>
-
-
         </div>
       </header>
+
+      {/* Fullscreen Enforcement Banner when configured by battle creator */}
+      {isParticipatingLive && antiCheat.anti_cheat_enabled && antiCheat.fullscreen_required && !isFullscreen && (
+        <div
+          style={{
+            margin: '8px 12px 0',
+            padding: '10px 14px',
+            borderRadius: '10px',
+            background: 'rgba(245, 158, 11, 0.14)',
+            border: '1px solid rgba(245, 158, 11, 0.45)',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+            flexWrap: 'wrap',
+            gap: '8px',
+            fontSize: '12.5px',
+            color: '#fde68a',
+          }}
+        >
+          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '8px', fontWeight: 700 }}>
+            <ShieldAlert size={16} /> Fullscreen monitoring is enabled for this contest.
+          </span>
+          <Button size="sm" variant="primary" onClick={() => void toggleWorkspaceFullscreen()}>
+            <Maximize2 size={13} /> Enter Fullscreen Mode
+          </Button>
+        </div>
+      )}
 
       {/* End Battle Summary Modal */}
       {showEndModal && (
@@ -957,7 +1276,7 @@ export default function BattleArenaClient({
           battle={battle}
           currentUser={currentUser}
           userStats={{
-            rank: userRank,
+            rank: userRank ?? '—',
             score: userScore,
             solvedCount: officialSolvedProblemIds.size,
             totalProblems: problems.length,
@@ -1077,27 +1396,26 @@ export default function BattleArenaClient({
                 </div>
               </div>
 
-              {/* The Hidden SVG Container for Certificate Download */}
-              {isMounted && (
+              {/* The Hidden SVG Container for Verified Certificate Download ONLY */}
+              {isMounted && issuedCert?.certificate_code && (
                 <div style={{ display: 'none' }} suppressHydrationWarning>
                   <PremiumCertificateSvg
                     svgId="battle-certificate-svg-arena"
                     recipientName={studentName}
                     credentialType="BATTLE"
                     resourceTitle={battle.title || 'Code Arena Battle'}
-                    issueDateStr={new Date(issuedCert?.issued_at || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-                    score={issuedCert?.xp_earned ?? userScore ?? 0}
-                    rank={issuedCert?.course_rank ?? userRank}
-                    certificateCode={
-                      issuedCert?.certificate_code ||
-                      `CB-${new Date().getFullYear()}-${userScore || 0}-${battle.id.substring(0, 6).toUpperCase()}`
-                    }
-                    verifyUrl={`${siteOrigin}/verify/certificate/${issuedCert?.certificate_code || issuedCert?.id || battle.id}`}
+                    issueDateStr={new Date(issuedCert.issued_at || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    score={issuedCert.xp_earned ?? userScore ?? 0}
+                    rank={issuedCert.course_rank ?? userRank}
+                    certificateCode={issuedCert.certificate_code}
+                    verifyUrl={`${siteOrigin}/verify/certificate/${issuedCert.certificate_code}`}
                     organizerName={organizerName}
                     organizerLogo={organizerLogo}
-                    instructorName={issuedCert?.signature_name || signatoryDefaults.instructorName}
-                    instructorDesignation={issuedCert?.signature_designation || signatoryDefaults.instructorDesignation}
-                    instructorSignature={issuedCert?.signature_image_url || issuedCert?.instructor_signature || signatoryDefaults.instructorSignature}
+                    instructorName={issuedCert.signature_name || signatoryDefaults.instructorName}
+                    instructorDesignation={issuedCert.signature_designation || signatoryDefaults.instructorDesignation}
+                    instructorSignature={issuedCert.signature_image_url || issuedCert.instructor_signature || signatoryDefaults.instructorSignature}
+                    isWinner={Boolean(issuedCert.is_winner)}
+                    certificateTier={issuedCert.certificate_type === 'WINNER' ? 'WINNER' : 'PARTICIPATION'}
                   />
                 </div>
               )}
@@ -1202,7 +1520,9 @@ export default function BattleArenaClient({
               }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Rank</span>
-                  <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--neon-gold)' }}>#{userRank}</span>
+                  <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--neon-gold)' }}>
+                    {userRank ? `#${userRank}` : '—'}
+                  </span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
                   <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Score</span>
@@ -1214,8 +1534,19 @@ export default function BattleArenaClient({
                 </div>
               </div>
 
+              {!issuedCert?.certificate_code && (
+                <div style={{ fontSize: '12.5px', color: '#fde68a', background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.3)', borderRadius: '8px', padding: '10px 14px', width: '100%' }}>
+                  {certError ||
+                    (!myParticipant
+                      ? 'Official certificates are restricted strictly to registered contest participants who solve at least 1 problem.'
+                      : 'Solve at least 1 problem as an eligible participant without anti-cheat flags to unlock your official certificate.')}
+                </div>
+              )}
+
               <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center', width: '100%' }}>
-                {/* 3-Option Download Dropdown Button */}
+                {/* 3-Option Download Dropdown Button — ONLY active when certificate genuinely issued */}
+                {issuedCert?.certificate_code && (
+                <>
                 <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
                   <Button
                     variant="secondary"
@@ -1324,6 +1655,8 @@ export default function BattleArenaClient({
                 >
                   <Share2 size={16} /> 📲 Add to Status / Story
                 </Button>
+                </>
+                )}
 
                 <Button
                   variant="secondary"
@@ -1443,6 +1776,7 @@ export default function BattleArenaClient({
                 <ProblemStatementRenderer
                   problem={currentProblem}
                   hideExplanation={shouldHideBattleExplanation({ battleStatus: battle.status, isVirtualPractice })}
+                  disableAssistance={Boolean(isParticipatingLive && antiCheat.disable_ai_assistant !== false)}
                 />
               </section>
 
@@ -1631,7 +1965,21 @@ export default function BattleArenaClient({
                 {/* Monaco Container with protections and captures */}
                  <div 
                   className={`code-monaco-wrapper ${isFullscreen ? 'code-editor-fullscreen' : ''}`}
-                  {...practiceAndBattleClipboardProps}
+                  {...createBattleClipboardProps({
+                    blockExternalPaste: Boolean(
+                      isParticipatingLive &&
+                        antiCheat.anti_cheat_enabled &&
+                        antiCheat.block_external_paste
+                    ),
+                    showWarningToast: Boolean(antiCheat.enable_warnings !== false),
+                    onExternalPasteBlocked: () => {
+                      void reportAntiCheatViolation(
+                        'paste',
+                        'External clipboard paste blocked in workspace',
+                        'Warning: External paste blocked during active battle.'
+                      );
+                    },
+                  })}
                 >
                   <div className="code-editor-toolbar">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
@@ -1686,7 +2034,7 @@ export default function BattleArenaClient({
                         className="oj-icon-btn"
                         aria-label={isFullscreen ? 'Exit Fullscreen' : 'Maximize Editor Mode'}
                         title={isFullscreen ? 'Exit Fullscreen Mode' : 'Maximize Editor Mode'}
-                        onClick={() => setIsFullscreen(!isFullscreen)}
+                        onClick={() => void toggleWorkspaceFullscreen()}
                       >
                         {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
                       </button>
@@ -1700,6 +2048,19 @@ export default function BattleArenaClient({
                     value={code}
                     onChange={(v) => handleCodeChange(v || '')}
                     beforeMount={registerMonacoIntelliSense}
+                    onMount={(editor) => {
+                      // Record internal Monaco selections so in-editor copy/cut + paste works reliably
+                      editor.onKeyDown((ev) => {
+                        const isCopyOrCut = (ev.ctrlKey || ev.metaKey) && (ev.code === 'KeyC' || ev.code === 'KeyX');
+                        if (isCopyOrCut) {
+                          const model = editor.getModel();
+                          const sel = editor.getSelection();
+                          if (model && sel && !sel.isEmpty()) {
+                            recordInternalCopy(model.getValueInRange(sel));
+                          }
+                        }
+                      });
+                    }}
                     options={{
                        automaticLayout: true,
                        minimap: { enabled: false },
@@ -1897,7 +2258,11 @@ export default function BattleArenaClient({
                           <div className="oj-status-banner oj-status-SYSTEM_ERROR">
                             ● Submission Error
                           </div>
-                          <pre className="oj-code-block oj-code-error">{lastSubmission.error}</pre>
+                          <pre className="oj-code-block oj-code-error">
+                            {typeof lastSubmission.error === 'string'
+                              ? lastSubmission.error
+                              : lastSubmission.error?.message || 'Submission failed'}
+                          </pre>
                         </div>
                       ) : null
                     )}
@@ -1909,7 +2274,19 @@ export default function BattleArenaClient({
                     )}
 
                     {consoleTab === 'tests' && (
-                      lastSubmission ? (
+                      lastSubmission ? (() => {
+                        let parsedCaseResults: any[] = [];
+                        try {
+                          const parsed =
+                            typeof lastSubmission.runtime_output === 'string'
+                              ? JSON.parse(lastSubmission.runtime_output)
+                              : lastSubmission.runtime_output;
+                          if (Array.isArray(parsed)) parsedCaseResults = parsed;
+                        } catch {
+                          parsedCaseResults = [];
+                        }
+
+                        return (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
                           <div className={`oj-status-banner oj-status-${lastSubmission.status || 'ACCEPTED'}`}>
                             {lastSubmission.status === 'ACCEPTED'
@@ -1936,45 +2313,33 @@ export default function BattleArenaClient({
                               </strong>
                             </div>
 
-                            <div
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                background: 'var(--bg-card)',
-                                border: '1px solid var(--glass-border)',
-                                padding: '6px 12px',
-                                borderRadius: 'var(--radius-sm)',
-                                fontSize: '12px',
-                              }}
-                            >
-                              <span style={{ color: 'var(--text-muted)' }}>Public Test Case 1</span>
-                              <span style={{ color: 'var(--neon-emerald)', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                <CheckCircle2 size={13} /> Passed
-                              </span>
-                            </div>
-
-                            <div
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                background: 'var(--bg-card)',
-                                border: '1px solid var(--glass-border)',
-                                padding: '6px 12px',
-                                borderRadius: 'var(--radius-sm)',
-                                fontSize: '12px',
-                              }}
-                            >
-                              <span style={{ color: 'var(--text-muted)' }}>Hidden BCE Judge Case 1</span>
-                              <span style={{ color: lastSubmission.status === 'ACCEPTED' ? 'var(--neon-emerald)' : '#f87171', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
-                                {lastSubmission.status === 'ACCEPTED' ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
-                                {lastSubmission.status === 'ACCEPTED' ? 'Passed' : 'Failed'}
-                              </span>
-                            </div>
+                            {parsedCaseResults.length > 0 && parsedCaseResults.map((tc, tcIdx) => (
+                              <div
+                                key={tcIdx}
+                                style={{
+                                  display: 'flex',
+                                  justifyContent: 'space-between',
+                                  alignItems: 'center',
+                                  background: 'var(--bg-card)',
+                                  border: '1px solid var(--glass-border)',
+                                  padding: '6px 12px',
+                                  borderRadius: 'var(--radius-sm)',
+                                  fontSize: '12px',
+                                }}
+                              >
+                                <span style={{ color: 'var(--text-muted)' }}>
+                                  {tc.isHidden ? `Hidden Judge Case #${tcIdx + 1}` : `Sample Case #${tcIdx + 1}`}
+                                </span>
+                                <span style={{ color: tc.passed ? 'var(--neon-emerald)' : '#f87171', fontWeight: 700, display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                                  {tc.passed ? <CheckCircle2 size={13} /> : <XCircle size={13} />}
+                                  {tc.passed ? 'Passed' : (tc.status || 'Failed')}
+                                </span>
+                              </div>
+                            ))}
                           </div>
                         </div>
-                      ) : (
+                        );
+                      })() : (
                         <div className="oj-empty-state">
                           <p className="oj-empty-sub">Submit your solution to evaluate battle test cases.</p>
                         </div>
@@ -1985,6 +2350,11 @@ export default function BattleArenaClient({
               </section>
               )}
             </div>
+          ) : problems.length > 0 ? (
+            <Card variant="glass" style={{ textAlign: 'center', padding: 'var(--space-xl)', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px' }}>
+              <p style={{ margin: 0, color: 'var(--text-secondary)' }}>Selected problem index is unavailable.</p>
+              <Button size="sm" onClick={() => void handleSelectProblem(0)}>Return to Problem #1</Button>
+            </Card>
           ) : (
             <Card variant="glass" style={{ textAlign: 'center', padding: 'var(--space-xl)' }}>
               <p>No problems configured for this battle.</p>
@@ -1995,8 +2365,32 @@ export default function BattleArenaClient({
         </div>
       )}
 
-      {/* LEADERBOARD VIEW */}
+      {/* LEADERBOARD VIEW (Strict Phase 4 Lock for participants until COMPLETED & finalized) */}
       {activeTab === 'leaderboard' && (() => {
+        if (battle.status !== 'COMPLETED' && !isHost) {
+          return (
+            <Card variant="glass" style={{ padding: 'var(--space-xl)', textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', maxWidth: '580px', margin: '24px auto' }}>
+              <div style={{ width: '56px', height: '56px', borderRadius: '50%', background: 'rgba(251, 191, 36, 0.14)', border: '1px solid rgba(251, 191, 36, 0.4)', display: 'grid', placeItems: 'center', color: '#fbbf24' }}>
+                <Lock size={26} />
+              </div>
+              <h2 style={{ fontSize: '20px', fontWeight: 800, margin: 0 }}>
+                {battle.status === 'FINALIZING' ? 'Results Finalizing...' : 'Official Leaderboard Locked'}
+              </h2>
+              <p style={{ fontSize: '13.5px', color: 'var(--text-secondary)', margin: 0, lineHeight: 1.6 }}>
+                {battle.status === 'FINALIZING'
+                  ? 'All submissions received before the deadline are finishing evaluation. Official standings will unlock momentarily.'
+                  : 'Participant standings remain locked while the contest is active. Focus on solving problems — your personal progress is tracked in the header.'}
+              </p>
+              <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', justifyContent: 'center', marginTop: '4px' }}>
+                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--neon-cyan)' }}>Your Score: {userScore} pts</span>
+                <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--neon-emerald)' }}>Solved: {officialSolvedProblemIds.size}/{problems.length}</span>
+              </div>
+              <Button size="sm" variant="primary" onClick={() => setActiveTab('arena')}>
+                Back to Arena Problems
+              </Button>
+            </Card>
+          );
+        }
         const totalItems = rankedParticipants.length;
         const totalPages = Math.max(1, Math.ceil(totalItems / LEADERBOARD_PAGE_SIZE));
         const safePage = Math.min(leaderboardPage, totalPages);
@@ -2034,10 +2428,12 @@ export default function BattleArenaClient({
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '10px', marginBottom: 'var(--space-md)' }}>
               <div>
                 <h2 style={{ fontSize: 'var(--text-md)', fontWeight: 700, margin: 0 }}>
-                  🏆 Live Battle Leaderboard ({totalItems} participants)
+                  🏆 {battle.status === 'COMPLETED' ? 'Official Final Standings' : 'Battle Leaderboard'} ({totalItems} participants)
                 </h2>
                 <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
-                  Ranked by Score • Exact Final Submission Time tie-breaker
+                  {hydratedConfig.scoring_mode === 'ICPC'
+                    ? `ICPC Ranking: Solved DESC • Penalty ASC (+${hydratedConfig.icpc_penalty_minutes}m/wrong)`
+                    : 'Points Ranking: Score DESC • Solved DESC • Penalty & Completion Time tie-breaker'}
                 </span>
               </div>
 
@@ -2115,17 +2511,21 @@ export default function BattleArenaClient({
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '2px',
-                              cursor: 'help'
                             }}
-                            title={`Suspicious violations detail:\n- Paste attempts: ${pt.suspicious_paste_count || 0}\n- Tab/Window switches: ${pt.tab_switch_count || 0}\n- Focus losses: ${pt.focus_loss_count || 0}\n- DevTools events: ${pt.devtools_count || 0}`}
+                            title={isHost
+                              ? `Violations — Paste: ${pt.suspicious_paste_count || 0}, Tabs: ${pt.tab_switch_count || 0}, Focus: ${pt.focus_loss_count || 0}, DevTools: ${pt.devtools_count || 0}`
+                              : 'Flagged by contest anti-cheat'}
                           >
-                            <AlertTriangle size={10} /> SUSPICIOUS
+                            <AlertTriangle size={10} /> {isHost ? 'SUSPICIOUS' : 'FLAGGED'}
                           </span>
                         )}
                       </div>
                     </div>
 
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '14px', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                      <span style={{ fontSize: '11px', color: 'var(--neon-emerald)', fontWeight: 700 }}>
+                        {pt.solved_count ?? 0} solved • {pt.penalty_minutes ?? 0}m
+                      </span>
                       <span
                         title={pt.finished_at ? new Date(pt.finished_at).toLocaleString() : 'No final submission recorded yet'}
                         style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: pt.finished_at ? 'var(--text-secondary)' : 'var(--text-muted)' }}

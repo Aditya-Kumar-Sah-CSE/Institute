@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor } from '@/features/code-arena/server';
+import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiGuard';
 import { createAdminClient } from '@/lib/supabase/server';
 import { decryptKey } from '@/lib/security/encryption';
 import { GoogleGenAI } from '@google/genai';
@@ -58,6 +59,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const {
       problemId,
+      battleId,
       problemTitle = 'Coding Problem',
       language = 'cpp',
       code = '',
@@ -70,6 +72,18 @@ export async function POST(request: Request) {
       followUpQuestion,
       previousAnalysis,
     } = body;
+
+    const aiGuard = await assertActiveBattleAiAllowed({
+      userId: user.id,
+      battleId: typeof battleId === 'string' ? battleId : null,
+      problemId: typeof problemId === 'string' ? problemId : null,
+    });
+    if (!aiGuard.allowed) {
+      return NextResponse.json(
+        { success: false, error: { code: aiGuard.code, message: aiGuard.message } },
+        { status: 403 }
+      );
+    }
 
     if (!code || typeof code !== 'string') {
       return NextResponse.json({ error: 'Code is required' }, { status: 400 });

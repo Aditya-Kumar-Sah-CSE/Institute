@@ -37,6 +37,8 @@ export default function BattleEndScreen({
   const router = useRouter();
   const [claiming, setClaiming] = useState(false);
   const [issuedCert, setIssuedCert] = useState<any | null>(null);
+  const [certError, setCertError] = useState<string | null>(null);
+  const [checkingCert, setCheckingCert] = useState(true);
   const [showDownloadDropdown, setShowDownloadDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
 
@@ -45,15 +47,20 @@ export default function BattleEndScreen({
 
   const ensureIssuedCertificate = async (): Promise<any | null> => {
     if (issuedCert?.certificate_code) return issuedCert;
+    setCheckingCert(true);
     try {
       const res = await fetch(`/api/coding/battles/${battle.id}/certificate`, { method: 'POST' });
       const json = await res.json();
-      if (json.success && json.data) {
+      if (res.ok && json.success && json.data) {
         setIssuedCert(json.data);
+        setCertError(null);
         return json.data;
       }
-    } catch (e) {
-      console.error('Failed to ensure certificate:', e);
+      setCertError(json.error || 'Certificate is restricted to eligible participants after battle completion.');
+    } catch (e: any) {
+      setCertError(e?.message || 'Failed to verify certificate eligibility.');
+    } finally {
+      setCheckingCert(false);
     }
     return null;
   };
@@ -131,14 +138,22 @@ export default function BattleEndScreen({
   }, []);
 
   const downloadSVG = async () => {
-    await ensureIssuedCertificate();
+    const cert = await ensureIssuedCertificate();
+    if (!cert?.certificate_code) {
+      alert(certError || 'Only eligible registered participants can download a verified certificate.');
+      return;
+    }
     await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsVector('battle-certificate-svg', `${cleanTitle}_Official_Certificate`);
   };
 
   const downloadPNG = async () => {
-    await ensureIssuedCertificate();
+    const cert = await ensureIssuedCertificate();
+    if (!cert?.certificate_code) {
+      alert(certError || 'Only eligible registered participants can download a verified certificate.');
+      return;
+    }
     await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsImage('battle-certificate-svg', {
@@ -150,7 +165,11 @@ export default function BattleEndScreen({
   };
 
   const downloadJPG = async () => {
-    await ensureIssuedCertificate();
+    const cert = await ensureIssuedCertificate();
+    if (!cert?.certificate_code) {
+      alert(certError || 'Only eligible registered participants can download a verified certificate.');
+      return;
+    }
     await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsImage('battle-certificate-svg', {
@@ -162,6 +181,11 @@ export default function BattleEndScreen({
   };
 
   const shareToStatus = async () => {
+    const cert = await ensureIssuedCertificate();
+    if (!cert?.certificate_code) {
+      alert(certError || 'Certificate unavailable.');
+      return;
+    }
     await downloadPNG();
     const statusCaption = `🔥 Just completed "${battle.title}" SDE Battle on BCE Code Arena!\n🏆 Rank: #${userStats.rank} | 🎯 Score: ${userStats.score} PTS\n✅ Solved: ${userStats.solvedCount}/${userStats.totalProblems} Problems (${userStats.accuracy}% Accuracy)\n\n#Coding #BCECodeArena #Programmer #SDE`;
     
@@ -373,8 +397,26 @@ export default function BattleEndScreen({
           </p>
         </div>
 
-        {/* Shareable Certificate Display and Controls */}
+        {/* Shareable Certificate Display and Controls (strictly gated on verified backend issuance) */}
         <div style={{ width: '100%', marginBottom: 'var(--space-lg)' }}>
+          {!issuedCert?.certificate_code ? (
+            <div
+              style={{
+                background: 'rgba(15, 23, 42, 0.72)',
+                border: '1px solid rgba(251, 191, 36, 0.3)',
+                borderRadius: 'var(--radius-lg)',
+                padding: '20px',
+                textAlign: 'center',
+              }}
+            >
+              <div style={{ fontSize: '14px', fontWeight: 700, color: '#fbbf24', marginBottom: '6px' }}>
+                {checkingCert ? 'Verifying Certificate Eligibility...' : 'Certificate Locked'}
+              </div>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
+                {certError || 'Validating your participant status and final contest standings...'}
+              </p>
+            </div>
+          ) : (
           <div style={{
             background: 'rgba(255,255,255,0.01)',
             border: '1px solid var(--glass-border)',
@@ -387,6 +429,11 @@ export default function BattleEndScreen({
             gap: '16px',
             boxShadow: 'inset 0 0 20px rgba(0,240,255,0.03)'
           }}>
+            <div style={{ fontSize: '12px', fontWeight: 800, color: issuedCert.is_winner ? '#fbbf24' : '#38bdf8' }}>
+              {issuedCert.is_winner
+                ? `🏆 Official Winner Certificate (Rank #${effectiveRank})`
+                : '📜 Official Participation Certificate'}
+            </div>
             {/* The SVG Container: Official Verified Certificate Template */}
             <div style={{ width: '100%', maxWidth: '750px', aspectRatio: '3 / 2', overflow: 'hidden', borderRadius: '12px', border: '1px solid rgba(251, 191, 36, 0.28)', boxShadow: '0 16px 40px rgba(0,0,0,0.5)' }}>
               <PremiumCertificateSvg
@@ -404,6 +451,8 @@ export default function BattleEndScreen({
                 instructorName={resolvedInstructorName}
                 instructorDesignation={resolvedInstructorDesignation}
                 instructorSignature={resolvedInstructorSignature}
+                isWinner={Boolean(issuedCert.is_winner)}
+                certificateTier={issuedCert.certificate_type === 'WINNER' ? 'WINNER' : 'PARTICIPATION'}
               />
             </div>
             
@@ -537,6 +586,7 @@ export default function BattleEndScreen({
               </Button>
             </div>
           </div>
+          )}
         </div>
 
         {/* Action Controls */}

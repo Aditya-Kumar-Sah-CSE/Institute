@@ -47,6 +47,37 @@ export async function getOptionalAdminClient() {
 
 export { shouldRetryWithAdminClient, sanitizeBattleForViewer } from './lib/battleService';
 
+/**
+ * Authorizes battle creator or explicitly granted battle administrators (`coding_battle_admins`).
+ * Normal participants and unrelated instructors do not automatically receive host-only permissions.
+ */
+export async function isExplicitBattleHostOrAdmin(params: {
+  client: any;
+  battle: { id: string; created_by?: string | null } | null | undefined;
+  userId?: string | null;
+}): Promise<boolean> {
+  const { client, battle, userId } = params;
+  if (!battle || !userId) return false;
+  if (battle.created_by === userId) return true;
+
+  try {
+    const { data, error } = await client
+      .from('coding_battle_admins')
+      .select('user_id')
+      .eq('battle_id', battle.id)
+      .eq('user_id', userId)
+      .maybeSingle();
+
+    if (error) {
+      // Gracefully ignore when Migration 157 is not yet applied
+      return false;
+    }
+    return Boolean(data?.user_id);
+  } catch {
+    return false;
+  }
+}
+
 export async function publishBattleProblems(params: {
   supabase: any;
   adminClient?: any;

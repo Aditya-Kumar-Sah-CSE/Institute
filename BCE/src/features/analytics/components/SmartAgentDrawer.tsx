@@ -239,6 +239,7 @@ function AgentActionPlanCard({ plan }: { plan: any }) {
 
 export default function SmartAgentDrawer() {
   const [mounted, setMounted] = useState(false);
+  const [battleAiLocked, setBattleAiLocked] = useState(false);
   const {
     isOpen,
     isMaximized,
@@ -277,7 +278,23 @@ export default function SmartAgentDrawer() {
 
   useEffect(() => {
     setMounted(true);
+    if (typeof document !== 'undefined') {
+      setBattleAiLocked(document.documentElement.dataset.battleAiLocked === '1');
+    }
+    const handleAiLock = (ev: Event) => {
+      const locked = Boolean((ev as CustomEvent)?.detail?.locked);
+      setBattleAiLocked(locked);
+    };
+    window.addEventListener('bce:battle-ai-lock', handleAiLock);
+    return () => window.removeEventListener('bce:battle-ai-lock', handleAiLock);
   }, []);
+
+  useEffect(() => {
+    if (battleAiLocked && isOpen) {
+      closeDrawer();
+      stopVoiceSession();
+    }
+  }, [battleAiLocked, isOpen, closeDrawer, stopVoiceSession]);
 
   useEffect(() => {
     if (isOpen && !isMaximized && !isWrapped) {
@@ -315,7 +332,7 @@ export default function SmartAgentDrawer() {
     };
   }, []);
 
-  if (!mounted) return null;
+  if (!mounted || battleAiLocked) return null;
   if (!isOpen && !isWrapped) return null;
 
   if (isWrapped && mounted) {

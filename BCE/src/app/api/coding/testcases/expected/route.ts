@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor } from '@/features/code-arena/server';
+import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiGuard';
 import { executeCodeResiliently } from '@/features/code-arena/execution-engine';
 import { GoogleGenAI } from '@google/genai';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -16,9 +17,21 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: rl.error }, { status: 429 });
     }
 
-    const { problemId, input } = await request.json();
+    const { problemId, battleId, input } = await request.json();
     if (!problemId || input === undefined || input === null) {
       return NextResponse.json({ error: 'problemId and input are required' }, { status: 400 });
+    }
+
+    const aiGuard = await assertActiveBattleAiAllowed({
+      userId: user.id,
+      battleId: typeof battleId === 'string' ? battleId : null,
+      problemId: typeof problemId === 'string' ? problemId : null,
+    });
+    if (!aiGuard.allowed) {
+      return NextResponse.json(
+        { success: false, error: aiGuard.message, code: aiGuard.code },
+        { status: 403 }
+      );
     }
 
     const trimmedInput = String(input).trim();

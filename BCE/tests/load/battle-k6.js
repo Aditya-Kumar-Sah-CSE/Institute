@@ -67,7 +67,7 @@ export default function () {
     'battle light poll no 5xx': (r) => r.status < 500,
   });
 
-  // 3. Leaderboard paginated read (20/page) across multiple contests
+  // 3. Leaderboard paginated read (20/page) — verifies clean 403/200 without 5xx under load
   const page = ((__ITER + __VU) % 5) + 1;
   const lbRes = http.get(
     `${BASE_URL}/api/coding/battles/${battleId}/leaderboard?page=${page}&pageSize=20`,
@@ -77,6 +77,21 @@ export default function () {
   routeDuration.add(lbRes.timings.duration);
   check(lbRes, {
     'leaderboard no 5xx': (r) => r.status < 500,
+  });
+
+  // 3b. Certificate & Host Dashboard authorization gates must reject unauthorized callers without 5xx
+  const hostRes = http.get(`${BASE_URL}/api/coding/battles/${battleId}/host-dashboard?page=${page}&pageSize=20`, params);
+  serverErrorRate.add(hostRes.status >= 500);
+  routeDuration.add(hostRes.timings.duration);
+  check(hostRes, {
+    'host dashboard guarded no 5xx': (r) => r.status === 401 || r.status === 403 || r.status === 200,
+  });
+
+  const certRes = http.get(`${BASE_URL}/api/coding/battles/${battleId}/certificate`, params);
+  serverErrorRate.add(certRes.status >= 500);
+  routeDuration.add(certRes.timings.duration);
+  check(certRes, {
+    'certificate gated no 5xx': (r) => r.status === 401 || r.status === 403 || r.status === 200 || r.status === 404,
   });
 
   // 4. Battle Arena SSR fetch

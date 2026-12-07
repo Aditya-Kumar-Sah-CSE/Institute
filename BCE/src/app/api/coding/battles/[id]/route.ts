@@ -3,6 +3,7 @@ import { revalidateTag } from 'next/cache';
 import {
   getCodeArenaActor,
   getOptionalAdminClient,
+  isExplicitBattleHostOrAdmin,
   publishBattleProblems,
   sanitizeBattleForViewer,
   shouldRetryWithAdminClient,
@@ -12,17 +13,23 @@ import {
   extractBattleBrandingMetadata,
   hydrateBattleBranding,
 } from '@/features/code-arena/lib/battleBranding';
+import {
+  encodeBattleConfigDescription,
+  hydrateBattleConfig,
+  normalizeBattleConfig,
+} from '@/features/code-arena/lib/battleConfig';
+import { finalizeBattleIfEligible } from '@/features/code-arena/lib/battleFinalizer';
 import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, user, isInstructor } = await getCodeArenaActor();
+  const { supabase, user } = await getCodeArenaActor();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const isLight = new URL(request.url).searchParams.get('light') === '1';
   const selectFields = isLight
-    ? 'id, status, start_time, end_time, duration_minutes, created_by'
+    ? 'id, status, start_time, end_time, duration_minutes, created_by, description'
     : '*, coding_battle_problems(*, coding_problems(*))';
 
   const { data: battle, error } = await supabase
@@ -36,80 +43,82 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   }
 
   const now = new Date();
-  const battleRec = battle as Record<string, any>;
+  let battleRec = battle as Record<string, any>;
+  const adminClient = await getOptionalAdminClient();
+  const isHostAdmin = await isExplicitBattleHostOrAdmin({
+    client: adminClient || supabase,
+    battle: { id: battleRec.id, created_by: battleRec.created_by },
+    userId: user.id,
+  });
 
-  // 1. Auto SCHEDULED/LOBBY -> LIVE/COMPLETED transition when start_time arrives
+  // 1. Guarded atomic SCHEDULED/LOBBY -> LIVE or Finalize when start_time arrives
   if (
     (battleRec.status === 'LOBBY' || battleRec.status === 'SCHEDULED') &&
     battleRec.start_time &&
     now >= new Date(battleRec.start_time)
   ) {
-    const elapsedMinutes = Math.floor((now.getTime() - new Date(battleRec.start_time).getTime()) / (60 * 1000));
-    const adminClient = await getOptionalAdminClient();
+    const startMs = new Date(battleRec.start_time).getTime();
+    const durationMs = (battleRec.duration_minutes || 30) * 60 * 1000;
+    const computedEndIso = new Date(startMs + durationMs).toISOString();
 
     if (adminClient) {
-      if (elapsedMinutes >= (battleRec.duration_minutes || 30)) {
+      if (now.getTime() >= startMs + durationMs) {
         await adminClient
           .from('coding_battles')
-          .update({
-            status: 'COMPLETED',
-            end_time: new Date(new Date(battleRec.start_time).getTime() + (battleRec.duration_minutes || 30) * 60 * 1000).toISOString(),
-          })
-          .eq('id', id);
+          .update({ end_time: computedEndIso })
+          .eq('id', id)
+          .in('status', ['LOBBY', 'SCHEDULED']);
+        await finalizeBattleIfEligible({ adminClient, battleId: id });
       } else {
-        const endTime = new Date(new Date(battleRec.start_time).getTime() + (battleRec.duration_minutes || 30) * 60 * 1000);
         await adminClient
           .from('coding_battles')
           .update({
             status: 'LIVE',
-            end_time: endTime.toISOString(),
+            end_time: computedEndIso,
           })
-          .eq('id', id);
+          .eq('id', id)
+          .in('status', ['LOBBY', 'SCHEDULED']);
       }
-    }
 
-    const { data: reloaded } = await supabase
-      .from('coding_battles')
-      .select(selectFields)
-      .eq('id', id)
-      .single();
-
-    const rawResult = (reloaded || battleRec) as Record<string, any>;
-    const hydrated = isLight ? rawResult : hydrateBattleBranding(rawResult);
-    const sanitized = isLight ? hydrated : sanitizeBattleForViewer(hydrated, { viewerId: user.id, isInstructor });
-    return NextResponse.json({ success: true, data: sanitized, server_now: now.toISOString() });
-  }
-
-  // 2. Auto LIVE -> COMPLETED verification on time expiration
-  if (battleRec.status === 'LIVE' && battleRec.end_time && now >= new Date(battleRec.end_time)) {
-    const adminClient = await getOptionalAdminClient();
-    if (adminClient) {
-      await adminClient
+      const { data: reloaded } = await supabase
         .from('coding_battles')
-        .update({ status: 'COMPLETED' })
-        .eq('id', id);
+        .select(selectFields)
+        .eq('id', id)
+        .single();
+      if (reloaded) battleRec = reloaded as Record<string, any>;
     }
-
+  } else if (
+    ((battleRec.status === 'LIVE' && battleRec.end_time && now >= new Date(battleRec.end_time)) ||
+      battleRec.status === 'FINALIZING') &&
+    adminClient
+  ) {
+    // 2. Finalize cleanly once contest time ends and all pending submissions finish judging
+    await finalizeBattleIfEligible({ adminClient, battleId: id });
     const { data: reloaded } = await supabase
       .from('coding_battles')
       .select(selectFields)
       .eq('id', id)
       .single();
-
-    const rawResult = (reloaded || battleRec) as Record<string, any>;
-    const hydrated = isLight ? rawResult : hydrateBattleBranding(rawResult);
-    const sanitized = isLight ? hydrated : sanitizeBattleForViewer(hydrated, { viewerId: user.id, isInstructor });
-    return NextResponse.json({ success: true, data: sanitized, server_now: now.toISOString() });
+    if (reloaded) battleRec = reloaded as Record<string, any>;
   }
 
-  const hydrated = isLight ? battleRec : hydrateBattleBranding(battleRec);
-  const sanitized = isLight ? hydrated : sanitizeBattleForViewer(hydrated, { viewerId: user.id, isInstructor });
-  return NextResponse.json({ success: true, data: sanitized, server_now: now.toISOString() });
+  const hydrated = hydrateBattleConfig(isLight ? battleRec : hydrateBattleBranding(battleRec));
+  const sanitized = isLight
+    ? hydrated
+    : sanitizeBattleForViewer(hydrated, { viewerId: user.id, isInstructor: isHostAdmin });
+  return NextResponse.json({
+    success: true,
+    data: {
+      ...sanitized,
+      is_host_admin: isHostAdmin,
+    },
+    server_now: now.toISOString(),
+  });
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, user, isInstructor } = await getCodeArenaActor();
+  const { supabase, user } = await getCodeArenaActor();
   if (!user) {
     return NextResponse.json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required' } }, { status: 401 });
   }
@@ -126,19 +135,26 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       return NextResponse.json({ success: false, error: { code: 'NOT_FOUND', message: 'Battle not found' } }, { status: 404 });
     }
 
-    // 2. Ownership check
-    if (existing.created_by !== user.id && !isInstructor) {
-      return NextResponse.json({ success: false, error: { code: 'FORBIDDEN', message: 'Only the battle creator can edit this battle.' } }, { status: 403 });
+    const adminClient = await getOptionalAdminClient();
+    const isHostAdmin = await isExplicitBattleHostOrAdmin({
+      client: adminClient || supabase,
+      battle: existing,
+      userId: user.id,
+    });
+
+    // 2. Ownership check: only battle creator or explicitly granted battle admin
+    if (!isHostAdmin) {
+      return NextResponse.json({ success: false, error: { code: 'FORBIDDEN', message: 'Only the battle creator or authorized battle administrator can edit this battle.' } }, { status: 403 });
     }
 
-    // 3. SERVER LOCK GUARD: Cannot edit once LIVE, COMPLETED, or CANCELLED
-    if (['LIVE', 'COMPLETED', 'CANCELLED'].includes(existing.status)) {
+    // 3. SERVER LOCK GUARD: Cannot edit once LIVE, FINALIZING, COMPLETED, or CANCELLED
+    if (['LIVE', 'FINALIZING', 'COMPLETED', 'CANCELLED'].includes(existing.status)) {
       return NextResponse.json(
         {
           success: false,
           error: {
             code: 'BATTLE_LOCKED',
-            message: `Battle cannot be edited while in status: ${existing.status}.`,
+            message: `Battle cannot be edited while in status: ${existing.status}. Use Finalize endpoint to end a live contest.`,
           },
         },
         { status: 403 }
@@ -146,7 +162,46 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     }
 
     const body = await request.json();
-    const { title, description, durationMinutes, batchId, visibility, problems, maxParticipants, teamMode, minTeamSize, maxTeamSize, scheduledStartTime, organizerName, organizerLogo, instructorName, instructorDesignation, instructorSignature } = body;
+    const {
+      title,
+      description,
+      durationMinutes,
+      batchId,
+      visibility,
+      problems,
+      maxParticipants,
+      teamMode,
+      minTeamSize,
+      maxTeamSize,
+      scheduledStartTime,
+      organizerName,
+      organizerLogo,
+      instructorName,
+      instructorDesignation,
+      instructorSignature,
+      hostMode,
+      scoringMode,
+      icpcPenaltyMinutes,
+      antiCheatConfig,
+    } = body;
+
+    const existingHydrated = hydrateBattleConfig(existing);
+    const hasConfigUpdate =
+      hostMode !== undefined ||
+      body.host_mode !== undefined ||
+      scoringMode !== undefined ||
+      body.scoring_mode !== undefined ||
+      icpcPenaltyMinutes !== undefined ||
+      body.icpc_penalty_minutes !== undefined ||
+      antiCheatConfig !== undefined ||
+      body.anti_cheat_config !== undefined;
+
+    const nextConfig = normalizeBattleConfig({
+      host_mode: hostMode ?? body.host_mode ?? existingHydrated.host_mode,
+      scoring_mode: scoringMode ?? body.scoring_mode ?? existingHydrated.scoring_mode,
+      icpc_penalty_minutes: icpcPenaltyMinutes ?? body.icpc_penalty_minutes ?? existingHydrated.icpc_penalty_minutes,
+      anti_cheat_config: antiCheatConfig ?? body.anti_cheat_config ?? existingHydrated.anti_cheat_config,
+    });
 
     const updates: any = {};
     if (title?.trim()) updates.title = title.trim();
@@ -156,6 +211,12 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (instructorName !== undefined) updates.instructor_name = instructorName?.trim() || null;
     if (instructorDesignation !== undefined) updates.instructor_designation = instructorDesignation?.trim() || null;
     if (instructorSignature !== undefined) updates.instructor_signature = instructorSignature?.trim() || null;
+    if (hasConfigUpdate) {
+      updates.host_mode = nextConfig.host_mode;
+      updates.scoring_mode = nextConfig.scoring_mode;
+      updates.icpc_penalty_minutes = nextConfig.icpc_penalty_minutes;
+      updates.anti_cheat_config = nextConfig.anti_cheat_config;
+    }
     if (durationMinutes !== undefined) {
       const parsedDuration = Number(durationMinutes);
       if (!Number.isInteger(parsedDuration) || parsedDuration < 1 || parsedDuration > 1440) {
@@ -181,21 +242,26 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         updates.start_time = new Date(scheduledStartTime).toISOString();
         updates.end_time = new Date(new Date(scheduledStartTime).getTime() + dur * 60 * 1000).toISOString();
       } else {
-        // Clear scheduling → revert to LOBBY
         updates.status = 'LOBBY';
         updates.start_time = null;
         updates.end_time = null;
       }
     }
 
-    const adminClient = await getOptionalAdminClient();
-
-    // 4. Update battle attributes (gracefully strip un-migrated optional branding columns if DB lacks migration 105)
+    // 4. Update battle attributes (gracefully strip un-migrated branding/competitive columns)
     if (Object.keys(updates).length > 0) {
       const existingMeta = extractBattleBrandingMetadata(existing.description);
       const { result: updateRes, strippedColumns } = await executeWithMissingColumnFallback({
         payload: updates,
-        optionalColumns: ['instructor_name', 'instructor_designation', 'instructor_signature'],
+        optionalColumns: [
+          'instructor_name',
+          'instructor_designation',
+          'instructor_signature',
+          'host_mode',
+          'scoring_mode',
+          'icpc_penalty_minutes',
+          'anti_cheat_config',
+        ],
         run: async (payload) => {
           if (Object.keys(payload).length === 0) {
             return { error: null };
@@ -212,7 +278,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         return NextResponse.json({ success: false, error: { code: 'UPDATE_FAILED', message: updateRes.error.message } }, { status: 400 });
       }
 
-      if (strippedColumns.length > 0 || Object.keys(existingMeta).length > 0) {
+      if (strippedColumns.length > 0 || Object.keys(existingMeta).length > 0 || hasConfigUpdate) {
         const mergedMeta = {
           ...existingMeta,
           ...(organizerName !== undefined ? { organizer_name: updates.organizer_name } : {}),
@@ -221,13 +287,14 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           ...(instructorDesignation !== undefined ? { instructor_designation: updates.instructor_designation } : {}),
           ...(instructorSignature !== undefined ? { instructor_signature: updates.instructor_signature } : {}),
         };
-        const encodedDesc = encodeBattleBrandingDescription(
+        let encodedDesc = encodeBattleBrandingDescription(
           description !== undefined ? updates.description : existing.description,
           mergedMeta,
           strippedColumns.length > 0
             ? Array.from(new Set([...strippedColumns, 'organizer_name', 'organizer_logo']))
             : undefined
         );
+        encodedDesc = encodeBattleConfigDescription(encodedDesc, nextConfig);
         await (adminClient || supabase)
           .from('coding_battles')
           .update({ description: encodedDesc })
@@ -281,7 +348,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       .eq('id', id)
       .single();
 
-    return NextResponse.json({ success: true, data: updated ? hydrateBattleBranding(updated) : updated });
+    return NextResponse.json({
+      success: true,
+      data: updated ? hydrateBattleConfig(hydrateBattleBranding(updated)) : updated,
+    });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: { code: 'SERVER_ERROR', message: err.message || 'Battle update failed' } }, { status: 500 });
   }
@@ -289,7 +359,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, user, isInstructor } = await getCodeArenaActor();
+  const { supabase, user } = await getCodeArenaActor();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { data: existing } = await supabase
@@ -299,13 +369,19 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
     .single();
 
   if (!existing) return NextResponse.json({ error: 'Battle not found' }, { status: 404 });
-  if (existing.created_by !== user.id && !isInstructor) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-
-  if (existing.status === 'LIVE') {
-    return NextResponse.json({ error: 'Cannot delete an active battle. End the battle first.' }, { status: 400 });
-  }
 
   const adminClient = await getOptionalAdminClient();
+  const isHostAdmin = await isExplicitBattleHostOrAdmin({
+    client: adminClient || supabase,
+    battle: existing,
+    userId: user.id,
+  });
+  if (!isHostAdmin) return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
+
+  if (existing.status === 'LIVE' || existing.status === 'FINALIZING') {
+    return NextResponse.json({ error: 'Cannot delete an active battle. Finalize and end the battle first.' }, { status: 400 });
+  }
+
   const writerClient = existing.created_by === user.id ? supabase : (adminClient || supabase);
   await writerClient.from('coding_battle_problems').delete().eq('battle_id', id);
   await writerClient.from('coding_battle_participants').delete().eq('battle_id', id);

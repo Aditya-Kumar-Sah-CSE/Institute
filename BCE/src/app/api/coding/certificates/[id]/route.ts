@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
+import {
+  getCodeArenaActor,
+  getOptionalAdminClient,
+  isExplicitBattleHostOrAdmin,
+  shouldRetryWithAdminClient,
+} from '@/features/code-arena/server';
 import { encodeBattleBrandingDescription, extractBattleBrandingMetadata } from '@/features/code-arena/lib/battleBranding';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
@@ -9,14 +14,17 @@ export async function PATCH(
 ) {
   try {
     const { id } = await params;
-    const { supabase, user, isInstructor } = await getCodeArenaActor();
+    const { supabase, user } = await getCodeArenaActor();
 
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
+    const adminClient = await getOptionalAdminClient();
+    const readClient = adminClient || supabase;
+
     // 1. Fetch certificate
-    const { data: cert, error: certError } = await supabase
+    const { data: cert, error: certError } = await readClient
       .from('certificates')
       .select('*, courses(created_by), coding_battles(id, created_by, description, organizer_name, organizer_logo), coding_sheets(created_by)')
       .eq('id', id)
@@ -26,23 +34,30 @@ export async function PATCH(
       return NextResponse.json({ error: 'Certificate not found' }, { status: 404 });
     }
 
-    // 2. Check authorization
-    // Creator of the course/battle/sheet or admin/instructor
-    const isCreator =
+    // 2. Strict authorization: entity creator, explicit battle admin, or platform system admin
+    const isEntityCreator =
       (cert.courses && cert.courses.created_by === user.id) ||
       (cert.coding_battles && (cert.coding_battles as any).created_by === user.id) ||
       (cert.coding_sheets && (cert.coding_sheets as any).created_by === user.id);
 
-    const { data: profile } = await supabase
+    const isBattleAdmin = cert.coding_battles
+      ? await isExplicitBattleHostOrAdmin({
+          client: readClient,
+          battle: cert.coding_battles as any,
+          userId: user.id,
+        })
+      : false;
+
+    const { data: profile } = await readClient
       .from('profiles')
       .select('role')
       .eq('id', user.id)
       .single();
 
     const roleLower = (profile?.role || '').toLowerCase();
-    const isAdmin = ['admin', 'super_admin', 'superadmin', 'developer'].includes(roleLower);
+    const isSystemAdmin = ['admin', 'super_admin', 'superadmin', 'developer'].includes(roleLower);
 
-    if (!isInstructor && !isAdmin && !isCreator) {
+    if (!isEntityCreator && !isBattleAdmin && !isSystemAdmin) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
     }
 
@@ -62,7 +77,6 @@ export async function PATCH(
       updates.instructor_signature = signatureImageUrl || null;
     }
 
-    const adminClient = await getOptionalAdminClient();
     const { result: certUpdateRes } = await executeWithMissingColumnFallback({
       payload: updates,
       optionalColumns: ['instructor_signature', 'organizer_logo'],

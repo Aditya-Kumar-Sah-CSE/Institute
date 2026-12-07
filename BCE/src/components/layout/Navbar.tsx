@@ -74,9 +74,19 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
 
   const [isLandscape, setIsLandscape] = React.useState(false);
   const [isStandalone, setIsStandalone] = React.useState(false);
+  const [battleAiLocked, setBattleAiLocked] = React.useState(false);
   
   React.useEffect(() => {
     setMounted(true);
+    if (typeof document !== 'undefined') {
+      setBattleAiLocked(document.documentElement.dataset.battleAiLocked === '1');
+    }
+    const handleAiLock = (ev: Event) => {
+      const locked = Boolean((ev as CustomEvent)?.detail?.locked);
+      setBattleAiLocked(locked);
+    };
+    window.addEventListener('bce:battle-ai-lock', handleAiLock);
+    return () => window.removeEventListener('bce:battle-ai-lock', handleAiLock);
   }, []);
 
   React.useEffect(() => {
@@ -328,15 +338,17 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
               <Menu size={20} />
             </button>
 
-            <button 
-              type="button" 
-              className="nav-agent-btn"
-              onClick={() => window.dispatchEvent(new Event('toggleSmartAgentDrawer'))}
-              title="Open Debuggerzz AI"
-            >
-              <Bot size={14} style={{ color: 'var(--neon-cyan)' }} />
-              <span>Debuggerzz AI</span>
-            </button>
+            {!battleAiLocked && (
+              <button 
+                type="button" 
+                className="nav-agent-btn"
+                onClick={() => window.dispatchEvent(new Event('toggleSmartAgentDrawer'))}
+                title="Open Debuggerzz AI"
+              >
+                <Bot size={14} style={{ color: 'var(--neon-cyan)' }} />
+                <span>Debuggerzz AI</span>
+              </button>
+            )}
 
             <div className="theme-toggle-nav-item">
               <ThemeToggle />

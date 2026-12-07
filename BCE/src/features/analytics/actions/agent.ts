@@ -6,6 +6,7 @@ import { AgentController, AgentControllerResponse } from '@/lib/ai/agent-control
 import { AgentChatMessage } from '@/lib/ai/agent';
 import { AgentPageContext } from '@/lib/ai/agent-context';
 import { normalizeAgentRole } from '@/lib/auth/agent-permissions';
+import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiGuard';
 
 interface CachedUserProfile {
   role: string;
@@ -29,6 +30,22 @@ export async function askSmartAgentAction(input: {
   const startTime = Date.now();
   try {
     const user = await getUser();
+    if (user) {
+      const battlePathMatch = String(
+        (input.pageContext as any)?.pathname || (input.pageContext as any)?.route || ''
+      ).match(/\/code-arena\/battles\/([0-9a-f-]{36})/i);
+      const aiGuard = await assertActiveBattleAiAllowed({
+        userId: user.id,
+        battleId: battlePathMatch?.[1] || null,
+      });
+      if (!aiGuard.allowed) {
+        return {
+          success: false,
+          message: aiGuard.message || 'Debuggerzz AI is locked during active live battles.',
+          error: aiGuard.code || 'BATTLE_AI_DISABLED',
+        };
+      }
+    }
     let userRole = 'guest';
     let studentProfile = null;
 

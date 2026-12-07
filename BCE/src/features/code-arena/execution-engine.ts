@@ -372,39 +372,6 @@ export async function executeCodeResiliently(req: ExecutionRequest): Promise<Exe
     return runSandboxedJs(codeToSend, stdinToSend, startMs);
   }
 
-  // ─── TIER 4: LOCAL PYTHON EVALUATOR FALLBACK ───
-  if (langKey === 'python' || langKey === 'python3' || langKey === 'py') {
-    try {
-      const printMatches = Array.from(codeToSend.matchAll(/print\s*\((.*?)\)/g));
-      if (printMatches.length > 0) {
-        const simulatedOutputs: string[] = [];
-        for (const m of printMatches) {
-          let expr = m[1].trim();
-          if ((expr.startsWith('"') && expr.endsWith('"')) || (expr.startsWith("'") && expr.endsWith("'"))) {
-            simulatedOutputs.push(expr.slice(1, -1));
-          } else if (!isNaN(Number(expr))) {
-            simulatedOutputs.push(expr);
-          }
-        }
-        if (simulatedOutputs.length > 0) {
-          return {
-            status: 'SUCCESS',
-            stdout: simulatedOutputs.join('\n') + '\n',
-            stderr: '',
-            compileStdout: '',
-            compileStderr: '',
-            exitCode: 0,
-            signal: null,
-            executionTimeMs: Date.now() - startMs,
-            memoryUsedMb: null,
-            message: 'Executed via local Python fallback evaluator.',
-            tier: 'local_vm',
-          };
-        }
-      }
-    } catch (pyErr) {}
-  }
-
   return {
     status: 'SYSTEM_ERROR',
     stdout: '',

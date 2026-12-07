@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import CertificateRenderer from '@/features/code-arena/components/CertificateRenderer';
 import { hydrateBattleBranding } from '@/features/code-arena/lib/battleBranding';
+import { classifyBattleCertificateTier } from '@/features/code-arena/lib/certificateEligibility';
 import './Certificate.css';
 
 export default async function CertificatePage({ 
@@ -30,11 +31,17 @@ export default async function CertificatePage({
 
   let cert: any;
   let isOwner = false;
-  let isAdmin = currentUserProfile?.role === 'admin' || currentUserProfile?.role === 'developer';
+  const roleLower = String(currentUserProfile?.role || '').toLowerCase();
+  const isAdmin = ['admin', 'super_admin', 'superadmin', 'developer'].includes(roleLower);
+  const canPreviewTemplate = isAdmin || roleLower === 'instructor' || roleLower === 'faculty';
   let isInstructor = false;
   let isPreview = false;
 
   if (id === 'dummy') {
+    // Only instructors/admins can access preview templates (students cannot forge or inspect /certificates/dummy?battleId=...)
+    if (!canPreviewTemplate) {
+      redirect('/dashboard');
+    }
     isPreview = true;
     isOwner = true;
 
@@ -47,6 +54,7 @@ export default async function CertificatePage({
         .from('courses')
         .select('title, created_by')
         .eq('id', sParams.courseId)
+        .eq('created_by', user.id)
         .maybeSingle();
       if (data) targetCourse = data;
     }
@@ -56,6 +64,7 @@ export default async function CertificatePage({
         .from('coding_sheets')
         .select('title, created_by')
         .eq('id', sParams.sheetId)
+        .eq('created_by', user.id)
         .maybeSingle();
       if (data) targetSheet = data;
     }
@@ -65,12 +74,13 @@ export default async function CertificatePage({
         .from('coding_battles')
         .select('title, created_by')
         .eq('id', sParams.battleId)
+        .eq('created_by', user.id)
         .maybeSingle();
       if (data) targetBattle = data;
     }
 
-    const isBattlePreview = Boolean(sParams.battleId || targetBattle);
-    const isSheetPreview = Boolean(sParams.sheetId || targetSheet);
+    const isBattlePreview = Boolean(targetBattle);
+    const isSheetPreview = Boolean(targetSheet);
 
     cert = {
       id: 'dummy',
@@ -117,14 +127,23 @@ export default async function CertificatePage({
     if (error || !fetchedCert) {
       notFound();
     }
+
+    if (fetchedCert.battle_id && fetchedCert.coding_battles?.status !== 'COMPLETED' && !isAdmin && fetchedCert.coding_battles?.created_by !== user.id) {
+      notFound();
+    }
+
+    const tierInfo = classifyBattleCertificateTier(fetchedCert.course_rank);
     cert = {
       ...fetchedCert,
+      certificate_type: (fetchedCert as any).certificate_type || tierInfo.tier,
+      achievement_tier: (fetchedCert as any).achievement_tier || tierInfo.achievementTier,
+      is_winner: (fetchedCert as any).is_winner ?? tierInfo.isWinner,
       coding_battles: fetchedCert.coding_battles ? hydrateBattleBranding(fetchedCert.coding_battles) : null,
     };
 
     isOwner = cert.user_id === user.id;
     isInstructor =
-      (currentUserProfile?.role === 'instructor') &&
+      (roleLower === 'instructor' || roleLower === 'faculty') &&
       (
         (cert.courses && cert.courses.created_by === user.id) ||
         (cert.coding_battles && (cert.coding_battles as any).created_by === user.id) ||

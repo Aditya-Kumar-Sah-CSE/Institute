@@ -130,21 +130,25 @@ export default function InstructorCodeArenaClient({
     }
   };
 
-  // Host End Battle Action
+  // Host End & Finalize Battle Action
   const handleEndBattle = async (battleId: string) => {
-    if (!confirm('Are you sure you want to end this battle now?')) return;
+    if (!confirm('Are you sure you want to end and finalize this battle now?')) return;
     try {
-      const res = await fetch(`/api/coding/battles/${battleId}`, {
-        method: 'PATCH',
+      const res = await fetch(`/api/coding/battles/${battleId}/finalize`, {
+        method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ status: 'COMPLETED' }),
+        body: JSON.stringify({ forceTimeout: false }),
       });
       const json = await res.json();
       if (!res.ok || !json.success) {
-        alert(json.error?.message || 'Could not end battle.');
+        alert(json.error?.message || 'Could not finalize battle.');
         return;
       }
-      setBattles((prev) => prev.map((b) => (b.id === battleId ? { ...b, status: 'COMPLETED' } : b)));
+      const nextStatus = json.status || 'COMPLETED';
+      setBattles((prev) => prev.map((b) => (b.id === battleId ? { ...b, status: nextStatus } : b)));
+      if (json.outcome === 'WAITING_FOR_SUBMISSIONS') {
+        alert(`Pending submissions (${json.pendingCount}) are finishing judging. Battle status: FINALIZING.`);
+      }
     } catch (err: any) {
       alert(err.message || 'Failed to end battle.');
     }

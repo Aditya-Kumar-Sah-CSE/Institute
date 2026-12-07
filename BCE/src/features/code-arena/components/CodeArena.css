@@ -268,6 +268,39 @@
   color: var(--text-main);
 }
 
+.code-workspace-panel {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  overflow: hidden;
+}
+
+/* When showing editor only, hide input, console, and split container (works on desktop AND mobile!) */
+.code-workspace-panel.show-editor .oj-input-card,
+.code-workspace-panel.show-editor .oj-console-wrapper,
+.code-workspace-panel.show-editor .console-testcases-container,
+.code-workspace-panel.show-editor .vertical-resizer-slider {
+  display: none !important;
+}
+.code-workspace-panel.show-editor .code-monaco-wrapper {
+  display: flex !important;
+  flex: 1 1 100% !important;
+  height: 100% !important;
+  min-height: 360px;
+}
+
+/* When showing results only, hide editor. Show console-testcases container */
+.code-workspace-panel.show-results .code-monaco-wrapper,
+.code-workspace-panel.show-results .vertical-resizer-slider {
+  display: none !important;
+}
+.code-workspace-panel.show-results .console-testcases-container {
+  display: flex !important;
+  flex: 1 1 100% !important;
+  min-height: 360px;
+}
+
 @media (min-width: 901px) {
   .code-workspace-panel {
     display: flex !important;
@@ -275,24 +308,6 @@
     height: 100% !important;
     min-height: 0 !important;
     overflow: hidden !important;
-  }
-
-  /* When showing editor only, hide input, console, and split container */
-  .code-workspace-panel.show-editor .oj-input-card,
-  .code-workspace-panel.show-editor .oj-console-wrapper,
-  .code-workspace-panel.show-editor .console-testcases-container,
-  .code-workspace-panel.show-editor .vertical-resizer-slider {
-    display: none !important;
-  }
-  .code-workspace-panel.show-editor .code-monaco-wrapper {
-    flex: 1 1 100% !important;
-    height: 100% !important;
-  }
-
-  /* When showing results only, hide editor. Show console-testcases container */
-  .code-workspace-panel.show-results .code-monaco-wrapper,
-  .code-workspace-panel.show-results .vertical-resizer-slider {
-    display: none !important;
   }
 }
 
@@ -5962,6 +5977,44 @@
 }
 
 @media (max-width: 900px) {
+  .code-arena-page.ide-mode {
+    height: auto !important;
+    min-height: 100dvh;
+    overflow-x: hidden !important;
+    overflow-y: auto !important;
+  }
+
+  .code-arena-ide-layout {
+    display: flex !important;
+    flex-direction: column !important;
+    height: auto !important;
+    gap: 12px !important;
+    overflow: visible !important;
+  }
+
+  .code-arena-ide-layout .code-statement-panel {
+    max-height: 48vh;
+    height: auto !important;
+    padding: 12px !important;
+  }
+
+  .code-arena-ide-layout .code-workspace-panel {
+    height: auto !important;
+    min-height: 440px;
+    overflow: visible !important;
+  }
+
+  .code-workspace-panel.show-editor .code-monaco-wrapper {
+    height: 420px !important;
+    min-height: 360px !important;
+  }
+
+  .code-workspace-panel.show-results .console-testcases-container {
+    min-height: 340px !important;
+    max-height: 60vh;
+    overflow-y: auto !important;
+  }
+
   .code-arena-ide-layout .mcq-workspace-panel {
     min-height: auto;
     height: auto !important;
@@ -5971,5 +6024,20 @@
   .code-arena-header-compact {
     flex-direction: column;
     align-items: stretch !important;
+    gap: 8px !important;
+    padding: 8px 10px !important;
+  }
+
+  .code-arena-tabs-container {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 6px !important;
+    width: 100% !important;
+  }
+
+  .battle-complete-card {
+    padding: 18px 14px !important;
+    width: 100% !important;
+    max-width: 100% !important;
   }
 }

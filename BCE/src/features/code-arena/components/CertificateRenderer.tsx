@@ -388,6 +388,8 @@ export default function CertificateRenderer({
               instructorDesignation={signatureDesignation || cert.signature_designation || battleDefaults?.instructorDesignation || 'The Developer & The Coder'}
               instructorSignature={signatureImage || cert.signature_image_url || cert.instructor_signature || hydratedBattle?.instructor_signature || null}
               isPreviewWatermark={isPreviewCert}
+              isWinner={cert.is_winner}
+              certificateTier={cert.certificate_type === 'WINNER' ? 'WINNER' : cert.certificate_type === 'PARTICIPATION' ? 'PARTICIPATION' : undefined}
             />
           </div>
 

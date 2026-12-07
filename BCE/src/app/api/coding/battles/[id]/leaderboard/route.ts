@@ -1,5 +1,11 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
+import {
+  getCodeArenaActor,
+  getOptionalAdminClient,
+  isExplicitBattleHostOrAdmin,
+} from '@/features/code-arena/server';
+import { hydrateBattleConfig } from '@/features/code-arena/lib/battleConfig';
+import { finalizeBattleIfEligible } from '@/features/code-arena/lib/battleFinalizer';
 import {
   getOrComputeBattleLeaderboardCache,
   paginateList,
@@ -11,44 +17,106 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { supabase, user } = await getCodeArenaActor();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
+  const adminClient = await getOptionalAdminClient();
+  const dbClient = adminClient || supabase;
+
+  const { data: rawBattle, error: battleErr } = await dbClient
+    .from('coding_battles')
+    .select('*')
+    .eq('id', id)
+    .maybeSingle();
+
+  if (battleErr || !rawBattle) {
+    return NextResponse.json({ success: false, error: 'Battle not found' }, { status: 404 });
+  }
+
+  let battle = hydrateBattleConfig(rawBattle);
+  const now = new Date();
+  const endPassed = Boolean(battle.end_time && now >= new Date(battle.end_time));
+
+  // If end time passed while LIVE or FINALIZING, attempt idempotent finalization
+  if ((battle.status === 'LIVE' && endPassed) || battle.status === 'FINALIZING') {
+    await finalizeBattleIfEligible({ adminClient: dbClient, battleId: id });
+    const { data: reloaded } = await dbClient
+      .from('coding_battles')
+      .select('*')
+      .eq('id', id)
+      .maybeSingle();
+    if (reloaded) {
+      battle = hydrateBattleConfig(reloaded);
+    }
+  }
+
+  const isHostAdmin = await isExplicitBattleHostOrAdmin({
+    client: dbClient,
+    battle,
+    userId: user.id,
+  });
+
+  // Check if any pre-deadline submissions remain queued/running
+  const { count: pendingCount } = await dbClient
+    .from('coding_submissions')
+    .select('id', { count: 'exact', head: true })
+    .eq('battle_id', id)
+    .in('status', ['QUEUED', 'RUNNING']);
+
+  const hasFinalizedCol = 'finalized_at' in rawBattle;
+  const isFinalized =
+    battle.status === 'COMPLETED' &&
+    (hasFinalizedCol ? Boolean((rawBattle as any).finalized_at) : (pendingCount || 0) === 0);
+
+  // Strict Phase 4 lock: final leaderboard is completely hidden from non-hosts until COMPLETED + finalized + 0 pending
+  if (!isFinalized && !isHostAdmin) {
+    return NextResponse.json(
+      {
+        success: false,
+        locked: true,
+        code: battle.status === 'FINALIZING' || (pendingCount || 0) > 0 ? 'LEADERBOARD_FINALIZING' : 'LEADERBOARD_LOCKED',
+        status: battle.status,
+        pendingSubmissions: pendingCount || 0,
+        error:
+          battle.status === 'FINALIZING' || (pendingCount || 0) > 0
+            ? 'Contest results are currently finalizing while remaining submissions are judged.'
+            : 'Leaderboard is locked during the live battle and will unlock once the battle ends and results are finalized.',
+        server_now: now.toISOString(),
+      },
+      { status: 403 }
+    );
+  }
+
   const { searchParams } = new URL(request.url);
   const pageParam = searchParams.get('page');
   const pageSizeParam = searchParams.get('pageSize');
 
   try {
     const snapshot = await getOrComputeBattleLeaderboardCache(id, async () => {
-      const [{ data: battle }, initialPartRes] = await Promise.all([
-        supabase.from('coding_battles').select('start_time, duration_minutes').eq('id', id).maybeSingle(),
-        supabase
-          .from('coding_battle_participants')
-          .select('student_id, score, joined_at, finished_at, is_flagged, team_id, profiles:student_id(id, full_name:name, avatar_url, email)')
-          .eq('battle_id', id)
-          .order('score', { ascending: false })
-          .order('finished_at', { ascending: true, nullsFirst: false }),
-      ]);
-
-      let { data, error } = initialPartRes;
-      if (error && shouldRetryWithAdminClient(error)) {
-        const adminClient = await getOptionalAdminClient();
-        if (adminClient) {
-          const retry = await adminClient
-            .from('coding_battle_participants')
-            .select('student_id, score, joined_at, finished_at, is_flagged, team_id, profiles:student_id(id, full_name:name, avatar_url, email)')
-            .eq('battle_id', id)
-            .order('score', { ascending: false })
-            .order('finished_at', { ascending: true, nullsFirst: false });
-          data = retry.data;
-          error = retry.error;
-        }
-      }
+      const { data, error } = await dbClient
+        .from('coding_battle_participants')
+        .select('*, profiles:student_id(id, full_name:name, avatar_url)')
+        .eq('battle_id', id);
 
       if (error) {
         throw new Error(error.message);
       }
 
+      // Sanitize sensitive anti-cheat logs/email out of participant leaderboard snapshot
+      const sanitizedRows = (data || []).map((row: any) => ({
+        student_id: row.student_id,
+        score: Number(row.score || 0),
+        solved_count: Number(row.solved_count ?? (Number(row.score || 0) > 0 ? 1 : 0)),
+        penalty_minutes: Number(row.penalty_minutes || 0),
+        attempts_count: Number(row.attempts_count || 0),
+        joined_at: row.joined_at || null,
+        finished_at: row.last_accepted_at || row.finished_at || null,
+        last_accepted_at: row.last_accepted_at || row.finished_at || null,
+        is_flagged: Boolean(row.is_flagged),
+        team_id: row.team_id || null,
+        profiles: Array.isArray(row.profiles) ? row.profiles[0] || null : row.profiles || null,
+      }));
+
       return {
-        ranked: sortBattleParticipants(data || [], battle?.start_time || null),
-        battleStartTime: battle?.start_time || null,
+        ranked: sortBattleParticipants(sanitizedRows, battle.start_time || null, battle.scoring_mode),
+        battleStartTime: battle.start_time || null,
       };
     });
 
@@ -60,6 +128,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
 
     return NextResponse.json({
       success: true,
+      finalized: isFinalized,
+      scoring_mode: battle.scoring_mode,
+      icpc_penalty_minutes: battle.icpc_penalty_minutes,
       participants: pageParam ? paged.items : ranked,
       paginatedParticipants: paged.items,
       topThree,
@@ -71,7 +142,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       },
       battleStartTime: snapshot.battleStartTime,
       cached: snapshot.cacheHit,
-      server_now: new Date().toISOString(),
+      server_now: now.toISOString(),
     });
   } catch (err: any) {
     return NextResponse.json({ success: false, error: err?.message || 'Failed to load leaderboard' }, { status: 400 });

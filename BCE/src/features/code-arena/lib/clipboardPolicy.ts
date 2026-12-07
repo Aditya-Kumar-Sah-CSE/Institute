@@ -58,39 +58,56 @@ export function showExternalPasteWarning() {
   }, 2500);
 }
 
-export const practiceAndBattleClipboardProps = {
-  onContextMenuCapture: (e: SyntheticEvent) => {
-    // Keep context menu standard
-  },
-  onCopyCapture: (e: any) => {
-    const sel = typeof window !== 'undefined' ? window.getSelection()?.toString() : '';
-    if (sel) {
-      recordInternalCopy(sel);
-    }
-  },
-  onCutCapture: (e: any) => {
-    const sel = typeof window !== 'undefined' ? window.getSelection()?.toString() : '';
-    if (sel) {
-      recordInternalCopy(sel);
-    }
-  },
-  onPasteCapture: (e: any) => {
-    const pasted = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
-    if (!isInternalPaste(pasted)) {
+export const practiceAndBattleClipboardProps = createBattleClipboardProps();
+
+export function createBattleClipboardProps(options?: {
+  blockExternalPaste?: boolean;
+  showWarningToast?: boolean;
+  onExternalPasteBlocked?: (pastedText: string) => void;
+}) {
+  const blockExternal = options?.blockExternalPaste !== false;
+  const showToast = options?.showWarningToast !== false;
+
+  return {
+    onContextMenuCapture: (_e: SyntheticEvent) => {
+      // Keep context menu standard
+    },
+    onCopyCapture: () => {
+      const sel = typeof window !== 'undefined' ? window.getSelection()?.toString() : '';
+      if (sel) {
+        recordInternalCopy(sel);
+      }
+    },
+    onCutCapture: () => {
+      const sel = typeof window !== 'undefined' ? window.getSelection()?.toString() : '';
+      if (sel) {
+        recordInternalCopy(sel);
+      }
+    },
+    onPasteCapture: (e: any) => {
+      if (!blockExternal) return;
+      const pasted = e.clipboardData ? e.clipboardData.getData('text/plain') : '';
+      if (!isInternalPaste(pasted)) {
+        e.preventDefault();
+        e.stopPropagation();
+        if (showToast) {
+          showExternalPasteWarning();
+        }
+        options?.onExternalPasteBlocked?.(pasted);
+      }
+    },
+    onDragStartCapture: (e: SyntheticEvent) => {
+      if (!blockExternal) return;
       e.preventDefault();
       e.stopPropagation();
-      showExternalPasteWarning();
-    }
-  },
-  onDragStartCapture: (e: SyntheticEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-  },
-  onDropCapture: (e: SyntheticEvent) => {
-    e.preventDefault();
-    e.stopPropagation();
-  },
-  onKeyDownCapture: (e: ReactKeyboardEvent) => {
-    // Allow internal shortcuts
-  },
-};
+    },
+    onDropCapture: (e: SyntheticEvent) => {
+      if (!blockExternal) return;
+      e.preventDefault();
+      e.stopPropagation();
+    },
+    onKeyDownCapture: (_e: ReactKeyboardEvent) => {
+      // Handled per caller
+    },
+  };
+}

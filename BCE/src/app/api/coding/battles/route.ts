@@ -10,6 +10,11 @@ import {
   encodeBattleBrandingDescription,
   hydrateBattleBranding,
 } from '@/features/code-arena/lib/battleBranding';
+import {
+  encodeBattleConfigDescription,
+  hydrateBattleConfig,
+  normalizeBattleConfig,
+} from '@/features/code-arena/lib/battleConfig';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 async function generateUniqueJoinCode(supabase: any): Promise<string> {
@@ -52,7 +57,10 @@ export async function GET() {
   const { data, error } = await query;
   return error
     ? NextResponse.json({ success: false, error: { message: error.message } }, { status: 400 })
-    : NextResponse.json({ success: true, data: (data || []).map((b: any) => hydrateBattleBranding(b)) });
+    : NextResponse.json({
+        success: true,
+        data: (data || []).map((b: any) => hydrateBattleConfig(hydrateBattleBranding(b))),
+      });
 }
 
 export async function POST(request: Request) {
@@ -87,8 +95,18 @@ export async function POST(request: Request) {
       instructorName,
       instructorDesignation,
       instructorSignature,
+      hostMode,
+      scoringMode,
+      icpcPenaltyMinutes,
+      antiCheatConfig,
     } = body;
     const duration = Number(durationMinutes || 30);
+    const competitiveConfig = normalizeBattleConfig({
+      host_mode: hostMode ?? body.host_mode,
+      scoring_mode: scoringMode ?? body.scoring_mode,
+      icpc_penalty_minutes: icpcPenaltyMinutes ?? body.icpc_penalty_minutes,
+      anti_cheat_config: antiCheatConfig ?? body.anti_cheat_config ?? body,
+    });
 
     if (!title?.trim()) {
       return NextResponse.json(
@@ -141,12 +159,30 @@ export async function POST(request: Request) {
       instructor_name: instructorName?.trim() || null,
       instructor_designation: instructorDesignation?.trim() || null,
       instructor_signature: instructorSignature?.trim() || null,
+      host_mode: competitiveConfig.host_mode,
+      scoring_mode: competitiveConfig.scoring_mode,
+      icpc_penalty_minutes: competitiveConfig.icpc_penalty_minutes,
+      anti_cheat_config: competitiveConfig.anti_cheat_config,
     };
 
-    // 1. Create battle (gracefully strip un-migrated optional branding columns if DB lacks migration 105)
+    // Always embed competitive config fallback cleanly in description if DB lacks Migration 157 columns
+    rawBrandingPayload.description = encodeBattleConfigDescription(
+      rawBrandingPayload.description,
+      competitiveConfig
+    );
+
+    // 1. Create battle (gracefully strip un-migrated optional branding / competitive columns)
     const { result: createRes, strippedColumns } = await executeWithMissingColumnFallback({
       payload: rawBrandingPayload,
-      optionalColumns: ['instructor_name', 'instructor_designation', 'instructor_signature'],
+      optionalColumns: [
+        'instructor_name',
+        'instructor_designation',
+        'instructor_signature',
+        'host_mode',
+        'scoring_mode',
+        'icpc_penalty_minutes',
+        'anti_cheat_config',
+      ],
       run: (payload) => supabase.from('coding_battles').insert(payload).select().single(),
     });
 
@@ -162,14 +198,14 @@ export async function POST(request: Request) {
 
     const adminClient = await getOptionalAdminClient();
 
-    // If un-migrated columns (e.g. instructor_designation / instructor_signature) were stripped,
-    // persist them inside description metadata so certificate branding never disappears.
+    // Persist stripped branding keys inside description metadata without overwriting competitive config
     if (strippedColumns.length > 0) {
-      const encodedDesc = encodeBattleBrandingDescription(
+      let encodedDesc = encodeBattleBrandingDescription(
         battle.description,
         rawBrandingPayload,
         strippedColumns
       );
+      encodedDesc = encodeBattleConfigDescription(encodedDesc, competitiveConfig);
       if (encodedDesc !== battle.description) {
         await (adminClient || supabase)
           .from('coding_battles')
@@ -209,21 +245,11 @@ export async function POST(request: Request) {
       problemIds: problems.map((p: any) => p.id),
     });
 
-    // 3. Auto-join creator as first participant
-    const { error: joinErr } = await supabase.from('coding_battle_participants').insert({
-      battle_id: battle.id,
-      student_id: user.id,
-      score: 0,
-    });
-    if (joinErr && joinErr.code !== '23505' && adminClient && shouldRetryWithAdminClient(joinErr)) {
-      await adminClient.from('coding_battle_participants').insert({
-        battle_id: battle.id,
-        student_id: user.id,
-        score: 0,
-      });
-    }
-
-    return NextResponse.json({ success: true, data: hydrateBattleBranding(battle) }, { status: 201 });
+    // Creator operates in Host Dashboard / Spectator mode by default and is NEVER auto-enrolled as a participant
+    return NextResponse.json(
+      { success: true, data: hydrateBattleConfig(hydrateBattleBranding(battle)) },
+      { status: 201 }
+    );
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: { code: 'SERVER_ERROR', message: err.message || 'Battle creation failed' } },

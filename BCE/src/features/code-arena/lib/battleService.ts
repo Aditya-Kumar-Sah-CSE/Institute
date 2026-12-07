@@ -63,21 +63,34 @@ export function computeElapsedMs(
 
 /**
  * Deterministically ranks battle participants:
- * 1) Higher score wins
- * 2) Earlier exact final submission timestamp (`finished_at`) wins ties
- * 3) Earlier join timestamp (`joined_at`)
- * 4) Lexicographic student_id tiebreak for deterministic ordering under load
+ * - ICPC mode: solved_count DESC -> penalty_minutes ASC -> earlier last_accepted_at / finished_at -> joined_at -> student_id
+ * - POINTS mode: score DESC -> solved_count DESC -> penalty_minutes ASC -> earlier completion timestamp -> joined_at -> student_id
  */
 export function sortBattleParticipants<T extends RankedParticipantInput>(
   participants: T[],
-  battleStartTime?: string | null
+  battleStartTime?: string | null,
+  scoringMode: 'POINTS' | 'ICPC' = 'POINTS'
 ): (Omit<T, 'profiles'> & RankedBattleParticipant)[] {
   const sorted = [...participants].sort((a, b) => {
-    const scoreDiff = Number(b.score || 0) - Number(a.score || 0);
-    if (scoreDiff !== 0) return scoreDiff;
+    const aScore = Number(a.score || 0);
+    const bScore = Number(b.score || 0);
+    const aSolved = Number(a.solved_count ?? (aScore > 0 ? 1 : 0));
+    const bSolved = Number(b.solved_count ?? (bScore > 0 ? 1 : 0));
+    const aPenalty = Number(a.penalty_minutes || 0);
+    const bPenalty = Number(b.penalty_minutes || 0);
 
-    const aFin = toMs(a.finished_at);
-    const bFin = toMs(b.finished_at);
+    if (scoringMode === 'ICPC') {
+      if (bSolved !== aSolved) return bSolved - aSolved;
+      if (aPenalty !== bPenalty) return aPenalty - bPenalty;
+    } else {
+      const scoreDiff = bScore - aScore;
+      if (scoreDiff !== 0) return scoreDiff;
+      if (bSolved !== aSolved) return bSolved - aSolved;
+      if (aPenalty !== bPenalty) return aPenalty - bPenalty;
+    }
+
+    const aFin = toMs(a.last_accepted_at || a.finished_at);
+    const bFin = toMs(b.last_accepted_at || b.finished_at);
     if (aFin !== null && bFin !== null) {
       if (aFin !== bFin) return aFin - bFin;
     } else if (aFin !== null) {
@@ -101,7 +114,7 @@ export function sortBattleParticipants<T extends RankedParticipantInput>(
     ...row,
     profiles: normalizeParticipantProfile(row.profiles),
     rank: idx + 1,
-    elapsed_ms: computeElapsedMs(row.finished_at, battleStartTime, row.joined_at),
+    elapsed_ms: computeElapsedMs(row.last_accepted_at || row.finished_at, battleStartTime, row.joined_at),
   }));
 }
 

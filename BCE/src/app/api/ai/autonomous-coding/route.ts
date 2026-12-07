@@ -2,10 +2,20 @@ import { NextResponse } from 'next/server';
 import { getUser, createAdminClient } from '@/lib/supabase/server';
 import { AgentOrchestrator } from '@/lib/ai/autonomous/agent-orchestrator';
 import { normalizeAgentRole, requireAgentPermission } from '@/lib/auth/agent-permissions';
+import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiGuard';
 
 export async function POST(request: Request) {
   try {
     const user = await getUser();
+    if (user) {
+      const aiGuard = await assertActiveBattleAiAllowed({ userId: user.id });
+      if (!aiGuard.allowed) {
+        return NextResponse.json(
+          { success: false, errorCode: aiGuard.code, message: aiGuard.message },
+          { status: 403 }
+        );
+      }
+    }
     let userRole = 'guest';
 
     if (user) {

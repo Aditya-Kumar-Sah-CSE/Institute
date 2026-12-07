@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getUser, createAdminClient } from '@/lib/supabase/server';
 import { AGENT_TOOLS, AgentToolResult } from '@/lib/ai/agent-tools-server';
 import { normalizeAgentRole, requireAgentPermission } from '@/lib/auth/agent-permissions';
+import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiGuard';
 
 const CONFIRMATION_REQUIRED = new Set([
   'writeFile', 'deleteFile', 'runTerminalCommand', 'clearPersistentMemory', 'clearMemory',
@@ -11,6 +12,15 @@ const CONFIRMATION_REQUIRED = new Set([
 export async function POST(request: Request) {
   try {
     const user = await getUser();
+    if (user) {
+      const aiGuard = await assertActiveBattleAiAllowed({ userId: user.id });
+      if (!aiGuard.allowed) {
+        return NextResponse.json(
+          { success: false, errorCode: aiGuard.code, message: aiGuard.message },
+          { status: 403 }
+        );
+      }
+    }
     let userRole = 'guest';
 
     if (user) {

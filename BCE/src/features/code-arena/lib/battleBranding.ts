@@ -1,4 +1,5 @@
 const BRANDING_TAG_REGEX = /\s*<!--BCE_BRANDING:([\s\S]*?)-->\s*/g;
+const CONFIG_TAG_REGEX = /\s*<!--BCE_BATTLE_CONFIG:([\s\S]*?)-->\s*/g;
 
 export interface BattleBrandingMetadata {
   organizer_name?: string | null;
@@ -18,7 +19,10 @@ const BRANDING_META_KEYS: (keyof BattleBrandingMetadata)[] = [
 
 export function stripBattleBrandingFromDescription(description?: string | null): string {
   if (!description || typeof description !== 'string') return '';
-  return description.replace(BRANDING_TAG_REGEX, '').trim();
+  return description
+    .replace(BRANDING_TAG_REGEX, '')
+    .replace(CONFIG_TAG_REGEX, '')
+    .trim();
 }
 
 export function extractBattleBrandingMetadata(description?: string | null): BattleBrandingMetadata {
@@ -39,7 +43,7 @@ export function encodeBattleBrandingDescription(
   sourcePayload: Record<string, any>,
   extraKeysToPersist?: string[]
 ): string | null {
-  const cleanVisible = stripBattleBrandingFromDescription(description);
+  const cleanVisible = typeof description === 'string' ? description.replace(BRANDING_TAG_REGEX, '').trim() : '';
   const keys =
     extraKeysToPersist && extraKeysToPersist.length > 0
       ? (extraKeysToPersist.filter((k) =>

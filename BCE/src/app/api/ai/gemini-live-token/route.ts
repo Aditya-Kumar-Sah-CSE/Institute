@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getUser } from '@/lib/supabase/server';
 import { GoogleGenAI } from '@google/genai';
 import { getUserAIProvider } from '@/lib/ai/providers/factory';
+import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiGuard';
 
 export async function POST() {
   try {
@@ -10,6 +11,14 @@ export async function POST() {
       return NextResponse.json(
         { success: false, errorCode: 'AUTH_REQUIRED', message: 'Authentication required' },
         { status: 401 }
+      );
+    }
+
+    const aiGuard = await assertActiveBattleAiAllowed({ userId: user.id });
+    if (!aiGuard.allowed) {
+      return NextResponse.json(
+        { success: false, errorCode: aiGuard.code, message: aiGuard.message },
+        { status: 403 }
       );
     }
 

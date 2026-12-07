@@ -925,10 +925,12 @@ export default function ProblemStatementRenderer({
   problem,
   onScrollToBottom,
   hideExplanation = false,
+  disableAssistance = false,
 }: {
   problem: ProblemData;
   onScrollToBottom?: () => void;
   hideExplanation?: boolean;
+  disableAssistance?: boolean;
 }) {
   const [showVideoSolution, setShowVideoSolution] = useState(false);
   const [showTextSolution, setShowTextSolution] = useState(false);
@@ -940,6 +942,28 @@ export default function ProblemStatementRenderer({
   const [isGptModalOpen, setIsGptModalOpen] = useState(false);
   const [promptText, setPromptText] = useState('');
   const [isCopied, setIsCopied] = useState(false);
+  const [battleAiLocked, setBattleAiLocked] = useState(false);
+
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      setBattleAiLocked(document.documentElement.dataset.battleAiLocked === '1');
+    }
+    const handleAiLock = (ev: Event) => {
+      const locked = Boolean((ev as CustomEvent)?.detail?.locked);
+      setBattleAiLocked(locked);
+      if (locked) {
+        setIsAiDrawerOpen(false);
+        setIsGptModalOpen(false);
+        setShowTextSolution(false);
+        setShowVideoSolution(false);
+      }
+    };
+    window.addEventListener('bce:battle-ai-lock', handleAiLock);
+    return () => window.removeEventListener('bce:battle-ai-lock', handleAiLock);
+  }, []);
+
+  const isCompetitiveLocked = Boolean(disableAssistance || battleAiLocked);
+  const hideSpoilers = Boolean(hideExplanation || isCompetitiveLocked);
   
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -991,9 +1015,15 @@ export default function ProblemStatementRenderer({
 
     window.addEventListener('keydown', handleKeyDown);
 
-    const handleCustomOpenText = () => setShowTextSolution(true);
-    const handleCustomOpenVideo = () => setShowVideoSolution(true);
-    const handleCustomOpenAi = () => handleAskSmartLearnAI();
+    const handleCustomOpenText = () => {
+      if (!isCompetitiveLocked && !hideExplanation) setShowTextSolution(true);
+    };
+    const handleCustomOpenVideo = () => {
+      if (!isCompetitiveLocked && !hideExplanation) setShowVideoSolution(true);
+    };
+    const handleCustomOpenAi = () => {
+      if (!isCompetitiveLocked) handleAskSmartLearnAI();
+    };
 
     window.addEventListener('code-arena:open-text-solution', handleCustomOpenText);
     window.addEventListener('code-arena:open-video-solution', handleCustomOpenVideo);
@@ -1014,6 +1044,7 @@ export default function ProblemStatementRenderer({
   }, [chatMessages, isTyping]);
 
   const handleAskChatGPT = () => {
+    if (isCompetitiveLocked) return;
     const prompt = generateChatGPTPrompt(problem);
     
     // Attempt automatic clipboard copy
@@ -1039,6 +1070,7 @@ export default function ProblemStatementRenderer({
   };
 
   const handleAskSmartLearnAI = () => {
+    if (isCompetitiveLocked) return;
     if (smartAgentSession?.openDrawer) {
       smartAgentSession.openDrawer(`I am analyzing the problem "${problem.title}". Can you explain the problem statement, constraints, and suggest the optimal approach?`);
     } else {
@@ -1347,8 +1379,8 @@ export default function ProblemStatementRenderer({
             </div>
           )}
 
-          {/* Secondary External Link */}
-          {officialUrl && (
+          {/* Secondary External Link (suppressed during live competitive battle) */}
+          {!isCompetitiveLocked && officialUrl && (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
               <a
                 href={officialUrl}
@@ -1526,7 +1558,7 @@ export default function ProblemStatementRenderer({
       )}
 
       {/* Notes / Explanation Section */}
-      {!hideExplanation && problem.explanation && (
+      {!hideSpoilers && problem.explanation && (
         <section data-agent-problem-section="explanation" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderLeft: '3px solid var(--neon-purple)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
             <FileText size={14} style={{ color: 'var(--neon-purple)' }} /> Notes (Explanation)
@@ -1536,7 +1568,7 @@ export default function ProblemStatementRenderer({
       )}
 
       {/* Follow-up Section */}
-      {problem.follow_up && (
+      {!hideSpoilers && problem.follow_up && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderLeft: '3px solid var(--neon-purple)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
             Follow-up
@@ -1556,7 +1588,7 @@ export default function ProblemStatementRenderer({
       )}
 
       {/* Extreme Test Cases & Optimal Complexity Section */}
-      {problem.metadata && (problem.metadata.extreme_test_case || problem.metadata.edge_cases || problem.metadata.optimal_worst_case_time) && (
+      {!hideSpoilers && problem.metadata && (problem.metadata.extreme_test_case || problem.metadata.edge_cases || problem.metadata.optimal_worst_case_time) && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: '#f59e0b', textTransform: 'uppercase', borderLeft: '3px solid #f59e0b', paddingLeft: '10px', letterSpacing: '0.5px' }}>
             ⚡ Extreme Test Cases & Complexity Analysis
@@ -1613,7 +1645,7 @@ export default function ProblemStatementRenderer({
       )}
 
       {/* Hints Section */}
-      {problem.hints && problem.hints.length > 0 && (
+      {!hideSpoilers && problem.hints && problem.hints.length > 0 && (
         <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderLeft: '3px solid #3b82f6', paddingLeft: '10px', letterSpacing: '0.5px' }}>
             Hints ({problem.hints.length})
@@ -1673,7 +1705,8 @@ export default function ProblemStatementRenderer({
           </p>
         )}
       </Modal>
-      {/* Smart Learn AI Assistant Drawer */}
+      {/* Smart Learn AI Assistant Drawer (completely omitted during active battle) */}
+      {!isCompetitiveLocked && (
       <div className={`ai-drawer-overlay ${isAiDrawerOpen ? 'open' : ''}`}>
         <div className="ai-drawer-header">
           <div className="ai-drawer-title">
@@ -1738,6 +1771,7 @@ export default function ProblemStatementRenderer({
           </div>
         </div>
       </div>
+      )}
 
       {/* ChatGPT Fallback Modal */}
       <Modal

@@ -108,6 +108,25 @@ export default function CreateBattleWizard({
   const [instructorName, setInstructorName] = useState<string>(initialBattle?.instructor_name || 'Aditya Kumar Sah');
   const [instructorDesignation, setInstructorDesignation] = useState<string>(initialBattle?.instructor_designation || 'The Developer & The Coder');
   const [instructorSignature, setInstructorSignature] = useState<string>(initialBattle?.instructor_signature || '');
+  const [hostMode, setHostMode] = useState<'SPECTATOR' | 'PARTICIPANT'>(
+    initialBattle?.host_mode === 'PARTICIPANT' ? 'PARTICIPANT' : 'SPECTATOR'
+  );
+  const [scoringMode, setScoringMode] = useState<'POINTS' | 'ICPC'>(
+    initialBattle?.scoring_mode === 'ICPC' ? 'ICPC' : 'POINTS'
+  );
+  const [icpcPenaltyMinutes, setIcpcPenaltyMinutes] = useState<number>(
+    Number.isFinite(Number(initialBattle?.icpc_penalty_minutes)) ? Number(initialBattle.icpc_penalty_minutes) : 20
+  );
+  const initialAc = initialBattle?.anti_cheat_config || {};
+  const [antiCheatEnabled, setAntiCheatEnabled] = useState<boolean>(initialAc.anti_cheat_enabled !== false);
+  const [blockExternalPaste, setBlockExternalPaste] = useState<boolean>(initialAc.block_external_paste !== false);
+  const [trackTabSwitches, setTrackTabSwitches] = useState<boolean>(initialAc.track_tab_switches !== false);
+  const [tabSwitchThreshold, setTabSwitchThreshold] = useState<number>(
+    Number(initialAc.tab_switch_threshold || 3)
+  );
+  const [disableAiAssistant, setDisableAiAssistant] = useState<boolean>(initialAc.disable_ai_assistant !== false);
+  const [fullscreenRequired, setFullscreenRequired] = useState<boolean>(Boolean(initialAc.fullscreen_required));
+  const [enableWarnings, setEnableWarnings] = useState<boolean>(initialAc.enable_warnings !== false);
 
   // File upload handler for organizer logo from computer system
   const handleUploadOrganizerLogo = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -639,6 +658,18 @@ export default function CreateBattleWizard({
           instructorName: instructorName.trim() || null,
           instructorDesignation: instructorDesignation.trim() || null,
           instructorSignature: instructorSignature.trim() || null,
+          hostMode,
+          scoringMode,
+          icpcPenaltyMinutes,
+          antiCheatConfig: {
+            anti_cheat_enabled: antiCheatEnabled,
+            block_external_paste: antiCheatEnabled && blockExternalPaste,
+            track_tab_switches: antiCheatEnabled && trackTabSwitches,
+            tab_switch_threshold: tabSwitchThreshold,
+            disable_ai_assistant: disableAiAssistant,
+            fullscreen_required: antiCheatEnabled && fullscreenRequired,
+            enable_warnings: antiCheatEnabled && enableWarnings,
+          },
         }),
       });
 
@@ -739,46 +770,53 @@ export default function CreateBattleWizard({
                   />
                 </div>
 
-                <div>
-                  <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>
-                    Organizer Name
-                  </label>
-                  <input
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--glass-border)',
-                      color: 'var(--text-main)',
-                      fontSize: 'var(--text-sm)',
-                      outline: 'none',
-                    }}
-                    value={organizerName}
-                    placeholder="e.g. Code Arena League / Prof. Sharma (Optional)"
-                    onChange={(e) => setOrganizerName(e.target.value)}
-                  />
-                </div>
+                {/* Competitive Scoring Mode & Creator Host Mode */}
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '10px', padding: '10px 12px', borderRadius: '10px', background: 'rgba(6, 182, 212, 0.05)', border: '1px solid rgba(6, 182, 212, 0.2)' }}>
+                  <div>
+                    <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 700, marginBottom: '6px', color: 'var(--neon-cyan)' }}>
+                      Scoring &amp; Ranking Rule
+                    </label>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <Button type="button" size="sm" variant={scoringMode === 'POINTS' ? 'primary' : 'secondary'} onClick={() => setScoringMode('POINTS')}>
+                        Points-Based
+                      </Button>
+                      <Button type="button" size="sm" variant={scoringMode === 'ICPC' ? 'primary' : 'secondary'} onClick={() => setScoringMode('ICPC')}>
+                        ICPC Penalty
+                      </Button>
+                    </div>
+                    {scoringMode === 'ICPC' && (
+                      <div style={{ marginTop: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Wrong Penalty (min):</span>
+                        <input
+                          type="number"
+                          min={0}
+                          max={120}
+                          value={icpcPenaltyMinutes}
+                          onChange={(e) => setIcpcPenaltyMinutes(Math.max(0, Math.min(120, Number(e.target.value || 0))))}
+                          style={{ width: '64px', padding: '4px 8px', borderRadius: '6px', background: 'var(--bg-card)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '12px' }}
+                        />
+                      </div>
+                    )}
+                  </div>
 
-                <div>
-                  <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>
-                    Organizer Logo (Image / SVG URL)
-                  </label>
-                  <input
-                    style={{
-                      width: '100%',
-                      padding: '10px 14px',
-                      borderRadius: 'var(--radius-sm)',
-                      background: 'var(--bg-card)',
-                      border: '1px solid var(--glass-border)',
-                      color: 'var(--text-main)',
-                      fontSize: 'var(--text-sm)',
-                      outline: 'none',
-                    }}
-                    value={organizerLogo}
-                    placeholder="e.g. https://example.com/logo.png or SVG link (Optional)"
-                    onChange={(e) => setOrganizerLogo(e.target.value)}
-                  />
+                  <div>
+                    <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 700, marginBottom: '6px', color: '#fbbf24' }}>
+                      Creator Host Mode
+                    </label>
+                    <div style={{ display: 'flex', gap: '6px' }}>
+                      <Button type="button" size="sm" variant={hostMode === 'SPECTATOR' ? 'primary' : 'secondary'} onClick={() => setHostMode('SPECTATOR')}>
+                        Host Dashboard
+                      </Button>
+                      <Button type="button" size="sm" variant={hostMode === 'PARTICIPANT' ? 'primary' : 'secondary'} onClick={() => setHostMode('PARTICIPANT')}>
+                        Opt-in Participant
+                      </Button>
+                    </div>
+                    <span style={{ display: 'block', marginTop: '6px', fontSize: '10px', color: 'var(--text-muted)' }}>
+                      {hostMode === 'SPECTATOR'
+                        ? 'Default: Manage contest from Host Dashboard without affecting leaderboard.'
+                        : 'Optional: Allows host to also join separately as a competitor.'}
+                    </span>
+                  </div>
                 </div>
 
                 <div>
@@ -1050,6 +1088,61 @@ export default function CreateBattleWizard({
                     />
                   </div>
                 )}
+
+                {/* Configurable Anti-Cheat & Integrity Controls */}
+                <div style={{ borderTop: '1px solid var(--glass-border)', paddingTop: 'var(--space-md)', marginTop: '4px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px', flexWrap: 'wrap', gap: '8px' }}>
+                    <h4 style={{ fontSize: 'var(--text-xs)', fontWeight: 700, margin: 0, textTransform: 'uppercase', color: '#f43f5e' }}>
+                      🛡️ Anti-Cheat &amp; Contest Integrity Settings
+                    </h4>
+                    <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}>
+                      <input
+                        type="checkbox"
+                        checked={antiCheatEnabled}
+                        onChange={(e) => setAntiCheatEnabled(e.target.checked)}
+                        style={{ accentColor: '#f43f5e' }}
+                      />
+                      Enable Anti-Cheat
+                    </label>
+                  </div>
+
+                  <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))', gap: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: 'pointer' }}>
+                      <input type="checkbox" checked={disableAiAssistant} onChange={(e) => setDisableAiAssistant(e.target.checked)} style={{ accentColor: 'var(--neon-cyan)' }} />
+                      Disable Debuggerzz AI During Live Battle
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: antiCheatEnabled ? 'pointer' : 'not-allowed', opacity: antiCheatEnabled ? 1 : 0.5 }}>
+                      <input type="checkbox" disabled={!antiCheatEnabled} checked={blockExternalPaste} onChange={(e) => setBlockExternalPaste(e.target.checked)} style={{ accentColor: 'var(--neon-cyan)' }} />
+                      Block External Copy/Paste
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: antiCheatEnabled ? 'pointer' : 'not-allowed', opacity: antiCheatEnabled ? 1 : 0.5 }}>
+                      <input type="checkbox" disabled={!antiCheatEnabled} checked={trackTabSwitches} onChange={(e) => setTrackTabSwitches(e.target.checked)} style={{ accentColor: 'var(--neon-cyan)' }} />
+                      Track Tab / Focus Switches
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: antiCheatEnabled ? 'pointer' : 'not-allowed', opacity: antiCheatEnabled ? 1 : 0.5 }}>
+                      <input type="checkbox" disabled={!antiCheatEnabled} checked={fullscreenRequired} onChange={(e) => setFullscreenRequired(e.target.checked)} style={{ accentColor: 'var(--neon-cyan)' }} />
+                      Require Fullscreen Monitoring
+                    </label>
+                    <label style={{ display: 'flex', alignItems: 'center', gap: '8px', cursor: antiCheatEnabled ? 'pointer' : 'not-allowed', opacity: antiCheatEnabled ? 1 : 0.5 }}>
+                      <input type="checkbox" disabled={!antiCheatEnabled} checked={enableWarnings} onChange={(e) => setEnableWarnings(e.target.checked)} style={{ accentColor: 'var(--neon-cyan)' }} />
+                      Live Warning Banners &amp; Logging
+                    </label>
+                    {antiCheatEnabled && trackTabSwitches && (
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                        <span>Flag Threshold:</span>
+                        <input
+                          type="number"
+                          min={1}
+                          max={20}
+                          value={tabSwitchThreshold}
+                          onChange={(e) => setTabSwitchThreshold(Math.max(1, Math.min(20, Number(e.target.value || 3))))}
+                          style={{ width: '56px', padding: '4px 6px', borderRadius: '6px', background: 'var(--bg-card)', border: '1px solid var(--glass-border)', color: 'var(--text-main)' }}
+                        />
+                        <span>events</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
 
                 {/* Institution & Certificate Branding */}
                 <div style={{ borderTop: '1px solid var(--glass-border)', paddingTop: 'var(--space-md)', marginTop: '8px' }}>

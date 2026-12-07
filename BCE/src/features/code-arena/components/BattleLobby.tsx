@@ -217,6 +217,8 @@ export default function BattleLobby({
     try {
       const res = await fetch(`/api/coding/battles/${battle.id}/participants`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ asParticipant: isHost }),
       });
       const data = await res.json();
       if (!res.ok && !data.alreadyJoined) {

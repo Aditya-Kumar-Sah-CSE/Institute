@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
+import { invalidateBattleAiGuardCache } from '@/features/code-arena/lib/battleAiGuard';
+import { hydrateBattleConfig } from '@/features/code-arena/lib/battleConfig';
 import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
+import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 export async function POST(request: Request) {
-  const { supabase, user } = await getCodeArenaActor();
+  const { supabase, user, profile, isInstructor } = await getCodeArenaActor();
   if (!user) {
     return NextResponse.json(
       { success: false, error: { code: 'UNAUTHORIZED', message: 'Authentication required to join battle.' } },
@@ -12,7 +15,8 @@ export async function POST(request: Request) {
   }
 
   try {
-    const { joinCode } = await request.json();
+    const body = await request.json();
+    const { joinCode, asParticipant } = body;
     if (!joinCode || typeof joinCode !== 'string') {
       return NextResponse.json(
         { success: false, error: { code: 'INVALID_CODE', message: 'Battle code is required.' } },
@@ -22,13 +26,12 @@ export async function POST(request: Request) {
 
     const normalizedCode = joinCode.trim().toUpperCase();
 
-    // 1. Resolve battle by join_code or UUID id
-    let query = supabase
+    // 1. Resolve battle by join_code
+    const { data: battle, error: findError } = await supabase
       .from('coding_battles')
-      .select('id, title, description, status, duration_minutes, join_code, visibility, created_by, created_at, batch_id, max_participants')
-      .eq('join_code', normalizedCode);
-
-    const { data: battle, error: findError } = await query.maybeSingle();
+      .select('*')
+      .eq('join_code', normalizedCode)
+      .maybeSingle();
 
     if (findError || !battle) {
       return NextResponse.json(
@@ -37,36 +40,48 @@ export async function POST(request: Request) {
       );
     }
 
-    if (battle.status === 'CANCELLED') {
+    const hydratedBattle = hydrateBattleConfig(battle);
+    const now = new Date();
+    const isExpired = Boolean(hydratedBattle.end_time && now >= new Date(hydratedBattle.end_time));
+
+    if (['CANCELLED', 'COMPLETED', 'FINALIZING'].includes(hydratedBattle.status) || isExpired) {
       return NextResponse.json(
-        { success: false, error: { code: 'BATTLE_ENDED', message: 'This battle has been cancelled.' } },
-        { status: 400 }
+        { success: false, error: { code: 'BATTLE_ENDED', message: 'Joining is closed because this battle has already ended or been cancelled.' } },
+        { status: 403 }
       );
     }
 
     // 1.5 Batch / Isolation Enforcements
-    const actor = await getCodeArenaActor();
-    const profile = actor.profile;
-    const isHost = battle.created_by === user.id || actor.isInstructor;
-    if (!isHost && battle.batch_id && profile?.graduation_period && battle.batch_id !== profile.graduation_period) {
+    const isCreator = hydratedBattle.created_by === user.id;
+    const isHost = isCreator || isInstructor;
+    if (!isHost && hydratedBattle.batch_id && profile?.graduation_period && hydratedBattle.batch_id !== profile.graduation_period) {
       return NextResponse.json(
-        { success: false, error: { code: 'BATCH_MISMATCH', message: `This battle is restricted to students of batch: ${battle.batch_id}.` } },
+        { success: false, error: { code: 'BATCH_MISMATCH', message: `This battle is restricted to students of batch: ${hydratedBattle.batch_id}.` } },
         { status: 403 }
       );
+    }
+
+    // Creators default to Spectator Host Mode and do NOT auto-register as participants
+    if (isCreator && !asParticipant && hydratedBattle.host_mode !== 'PARTICIPANT') {
+      return NextResponse.json({
+        success: true,
+        data: hydratedBattle,
+        hostSpectator: true,
+      });
     }
 
     // 2. Check existing participation first so re-joining is idempotent and never resets score
     const { data: existingParticipant } = await supabase
       .from('coding_battle_participants')
       .select('student_id, score')
-      .eq('battle_id', battle.id)
+      .eq('battle_id', hydratedBattle.id)
       .eq('student_id', user.id)
       .maybeSingle();
 
     if (existingParticipant) {
       return NextResponse.json({
         success: true,
-        data: battle,
+        data: hydratedBattle,
         alreadyJoined: true,
       });
     }
@@ -75,9 +90,9 @@ export async function POST(request: Request) {
     const { count: currentParticipantsCount } = await supabase
       .from('coding_battle_participants')
       .select('student_id', { count: 'exact', head: true })
-      .eq('battle_id', battle.id);
+      .eq('battle_id', hydratedBattle.id);
 
-    const maxLimit = Math.max(1, Number(battle.max_participants || 25));
+    const maxLimit = Math.max(1, Number(hydratedBattle.max_participants || 25));
     if ((currentParticipantsCount || 0) >= maxLimit) {
       return NextResponse.json(
         { success: false, error: { code: 'BATTLE_FULL', message: `Battle is full. Maximum ${maxLimit} participants allowed.` } },
@@ -85,27 +100,34 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Insert participant row atomically (allow any authenticated admin/dev/superadmin/faculty/student to join)
+    // 4. Insert participant row cleanly (gracefully strip Migration 157 participation_role if absent)
     const adminClient = await getOptionalAdminClient();
-    let { error: joinError } = await supabase.from('coding_battle_participants').insert({
-      battle_id: battle.id,
-      student_id: user.id,
-      score: 0,
-    });
-
-    if (joinError && adminClient && shouldRetryWithAdminClient(joinError) && currentParticipantsCount !== null && (currentParticipantsCount || 0) < maxLimit) {
-      const retry = await adminClient.from('coding_battle_participants').insert({
-        battle_id: battle.id,
+    const { result: insertRes } = await executeWithMissingColumnFallback({
+      payload: {
+        battle_id: hydratedBattle.id,
         student_id: user.id,
         score: 0,
-      });
-      joinError = retry.error;
-    }
+        participation_role: isCreator ? 'CREATOR_PARTICIPANT' : 'PARTICIPANT',
+      },
+      optionalColumns: ['participation_role'],
+      run: async (payload) => {
+        const primary = await supabase.from('coding_battle_participants').insert(payload);
+        if (
+          primary.error &&
+          primary.error.code !== '23505' &&
+          adminClient &&
+          shouldRetryWithAdminClient(primary.error)
+        ) {
+          return await adminClient.from('coding_battle_participants').insert(payload);
+        }
+        return primary;
+      },
+    });
+    const joinError = insertRes.error;
 
     if (joinError) {
-      // Unique constraint (23505) on concurrent double-tap join: treat as idempotent success
       if (joinError.code === '23505') {
-        return NextResponse.json({ success: true, data: battle, alreadyJoined: true });
+        return NextResponse.json({ success: true, data: hydratedBattle, alreadyJoined: true });
       }
       const isCapacityOrRls = joinError.code === '42501';
       return NextResponse.json(
@@ -122,11 +144,12 @@ export async function POST(request: Request) {
       );
     }
 
-    invalidateBattleLeaderboardCache(battle.id);
+    invalidateBattleLeaderboardCache(hydratedBattle.id);
+    invalidateBattleAiGuardCache(user.id);
 
     return NextResponse.json({
       success: true,
-      data: battle,
+      data: hydratedBattle,
     });
   } catch (err: any) {
     return NextResponse.json(

@@ -1,11 +1,12 @@
-import { createClient } from '@/lib/supabase/server';
-import { CheckCircle2, ShieldAlert, Award, Calendar, Trophy, BadgeCheck } from 'lucide-react';
+import { createAdminClient, createClient } from '@/lib/supabase/server';
+import { ShieldAlert, Calendar, BadgeCheck } from 'lucide-react';
 import Link from 'next/link';
 import {
   hydrateBattleBranding,
   normalizeCertificateImageHref,
   resolveBattleSignatoryDefaults,
 } from '@/features/code-arena/lib/battleBranding';
+import { classifyBattleCertificateTier } from '@/features/code-arena/lib/certificateEligibility';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -20,29 +21,70 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
   const { id } = await params;
   const supabase = await createClient();
 
-  // Try to find the certificate by UUID id OR certificate_code
-  // Select wildcards on certificates & joined battles so optional un-migrated columns never cause PGRST204 errors
-  let certQuery = supabase
-    .from('certificates')
-    .select(`
-      *,
-      profiles(name),
-      courses(title),
-      coding_battles(*)
-    `);
+  let cert: any = null;
 
-  // If id looks like a UUID, search by ID, else search by certificate_code
-  const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
-  
-  if (isUuid) {
-    certQuery = certQuery.eq('id', id);
+  // Prefer Migration 157 SECURITY DEFINER RPC (safe when direct SELECT RLS on certificates is restricted)
+  const rpcRes = await supabase.rpc('verify_certificate_by_code', { p_identifier: id });
+  if (!rpcRes.error && Array.isArray(rpcRes.data) && rpcRes.data[0]) {
+    const row = rpcRes.data[0];
+    cert = {
+      id: row.id,
+      user_id: row.user_id,
+      certificate_code: row.certificate_code,
+      issued_at: row.issued_at,
+      course_id: row.course_id,
+      battle_id: row.battle_id,
+      sheet_id: row.sheet_id,
+      course_rank: row.course_rank,
+      xp_earned: row.total_xp_earned,
+      certificate_type: row.certificate_type,
+      achievement_tier: row.achievement_tier,
+      is_winner: row.is_winner,
+      organizer_logo: row.battle_organizer_logo,
+      signature_name: row.battle_instructor_name,
+      signature_designation: row.battle_instructor_designation,
+      signature_image_url: row.battle_signature_url,
+      company_name: row.battle_organizer,
+      profiles: { name: row.recipient_name },
+      courses: row.course_title ? { title: row.course_title } : null,
+      coding_sheets: row.sheet_title ? { title: row.sheet_title } : null,
+      coding_battles: row.battle_title
+        ? {
+            id: row.battle_id,
+            title: row.battle_title,
+            status: row.battle_status,
+            organizer_name: row.battle_organizer,
+            organizer_logo: row.battle_organizer_logo,
+            instructor_name: row.battle_instructor_name,
+            instructor_designation: row.battle_instructor_designation,
+            signature_url: row.battle_signature_url,
+          }
+        : null,
+    };
   } else {
-    certQuery = certQuery.eq('certificate_code', id);
+    // Fallback query when Migration 157 RPC is absent
+    const adminClient = await createAdminClient().catch(() => null);
+    const readClient = adminClient || supabase;
+    let certQuery = readClient
+      .from('certificates')
+      .select(`
+        *,
+        profiles(name),
+        courses(title),
+        coding_sheets(title),
+        coding_battles(*)
+      `);
+
+    const isUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(id);
+    certQuery = isUuid ? certQuery.eq('id', id) : certQuery.eq('certificate_code', id);
+    const { data: fetched } = await certQuery.maybeSingle();
+    cert = fetched || null;
   }
 
-  const { data: cert, error } = await certQuery.maybeSingle();
+  const battleObj = cert?.coding_battles ? hydrateBattleBranding(cert.coding_battles as any) : null;
+  const isUnfinalizedBattle = Boolean(cert?.battle_id && battleObj && battleObj.status !== 'COMPLETED');
 
-  if (error || !cert) {
+  if (!cert || isUnfinalizedBattle) {
     return (
       <main style={{
         minHeight: '100vh',
@@ -95,8 +137,12 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
   });
 
   const isBattle = Boolean(cert.coding_battles);
-  const resourceTitle = isBattle ? (cert.coding_battles as any)?.title : (cert.courses as any)?.title;
-  const battleObj = cert.coding_battles ? hydrateBattleBranding(cert.coding_battles as any) : null;
+  const isSheet = Boolean(cert.coding_sheets && !isBattle);
+  const resourceTitle = isBattle
+    ? (cert.coding_battles as any)?.title
+    : isSheet
+      ? (cert.coding_sheets as any)?.title
+      : (cert.courses as any)?.title || 'Debuggerzz Credential';
   const defaults = battleObj ? resolveBattleSignatoryDefaults(battleObj, null) : null;
   const instructorName = cert.signature_name || defaults?.instructorName || 'Aditya Kumar Sah';
   const instructorDesignation = cert.signature_designation || defaults?.instructorDesignation || 'The Developer & The Coder';
@@ -104,7 +150,9 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
     cert.signature_image_url || cert.instructor_signature || defaults?.instructorSignature
   );
   const logoPath = normalizeCertificateImageHref(cert.organizer_logo || defaults?.organizerLogo);
-  const rankVal = cert.course_rank || 1;
+  const rankVal = typeof cert.course_rank === 'number' && cert.course_rank > 0 ? cert.course_rank : null;
+  const tierInfo = classifyBattleCertificateTier(rankVal);
+  const isWinnerCert = Boolean(cert.is_winner ?? tierInfo.isWinner);
 
   return (
     <main style={{
@@ -221,7 +269,14 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
             <div style={{ fontSize: '11px', color: '#94a3b8', textTransform: 'uppercase', letterSpacing: '1px', marginBottom: '4px' }}>Credential Title</div>
             <div style={{ fontSize: '16px', fontWeight: 700, color: '#38bdf8', textShadow: '0 0 10px rgba(6, 182, 212, 0.2)' }}>{resourceTitle}</div>
             <div style={{ fontSize: '11px', color: '#64748b', marginTop: '2px' }}>
-              Credential Type: {isBattle ? 'Coding Battle Achievement' : 'Course Completion Certificate'}
+              Credential Type:{' '}
+              {isBattle
+                ? isWinnerCert
+                  ? 'Coding Battle Winner Certificate'
+                  : 'Coding Battle Participation Certificate'
+                : isSheet
+                  ? 'Coding Sheet Completion Certificate'
+                  : 'Course Completion Certificate'}
             </div>
           </div>
 
@@ -249,7 +304,15 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
             <div style={{ flex: '1 1 100px' }}>
               <div style={{ fontSize: '10px', color: '#64748b', textTransform: 'uppercase' }}>Rank &amp; Badge</div>
               <div style={{ fontSize: '15px', fontWeight: 700, color: rankVal === 1 ? '#fbbf24' : rankVal === 2 ? '#cbd5e1' : rankVal === 3 ? '#f97316' : '#38bdf8' }}>
-                {rankVal === 1 ? '🥇 Rank #1 (Gold)' : rankVal === 2 ? '🥈 Rank #2 (Silver)' : rankVal === 3 ? '🥉 Rank #3 (Bronze)' : `#${rankVal}`}
+                {rankVal === 1
+                  ? '🥇 Rank #1 (Winner)'
+                  : rankVal === 2
+                    ? '🥈 Rank #2 (Winner)'
+                    : rankVal === 3
+                      ? '🥉 Rank #3 (Winner)'
+                      : rankVal
+                        ? `#${rankVal} (Participant)`
+                        : 'Verified'}
               </div>
             </div>
             <div style={{ flex: '1 1 100px' }}>
