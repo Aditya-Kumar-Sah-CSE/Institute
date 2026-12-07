@@ -4202,9 +4202,15 @@
     flex-direction: column;
     align-items: stretch;
     padding: 16px;
-    gap: 16px;
+    gap: 14px;
+  }
+  .invitation-left {
+    flex: 0 0 auto;
+    width: 100%;
   }
   .invitation-input-row {
+    flex: 0 0 auto;
+    width: 100%;
     max-width: 100%;
   }
 }
@@ -4328,13 +4334,24 @@
   .arena-hero-header {
     flex-direction: column;
     align-items: stretch;
+    gap: 10px;
+    padding-bottom: 12px;
+  }
+  .arena-heading-group {
+    flex: 0 0 auto;
+    width: 100%;
+    gap: 4px;
   }
   .arena-header-actions {
     width: 100%;
     justify-content: space-between;
+    gap: 8px;
   }
   .arena-subnav {
     flex: 1 1 auto;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
   .arena-quick-actions {
     display: none !important;
@@ -4520,21 +4537,94 @@
   }
 }
 
+.battle-anticheat-banner-slot {
+  position: relative;
+  z-index: 40;
+  width: 100%;
+  min-height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 14px;
+  border-radius: var(--radius-md);
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  font-size: 12.5px;
+  font-weight: 700;
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+}
+
+.battle-anticheat-banner-slot--clean {
+  background: rgba(16, 185, 129, 0.08);
+  border: 1px solid rgba(16, 185, 129, 0.25);
+  color: #6ee7b7;
+}
+
+.battle-anticheat-banner-slot--warning {
+  background: rgba(245, 158, 11, 0.16);
+  border: 1px solid rgba(245, 158, 11, 0.45);
+  color: #fde68a;
+}
+
+.battle-anticheat-banner-slot--flagged {
+  background: rgba(220, 38, 38, 0.2);
+  border: 1px solid rgba(248, 113, 113, 0.65);
+  color: #fecaca;
+  box-shadow: 0 4px 16px rgba(220, 38, 38, 0.18);
+}
+
+.battle-anticheat-banner-slot--disqualified {
+  background: rgba(127, 29, 29, 0.38);
+  border: 1px solid rgba(248, 113, 113, 0.85);
+  color: #fee2e2;
+  box-shadow: 0 4px 18px rgba(185, 28, 28, 0.28);
+}
+
 .code-arena-tabs-container {
   display: flex;
-  gap: 4px;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.code-arena-tabs-container > button {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.code-arena-leave-btn {
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 @media screen and (max-width: 768px) {
+  .battle-anticheat-banner-slot {
+    min-height: 44px;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    flex-wrap: wrap;
+    gap: 6px;
+  }
   .code-arena-tabs-container {
     display: grid !important;
-    grid-template-columns: repeat(2, 1fr) !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
     gap: 6px !important;
     width: 100% !important;
   }
+  .code-arena-tabs-container > button {
+    width: 100% !important;
+    justify-content: center !important;
+  }
   .code-arena-header-controls-wrapper {
     width: 100% !important;
-    justify-content: space-between !important;
+    flex-direction: column;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+  .code-arena-leave-btn {
+    width: 100% !important;
+    justify-content: center !important;
   }
 }
 
@@ -4900,8 +4990,11 @@
 /* ======================================== */
 @media (max-width: 768px) {
   .code-arena-page-container {
-    padding: 10px 8px !important;
-    gap: 16px !important;
+    padding: 10px 10px calc(84px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 12px !important;
+    max-width: 100%;
+    box-sizing: border-box;
+    overflow-x: hidden;
   }
 
   .arena-top-navbar {
@@ -4912,20 +5005,45 @@
     gap: 8px !important;
   }
 
+  .arena-filters-bar {
+    width: 100%;
+    min-width: 0;
+  }
+
+  .arena-filters-bar .ui-tabs {
+    width: 100%;
+    box-sizing: border-box;
+    gap: 4px;
+    padding: 4px;
+  }
+
+  .arena-filters-bar .ui-tab-btn {
+    padding: 6px 10px;
+    font-size: 12px;
+    flex: 1 1 auto;
+  }
+
   .arena-invitation-card {
     flex-direction: column !important;
     align-items: stretch !important;
-    gap: 14px !important;
+    gap: 12px !important;
     padding: 14px !important;
+    min-height: 0 !important;
   }
 
   .invitation-left {
+    flex: 0 0 auto !important;
     width: 100% !important;
+    align-items: flex-start !important;
+    gap: 12px !important;
+    min-height: 0 !important;
   }
 
   .invitation-input-row {
+    flex: 0 0 auto !important;
     width: 100% !important;
     max-width: 100% !important;
+    min-height: 0 !important;
     display: flex !important;
     flex-direction: row !important;
     flex-wrap: wrap !important;
@@ -4934,26 +5052,19 @@
   }
 
   .invitation-input {
-    flex: 1 1 160px !important;
+    flex: 1 1 140px !important;
     min-width: 0 !important;
     width: auto !important;
+    height: 40px !important;
     box-sizing: border-box !important;
   }
 
   .invitation-btn {
     width: auto !important;
     flex: 0 0 auto !important;
+    height: 40px !important;
     white-space: nowrap !important;
     justify-content: center !important;
-  }
-
-  @media (max-width: 400px) {
-    .invitation-btn {
-      width: 100% !important;
-    }
-    .arena-create-battle-cta {
-      width: 100% !important;
-    }
   }
 
   .arena-section-header {
@@ -4969,7 +5080,7 @@
 
   .arena-battles-grid {
     grid-template-columns: 1fr !important;
-    gap: 14px !important;
+    gap: 12px !important;
   }
 
   .arena-live-spotlight {
@@ -6167,5 +6278,125 @@
     padding: 18px 14px !important;
     width: 100% !important;
     max-width: 100% !important;
+  }
+}
+
+/* ==========================================================================
+   Code Arena Ultra-Compact Mobile Refinement (320px - 480px)
+   ========================================================================== */
+@media screen and (max-width: 480px) {
+  .code-arena-page-container {
+    padding: 8px 8px calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 10px !important;
+    max-width: 100% !important;
+    overflow-x: hidden !important;
+  }
+
+  .arena-hero-header {
+    gap: 8px !important;
+    padding-bottom: 10px !important;
+  }
+
+  .arena-heading-group {
+    flex: 0 0 auto !important;
+    gap: 4px !important;
+  }
+
+  .arena-page-title {
+    font-size: 1.35rem !important;
+  }
+
+  .arena-page-subtitle {
+    font-size: 12.5px !important;
+    line-height: 1.45 !important;
+  }
+
+  .arena-header-actions {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .arena-subnav {
+    display: flex !important;
+    flex-wrap: wrap !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    gap: 4px !important;
+    padding: 4px !important;
+  }
+
+  .arena-subnav-link {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
+  }
+
+  .arena-create-battle-cta {
+    width: 100% !important;
+    justify-content: center !important;
+  }
+
+  .arena-filters-bar .ui-tabs {
+    display: grid !important;
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 4px !important;
+    width: 100% !important;
+  }
+
+  .arena-filters-bar .ui-tab-btn {
+    padding: 6px 8px !important;
+    font-size: 11.5px !important;
+    min-width: 0 !important;
+    justify-content: space-between !important;
+  }
+
+  .arena-invitation-card {
+    padding: 12px !important;
+    gap: 10px !important;
+  }
+
+  .invitation-badge-icon {
+    width: 34px !important;
+    height: 34px !important;
+  }
+
+  .invitation-input-row {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 8px !important;
+  }
+
+  .invitation-input,
+  .invitation-btn {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+  }
+
+  .arena-battles-section {
+    gap: 10px !important;
+  }
+
+  .arena-battle-card {
+    padding: 12px !important;
+  }
+}
+
+@media screen and (max-width: 360px) {
+  .code-arena-page-container {
+    padding: 6px 6px calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    gap: 8px !important;
+  }
+
+  .arena-subnav-link {
+    font-size: 11px !important;
+    padding: 5px 6px !important;
+    gap: 4px !important;
+  }
+
+  .arena-filters-bar .ui-tab-btn {
+    font-size: 11px !important;
+    padding: 6px !important;
   }
 }

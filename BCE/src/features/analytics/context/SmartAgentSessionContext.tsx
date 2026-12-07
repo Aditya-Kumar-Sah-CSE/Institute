@@ -362,13 +362,53 @@ export function SmartAgentSessionProvider({ children }: { children: React.ReactN
   }, [isOpen]);
 
   useEffect(() => {
-    const handleToggle = () => setIsOpen(prev => !prev);
-    const handleOpen = () => setIsOpen(true);
+    const checkBlocked = () =>
+      typeof document !== 'undefined' && document.documentElement.dataset.battleAiLocked === '1';
+
+    const handleToggle = () => {
+      if (checkBlocked()) {
+        setIsOpen(false);
+        return;
+      }
+      setIsOpen(prev => !prev);
+    };
+    const handleOpen = () => {
+      if (checkBlocked()) {
+        setIsOpen(false);
+        return;
+      }
+      setIsOpen(true);
+    };
+    const handleBattleAiLock = (ev: Event) => {
+      const locked = Boolean((ev as CustomEvent)?.detail?.locked) || checkBlocked();
+      if (locked) {
+        if (activeAbortControllerRef.current) {
+          activeAbortControllerRef.current.abort();
+        }
+        stopVoiceSession();
+        setIsWrapped(false);
+        setIsOpen(false);
+        setAgentSessionActive(false);
+      }
+    };
+    const handleRestrictedShortcut = (e: KeyboardEvent) => {
+      if (!checkBlocked()) return;
+      const key = e.key?.toLowerCase();
+      if ((e.ctrlKey || e.metaKey || e.altKey) && (key === 'k' || key === 'a' || key === '.')) {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsOpen(false);
+      }
+    };
     window.addEventListener('toggleSmartAgentDrawer', handleToggle);
     window.addEventListener('openSmartAgentDrawer', handleOpen);
+    window.addEventListener('bce:battle-ai-lock', handleBattleAiLock);
+    window.addEventListener('keydown', handleRestrictedShortcut, true);
     return () => {
       window.removeEventListener('toggleSmartAgentDrawer', handleToggle);
       window.removeEventListener('openSmartAgentDrawer', handleOpen);
+      window.removeEventListener('bce:battle-ai-lock', handleBattleAiLock);
+      window.removeEventListener('keydown', handleRestrictedShortcut, true);
     };
   }, []);
 
@@ -515,7 +555,10 @@ export function SmartAgentSessionProvider({ children }: { children: React.ReactN
   };
 
   const startVoiceListening = async () => {
-    if (isLoading) return;
+    if (isLoading || isBattleAiBlocked()) {
+      if (isBattleAiBlocked()) closeDrawer();
+      return;
+    }
 
     // 1. Increment session ID and cleanup previous session
     const currentSessionId = ++voiceSessionIdRef.current;
@@ -887,6 +930,10 @@ export function SmartAgentSessionProvider({ children }: { children: React.ReactN
     confirmedTool?: { toolName: string; args: any },
     isVoiceTrigger = false
   ) => {
+    if (isBattleAiBlocked()) {
+      closeDrawer();
+      return;
+    }
     const promptText = textToSend || inputVal;
     if (!promptText.trim() && !confirmedTool) return;
 

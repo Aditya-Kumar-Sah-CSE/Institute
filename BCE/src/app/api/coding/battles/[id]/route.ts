@@ -107,7 +107,9 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const readClient = adminClient || supabase;
     const { data: selfRow } = await readClient
       .from('coding_battle_participants')
-      .select('student_id, score, solved_count, penalty_minutes, attempts_count, finished_at, is_flagged, joined_at')
+      .select(
+        'student_id, score, solved_count, penalty_minutes, attempts_count, finished_at, is_flagged, joined_at, suspicious_paste_count, tab_switch_count, focus_loss_count, devtools_count, suspicious_log'
+      )
       .eq('battle_id', id)
       .eq('student_id', user.id)
       .maybeSingle();

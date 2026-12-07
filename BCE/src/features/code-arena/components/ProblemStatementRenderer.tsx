@@ -946,6 +946,15 @@ export default function ProblemStatementRenderer({
 
   const isCompetitiveLocked = Boolean(disableAssistance || battleAiLocked);
   const hideSpoilers = Boolean(hideExplanation || isCompetitiveLocked);
+
+  useEffect(() => {
+    if (isCompetitiveLocked) {
+      setIsAiDrawerOpen(false);
+      setIsGptModalOpen(false);
+      setShowTextSolution(false);
+      setShowVideoSolution(false);
+    }
+  }, [isCompetitiveLocked]);
   
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
@@ -1017,7 +1026,7 @@ export default function ProblemStatementRenderer({
       window.removeEventListener('code-arena:open-video-solution', handleCustomOpenVideo);
       window.removeEventListener('code-arena:open-ai-drawer', handleCustomOpenAi);
     };
-  }, [navigation, router]);
+  }, [navigation, router, isCompetitiveLocked, hideExplanation]);
 
   useEffect(() => {
     if (chatContainerRef.current) {
@@ -1069,6 +1078,7 @@ export default function ProblemStatementRenderer({
   };
 
   const handleActionChipClick = (actionText: string) => {
+    if (isCompetitiveLocked) return;
     if (smartAgentSession?.openDrawer) {
       smartAgentSession.openDrawer(`${actionText} for problem "${problem.title}"`);
       return;
@@ -1090,7 +1100,7 @@ export default function ProblemStatementRenderer({
   };
 
   const handleSendCustomQuery = () => {
-    if (!customQuery.trim()) return;
+    if (isCompetitiveLocked || !customQuery.trim()) return;
     
     const query = customQuery.trim();
     setCustomQuery('');

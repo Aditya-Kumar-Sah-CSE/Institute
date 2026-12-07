@@ -6,6 +6,7 @@ export interface BattleAntiCheatConfig {
   block_external_paste: boolean;
   track_tab_switches: boolean;
   tab_switch_threshold: number;
+  warning_threshold?: number;
   disable_ai_assistant: boolean;
   fullscreen_required: boolean;
   enable_warnings: boolean;
@@ -26,6 +27,7 @@ export const DEFAULT_BATTLE_ANTI_CHEAT_CONFIG: BattleAntiCheatConfig = {
   block_external_paste: true,
   track_tab_switches: true,
   tab_switch_threshold: 3,
+  warning_threshold: 1,
   disable_ai_assistant: true,
   fullscreen_required: false,
   enable_warnings: true,
@@ -55,16 +57,25 @@ export function normalizeBattleAntiCheatConfig(input: any): BattleAntiCheatConfi
   );
 
   if (!enabled) {
+    const flagThresh = clampInt(src.tab_switch_threshold ?? src.tabSwitchThreshold, 1, 50, 3);
     return {
       anti_cheat_enabled: false,
       block_external_paste: false,
       track_tab_switches: false,
-      tab_switch_threshold: clampInt(src.tab_switch_threshold ?? src.tabSwitchThreshold, 1, 50, 3),
+      tab_switch_threshold: flagThresh,
+      warning_threshold: clampInt(src.warning_threshold ?? src.warningThreshold, 1, flagThresh, 1),
       disable_ai_assistant: toBool(src.disable_ai_assistant ?? src.disableAiAssistant, true),
       fullscreen_required: false,
       enable_warnings: false,
     };
   }
+
+  const flagThreshold = clampInt(
+    src.tab_switch_threshold ?? src.tabSwitchThreshold,
+    1,
+    50,
+    DEFAULT_BATTLE_ANTI_CHEAT_CONFIG.tab_switch_threshold
+  );
 
   return {
     anti_cheat_enabled: true,
@@ -76,11 +87,12 @@ export function normalizeBattleAntiCheatConfig(input: any): BattleAntiCheatConfi
       src.track_tab_switches ?? src.trackTabSwitches,
       DEFAULT_BATTLE_ANTI_CHEAT_CONFIG.track_tab_switches
     ),
-    tab_switch_threshold: clampInt(
-      src.tab_switch_threshold ?? src.tabSwitchThreshold,
+    tab_switch_threshold: flagThreshold,
+    warning_threshold: clampInt(
+      src.warning_threshold ?? src.warningThreshold,
       1,
-      50,
-      DEFAULT_BATTLE_ANTI_CHEAT_CONFIG.tab_switch_threshold
+      flagThreshold,
+      DEFAULT_BATTLE_ANTI_CHEAT_CONFIG.warning_threshold ?? 1
     ),
     disable_ai_assistant: toBool(
       src.disable_ai_assistant ?? src.disableAiAssistant,
@@ -227,12 +239,12 @@ export function evaluateActiveBattleAiBlock(args: {
   const { userId, battle, participant, nowMs = Date.now() } = args;
   if (!battle || !participant) return { allowed: true };
 
-  if (battle.status !== 'LIVE') {
+  if (battle.status !== 'LIVE' && battle.status !== 'FINALIZING') {
     return { allowed: true };
   }
 
   const endMs = battle.end_time ? new Date(battle.end_time).getTime() : null;
-  if (endMs !== null && Number.isFinite(endMs) && nowMs >= endMs) {
+  if (battle.status === 'LIVE' && endMs !== null && Number.isFinite(endMs) && nowMs >= endMs) {
     return { allowed: true };
   }
 

@@ -1,12 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import BattleTimer from './BattleTimer';
 import { useBattleHostRealtime } from '../hooks/useBattleRealtime';
 import { resolveRealtimeFallbackPollMs } from '../lib/battleRealtime';
+import { createLatestRequestGuard } from '../lib/battleStateMachine';
 import {
   formatExactElapsedMs,
   formatExactTimestamp,
@@ -47,6 +48,10 @@ interface HostDashboardRow {
   elapsed_ms: number | null;
   is_active: boolean;
   is_flagged: boolean;
+  is_disqualified?: boolean;
+  anti_cheat_status?: 'CLEAN' | 'WARNING' | 'FLAGGED' | 'DISQUALIFIED';
+  total_violations?: number;
+  flag_threshold?: number;
   suspicious_paste_count: number;
   tab_switch_count: number;
   focus_loss_count: number;
@@ -89,17 +94,21 @@ export default function BattleHostDashboard({
   const [finalizeMsg, setFinalizeMsg] = useState<string | null>(null);
   const [expandedViolatorId, setExpandedViolatorId] = useState<string | null>(null);
   const [showEndConfirm, setShowEndConfirm] = useState(false);
+  const [moderatingStudentId, setModeratingStudentId] = useState<string | null>(null);
+  const dashboardSeqGuardRef = useRef(createLatestRequestGuard());
 
   const battle = data?.battle || initialBattle;
 
   const fetchDashboard = useCallback(
     async (targetPage = page) => {
+      const seq = dashboardSeqGuardRef.current.nextSeq();
       try {
         const res = await fetch(
           `/api/coding/battles/${initialBattle.id}/host-dashboard?page=${targetPage}&pageSize=20`,
           { cache: 'no-store' }
         );
         const json = await res.json();
+        if (!dashboardSeqGuardRef.current.isCurrent(seq)) return;
         if (!res.ok || !json.success) {
           throw new Error(json.error?.message || 'Unable to load host dashboard');
         }
@@ -109,13 +118,33 @@ export default function BattleHostDashboard({
           onBattleUpdated({ ...initialBattle, ...json.battle });
         }
       } catch (err: any) {
+        if (!dashboardSeqGuardRef.current.isCurrent(seq)) return;
         setError(err?.message || 'Failed to load host dashboard');
       } finally {
-        setLoading(false);
+        if (dashboardSeqGuardRef.current.isCurrent(seq)) {
+          setLoading(false);
+        }
       }
     },
     [initialBattle, onBattleUpdated, page]
   );
+
+  const handleModerateParticipant = async (studentId: string, action: 'disqualify' | 'clear_flag') => {
+    if (moderatingStudentId) return;
+    setModeratingStudentId(studentId);
+    try {
+      const res = await fetch(`/api/coding/battles/${initialBattle.id}/disqualify`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ studentId, action }),
+      });
+      if (res.ok) {
+        await fetchDashboard(page);
+      }
+    } finally {
+      setModeratingStudentId(null);
+    }
+  };
 
   const realtimeStatus = useBattleHostRealtime({
     battleId: initialBattle?.id,
@@ -712,18 +741,30 @@ export default function BattleHostDashboard({
                         {row.last_activity_at ? formatExactTimestamp(row.last_activity_at) : '—'}
                       </td>
                       <td style={{ padding: '10px' }}>
-                        {totalViolations > 0 || row.is_flagged ? (
+                        {totalViolations > 0 || row.is_flagged || row.is_disqualified ? (
                           <button
                             type="button"
                             onClick={() => setExpandedViolatorId(isExpanded ? null : row.student_id)}
                             style={{
-                              background: row.is_flagged ? 'var(--destructive-subtle)' : 'var(--warning-subtle)',
-                              border: `1px solid ${row.is_flagged ? 'var(--destructive-border)' : 'var(--warning-border)'}`,
-                              color: row.is_flagged ? 'var(--destructive)' : 'var(--warning-foreground)',
+                              background: row.is_disqualified
+                                ? 'rgba(185, 28, 28, 0.25)'
+                                : row.is_flagged
+                                ? 'var(--destructive-subtle)'
+                                : 'var(--warning-subtle)',
+                              border: `1px solid ${
+                                row.is_disqualified || row.is_flagged
+                                  ? 'var(--destructive-border)'
+                                  : 'var(--warning-border)'
+                              }`,
+                              color: row.is_disqualified
+                                ? '#fecaca'
+                                : row.is_flagged
+                                ? 'var(--destructive)'
+                                : 'var(--warning-foreground)',
                               padding: '3px 8px',
                               borderRadius: 'var(--radius-sm)',
                               fontSize: '11px',
-                              fontWeight: 600,
+                              fontWeight: 700,
                               cursor: 'pointer',
                               display: 'inline-flex',
                               alignItems: 'center',
@@ -731,7 +772,11 @@ export default function BattleHostDashboard({
                             }}
                           >
                             <AlertTriangle size={12} />
-                            {row.is_flagged ? 'FLAGGED' : `${totalViolations} Warn`}
+                            {row.is_disqualified
+                              ? 'DISQUALIFIED'
+                              : row.is_flagged
+                              ? `FLAGGED (${totalViolations}/${row.flag_threshold || 3})`
+                              : `WARNING (${totalViolations}/${row.flag_threshold || 3})`}
                           </button>
                         ) : (
                           <span style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 600 }}>Clean</span>
@@ -759,12 +804,36 @@ export default function BattleHostDashboard({
                 fontSize: '12px',
               }}
             >
-              <div style={{ fontWeight: 700, color: 'var(--destructive)', marginBottom: '6px' }}>
-                Anti-Cheat Telemetry — {target.name} (Paste: {target.suspicious_paste_count}, Tab Switch: {target.tab_switch_count}, Focus/FS Exit: {target.focus_loss_count}, DevTools: {target.devtools_count})
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', marginBottom: '8px' }}>
+                <div style={{ fontWeight: 700, color: 'var(--destructive)' }}>
+                  Anti-Cheat Telemetry — {target.name} ({target.anti_cheat_status || (target.is_flagged ? 'FLAGGED' : 'WARNING')} • Paste: {target.suspicious_paste_count}, Tab Switch: {target.tab_switch_count}, Focus/FS Exit: {target.focus_loss_count}, DevTools: {target.devtools_count})
+                </div>
+                <div style={{ display: 'flex', gap: '6px' }}>
+                  {!target.is_disqualified && (
+                    <Button
+                      size="sm"
+                      variant="danger"
+                      disabled={moderatingStudentId === target.student_id}
+                      onClick={() => void handleModerateParticipant(target.student_id, 'disqualify')}
+                    >
+                      Disqualify
+                    </Button>
+                  )}
+                  {(target.is_flagged || target.is_disqualified) && (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      disabled={moderatingStudentId === target.student_id}
+                      onClick={() => void handleModerateParticipant(target.student_id, 'clear_flag')}
+                    >
+                      Clear Flag
+                    </Button>
+                  )}
+                </div>
               </div>
               {target.suspicious_log.length > 0 ? (
                 <ul style={{ margin: 0, paddingLeft: '18px', color: 'var(--foreground)', maxHeight: '140px', overflowY: 'auto' }}>
-                  {target.suspicious_log.slice(-10).map((entry, idx) => (
+                  {target.suspicious_log.slice(-15).map((entry, idx) => (
                     <li key={idx} style={{ fontFamily: 'var(--font-code)', fontSize: '11px' }}>{entry}</li>
                   ))}
                 </ul>

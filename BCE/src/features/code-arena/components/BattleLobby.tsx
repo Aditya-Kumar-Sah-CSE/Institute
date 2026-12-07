@@ -1,8 +1,10 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
+import { useRouter } from 'next/navigation';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
+import LeaveBattleConfirmModal from './LeaveBattleConfirmModal';
 import {
   Swords,
   Users,
@@ -27,6 +29,8 @@ interface BattleLobbyProps {
   currentUser: any;
   isHost: boolean;
   onBattleStarted: (updatedBattle: any) => void;
+  onParticipantJoined?: (participant: any) => void;
+  onBattleLeft?: () => void;
 }
 
 export default function BattleLobby({
@@ -36,11 +40,18 @@ export default function BattleLobby({
   currentUser,
   isHost,
   onBattleStarted,
+  onParticipantJoined,
+  onBattleLeft,
 }: BattleLobbyProps) {
+  const router = useRouter();
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
   const [showEarlyConfirm, setShowEarlyConfirm] = useState(false);
   const [joiningParticipant, setJoiningParticipant] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const leaveInFlightRef = useRef(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
 
@@ -224,11 +235,46 @@ export default function BattleLobby({
       if (!res.ok && !data.alreadyJoined) {
         throw new Error(data.error || 'Could not join battle');
       }
-      window.location.reload();
+      const joinedRow = data?.data || {
+        battle_id: battle.id,
+        student_id: currentUser?.id,
+        score: 0,
+        participation_role: isHost ? 'CREATOR_PARTICIPANT' : 'PARTICIPANT',
+      };
+      if (onParticipantJoined) {
+        onParticipantJoined(joinedRow);
+      } else {
+        router.refresh();
+      }
     } catch (err: any) {
       setStartError(err.message || 'Could not join battle');
     } finally {
       setJoiningParticipant(false);
+    }
+  };
+
+  const handleConfirmLeaveLobby = async () => {
+    if (leaveInFlightRef.current || isLeaving) return;
+    leaveInFlightRef.current = true;
+    setIsLeaving(true);
+    setLeaveError(null);
+    try {
+      const res = await fetch(`/api/coding/battles/${battle.id}/leave`, {
+        method: 'POST',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message || 'Unable to leave battle right now.');
+      }
+      if (onBattleLeft) {
+        onBattleLeft();
+      } else {
+        router.replace('/code-arena');
+      }
+    } catch (err: any) {
+      setLeaveError(err?.message || 'Network error while leaving battle.');
+      setIsLeaving(false);
+      leaveInFlightRef.current = false;
     }
   };
 
@@ -602,10 +648,39 @@ export default function BattleLobby({
                   ? 'Registered as participant. Waiting for the battle creator to start...'
                   : 'Waiting for the battle creator to start...'}
               </div>
+              {hasJoined && (
+                <Button
+                  type="button"
+                  variant="danger"
+                  size="sm"
+                  disabled={isLeaving}
+                  onClick={() => {
+                    setLeaveError(null);
+                    setShowLeaveConfirm(true);
+                  }}
+                  data-testid="lobby-leave-battle-btn"
+                >
+                  <LogOut size={14} /> Leave Battle
+                </Button>
+              )}
             </div>
           )}
         </div>
       </Card>
+
+      <LeaveBattleConfirmModal
+        isOpen={showLeaveConfirm}
+        battleStatus={battle.status}
+        isLeaving={isLeaving}
+        error={leaveError}
+        onCancel={() => {
+          setShowLeaveConfirm(false);
+          setLeaveError(null);
+        }}
+        onConfirm={() => {
+          void handleConfirmLeaveLobby();
+        }}
+      />
 
       {showEarlyConfirm && (
         <EarlyStartConfirmModal

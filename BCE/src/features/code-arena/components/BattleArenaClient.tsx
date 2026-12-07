@@ -3,9 +3,22 @@
 import '@/lib/monacoInit';
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import dynamic from 'next/dynamic';
 import { useBattleArenaRealtime } from '../hooks/useBattleRealtime';
 import { resolveRealtimeFallbackPollMs } from '../lib/battleRealtime';
+import {
+  createLatestRequestGuard,
+  isActiveParticipatingBattleStatus,
+  mergeMonotonicBattleState,
+} from '../lib/battleStateMachine';
+import {
+  createViolationBurstDeduper,
+  deriveParticipantAntiCheatStatus,
+  isAntiCheatEventEnabledForConfig,
+  mapAntiCheatEventType,
+} from '../lib/battleAntiCheat';
+import LeaveBattleConfirmModal from './LeaveBattleConfirmModal';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import {
@@ -47,6 +60,8 @@ import {
   PartyPopper,
   Lock,
   ShieldAlert,
+  LogOut,
+  ShieldCheck,
 } from 'lucide-react';
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
 import { getMcqLanguageForMode, MCQ_OPTION_LABELS, parseMcqProblem } from '../lib/mcq';
@@ -156,9 +171,21 @@ export default function BattleArenaClient({
     codeRef.current = code;
   }, [code]);
 
-  // Anti-cheat states
+  // Navigation, Leave & Anti-cheat states
+  const router = useRouter();
   const [cheatWarning, setCheatWarning] = useState<string | null>(null);
   const [isScreenHidden, setIsScreenHidden] = useState(false);
+  const [hasLeftBattle, setHasLeftBattle] = useState(false);
+  const [showLeaveConfirm, setShowLeaveConfirm] = useState(false);
+  const [isLeaving, setIsLeaving] = useState(false);
+  const [leaveError, setLeaveError] = useState<string | null>(null);
+  const hasLeftBattleRef = useRef(false);
+  const leaveInFlightRef = useRef(false);
+  const syncSeqGuardRef = useRef(createLatestRequestGuard());
+  const hasTriggeredExpiryRef = useRef(false);
+  const warningClearTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const violationDeduperRef = useRef(createViolationBurstDeduper(2000));
+  const suppressFocusViolationUntilRef = useRef<number>(0);
 
   const [running, setRunning] = useState(false);
   const [submitting, setSubmitting] = useState(false);
@@ -262,10 +289,21 @@ export default function BattleArenaClient({
       battle.status !== 'SCHEDULED' &&
       (!canHostEnterParticipantArena || hostArenaView === 'host')
   );
+  const isAiLockSubject =
+    isActiveParticipatingBattleStatus(battle.status) &&
+    !isVirtualPractice &&
+    !hasLeftBattle &&
+    (!isHost || (hydratedConfig.host_mode === 'PARTICIPANT' && Boolean(myParticipant)));
   const isParticipatingLive =
     battle.status === 'LIVE' &&
     !isVirtualPractice &&
+    !hasLeftBattle &&
     (!isHost || (hydratedConfig.host_mode === 'PARTICIPANT' && Boolean(myParticipant)));
+
+  const myAntiCheatSummary = deriveParticipantAntiCheatStatus({
+    participant: myParticipant,
+    config: antiCheat,
+  });
 
   // Keep active problem selection intact across mobile reloads & viewport switches
   useEffect(() => {
@@ -284,10 +322,19 @@ export default function BattleArenaClient({
     }
   }, [activeProblemIdx, battle.id, problems.length]);
 
-  // BUG 3: Broadcast live competitive AI lock across Navbar, SmartAgentDrawer, and ProblemStatementRenderer
+  useEffect(() => {
+    return () => {
+      syncSeqGuardRef.current.invalidateAll();
+      if (warningClearTimerRef.current) {
+        clearTimeout(warningClearTimerRef.current);
+      }
+    };
+  }, []);
+
+  // BUG 3: Broadcast live competitive AI lock across Navbar, SmartAgentDrawer, and ProblemStatementRenderer (both LIVE & FINALIZING)
   useEffect(() => {
     if (typeof document === 'undefined') return;
-    const shouldLockAi = Boolean(isParticipatingLive && antiCheat.disable_ai_assistant !== false);
+    const shouldLockAi = Boolean(isAiLockSubject && antiCheat.disable_ai_assistant !== false);
     document.documentElement.dataset.battleAiLocked = shouldLockAi ? '1' : '0';
     window.dispatchEvent(
       new CustomEvent('bce:battle-ai-lock', {
@@ -302,34 +349,69 @@ export default function BattleArenaClient({
         })
       );
     };
-  }, [isParticipatingLive, antiCheat.disable_ai_assistant, battle.id]);
+  }, [isAiLockSubject, antiCheat.disable_ai_assistant, battle.id]);
 
-  // Trigger anti-cheat activity reporter + timed UI warning per creator settings
+  // Trigger anti-cheat activity reporter + timed UI warning per creator settings with deduplication
   const reportAntiCheatViolation = async (
     eventType: 'paste' | 'tab_switch' | 'focus_loss' | 'fullscreen_exit' | 'devtools',
     detail: string,
     warningText: string
   ) => {
-    if (!isParticipatingLive || !antiCheat.anti_cheat_enabled) return;
-    if (antiCheat.enable_warnings) {
+    if (!isParticipatingLive || !antiCheat.anti_cheat_enabled || hasLeftBattleRef.current) return;
+
+    const canonical = mapAntiCheatEventType(eventType);
+    if (!canonical || !isAntiCheatEventEnabledForConfig(canonical, antiCheat)) return;
+
+    if ((canonical === 'FOCUS_LOSS' || canonical === 'TAB_SWITCH') && Date.now() < suppressFocusViolationUntilRef.current) {
+      return;
+    }
+
+    const eventId = `${canonical}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const dedupe = violationDeduperRef.current.shouldRecord({ eventType: canonical, eventId });
+    if (!dedupe.allowed) return;
+
+    if (antiCheat.enable_warnings && !myAntiCheatSummary.isFlagged) {
       setCheatWarning(warningText);
-      setTimeout(() => {
+      if (warningClearTimerRef.current) {
+        clearTimeout(warningClearTimerRef.current);
+      }
+      warningClearTimerRef.current = setTimeout(() => {
         setCheatWarning((prev) => (prev === warningText ? null : prev));
       }, 4500);
     }
+
     try {
       const res = await fetch(`/api/coding/battles/${battle.id}/report-activity`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ eventType, detail }),
+        body: JSON.stringify({ eventType, detail, eventId }),
       });
-      if (res.ok) {
+      if (res.ok && !hasLeftBattleRef.current) {
         const json = await res.json();
-        if (json?.data?.is_flagged) {
-          setCheatWarning('Your battle participation has been flagged due to multiple anti-cheat policy violations.');
+        const serverData = json?.data;
+        if (serverData && currentUser?.id) {
           setParticipants((prev) =>
-            prev.map((p) => (p.student_id === currentUser?.id ? { ...p, is_flagged: true } : p))
+            prev.map((p) =>
+              (p.student_id || p.profiles?.id) === currentUser.id
+                ? {
+                    ...p,
+                    is_flagged: Boolean(serverData.is_flagged),
+                    suspicious_paste_count: serverData.suspicious_paste_count ?? p.suspicious_paste_count,
+                    tab_switch_count: serverData.tab_switch_count ?? p.tab_switch_count,
+                    focus_loss_count: serverData.focus_loss_count ?? p.focus_loss_count,
+                    devtools_count: serverData.devtools_count ?? p.devtools_count,
+                    suspicious_log: serverData.suspicious_log ?? p.suspicious_log,
+                  }
+                : p
+            )
           );
+          if (serverData.is_flagged) {
+            if (warningClearTimerRef.current) {
+              clearTimeout(warningClearTimerRef.current);
+              warningClearTimerRef.current = null;
+            }
+            setCheatWarning('Your battle participation has been flagged due to multiple anti-cheat policy violations.');
+          }
         }
       }
     } catch {
@@ -400,16 +482,26 @@ export default function BattleArenaClient({
       }
     };
 
+    const handleExternalPasteBlocked = () => {
+      void reportAntiCheatViolation(
+        'paste',
+        'External clipboard paste blocked in workspace',
+        'Warning: External paste blocked during active battle.'
+      );
+    };
+
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('blur', handleWindowBlur);
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     window.addEventListener('keydown', handleRestrictedKeys, true);
+    window.addEventListener('bce:battle-paste-blocked', handleExternalPasteBlocked);
 
     return () => {
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('blur', handleWindowBlur);
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       window.removeEventListener('keydown', handleRestrictedKeys, true);
+      window.removeEventListener('bce:battle-paste-blocked', handleExternalPasteBlocked);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [
@@ -440,25 +532,50 @@ export default function BattleArenaClient({
   };
 
   const syncBattleState = useCallback(async () => {
+    if (hasLeftBattleRef.current) return;
+    const seq = syncSeqGuardRef.current.nextSeq();
     try {
       const uid = currentUser?.id;
       const uname = currentUser?.name;
       const res = await fetch(`/api/coding/battles/${battle.id}?light=1`, { cache: 'no-store' });
-      if (!res.ok) return;
+      if (!res.ok || hasLeftBattleRef.current || !syncSeqGuardRef.current.isCurrent(seq)) return;
       const json = await res.json();
+      if (hasLeftBattleRef.current || !syncSeqGuardRef.current.isCurrent(seq)) return;
       if (json.success && json.data) {
         const nextBattle = hydrateBattleConfig(json.data);
-        setBattle((prev: any) => ({ ...prev, ...nextBattle }));
-        if (json.server_now) {
+        setBattle((prev: any) => {
+          const merged = mergeMonotonicBattleState(prev, nextBattle, json.server_now);
+          if (merged.battle.status === 'LIVE' && merged.battle.end_time) {
+            const endMs = new Date(merged.battle.end_time).getTime();
+            const nowMs = json.server_now ? new Date(json.server_now).getTime() : Date.now();
+            if (Number.isFinite(endMs) && Number.isFinite(nowMs) && endMs > nowMs + 2000) {
+              hasTriggeredExpiryRef.current = false;
+            }
+          }
+          return merged.changed ? merged.battle : prev;
+        });
+        if (json.server_now && nextBattle.status !== 'COMPLETED' && nextBattle.status !== 'CANCELLED') {
           setServerNow(json.server_now);
         }
         const ownPart = json.my_participant;
-        if (ownPart && ownPart.student_id && ownPart.student_id === uid) {
+        if (ownPart && ownPart.student_id && ownPart.student_id === uid && !hasLeftBattleRef.current) {
           setParticipants((prev) => {
-            const exists = prev.some((p) => (p.student_id || p.profiles?.id) === ownPart.student_id);
-            if (!exists) {
+            const existing = prev.find((p) => (p.student_id || p.profiles?.id) === ownPart.student_id);
+            if (!existing) {
               return [...prev, { ...ownPart, profiles: { id: ownPart.student_id, full_name: uname || 'You' } }];
             }
+            const unchanged =
+              existing.score === ownPart.score &&
+              existing.solved_count === ownPart.solved_count &&
+              existing.penalty_minutes === ownPart.penalty_minutes &&
+              existing.attempts_count === ownPart.attempts_count &&
+              existing.finished_at === ownPart.finished_at &&
+              Boolean(existing.is_flagged) === Boolean(ownPart.is_flagged) &&
+              (existing.tab_switch_count ?? 0) === (ownPart.tab_switch_count ?? 0) &&
+              (existing.focus_loss_count ?? 0) === (ownPart.focus_loss_count ?? 0) &&
+              (existing.suspicious_paste_count ?? 0) === (ownPart.suspicious_paste_count ?? 0) &&
+              (existing.devtools_count ?? 0) === (ownPart.devtools_count ?? 0);
+            if (unchanged) return prev;
             return prev.map((p) =>
               (p.student_id || p.profiles?.id) === ownPart.student_id ? { ...p, ...ownPart } : p
             );
@@ -466,9 +583,48 @@ export default function BattleArenaClient({
         }
       }
     } catch (err) {
-      console.error('Failed to sync battle state:', err);
+      if (syncSeqGuardRef.current.isCurrent(seq)) {
+        console.error('Failed to sync battle state:', err);
+      }
     }
   }, [battle.id, currentUser]);
+
+  const handleLeaveConfirmed = async () => {
+    if (leaveInFlightRef.current || isLeaving) return;
+    leaveInFlightRef.current = true;
+    suppressFocusViolationUntilRef.current = Date.now() + 5000;
+    setIsLeaving(true);
+    setLeaveError(null);
+
+    try {
+      const res = await fetch(`/api/coding/battles/${battle.id}/leave`, {
+        method: 'POST',
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok || !json?.success) {
+        throw new Error(json?.error?.message || 'Unable to leave battle right now.');
+      }
+
+      hasLeftBattleRef.current = true;
+      syncSeqGuardRef.current.invalidateAll();
+      setHasLeftBattle(true);
+      setShowLeaveConfirm(false);
+      setCheatWarning(null);
+      setParticipants((prev) => prev.filter((p) => (p.student_id || p.profiles?.id) !== currentUser?.id));
+
+      if (typeof document !== 'undefined') {
+        document.documentElement.dataset.battleAiLocked = '0';
+      }
+      if (typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent('bce:battle-ai-lock', { detail: { locked: false, battleId: battle.id } }));
+      }
+      router.replace('/code-arena');
+    } catch (err: any) {
+      setLeaveError(err?.message || 'Network failure while leaving battle. Please try again.');
+      setIsLeaving(false);
+      leaveInFlightRef.current = false;
+    }
+  };
 
   const loadAuthorizedLeaderboard = useCallback(async () => {
     if (battle.status !== 'COMPLETED' && !isHost) {
@@ -501,26 +657,28 @@ export default function BattleArenaClient({
 
   // Independent Supabase Realtime subscription (falls back gracefully to periodic sync on error/disconnect)
   const arenaRealtimeStatus = useBattleArenaRealtime({
-    battleId: isHostDashboardMounted ? null : battle.id,
+    battleId: isHostDashboardMounted || hasLeftBattle ? null : battle.id,
     currentUserId: currentUser?.id || null,
     battleStatus: battle.status,
     isHost,
     onBattleStateChange: () => {
-      void syncBattleState();
+      if (!hasLeftBattleRef.current) void syncBattleState();
     },
     onOwnSubmissionChange: () => {
-      void loadOwnSubmissions();
-      void syncBattleState();
+      if (!hasLeftBattleRef.current) {
+        void loadOwnSubmissions();
+        void syncBattleState();
+      }
     },
     onStandingsUnlocked: () => {
-      void loadAuthorizedLeaderboard();
+      if (!hasLeftBattleRef.current) void loadAuthorizedLeaderboard();
     },
   });
   const arenaFallbackPollMs = resolveRealtimeFallbackPollMs(arenaRealtimeStatus, 'arena');
 
-  // 1. Lightweight reconciliation poll (stops once COMPLETED/CANCELLED; slowed down when Realtime is active)
+  // 1. Lightweight reconciliation poll (stops once COMPLETED/CANCELLED/left; slowed down when Realtime is active)
   useEffect(() => {
-    if (isHostDashboardMounted) {
+    if (isHostDashboardMounted || hasLeftBattle) {
       return;
     }
     void syncBattleState();
@@ -528,10 +686,12 @@ export default function BattleArenaClient({
       return;
     }
     const interval = setInterval(() => {
-      void syncBattleState();
+      if (!hasLeftBattleRef.current) {
+        void syncBattleState();
+      }
     }, arenaFallbackPollMs);
     return () => clearInterval(interval);
-  }, [syncBattleState, battle.status, arenaFallbackPollMs, isHostDashboardMounted]);
+  }, [syncBattleState, battle.status, arenaFallbackPollMs, isHostDashboardMounted, hasLeftBattle]);
 
   // 2. Fetch authorized Final Leaderboard once COMPLETED (never pulls hidden peer standings during active contest)
   useEffect(() => {
@@ -921,7 +1081,28 @@ export default function BattleArenaClient({
         participants={participants}
         currentUser={currentUser}
         isHost={isHost}
-        onBattleStarted={(updatedBattle) => setBattle(hydrateBattleConfig(updatedBattle))}
+        onBattleStarted={(updatedBattle) => {
+          const next = hydrateBattleConfig(updatedBattle);
+          hasTriggeredExpiryRef.current = false;
+          setBattle((prev: any) => mergeMonotonicBattleState(prev, next).battle);
+        }}
+        onParticipantJoined={(joinedRow) => {
+          setParticipants((prev) => {
+            if (prev.some((p) => (p.student_id || p.profiles?.id) === joinedRow.student_id)) {
+              return prev;
+            }
+            return [
+              ...prev,
+              { ...joinedRow, profiles: { id: joinedRow.student_id, full_name: currentUser?.name || 'You' } },
+            ];
+          });
+        }}
+        onBattleLeft={() => {
+          hasLeftBattleRef.current = true;
+          syncSeqGuardRef.current.invalidateAll();
+          setHasLeftBattle(true);
+          router.replace('/code-arena');
+        }}
       />
     );
   }
@@ -931,7 +1112,13 @@ export default function BattleArenaClient({
     return (
       <BattleHostDashboard
         battle={battle}
-        onBattleUpdated={(next) => setBattle((prev: any) => ({ ...prev, ...hydrateBattleConfig(next) }))}
+        onBattleUpdated={(next) => {
+          const hydrated = hydrateBattleConfig(next);
+          setBattle((prev: any) => {
+            const merged = mergeMonotonicBattleState(prev, hydrated);
+            return merged.changed ? merged.battle : prev;
+          });
+        }}
         canEnterParticipantArena={canHostEnterParticipantArena}
         onEnterParticipantArena={() => setHostArenaView('participant')}
       />
@@ -1161,29 +1348,78 @@ export default function BattleArenaClient({
           </p>
         </div>
       )}
-      {/* Anti-cheat suspension warning banner */}
-      {cheatWarning && (
-        <div style={{
-          position: 'fixed',
-          top: '20px',
-          left: '50%',
-          transform: 'translateX(-50%)',
-          background: 'rgba(239, 68, 68, 0.95)',
-          color: 'white',
-          padding: '12px 24px',
-          borderRadius: 'var(--radius-md)',
-          boxShadow: '0 4px 20px rgba(239, 68, 68, 0.4)',
-          zIndex: 10000,
-          fontWeight: 700,
-          fontSize: '13px',
-          display: 'flex',
-          alignItems: 'center',
-          gap: '8px',
-          border: '1px solid #f87171',
-          backdropFilter: 'blur(8px)',
-        }}>
-          <AlertTriangle size={16} />
-          {cheatWarning}
+      {/* Above-Header Anti-Cheat Integrity Slot (zero overlap with global navbar or header buttons, zero layout shift) */}
+      {isParticipatingLive && antiCheat.anti_cheat_enabled && (
+        <div
+          role={cheatWarning || myAntiCheatSummary.status !== 'CLEAN' ? 'alert' : 'status'}
+          aria-live="polite"
+          data-testid="battle-anticheat-banner"
+          className={`battle-anticheat-banner-slot ${
+            myAntiCheatSummary.status === 'DISQUALIFIED'
+              ? 'battle-anticheat-banner-slot--disqualified'
+              : myAntiCheatSummary.status === 'FLAGGED'
+              ? 'battle-anticheat-banner-slot--flagged'
+              : cheatWarning || myAntiCheatSummary.status === 'WARNING'
+              ? 'battle-anticheat-banner-slot--warning'
+              : 'battle-anticheat-banner-slot--clean'
+          }`}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0, flexWrap: 'wrap' }}>
+            {myAntiCheatSummary.status === 'CLEAN' && !cheatWarning ? (
+              <ShieldCheck size={15} style={{ flexShrink: 0 }} />
+            ) : (
+              <AlertTriangle size={15} style={{ flexShrink: 0 }} />
+            )}
+            <span style={{ overflowWrap: 'anywhere' }}>
+              {myAntiCheatSummary.status === 'DISQUALIFIED'
+                ? 'Your participation has been disqualified by the battle host.'
+                : myAntiCheatSummary.status === 'FLAGGED'
+                ? 'Your battle participation has been flagged due to multiple anti-cheat policy violations.'
+                : cheatWarning
+                ? cheatWarning
+                : myAntiCheatSummary.status === 'WARNING'
+                ? `Anti-Cheat Warning (${myAntiCheatSummary.totalViolations}/${myAntiCheatSummary.flagThreshold} before flag). Stay focused inside the contest tab.`
+                : 'Integrity Monitor Active — Focus, paste & devtools events are audited.'}
+            </span>
+          </div>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+            <span
+              style={{
+                fontSize: '11px',
+                padding: '2px 8px',
+                borderRadius: '9999px',
+                background: 'rgba(15, 23, 42, 0.45)',
+                border: '1px solid currentColor',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {myAntiCheatSummary.status === 'DISQUALIFIED'
+                ? 'Disqualified'
+                : myAntiCheatSummary.status === 'FLAGGED'
+                ? `Flagged (${myAntiCheatSummary.totalViolations}/${myAntiCheatSummary.flagThreshold})`
+                : myAntiCheatSummary.status === 'WARNING'
+                ? `Warnings: ${myAntiCheatSummary.totalViolations}/${myAntiCheatSummary.flagThreshold}`
+                : `Clean (0/${myAntiCheatSummary.flagThreshold})`}
+            </span>
+            {cheatWarning && myAntiCheatSummary.status !== 'FLAGGED' && myAntiCheatSummary.status !== 'DISQUALIFIED' && (
+              <button
+                type="button"
+                aria-label="Dismiss anti-cheat notice"
+                onClick={() => setCheatWarning(null)}
+                style={{
+                  background: 'transparent',
+                  border: 'none',
+                  color: 'inherit',
+                  cursor: 'pointer',
+                  padding: '2px',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                }}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -1223,10 +1459,18 @@ export default function BattleArenaClient({
             endTime={activeEndTime}
             serverNow={isVirtualPractice ? null : serverNow}
             onTimerExpired={() => {
+              if (hasTriggeredExpiryRef.current) return;
+              hasTriggeredExpiryRef.current = true;
               if (isVirtualPractice) {
                 alert('Virtual practice session has expired! You can still submit and test solution drafts.');
               } else {
-                setBattle((prev: any) => ({ ...prev, status: 'FINALIZING' }));
+                setBattle((prev: any) => {
+                  const res = mergeMonotonicBattleState(prev, { status: 'FINALIZING' });
+                  return res.changed ? res.battle : prev;
+                });
+                setTimeout(() => {
+                  if (!hasLeftBattleRef.current) void syncBattleState();
+                }, 600);
               }
             }}
           />
@@ -1235,20 +1479,37 @@ export default function BattleArenaClient({
         {/* Right: Room Tabs & User Controls */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }} className="code-arena-header-controls-wrapper">
           <div className="code-arena-tabs-container">
-            <Button size="sm" variant={activeTab === 'arena' ? 'primary' : 'secondary'} onClick={() => setActiveTab('arena')} style={{ width: '100%' }}>
+            <Button size="sm" variant={activeTab === 'arena' ? 'primary' : 'secondary'} onClick={() => setActiveTab('arena')}>
               <Code2 size={14} /> Arena
             </Button>
-            <Button size="sm" variant={activeTab === 'leaderboard' ? 'primary' : 'secondary'} onClick={() => setActiveTab('leaderboard')} style={{ width: '100%' }}>
+            <Button size="sm" variant={activeTab === 'leaderboard' ? 'primary' : 'secondary'} onClick={() => setActiveTab('leaderboard')}>
               {battle.status !== 'COMPLETED' && !isHost ? <Lock size={13} /> : <Trophy size={14} />}
               {battle.status !== 'COMPLETED' && !isHost ? 'Standings Locked' : 'Leaderboard'}
             </Button>
-            <Button size="sm" variant={activeTab === 'submissions' ? 'primary' : 'secondary'} onClick={() => setActiveTab('submissions')} style={{ width: '100%' }}>
+            <Button size="sm" variant={activeTab === 'submissions' ? 'primary' : 'secondary'} onClick={() => setActiveTab('submissions')}>
               <History size={14} /> Submissions
             </Button>
-            <Button size="sm" variant={activeTab === 'analytics' ? 'primary' : 'secondary'} onClick={() => setActiveTab('analytics')} style={{ width: '100%' }}>
+            <Button size="sm" variant={activeTab === 'analytics' ? 'primary' : 'secondary'} onClick={() => setActiveTab('analytics')}>
               <BarChart2 size={14} /> Analytics
             </Button>
           </div>
+          {!hasLeftBattle && !isVirtualPractice && ['LOBBY', 'SCHEDULED', 'LIVE', 'FINALIZING'].includes(battle.status) && (!isHost || Boolean(myParticipant)) && (
+            <Button
+              type="button"
+              size="sm"
+              variant="danger"
+              className="code-arena-leave-btn"
+              disabled={isLeaving}
+              data-testid="leave-battle-btn"
+              onClick={() => {
+                suppressFocusViolationUntilRef.current = Date.now() + 3000;
+                setLeaveError(null);
+                setShowLeaveConfirm(true);
+              }}
+            >
+              <LogOut size={14} /> Leave Battle
+            </Button>
+          )}
         </div>
       </header>
 
@@ -1757,7 +2018,7 @@ export default function BattleArenaClient({
                 <ProblemStatementRenderer
                   problem={currentProblem}
                   hideExplanation={shouldHideBattleExplanation({ battleStatus: battle.status, isVirtualPractice })}
-                  disableAssistance={Boolean(isParticipatingLive && antiCheat.disable_ai_assistant !== false)}
+                  disableAssistance={Boolean(isAiLockSubject && antiCheat.disable_ai_assistant !== false)}
                 />
               </section>
 
@@ -1954,11 +2215,9 @@ export default function BattleArenaClient({
                     ),
                     showWarningToast: Boolean(antiCheat.enable_warnings !== false),
                     onExternalPasteBlocked: () => {
-                      void reportAntiCheatViolation(
-                        'paste',
-                        'External clipboard paste blocked in workspace',
-                        'Warning: External paste blocked during active battle.'
-                      );
+                      if (typeof window !== 'undefined') {
+                        window.dispatchEvent(new CustomEvent('bce:battle-paste-blocked'));
+                      }
                     },
                   })}
                 >
@@ -2669,6 +2928,21 @@ export default function BattleArenaClient({
           onBack={() => setActiveTab('arena')}
         />
       )}
+
+      <LeaveBattleConfirmModal
+        isOpen={showLeaveConfirm}
+        battleStatus={battle.status}
+        isLeaving={isLeaving}
+        error={leaveError}
+        onCancel={() => {
+          suppressFocusViolationUntilRef.current = Date.now() + 1000;
+          setShowLeaveConfirm(false);
+          setLeaveError(null);
+        }}
+        onConfirm={() => {
+          void handleLeaveConfirmed();
+        }}
+      />
     </div>
   );
 }

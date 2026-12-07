@@ -10,6 +10,7 @@ import {
   type BattleRealtimeConnectionStatus,
   type BattleRealtimeScope,
 } from '../lib/battleRealtime';
+import { createEventDeduper } from '../lib/battleStateMachine';
 
 /**
  * Independent WebSocket subscription for Battle Creators / Authorized Hosts.
@@ -28,6 +29,11 @@ export function useBattleHostRealtime(args: {
     onRefreshRef.current = onRefresh;
   }, [onRefresh]);
 
+  const battleStatusRef = useRef(battleStatus);
+  useEffect(() => {
+    battleStatusRef.current = battleStatus;
+  }, [battleStatus]);
+
   useEffect(() => {
     if (!battleId || battleStatus === 'COMPLETED' || battleStatus === 'CANCELLED') {
       setStatus('fallback');
@@ -35,10 +41,18 @@ export function useBattleHostRealtime(args: {
     }
 
     const supabase = createClient();
+    const deduper = createEventDeduper(650);
     const coalescer = createDebouncedRealtimeTrigger(
       () => onRefreshRef.current(),
       HOST_REALTIME_DEBOUNCE_MS
     );
+
+    const triggerIfUnique = (table: string, payload: any) => {
+      const fingerprint = `${table}:${payload.eventType}:${payload.new?.id || payload.new?.student_id || payload.old?.id || ''}:${payload.new?.status || ''}:${payload.new?.updated_at || payload.new?.last_activity_at || ''}`;
+      if (deduper.shouldProcess(fingerprint)) {
+        coalescer.trigger();
+      }
+    };
 
     setStatus('connecting');
     const channel = supabase
@@ -46,17 +60,17 @@ export function useBattleHostRealtime(args: {
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'coding_battles', filter: `id=eq.${battleId}` },
-        () => coalescer.trigger()
+        (payload) => triggerIfUnique('coding_battles', payload)
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'coding_battle_participants', filter: `battle_id=eq.${battleId}` },
-        () => coalescer.trigger()
+        (payload) => triggerIfUnique('coding_battle_participants', payload)
       )
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'coding_submissions', filter: `battle_id=eq.${battleId}` },
-        () => coalescer.trigger()
+        (payload) => triggerIfUnique('coding_submissions', payload)
       )
       .subscribe((subStatus) => {
         if (subStatus === 'SUBSCRIBED') {
@@ -67,10 +81,11 @@ export function useBattleHostRealtime(args: {
       });
 
     return () => {
+      deduper.clear();
       coalescer.cancel();
       void supabase.removeChannel(channel);
     };
-  }, [battleId, battleStatus]);
+  }, [battleId, battleStatus === 'COMPLETED' || battleStatus === 'CANCELLED']);
 
   return status;
 }
@@ -100,6 +115,11 @@ export function useBattleArenaRealtime(args: {
   } = args;
   const [status, setStatus] = useState<BattleRealtimeConnectionStatus>('connecting');
 
+  const battleStatusRef = useRef(battleStatus);
+  useEffect(() => {
+    battleStatusRef.current = battleStatus;
+  }, [battleStatus]);
+
   const handlersRef = useRef({
     onBattleStateChange,
     onOwnSubmissionChange,
@@ -113,13 +133,16 @@ export function useBattleArenaRealtime(args: {
     };
   }, [onBattleStateChange, onOwnSubmissionChange, onStandingsUnlocked]);
 
+  const isTerminal = battleStatus === 'COMPLETED' || battleStatus === 'CANCELLED';
+
   useEffect(() => {
-    if (!battleId || battleStatus === 'COMPLETED' || battleStatus === 'CANCELLED') {
+    if (!battleId || isTerminal) {
       setStatus('fallback');
       return;
     }
 
     const supabase = createClient();
+    const deduper = createEventDeduper(750);
     const battleTrigger = createDebouncedRealtimeTrigger(
       () => handlersRef.current.onBattleStateChange(),
       ARENA_REALTIME_DEBOUNCE_MS
@@ -133,7 +156,11 @@ export function useBattleArenaRealtime(args: {
       650
     );
 
-    const dispatchScopes = (scopes: BattleRealtimeScope[]) => {
+    const dispatchScopes = (table: string, payload: any, scopes: BattleRealtimeScope[]) => {
+      if (scopes.length === 0) return;
+      const fingerprint = `${table}:${payload.eventType}:${scopes.join(',')}:${payload.new?.id || payload.new?.student_id || payload.old?.id || ''}:${payload.new?.status || ''}:${payload.new?.updated_at || payload.new?.last_activity_at || ''}`;
+      if (!deduper.shouldProcess(fingerprint)) return;
+
       if (scopes.includes('battle_state')) battleTrigger.trigger();
       if (scopes.includes('own_submission')) subTrigger.trigger();
       if (scopes.includes('own_participant')) battleTrigger.trigger();
@@ -148,6 +175,8 @@ export function useBattleArenaRealtime(args: {
         { event: '*', schema: 'public', table: 'coding_battles', filter: `id=eq.${battleId}` },
         (payload) =>
           dispatchScopes(
+            'coding_battles',
+            payload,
             classifyArenaRealtimeEvent({
               envelope: {
                 table: 'coding_battles',
@@ -157,7 +186,7 @@ export function useBattleArenaRealtime(args: {
               },
               battleId,
               currentUserId,
-              battleStatus,
+              battleStatus: battleStatusRef.current,
               isHost,
             })
           )
@@ -167,6 +196,8 @@ export function useBattleArenaRealtime(args: {
         { event: '*', schema: 'public', table: 'coding_submissions', filter: `battle_id=eq.${battleId}` },
         (payload) =>
           dispatchScopes(
+            'coding_submissions',
+            payload,
             classifyArenaRealtimeEvent({
               envelope: {
                 table: 'coding_submissions',
@@ -176,7 +207,7 @@ export function useBattleArenaRealtime(args: {
               },
               battleId,
               currentUserId,
-              battleStatus,
+              battleStatus: battleStatusRef.current,
               isHost,
             })
           )
@@ -186,6 +217,8 @@ export function useBattleArenaRealtime(args: {
         { event: '*', schema: 'public', table: 'coding_battle_participants', filter: `battle_id=eq.${battleId}` },
         (payload) =>
           dispatchScopes(
+            'coding_battle_participants',
+            payload,
             classifyArenaRealtimeEvent({
               envelope: {
                 table: 'coding_battle_participants',
@@ -195,7 +228,7 @@ export function useBattleArenaRealtime(args: {
               },
               battleId,
               currentUserId,
-              battleStatus,
+              battleStatus: battleStatusRef.current,
               isHost,
             })
           )
@@ -205,6 +238,8 @@ export function useBattleArenaRealtime(args: {
         { event: '*', schema: 'public', table: 'coding_battle_final_standings', filter: `battle_id=eq.${battleId}` },
         (payload) =>
           dispatchScopes(
+            'coding_battle_final_standings',
+            payload,
             classifyArenaRealtimeEvent({
               envelope: {
                 table: 'coding_battle_final_standings',
@@ -214,7 +249,7 @@ export function useBattleArenaRealtime(args: {
               },
               battleId,
               currentUserId,
-              battleStatus,
+              battleStatus: battleStatusRef.current,
               isHost,
             })
           )
@@ -228,12 +263,13 @@ export function useBattleArenaRealtime(args: {
       });
 
     return () => {
+      deduper.clear();
       battleTrigger.cancel();
       subTrigger.cancel();
       standingsTrigger.cancel();
       void supabase.removeChannel(channel);
     };
-  }, [battleId, currentUserId, battleStatus, isHost]);
+  }, [battleId, currentUserId, isTerminal, isHost]);
 
   return status;
 }

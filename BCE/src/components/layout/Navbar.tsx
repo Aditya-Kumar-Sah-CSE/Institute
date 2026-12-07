@@ -14,7 +14,7 @@ import { getIcon } from '@/lib/icon-mapper';
 import { resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 import { signOut } from '@/features/auth/actions/auth';
 import { isAdminRole, isInstructorRole } from '@/lib/role-utils';
-import { Menu, ArrowLeft, Smartphone, Monitor, Bot, Sliders, ChevronDown } from 'lucide-react';
+import { Menu, ArrowLeft, Smartphone, Monitor, Bot, Sliders, ChevronDown, Lock } from 'lucide-react';
 
 const ITEM_GROUPS: Record<string, string> = {
   'Dashboard': 'Overview',
@@ -309,17 +309,22 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
               <Menu size={20} />
             </button>
 
-            {!battleAiLocked && (
-              <button 
-                type="button" 
-                className="nav-agent-btn"
-                onClick={() => window.dispatchEvent(new Event('toggleSmartAgentDrawer'))}
-                title="Open Debuggerzz AI"
-              >
-                <Bot size={14} aria-hidden="true" />
-                <span>Debuggerzz AI</span>
-              </button>
-            )}
+            <button
+              type="button"
+              className={`nav-agent-btn ${battleAiLocked ? 'nav-agent-btn--locked' : ''}`}
+              disabled={battleAiLocked}
+              aria-disabled={battleAiLocked}
+              aria-label={battleAiLocked ? 'Debuggerzz AI is disabled during live battles.' : 'Open Debuggerzz AI'}
+              data-testid="navbar-debuggerzz-ai-btn"
+              onClick={() => {
+                if (battleAiLocked) return;
+                window.dispatchEvent(new Event('toggleSmartAgentDrawer'));
+              }}
+              title={battleAiLocked ? 'Debuggerzz AI is disabled during live battles.' : 'Open Debuggerzz AI'}
+            >
+              {battleAiLocked ? <Lock size={14} aria-hidden="true" /> : <Bot size={14} aria-hidden="true" />}
+              <span>Debuggerzz AI</span>
+            </button>
 
             <div className="theme-toggle-nav-item">
               <ThemeToggle />
@@ -413,6 +418,16 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
                 
                 {/* Mobile Theme Toggle Item */}
                 <div className="mobile-divider" />
+                {battleAiLocked && (
+                  <div
+                    className="mobile-ai-locked-banner"
+                    title="Debuggerzz AI is disabled during live battles."
+                    aria-label="Debuggerzz AI is disabled during live battles."
+                  >
+                    <Lock size={14} aria-hidden="true" />
+                    <span>Debuggerzz AI is disabled during live battles.</span>
+                  </div>
+                )}
                 <div className="mobile-theme-toggle mobile-theme-toggle-row">
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--foreground)', fontWeight: 600, fontSize: '13px' }}>
                     <Sliders size={15} style={{ color: 'var(--primary)' }} />

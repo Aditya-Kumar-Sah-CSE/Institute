@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import LevelBadge from '@/components/shared/LevelBadge';
 import UserAvatar from '@/components/shared/UserAvatar';
-import { MessageSquare, Loader2, ChevronLeft, ChevronDown, PartyPopper } from 'lucide-react';
+import { MessageSquare, Loader2, ChevronLeft, PartyPopper } from 'lucide-react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { createDirectChat } from '@/features/chat/actions/chat';
@@ -125,27 +125,26 @@ export default function LeaderboardTable({ entries, currentUserId }: Leaderboard
           {displayedEntries.length > 0 ? displayedEntries.map((entry) => {
             const isCurrentUser = entry.id === currentUserId;
             const isTop3 = entry.rank <= 3;
-            
+            const isExpanded = Boolean(expandedRows[entry.id]);
+
             return (
               <React.Fragment key={entry.id}>
-                <div 
+                <div
                   className={`leaderboard-row ${isCurrentUser ? 'current-user' : ''} ${isTop3 ? `top-${entry.rank}` : ''}`}
+                  onClick={(e) => {
+                    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+                      toggleRow(entry.id, e);
+                    }
+                  }}
                 >
                   <div className="col-rank">
-                    <button 
-                      className="mobile-accordion-btn"
-                      onClick={(e) => toggleRow(entry.id, e)}
-                      title={expandedRows[entry.id] ? "Collapse details" : "Expand details"}
-                    >
-                      {expandedRows[entry.id] ? <ChevronDown size={18} /> : <ChevronLeft size={18} />}
-                    </button>
-
                     <span className="rank-num-badge">
                       {entry.rank === 1 ? '🥇' : entry.rank === 2 ? '🥈' : entry.rank === 3 ? '🥉' : `#${entry.rank}`}
                     </span>
 
                     {!isCurrentUser && (
-                      <button 
+                      <button
+                        type="button"
                         onClick={(e) => { e.stopPropagation(); e.preventDefault(); startChat(entry.id); }}
                         disabled={isSpawningChat === entry.id}
                         className="rank-chat-btn"
@@ -155,8 +154,13 @@ export default function LeaderboardTable({ entries, currentUserId }: Leaderboard
                       </button>
                     )}
                   </div>
-                  
-                  <Link href={isCurrentUser ? '/profile' : `/users/${entry.id}`} className="col-user" style={{ textDecoration: 'none', color: 'inherit' }}>
+
+                  <Link
+                    href={isCurrentUser ? '/profile' : `/users/${entry.id}`}
+                    className="col-user"
+                    style={{ textDecoration: 'none', color: 'inherit' }}
+                    onClick={(e) => e.stopPropagation()}
+                  >
                     <div className="user-avatar-sm">
                       <UserAvatar url={entry.avatar_url} name={entry.name} size={32} />
                     </div>
@@ -164,36 +168,52 @@ export default function LeaderboardTable({ entries, currentUserId }: Leaderboard
                       {entry.name || 'Anonymous User'} {isCurrentUser && '(You)'}
                     </span>
                   </Link>
-                  
+
                   <div className="col-level desktop-only-col">
                     <LevelBadge level={entry.level} size="sm" />
                   </div>
-                  
+
                   <div className="col-badges desktop-only-col">
                     <span className="badge-count-pill">🏆 {entry.badge_count}</span>
                   </div>
-                  
+
                   <div suppressHydrationWarning className="col-xp text-gradient desktop-only-col">
                     {entry.xp.toLocaleString('en-US')}
                   </div>
+
+                  <button
+                    type="button"
+                    className={`mobile-accordion-btn ${isExpanded ? 'is-open' : ''}`}
+                    aria-expanded={isExpanded}
+                    aria-label={isExpanded ? 'Collapse details' : 'Expand details'}
+                    onClick={(e) => toggleRow(entry.id, e)}
+                    title={isExpanded ? 'Collapse details' : 'Expand details'}
+                  >
+                    <ChevronLeft size={18} className="mobile-accordion-chevron" />
+                  </button>
                 </div>
 
-                {expandedRows[entry.id] && (
-                  <div className="mobile-expanded-details" style={{ padding: '12px 16px', background: 'var(--bg-elevated)', borderBottom: '1px solid var(--border-divider)', display: 'flex', justifyContent: 'space-around', alignItems: 'center' }}>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>Level</span>
-                      <LevelBadge level={entry.level} size="sm" />
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>Badges</span>
-                      <span className="badge-count-pill" style={{ margin: 0 }}>🏆 {entry.badge_count}</span>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)', textTransform: 'uppercase', marginBottom: '4px' }}>XP</span>
-                      <span suppressHydrationWarning className="text-gradient" style={{ fontWeight: 'bold' }}>{entry.xp.toLocaleString('en-US')}</span>
+                <div
+                  className={`mobile-accordion-panel ${isExpanded ? 'is-open' : ''}`}
+                  aria-hidden={!isExpanded}
+                >
+                  <div className="mobile-accordion-inner">
+                    <div className="mobile-expanded-details">
+                      <div className="mobile-expanded-stat">
+                        <span className="mobile-expanded-label">Level</span>
+                        <LevelBadge level={entry.level} size="sm" />
+                      </div>
+                      <div className="mobile-expanded-stat">
+                        <span className="mobile-expanded-label">Badges</span>
+                        <span className="badge-count-pill" style={{ margin: 0 }}>🏆 {entry.badge_count}</span>
+                      </div>
+                      <div className="mobile-expanded-stat">
+                        <span className="mobile-expanded-label">XP</span>
+                        <span suppressHydrationWarning className="text-gradient" style={{ fontWeight: 'bold' }}>{entry.xp.toLocaleString('en-US')}</span>
+                      </div>
                     </div>
                   </div>
-                )}
+                </div>
               </React.Fragment>
             );
           }) : (

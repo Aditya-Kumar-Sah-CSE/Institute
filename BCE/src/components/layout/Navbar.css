@@ -300,6 +300,34 @@
   margin: 4px 0;
 }
 
+.nav-agent-btn--locked {
+  opacity: 0.65;
+  cursor: not-allowed !important;
+  filter: grayscale(0.4);
+  background: var(--secondary) !important;
+  color: var(--muted-foreground) !important;
+  border: 1px solid var(--border) !important;
+  box-shadow: none !important;
+}
+
+.nav-agent-btn--locked:hover {
+  transform: none !important;
+}
+
+.mobile-ai-locked-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  margin: 4px 0;
+  border-radius: var(--radius-sm);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--muted-foreground);
+  font-size: 12px;
+  font-weight: 600;
+}
+
 @media (max-width: 768px) {
   .dashboard-navbar {
     padding: 0 var(--space-md) !important;

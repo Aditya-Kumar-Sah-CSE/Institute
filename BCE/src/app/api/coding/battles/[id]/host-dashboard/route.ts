@@ -6,6 +6,7 @@ import {
 } from '@/features/code-arena/server';
 import { hydrateBattleBranding } from '@/features/code-arena/lib/battleBranding';
 import { hydrateBattleConfig } from '@/features/code-arena/lib/battleConfig';
+import { deriveParticipantAntiCheatStatus } from '@/features/code-arena/lib/battleAntiCheat';
 import { paginateList } from '@/features/code-arena/lib/battleService';
 import {
   computeBattleProblemStats,
@@ -157,6 +158,10 @@ export async function GET(
   const rows = paged.items.map((entry) => {
     const raw = entry.raw as any;
     const prof = Array.isArray(raw.profiles) ? raw.profiles[0] : raw.profiles;
+    const acSummary = deriveParticipantAntiCheatStatus({
+      participant: raw,
+      config: battle.anti_cheat_config,
+    });
     return {
       rank: entry.rank,
       student_id: entry.student_id,
@@ -171,11 +176,15 @@ export async function GET(
       finished_at: entry.finished_at,
       elapsed_ms: entry.elapsed_ms,
       is_active: Boolean(raw.is_active),
-      is_flagged: entry.is_flagged,
-      suspicious_paste_count: Number(raw.suspicious_paste_count || 0),
-      tab_switch_count: Number(raw.tab_switch_count || 0),
-      focus_loss_count: Number(raw.focus_loss_count || 0),
-      devtools_count: Number(raw.devtools_count || 0),
+      is_flagged: acSummary.isFlagged,
+      is_disqualified: acSummary.isDisqualified,
+      anti_cheat_status: acSummary.status,
+      total_violations: acSummary.totalViolations,
+      flag_threshold: acSummary.flagThreshold,
+      suspicious_paste_count: acSummary.counts.paste,
+      tab_switch_count: acSummary.counts.tabSwitch,
+      focus_loss_count: acSummary.counts.focusLoss,
+      devtools_count: acSummary.counts.devtools,
       suspicious_log: Array.isArray(raw.suspicious_log) ? raw.suspicious_log : [],
     };
   });
