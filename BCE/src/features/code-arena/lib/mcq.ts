@@ -286,3 +286,52 @@ export function gradeMcqSubmission(args: {
   };
 }
 
+export const MCQ_CODE_LANGUAGES = [
+  { value: 'c', label: 'C' },
+  { value: 'cpp', label: 'C++' },
+  { value: 'java', label: 'Java' },
+  { value: 'python', label: 'Python' },
+  { value: 'javascript', label: 'JavaScript' },
+  { value: 'typescript', label: 'TypeScript' },
+  { value: 'sql', label: 'SQL' },
+  { value: 'bash', label: 'Bash / Shell' },
+  { value: 'text', label: 'Plain Text' },
+] as const;
+
+export type McqCodeLanguage = (typeof MCQ_CODE_LANGUAGES)[number]['value'];
+
+export function formatMcqCodeFence(language: string, code: string): string {
+  const safeLang = String(language || 'c').trim().toLowerCase().replace(/[^a-z0-9_+#-]/g, '') || 'text';
+  const normalizedCode = code.replace(/\r\n/g, '\n').replace(/^\n+|\s+$/g, '');
+  if (!normalizedCode) return '';
+  return `\`\`\`${safeLang}\n${normalizedCode}\n\`\`\``;
+}
+
+export function buildMcqQuestionWithCode(
+  questionPrompt: string,
+  codeLanguage: string,
+  codeSnippet: string
+): string {
+  const prompt = questionPrompt.trim();
+  const fenced = formatMcqCodeFence(codeLanguage, codeSnippet);
+  if (!fenced) return prompt;
+  if (prompt.includes(fenced)) return prompt;
+  return prompt ? `${prompt}\n\n${fenced}` : fenced;
+}
+
+const HTML_ELEMENT_PATTERN =
+  /<\/?(?:p|div|span|ul|ol|li|table|thead|tbody|tr|th|td|h[1-6]|pre|code|img|br|hr|strong|em|b|i|u|blockquote|section|article|sub|sup|dl|dt|dd|a)\b[^>]*>/i;
+
+/**
+ * Distinguishes rich HTML statements (e.g. Codeforces HTML) from Markdown + fenced code blocks
+ * so `<stdio.h>`, `<iostream>`, or `ArrayList<String>` in C/C++/Java MCQs never trigger HTML DOM parsing.
+ */
+export function isHtmlProblemMarkup(rawContent: string): boolean {
+  if (!rawContent) return false;
+  if (/(^|\n)\s*```/.test(rawContent)) {
+    return false;
+  }
+  return HTML_ELEMENT_PATTERN.test(rawContent);
+}
+
+

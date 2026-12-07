@@ -47,7 +47,7 @@ import {
 } from 'lucide-react';
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
 import { getMcqLanguageForMode, MCQ_OPTION_LABELS, parseMcqProblem } from '../lib/mcq';
-import { sortBattleParticipants } from '../lib/battleService';
+import { shouldHideBattleExplanation, sortBattleParticipants } from '../lib/battleService';
 import {
   formatExactElapsedMs,
   formatExactTimestamp,
@@ -1394,7 +1394,10 @@ export default function BattleArenaClient({
             <div className="code-arena-ide-layout">
               {/* Left Statement Panel */}
               <section className="code-statement-panel">
-                <ProblemStatementRenderer problem={currentProblem} />
+                <ProblemStatementRenderer
+                  problem={currentProblem}
+                  hideExplanation={shouldHideBattleExplanation({ battleStatus: battle.status, isVirtualPractice })}
+                />
               </section>
 
                {/* Right Workspace Panel (MCQ Solver OR Code Editor) */}
@@ -1546,11 +1549,14 @@ export default function BattleArenaClient({
                               </span>
                             )}
                           </div>
-                          {lastSubmission.status === 'ACCEPTED' && currentProblem.explanation && (
-                            <p style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
-                              <strong>Explanation:</strong> {currentProblem.explanation}
-                            </p>
-                          )}
+                          {!shouldHideBattleExplanation({ battleStatus: battle.status, isVirtualPractice }) &&
+                            lastSubmission.status === 'ACCEPTED' &&
+                            currentProblem.explanation && (
+                              <div style={{ margin: 0, fontSize: '12px', color: 'var(--text-secondary)', lineHeight: 1.5 }}>
+                                <strong>Explanation:</strong>
+                                <MarkdownRenderer content={currentProblem.explanation} compact />
+                              </div>
+                            )}
                         </>
                       )}
                     </div>

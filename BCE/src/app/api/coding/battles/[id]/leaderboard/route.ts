@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
 import { paginateList, sortBattleParticipants } from '@/features/code-arena/lib/battleService';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -11,7 +11,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const pageParam = searchParams.get('page');
   const pageSizeParam = searchParams.get('pageSize');
 
-  const [{ data: battle }, { data, error }] = await Promise.all([
+  const [{ data: battle }, initialPartRes] = await Promise.all([
     supabase.from('coding_battles').select('start_time, duration_minutes').eq('id', id).maybeSingle(),
     supabase
       .from('coding_battle_participants')
@@ -20,6 +20,21 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
       .order('score', { ascending: false })
       .order('finished_at', { ascending: true, nullsFirst: false }),
   ]);
+
+  let { data, error } = initialPartRes;
+  if (error && shouldRetryWithAdminClient(error)) {
+    const adminClient = await getOptionalAdminClient();
+    if (adminClient) {
+      const retry = await adminClient
+        .from('coding_battle_participants')
+        .select('*, profiles:student_id(full_name:name, avatar_url, email)')
+        .eq('battle_id', id)
+        .order('score', { ascending: false })
+        .order('finished_at', { ascending: true, nullsFirst: false });
+      data = retry.data;
+      error = retry.error;
+    }
+  }
 
   if (error) {
     return NextResponse.json({ success: false, error: error.message }, { status: 400 });

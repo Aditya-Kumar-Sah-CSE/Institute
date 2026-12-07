@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient, publishBattleProblems, shouldRetryWithAdminClient } from '@/features/code-arena/server';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 async function generateUniqueJoinCode(supabase: any): Promise<string> {
@@ -149,7 +149,7 @@ export async function POST(request: Request) {
       );
     }
 
-    // 2. Link problems atomically
+    // 2. Link problems atomically (auto-publish battle problems so all students pass problem & submission checks)
     const problemLinks = problems.map((p: any, idx: number) => ({
       battle_id: battle.id,
       problem_id: p.id,
@@ -157,23 +157,42 @@ export async function POST(request: Request) {
       order_index: idx,
     }));
 
-    const { error: linkError } = await supabase.from('coding_battle_problems').insert(problemLinks);
+    const adminClient = await getOptionalAdminClient();
+    let { error: linkError } = await supabase.from('coding_battle_problems').insert(problemLinks);
+    if (linkError && adminClient && shouldRetryWithAdminClient(linkError)) {
+      const retryLink = await adminClient.from('coding_battle_problems').insert(problemLinks);
+      linkError = retryLink.error;
+    }
+
     if (linkError) {
       console.error('Battle problem link error:', linkError);
       // Clean up orphaned battle if linking fails
-      await supabase.from('coding_battles').delete().eq('id', battle.id);
+      await (adminClient || supabase).from('coding_battles').delete().eq('id', battle.id);
       return NextResponse.json(
         { success: false, error: { code: 'PROBLEM_LINK_FAILED', message: 'Could not attach problems to battle.' } },
         { status: 400 }
       );
     }
 
+    await publishBattleProblems({
+      supabase,
+      adminClient,
+      problemIds: problems.map((p: any) => p.id),
+    });
+
     // 3. Auto-join creator as first participant
-    await supabase.from('coding_battle_participants').insert({
+    const { error: joinErr } = await supabase.from('coding_battle_participants').insert({
       battle_id: battle.id,
       student_id: user.id,
       score: 0,
     });
+    if (joinErr && joinErr.code !== '23505' && adminClient && shouldRetryWithAdminClient(joinErr)) {
+      await adminClient.from('coding_battle_participants').insert({
+        battle_id: battle.id,
+        student_id: user.id,
+        score: 0,
+      });
+    }
 
     return NextResponse.json({ success: true, data: battle }, { status: 201 });
   } catch (err: any) {

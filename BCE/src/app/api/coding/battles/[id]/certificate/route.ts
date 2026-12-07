@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
+import { getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 export async function GET(
@@ -133,22 +134,35 @@ export async function POST(
       .eq('battle_id', battleId)
       .maybeSingle();
 
+    const adminClient = await getOptionalAdminClient();
     let certData;
     if (existingCert) {
       // Update stats in case they completed more problems or got a higher rank
-      const { data: updatedCert, error: updateError } = await supabase
+      const certUpdates = {
+        xp_earned: scoreVal,
+        course_rank: participant.rank || 1,
+        tasks_completed: solvedCount,
+        total_tasks: totalProblems,
+        accuracy,
+        duration_minutes: duration,
+      };
+      let { data: updatedCert, error: updateError } = await supabase
         .from('certificates')
-        .update({
-          xp_earned: scoreVal,
-          course_rank: participant.rank || 1,
-          tasks_completed: solvedCount,
-          total_tasks: totalProblems,
-          accuracy,
-          duration_minutes: duration,
-        })
+        .update(certUpdates)
         .eq('id', existingCert.id)
         .select()
         .single();
+
+      if (updateError && adminClient && shouldRetryWithAdminClient(updateError)) {
+        const retry = await adminClient
+          .from('certificates')
+          .update(certUpdates)
+          .eq('id', existingCert.id)
+          .select()
+          .single();
+        updatedCert = retry.data;
+        updateError = retry.error;
+      }
 
       if (updateError) {
         return NextResponse.json({ error: updateError.message }, { status: 500 });
@@ -176,7 +190,13 @@ export async function POST(
           organizer_logo: (battle as any).organizer_logo || null,
         },
         optionalColumns: ['instructor_signature', 'organizer_logo'],
-        run: (payload) => supabase.from('certificates').insert(payload).select().single(),
+        run: async (payload) => {
+          const primary = await supabase.from('certificates').insert(payload).select().single();
+          if (primary.error && adminClient && shouldRetryWithAdminClient(primary.error)) {
+            return await adminClient.from('certificates').insert(payload).select().single();
+          }
+          return primary;
+        },
       });
 
       const { data: newCert, error: insertError } = insertRes;

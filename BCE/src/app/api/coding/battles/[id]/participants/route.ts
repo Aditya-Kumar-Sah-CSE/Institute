@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
 
 export async function POST(_: Request, { params }: { params: Promise<{ id:string }> }) {
   const { id } = await params; const { supabase, user, profile } = await getCodeArenaActor(); if (!user) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
@@ -15,7 +15,15 @@ export async function POST(_: Request, { params }: { params: Promise<{ id:string
   const { count } = await supabase.from('coding_battle_participants').select('*', { count:'exact', head:true }).eq('battle_id',id);
   const maxLimit = battle?.max_participants || 25;
   if ((count || 0) >= maxLimit) return NextResponse.json({ error:`This battle has reached its ${maxLimit} participant limit.` }, { status:409 });
-  const { data, error } = await supabase.from('coding_battle_participants').insert({ battle_id:id, student_id:user.id }).select().single();
+  let { data, error } = await supabase.from('coding_battle_participants').insert({ battle_id:id, student_id:user.id }).select().single();
+  if (error && shouldRetryWithAdminClient(error)) {
+    const adminClient = await getOptionalAdminClient();
+    if (adminClient) {
+      const retry = await adminClient.from('coding_battle_participants').insert({ battle_id:id, student_id:user.id }).select().single();
+      data = retry.data;
+      error = retry.error;
+    }
+  }
   if (error?.code === '23505') return NextResponse.json({ data: { battle_id: id, student_id: user.id }, alreadyJoined: true }, { status: 200 });
   return error ? NextResponse.json({ error:error.message }, { status: error?.code === '42501' ? 409 : 400 }) : NextResponse.json({ data }, { status:201 });
 }

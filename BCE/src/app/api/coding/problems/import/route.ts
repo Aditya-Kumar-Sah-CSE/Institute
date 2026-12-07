@@ -1,5 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor, slugifyProblem } from '@/features/code-arena/server';
+import {
+  getCodeArenaActor,
+  getOptionalAdminClient,
+  shouldRetryWithAdminClient,
+  slugifyProblem,
+} from '@/features/code-arena/server';
 import { fetchExternalProblem, validateAndNormalizeInput } from '@/lib/coding-platforms';
 
 export async function POST(request: Request) {
@@ -178,42 +183,56 @@ export async function POST(request: Request) {
     // 4. Save/Upsert into Database
     const baseSlug = slugifyProblem(`${externalProblem.platform}-${externalProblem.externalId}-${externalProblem.title}`);
     
-    // Conflict-safe insertion or fetch existing if race condition occurred
-    const { data: insertedProblem, error: insertError } = await supabase
+    const upsertPayload = {
+      title: externalProblem.title,
+      slug: baseSlug,
+      description: externalProblem.statement,
+      difficulty: externalProblem.difficulty,
+      tags: externalProblem.tags,
+      constraints: externalProblem.constraints || null,
+      input_format: externalProblem.inputFormat || null,
+      output_format: externalProblem.outputFormat || null,
+      explanation: externalProblem.explanation || null,
+      time_limit_ms: 2000,
+      memory_limit_mb: 256,
+      supported_languages: ['cpp17', 'c', 'java', 'python', 'javascript'],
+      source_type: externalProblem.platform,
+      external_platform: externalProblem.platform,
+      external_problem_id: externalProblem.externalId,
+      external_url: externalProblem.officialUrl,
+      is_published: true,
+      created_by: user.id,
+      signature: externalProblem.signature || null,
+      starter_code: externalProblem.starterCode || {},
+      examples: externalProblem.examples || [],
+      hints: externalProblem.hints || [],
+      follow_up: externalProblem.followUp || null,
+      is_premium: !!externalProblem.isPremium,
+      metadata: externalProblem.metadata || {},
+      fetched_at: new Date().toISOString(),
+    };
+
+    // Conflict-safe insertion or update (fallback to adminClient if updating another creator's cached external problem hits RLS)
+    let { data: insertedProblem, error: insertError } = await supabase
       .from('coding_problems')
-      .upsert(
-        {
-          title: externalProblem.title,
-          slug: baseSlug,
-          description: externalProblem.statement,
-          difficulty: externalProblem.difficulty,
-          tags: externalProblem.tags,
-          constraints: externalProblem.constraints || null,
-          input_format: externalProblem.inputFormat || null,
-          output_format: externalProblem.outputFormat || null,
-          explanation: externalProblem.explanation || null,
-          time_limit_ms: 2000,
-          memory_limit_mb: 256,
-          supported_languages: ['cpp17', 'c', 'java', 'python', 'javascript'],
-          source_type: externalProblem.platform,
-          external_platform: externalProblem.platform,
-          external_problem_id: externalProblem.externalId,
-          external_url: externalProblem.officialUrl,
-          is_published: true,
-          created_by: user.id,
-          signature: externalProblem.signature || null,
-          starter_code: externalProblem.starterCode || {},
-          examples: externalProblem.examples || [],
-          hints: externalProblem.hints || [],
-          follow_up: externalProblem.followUp || null,
-          is_premium: !!externalProblem.isPremium,
-          metadata: externalProblem.metadata || {},
-          fetched_at: new Date().toISOString(),
-        },
-        { onConflict: 'external_platform,external_problem_id' }
-      )
+      .upsert(upsertPayload, { onConflict: 'external_platform,external_problem_id' })
       .select()
       .single();
+
+    let writerClient: any = supabase;
+    if (insertError && shouldRetryWithAdminClient(insertError)) {
+      const adminClient = await getOptionalAdminClient();
+      if (adminClient) {
+        const retry = await adminClient
+          .from('coding_problems')
+          .upsert(upsertPayload, { onConflict: 'external_platform,external_problem_id' })
+          .select()
+          .single();
+        insertedProblem = retry.data;
+        insertError = retry.error;
+        writerClient = adminClient;
+      }
+    }
 
     if (insertError) {
       console.error('[CODE ARENA IMPORT DB ERROR]', {
@@ -247,10 +266,22 @@ export async function POST(request: Request) {
 
     let savedSamples: any[] = [];
     if (testCasesToInsert.length > 0) {
-      const { data: samplesData, error: samplesError } = await supabase
+      let { data: samplesData, error: samplesError } = await writerClient
         .from('coding_problem_test_cases')
         .insert(testCasesToInsert)
         .select();
+
+      if (samplesError && shouldRetryWithAdminClient(samplesError) && writerClient === supabase) {
+        const adminClient = await getOptionalAdminClient();
+        if (adminClient) {
+          const retrySamples = await adminClient
+            .from('coding_problem_test_cases')
+            .insert(testCasesToInsert)
+            .select();
+          samplesData = retrySamples.data;
+          samplesError = retrySamples.error;
+        }
+      }
 
       if (samplesError) {
         console.error('[CODE ARENA SAMPLE TESTCASES DB ERROR]', samplesError);

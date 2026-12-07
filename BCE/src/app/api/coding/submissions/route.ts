@@ -1,9 +1,8 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient } from '@/features/code-arena/server';
 import { judgeService, getCachedHiddenTests, setCachedHiddenTests } from '@/features/code-arena/judge';
 import type { CodeLanguage } from '@/features/code-arena/types';
 import { createHash } from 'crypto';
-import { createAdminClient } from '@/lib/supabase/server';
 import {
   gradeMcqSubmission,
   isMcqLanguage,
@@ -34,7 +33,7 @@ function isDuplicateSubmission(userId: string, problemId: string, language: stri
 }
 
 export async function POST(request: Request) {
-  const { supabase, user } = await getCodeArenaActor();
+  const { supabase, user, isInstructor, profile } = await getCodeArenaActor();
   if (!user) {
     return NextResponse.json({ success: false, error: { code: 'UNAUTHORIZED', message: 'Unauthorized' } }, { status: 401 });
   }
@@ -112,11 +111,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ success: true, data: localResultData }, { status: 201 });
     }
 
-    const { data: problem } = await supabase
+    const adminClient = await getOptionalAdminClient();
+    const dbClient = adminClient || supabase;
+
+    let { data: problem, error: problemErr } = await dbClient
       .from('coding_problems')
-      .select('id, title, difficulty, time_limit_ms, memory_limit_mb, supported_languages')
+      .select('id, title, difficulty, time_limit_ms, memory_limit_mb, supported_languages, is_published, created_by')
       .eq('id', problemId)
       .single();
+
+    if ((problemErr || !problem) && adminClient) {
+      const fallback = await supabase
+        .from('coding_problems')
+        .select('id, title, difficulty, time_limit_ms, memory_limit_mb, supported_languages, is_published, created_by')
+        .eq('id', problemId)
+        .single();
+      problem = fallback.data;
+    }
 
     if (!problem || !(problem.supported_languages || []).includes(language)) {
       return NextResponse.json(
@@ -127,18 +138,41 @@ export async function POST(request: Request) {
 
     let finalBattleId = battleId;
 
-    // SERVER-AUTHORITATIVE BATTLE EXPIRY GUARD
+    // SERVER-AUTHORITATIVE BATTLE EXPIRY & MEMBERSHIP GUARD
     if (battleId) {
-      const { data: battle } = await supabase
+      let { data: battle, error: battleErr } = await dbClient
         .from('coding_battles')
-        .select('id, status, end_time')
+        .select('id, status, end_time, created_by, visibility, batch_id, max_participants')
         .eq('id', battleId)
         .single();
+
+      if ((battleErr || !battle) && adminClient) {
+        const fallback = await supabase
+          .from('coding_battles')
+          .select('id, status, end_time, created_by, visibility, batch_id, max_participants')
+          .eq('id', battleId)
+          .single();
+        battle = fallback.data;
+      }
 
       if (!battle) {
         return NextResponse.json(
           { success: false, error: { code: 'BATTLE_NOT_FOUND', message: 'Battle not found.' } },
           { status: 404 }
+        );
+      }
+
+      const { data: battleProblemLink } = await dbClient
+        .from('coding_battle_problems')
+        .select('id')
+        .eq('battle_id', battleId)
+        .eq('problem_id', problemId)
+        .maybeSingle();
+
+      if (!battleProblemLink && battle.created_by !== user.id && !isInstructor) {
+        return NextResponse.json(
+          { success: false, error: { code: 'PROBLEM_NOT_IN_BATTLE', message: 'This problem is not part of the selected battle.' } },
+          { status: 403 }
         );
       }
 
@@ -167,9 +201,7 @@ export async function POST(request: Request) {
 
         const now = new Date();
         if (!battle.end_time || now >= new Date(battle.end_time)) {
-          const { createAdminClient } = await import('@/lib/supabase/server');
-          const adminClient = await createAdminClient();
-          await adminClient
+          await dbClient
             .from('coding_battles')
             .update({ status: 'COMPLETED' })
             .eq('id', battleId);
@@ -179,22 +211,72 @@ export async function POST(request: Request) {
             { status: 403 }
           );
         }
-      }
-    }
 
-    const adminClient = await createAdminClient();
+        // Ensure submitter is enrolled in this live battle (auto-enroll eligible visitors / hosts so RLS never fails)
+        const { data: existingParticipant } = await dbClient
+          .from('coding_battle_participants')
+          .select('id')
+          .eq('battle_id', battleId)
+          .eq('student_id', user.id)
+          .maybeSingle();
+
+        if (!existingParticipant) {
+          const isHostOrInstructor = battle.created_by === user.id || isInstructor;
+          const isBatchEligible = !battle.batch_id || battle.batch_id === profile?.graduation_period;
+          if (!isHostOrInstructor && !isBatchEligible) {
+            return NextResponse.json(
+              { success: false, error: { code: 'BATTLE_FORBIDDEN', message: 'You are not eligible to submit in this battle.' } },
+              { status: 403 }
+            );
+          }
+
+          if (!isHostOrInstructor) {
+            const { count } = await dbClient
+              .from('coding_battle_participants')
+              .select('*', { count: 'exact', head: true })
+              .eq('battle_id', battleId);
+            const maxLimit = battle.max_participants || 25;
+            if ((count || 0) >= maxLimit) {
+              return NextResponse.json(
+                { success: false, error: { code: 'BATTLE_FULL', message: `This battle has reached its ${maxLimit} participant limit.` } },
+                { status: 409 }
+              );
+            }
+          }
+
+          await dbClient.from('coding_battle_participants').insert({
+            battle_id: battleId,
+            student_id: user.id,
+            score: 0,
+          });
+        }
+      }
+    } else if (!problem.is_published && problem.created_by !== user.id && !isInstructor) {
+      return NextResponse.json(
+        { success: false, error: { code: 'PROBLEM_UNAVAILABLE', message: 'This problem is not published yet.' } },
+        { status: 403 }
+      );
+    }
 
     // Execute Judge Test Cases / MCQ Answer Key (using admin client + 5-min server cache so RLS never blocks hidden keys)
     let tests = getCachedHiddenTests(problemId);
     if (!tests) {
-      const { data: dbTests, error: dbTestsErr } = await adminClient
-        .from('coding_problem_test_cases')
-        .select('input, expected_output, sample_name, is_hidden')
-        .eq('problem_id', problemId)
-        .order('order_index', { ascending: true });
+      let dbTests: any[] | null = null;
+      let dbTestsErr: any = null;
+      if (adminClient) {
+        const res = await adminClient
+          .from('coding_problem_test_cases')
+          .select('input, expected_output, sample_name, is_hidden')
+          .eq('problem_id', problemId)
+          .order('order_index', { ascending: true });
+        dbTests = res.data;
+        dbTestsErr = res.error;
+      }
 
-      if (dbTestsErr) {
-        console.error('[SUBMISSIONS] Failed to fetch hidden test cases via admin client:', dbTestsErr.message);
+      if (!adminClient || dbTestsErr) {
+        if (dbTestsErr) {
+          console.error('[SUBMISSIONS] Failed to fetch hidden test cases via admin client:', dbTestsErr.message);
+        }
         const { data: userTests, error: userTestsErr } = await supabase
           .from('coding_problem_test_cases')
           .select('input, expected_output, sample_name, is_hidden')
@@ -304,22 +386,34 @@ export async function POST(request: Request) {
       }
     }
 
-    const { data, error } = await supabase
+    const submissionPayload = {
+      student_id: user.id,
+      problem_id: problemId,
+      battle_id: finalBattleId,
+      language,
+      source_code: sourceCode,
+      status: result.status,
+      passed_tests: result.passedTests,
+      total_tests: result.totalTests,
+      compiler_output: result.compilerOutput,
+      runtime_output: sanitizedRuntimeOutput,
+    };
+
+    let { data, error } = await dbClient
       .from('coding_submissions')
-      .insert({
-        student_id: user.id,
-        problem_id: problemId,
-        battle_id: finalBattleId,
-        language,
-        source_code: sourceCode,
-        status: result.status,
-        passed_tests: result.passedTests,
-        total_tests: result.totalTests,
-        compiler_output: result.compilerOutput,
-        runtime_output: sanitizedRuntimeOutput,
-      })
+      .insert(submissionPayload)
       .select('id, status, passed_tests, total_tests, compiler_output, runtime_output, created_at')
       .single();
+
+    if (error && adminClient && /invalid api key|jwt|service_role/i.test(error.message || '')) {
+      const fallback = await supabase
+        .from('coding_submissions')
+        .insert(submissionPayload)
+        .select('id, status, passed_tests, total_tests, compiler_output, runtime_output, created_at')
+        .single();
+      data = fallback.data;
+      error = fallback.error;
+    }
 
     let xpAwarded = 0;
     if (result.status === 'ACCEPTED') {
@@ -335,7 +429,7 @@ export async function POST(request: Request) {
       if (finalBattleId) {
         try {
           battleScoreUpdate = await syncBattleParticipantScore({
-            adminClient,
+            adminClient: dbClient,
             battleId: finalBattleId,
             userId: user.id,
             problemId,
@@ -350,7 +444,7 @@ export async function POST(request: Request) {
       (async () => {
         try {
           // 1. Check if already solved
-          const { data: alreadySolved } = await adminClient
+          const { data: alreadySolved } = await dbClient
             .from('student_completed_problems')
             .select('id')
             .eq('student_id', user.id)
@@ -383,8 +477,8 @@ export async function POST(request: Request) {
             tasks.push(awardXpTask);
 
             const updateActivityTask = (async () => {
-              const { data: profile } = await adminClient.from('profiles').select('institution_id').eq('id', user.id).single();
-              const { data: currentActivity } = await adminClient
+              const { data: profile } = await dbClient.from('profiles').select('institution_id').eq('id', user.id).single();
+              const { data: currentActivity } = await dbClient
                 .from('daily_coding_activity')
                 .select('problems_solved')
                 .eq('user_id', user.id)
@@ -392,11 +486,11 @@ export async function POST(request: Request) {
                 .maybeSingle();
 
               if (currentActivity) {
-                await adminClient.from('daily_coding_activity')
+                await dbClient.from('daily_coding_activity')
                   .update({ problems_solved: currentActivity.problems_solved + 1, updated_at: new Date().toISOString() })
                   .eq('user_id', user.id).eq('date', today);
               } else {
-                await adminClient.from('daily_coding_activity')
+                await dbClient.from('daily_coding_activity')
                   .insert({ user_id: user.id, institution_id: profile?.institution_id || null, date: today, problems_solved: 1 });
               }
             })();
@@ -404,7 +498,7 @@ export async function POST(request: Request) {
           }
 
           const updateSolvedTask = (async () => {
-            await adminClient
+            await dbClient
               .from('student_completed_problems')
               .upsert({
                 student_id: user.id,

@@ -1,10 +1,16 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import {
+  getCodeArenaActor,
+  getOptionalAdminClient,
+  publishBattleProblems,
+  sanitizeBattleForViewer,
+  shouldRetryWithAdminClient,
+} from '@/features/code-arena/server';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const { supabase, user } = await getCodeArenaActor();
+  const { supabase, user, isInstructor } = await getCodeArenaActor();
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { data: battle, error } = await supabase
@@ -54,7 +60,8 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       .eq('id', id)
       .single();
 
-    return NextResponse.json({ success: true, data: reloaded || battle, server_now: now.toISOString() });
+    const sanitized = sanitizeBattleForViewer(reloaded || battle, { viewerId: user.id, isInstructor });
+    return NextResponse.json({ success: true, data: sanitized, server_now: now.toISOString() });
   }
 
   // 2. Auto LIVE -> COMPLETED verification on time expiration
@@ -72,10 +79,12 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       .eq('id', id)
       .single();
 
-    return NextResponse.json({ success: true, data: reloaded || battle, server_now: now.toISOString() });
+    const sanitized = sanitizeBattleForViewer(reloaded || battle, { viewerId: user.id, isInstructor });
+    return NextResponse.json({ success: true, data: sanitized, server_now: now.toISOString() });
   }
 
-  return NextResponse.json({ success: true, data: battle, server_now: now.toISOString() });
+  const sanitized = sanitizeBattleForViewer(battle, { viewerId: user.id, isInstructor });
+  return NextResponse.json({ success: true, data: sanitized, server_now: now.toISOString() });
 }
 
 export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
@@ -159,6 +168,8 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       }
     }
 
+    const adminClient = await getOptionalAdminClient();
+
     // 4. Update battle attributes (gracefully strip un-migrated optional branding columns if DB lacks migration 105)
     if (Object.keys(updates).length > 0) {
       const { result: updateRes } = await executeWithMissingColumnFallback({
@@ -168,7 +179,11 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           if (Object.keys(payload).length === 0) {
             return { error: null };
           }
-          return await supabase.from('coding_battles').update(payload).eq('id', id);
+          const primary = await supabase.from('coding_battles').update(payload).eq('id', id);
+          if (primary.error && adminClient && shouldRetryWithAdminClient(primary.error)) {
+            return await adminClient.from('coding_battles').update(payload).eq('id', id);
+          }
+          return primary;
         },
       });
 
@@ -186,7 +201,10 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
         );
       }
 
-      await supabase.from('coding_battle_problems').delete().eq('battle_id', id);
+      const { error: delErr } = await supabase.from('coding_battle_problems').delete().eq('battle_id', id);
+      if (delErr && adminClient && shouldRetryWithAdminClient(delErr)) {
+        await adminClient.from('coding_battle_problems').delete().eq('battle_id', id);
+      }
 
       if (problems.length > 0) {
         const problemLinks = problems.map((p: any, idx: number) => ({
@@ -195,7 +213,19 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
           points: Number(p.points || 100),
           order_index: idx,
         }));
-        await supabase.from('coding_battle_problems').insert(problemLinks);
+        let { error: linkErr } = await supabase.from('coding_battle_problems').insert(problemLinks);
+        if (linkErr && adminClient && shouldRetryWithAdminClient(linkErr)) {
+          const retryLink = await adminClient.from('coding_battle_problems').insert(problemLinks);
+          linkErr = retryLink.error;
+        }
+        if (linkErr) {
+          return NextResponse.json({ success: false, error: { code: 'PROBLEM_LINK_FAILED', message: linkErr.message } }, { status: 400 });
+        }
+        await publishBattleProblems({
+          supabase,
+          adminClient,
+          problemIds: problems.map((p: any) => p.id),
+        });
       }
     }
 
@@ -229,9 +259,14 @@ export async function DELETE(_: Request, { params }: { params: Promise<{ id: str
     return NextResponse.json({ error: 'Cannot delete an active battle. End the battle first.' }, { status: 400 });
   }
 
-  await supabase.from('coding_battle_problems').delete().eq('battle_id', id);
-  await supabase.from('coding_battle_participants').delete().eq('battle_id', id);
-  await supabase.from('coding_battles').delete().eq('id', id);
+  const adminClient = await getOptionalAdminClient();
+  const writerClient = existing.created_by === user.id ? supabase : (adminClient || supabase);
+  await writerClient.from('coding_battle_problems').delete().eq('battle_id', id);
+  await writerClient.from('coding_battle_participants').delete().eq('battle_id', id);
+  const { error: deleteErr } = await writerClient.from('coding_battles').delete().eq('id', id);
+  if (deleteErr && adminClient && writerClient !== adminClient) {
+    await adminClient.from('coding_battles').delete().eq('id', id);
+  }
 
   return NextResponse.json({ success: true, message: 'Battle deleted' });
 }

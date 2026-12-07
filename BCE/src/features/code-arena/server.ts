@@ -35,3 +35,39 @@ export const getCodeArenaActor = cache(async () => {
 export function slugifyProblem(value: string) {
   return value.toLowerCase().trim().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '').slice(0, 100);
 }
+
+export async function getOptionalAdminClient() {
+  try {
+    const { createAdminClient } = await import('@/lib/supabase/server');
+    return await createAdminClient();
+  } catch {
+    return null;
+  }
+}
+
+export { shouldRetryWithAdminClient, sanitizeBattleForViewer } from './lib/battleService';
+
+export async function publishBattleProblems(params: {
+  supabase: any;
+  adminClient?: any;
+  problemIds: string[];
+}): Promise<void> {
+  const uniqueIds = Array.from(new Set(params.problemIds.map((id) => String(id || '').trim()).filter(Boolean)));
+  if (uniqueIds.length === 0) return;
+
+  const adminClient = params.adminClient ?? (await getOptionalAdminClient());
+  const client = adminClient || params.supabase;
+  const { error } = await client
+    .from('coding_problems')
+    .update({ is_published: true })
+    .in('id', uniqueIds)
+    .eq('is_published', false);
+
+  if (error && client !== params.supabase) {
+    await params.supabase
+      .from('coding_problems')
+      .update({ is_published: true })
+      .in('id', uniqueIds)
+      .eq('is_published', false);
+  }
+}

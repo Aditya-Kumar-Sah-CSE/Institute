@@ -135,6 +135,53 @@ export function paginateList<T>(
  * `finished_at` to the exact submission timestamp whenever score improves or was not yet recorded.
  * Guards against out-of-order concurrent write regressions by retrying if a higher score landed concurrently.
  */
+export function shouldHideBattleExplanation({
+  battleStatus,
+  isVirtualPractice = false,
+}: {
+  battleStatus?: string | null;
+  isVirtualPractice?: boolean;
+}): boolean {
+  return battleStatus !== 'COMPLETED' || Boolean(isVirtualPractice);
+}
+
+export function shouldRetryWithAdminClient(
+  error: { code?: string | null; message?: string | null } | null | undefined
+): boolean {
+  if (!error) return false;
+  return error.code === '42501' || /row-level security|permission denied/i.test(error.message || '');
+}
+
+export function sanitizeBattleForViewer<T extends Record<string, any>>(
+  battle: T,
+  options: { viewerId?: string | null; isInstructor?: boolean }
+): T {
+  const canInspectDraftAnswers = Boolean(
+    battle?.status === 'COMPLETED' ||
+      options.isInstructor ||
+      (options.viewerId && battle?.created_by === options.viewerId)
+  );
+  if (canInspectDraftAnswers || !Array.isArray(battle?.coding_battle_problems)) {
+    return battle;
+  }
+
+  return {
+    ...battle,
+    coding_battle_problems: battle.coding_battle_problems.map((link: any) =>
+      link?.coding_problems
+        ? {
+            ...link,
+            coding_problems: {
+              ...link.coding_problems,
+              explanation: null,
+              follow_up: null,
+            },
+          }
+        : link
+    ),
+  };
+}
+
 export async function syncBattleParticipantScore(args: {
   adminClient: any;
   battleId: string;

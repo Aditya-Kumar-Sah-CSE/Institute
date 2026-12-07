@@ -49,6 +49,7 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
       .eq('is_hidden', false)
       .order('order_index', { ascending: true });
 
+    const canRevealExplanation = battle.status === 'COMPLETED';
     problemsWithSamples = problems.map((p: any) => {
       const problemSamples = (allSamples || [])
         .filter((s: any) => s.problem_id === p.id)
@@ -62,6 +63,8 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
         }));
       return {
         ...p,
+        explanation: canRevealExplanation ? p.explanation : null,
+        follow_up: canRevealExplanation ? p.follow_up : null,
         samples: problemSamples,
         examples: problemSamples,
       };

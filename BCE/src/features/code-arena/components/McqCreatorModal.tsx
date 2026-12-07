@@ -3,8 +3,15 @@
 import { useState } from 'react';
 import Button from '@/components/ui/Button';
 import Card from '@/components/ui/Card';
-import { Check, CheckSquare, CircleDot, ListChecks, Sparkles, X } from 'lucide-react';
-import { MCQ_OPTION_LABELS, type McqSelectionMode } from '../lib/mcq';
+import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
+import { Check, CheckSquare, CircleDot, Code2, Eye, ListChecks, Plus, Sparkles, X } from 'lucide-react';
+import {
+  buildMcqQuestionWithCode,
+  formatMcqCodeFence,
+  MCQ_CODE_LANGUAGES,
+  MCQ_OPTION_LABELS,
+  type McqSelectionMode,
+} from '../lib/mcq';
 
 interface McqCreatorModalProps {
   onClose: () => void;
@@ -15,6 +22,9 @@ export default function McqCreatorModal({ onClose, onCreated }: McqCreatorModalP
   const [selectionMode, setSelectionMode] = useState<McqSelectionMode>('single');
   const [title, setTitle] = useState('');
   const [question, setQuestion] = useState('');
+  const [codeLanguage, setCodeLanguage] = useState<string>('c');
+  const [codeSnippet, setCodeSnippet] = useState('');
+  const [showPreview, setShowPreview] = useState(false);
   const [difficulty, setDifficulty] = useState<'EASY' | 'MEDIUM' | 'HARD'>('EASY');
   const [points, setPoints] = useState<number>(50);
   const [options, setOptions] = useState<[string, string, string, string]>(['', '', '', '']);
@@ -50,13 +60,37 @@ export default function McqCreatorModal({ onClose, onCreated }: McqCreatorModalP
     });
   };
 
+  const handleInsertCodeBlock = () => {
+    const fenced = formatMcqCodeFence(codeLanguage, codeSnippet);
+    if (!fenced) return;
+    setQuestion((prev) => (prev.trim() ? `${prev.replace(/\s+$/, '')}\n\n${fenced}` : fenced));
+    setCodeSnippet('');
+    setShowPreview(true);
+  };
+
+  const handleCodeKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
+    if (e.key === 'Tab') {
+      e.preventDefault();
+      const target = e.currentTarget;
+      const start = target.selectionStart;
+      const end = target.selectionEnd;
+      const nextValue = `${codeSnippet.slice(0, start)}  ${codeSnippet.slice(end)}`;
+      setCodeSnippet(nextValue);
+      requestAnimationFrame(() => {
+        target.selectionStart = target.selectionEnd = start + 2;
+      });
+    }
+  };
+
+  const composedQuestionPreview = buildMcqQuestionWithCode(question, codeLanguage, codeSnippet);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    const trimmedQuestion = question.trim();
+    const trimmedQuestion = buildMcqQuestionWithCode(question, codeLanguage, codeSnippet).trim();
     if (!trimmedQuestion) {
-      setError('Please enter the MCQ question.');
+      setError('Please enter the MCQ question or code snippet.');
       return;
     }
     const trimmedOptions = options.map((opt) => opt.trim());
@@ -277,13 +311,34 @@ export default function McqCreatorModal({ onClose, onCreated }: McqCreatorModalP
 
           {/* Question Prompt */}
           <div>
-            <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>
-              Question Prompt <span style={{ color: '#f87171' }}>*</span>
-            </label>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px', gap: '8px', flexWrap: 'wrap' }}>
+              <label style={{ fontSize: 'var(--text-xs)', fontWeight: 600 }}>
+                Question Prompt <span style={{ color: '#f87171' }}>*</span>
+              </label>
+              <button
+                type="button"
+                onClick={() => setShowPreview((prev) => !prev)}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  padding: '4px 10px',
+                  borderRadius: '9999px',
+                  fontSize: '11px',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: showPreview ? 'rgba(6, 182, 212, 0.16)' : 'rgba(255,255,255,0.04)',
+                  border: showPreview ? '1px solid rgba(6, 182, 212, 0.5)' : '1px solid var(--glass-border)',
+                  color: showPreview ? 'var(--neon-cyan)' : 'var(--text-secondary)',
+                }}
+              >
+                <Eye size={12} /> {showPreview ? 'Hide Preview' : 'Preview Formatted UI'}
+              </button>
+            </div>
             <textarea
               rows={3}
-              required
-              placeholder="Write the MCQ question or code snippet (Markdown supported)..."
+              required={!codeSnippet.trim()}
+              placeholder="Write the MCQ question prompt (e.g. What is the output of the following C code?)..."
               value={question}
               onChange={(e) => setQuestion(e.target.value)}
               style={{
@@ -299,6 +354,115 @@ export default function McqCreatorModal({ onClose, onCreated }: McqCreatorModalP
               }}
             />
           </div>
+
+          {/* Formatted Code Snippet Builder (C / C++ / Java / Python / Other) */}
+          <div
+            style={{
+              padding: '12px',
+              borderRadius: '10px',
+              background: 'rgba(15, 23, 42, 0.45)',
+              border: '1px solid var(--glass-border)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: '8px',
+            }}
+          >
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--neon-cyan)' }}>
+                <Code2 size={14} /> Optional Code Block (C / C++ / Java / Other)
+              </div>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                <select
+                  aria-label="Code snippet language"
+                  value={codeLanguage}
+                  onChange={(e) => setCodeLanguage(e.target.value)}
+                  style={{
+                    padding: '5px 10px',
+                    borderRadius: '6px',
+                    background: 'var(--bg-card)',
+                    border: '1px solid var(--glass-border)',
+                    color: 'var(--text-main)',
+                    fontSize: '12px',
+                    fontWeight: 600,
+                    outline: 'none',
+                  }}
+                >
+                  {MCQ_CODE_LANGUAGES.map((lang) => (
+                    <option key={lang.value} value={lang.value}>
+                      {lang.label}
+                    </option>
+                  ))}
+                </select>
+                {codeSnippet.trim() && (
+                  <button
+                    type="button"
+                    onClick={handleInsertCodeBlock}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      padding: '5px 10px',
+                      borderRadius: '6px',
+                      fontSize: '11px',
+                      fontWeight: 700,
+                      cursor: 'pointer',
+                      background: 'rgba(16, 185, 129, 0.14)',
+                      border: '1px solid rgba(16, 185, 129, 0.45)',
+                      color: '#34d399',
+                    }}
+                  >
+                    <Plus size={12} /> Insert into Prompt
+                  </button>
+                )}
+              </div>
+            </div>
+            <textarea
+              rows={5}
+              value={codeSnippet}
+              onChange={(e) => setCodeSnippet(e.target.value)}
+              onKeyDown={handleCodeKeyDown}
+              spellCheck={false}
+              placeholder={`#include <stdio.h>\nint main() {\n  int a = 0, b = 5;\n  if (a && ++b) b += 10;\n  printf("%d", b);\n  return 0;\n}`}
+              style={{
+                width: '100%',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                background: '#0b0f19',
+                border: '1px solid rgba(148, 163, 184, 0.22)',
+                color: '#e2e8f0',
+                fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace',
+                fontSize: '12.5px',
+                lineHeight: 1.55,
+                outline: 'none',
+                resize: 'vertical',
+              }}
+            />
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>
+              Syntax-highlighted automatically in battles. Code entered here is attached to your question on save (or click &quot;Insert into Prompt&quot; to add multiple snippets).
+            </span>
+          </div>
+
+          {showPreview && (
+            <div
+              style={{
+                padding: '12px 14px',
+                borderRadius: '10px',
+                background: 'var(--bg-card)',
+                border: '1px solid rgba(6, 182, 212, 0.35)',
+              }}
+            >
+              <div style={{ fontSize: '11px', fontWeight: 800, color: 'var(--neon-cyan)', textTransform: 'uppercase', letterSpacing: '0.5px', marginBottom: '8px' }}>
+                Formatted Student Preview
+              </div>
+              {composedQuestionPreview ? (
+                <MarkdownRenderer content={composedQuestionPreview} compact={false} />
+              ) : (
+                <span style={{ fontSize: '12px', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+                  Enter a question or code snippet above to preview formatting.
+                </span>
+              )}
+            </div>
+          )}
 
           {/* 4 Options */}
           <div>

@@ -2,9 +2,8 @@
 
 import { useState, useRef, useEffect } from 'react';
 import DOMPurify from 'dompurify';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
 import type { CodeLanguage } from '../types';
+import { isHtmlProblemMarkup } from '../lib/mcq';
 import {
   FileText,
   ListChecks,
@@ -251,8 +250,7 @@ const PROBLEM_STATEMENT_STYLES = `
     line-height: 1.6 !important;
     text-shadow: none !important;
   }
-  .problem-statement-body pre, 
-  .problem-statement-body code {
+  .problem-statement-body pre {
     white-space: pre-wrap !important;
     word-break: break-word !important;
     max-width: 100% !important;
@@ -261,6 +259,23 @@ const PROBLEM_STATEMENT_STYLES = `
     border-radius: 4px !important;
     padding: 8px 12px !important;
     font-family: monospace !important;
+    color: var(--text-main) !important;
+  }
+  .problem-statement-body code {
+    white-space: pre-wrap !important;
+    word-break: break-word !important;
+    max-width: 100% !important;
+    background: rgba(148, 163, 184, 0.14) !important;
+    border: 1px solid var(--glass-border) !important;
+    border-radius: 4px !important;
+    padding: 1px 6px !important;
+    font-family: monospace !important;
+    color: var(--neon-cyan, #0891b2) !important;
+  }
+  .problem-statement-body pre code {
+    background: transparent !important;
+    border: none !important;
+    padding: 0 !important;
     color: var(--text-main) !important;
   }
   .problem-statement-body code.math-formula {
@@ -641,8 +656,45 @@ function SafeContentRenderer({ rawContent, isMainStatement = false }: { rawConte
     );
   }
 
-  // Process math variables inside raw content
-  const processedMath = cleanMathNotationHtml(rawContent.trim());
+  const trimmedRaw = rawContent.trim();
+  const hasHtml = isHtmlProblemMarkup(trimmedRaw);
+
+  if (!hasHtml) {
+    // Preserve Markdown fenced code blocks (C/C++/Java/Python `#include <stdio.h>`, `$`, `\n`, etc.) untouched
+    const markdownContent = trimmedRaw
+      .split(/(```[\s\S]*?```)/g)
+      .map((segment) => (segment.startsWith('```') ? segment : cleanMathNotationText(segment)))
+      .join('');
+
+    return (
+      <div
+        ref={containerRef}
+        className="problem-statement-markdown"
+        style={{ fontSize: 'var(--text-sm)', lineHeight: '1.65', color: 'var(--text-main)' }}
+      >
+        <style
+          dangerouslySetInnerHTML={{
+            __html: `
+              .problem-statement-markdown :not(pre) > code {
+                display: inline !important;
+                padding: 1px 6px !important;
+                border-radius: 5px !important;
+                background: rgba(148, 163, 184, 0.16) !important;
+                border: 1px solid rgba(148, 163, 184, 0.28) !important;
+                color: var(--neon-cyan, #0891b2) !important;
+                font-size: 0.9em !important;
+                vertical-align: baseline !important;
+              }
+            `,
+          }}
+        />
+        <MarkdownRenderer content={markdownContent} />
+      </div>
+    );
+  }
+
+  // Process math variables inside HTML statements
+  const processedMath = cleanMathNotationHtml(trimmedRaw);
   let contentToRender = processedMath;
 
   // Fix image URLs: handle all Codeforces relative paths
@@ -655,9 +707,7 @@ function SafeContentRenderer({ rawContent, isMainStatement = false }: { rawConte
     '$1https://codeforces.com$2$3'
   );
 
-  const hasHtml = /<[a-z][\s\S]*>/i.test(contentToRender);
-
-  if (hasHtml) {
+  {
     let cleanHtml = contentToRender;
     if (typeof window !== 'undefined') {
       const parser = new DOMParser();
@@ -704,11 +754,10 @@ function SafeContentRenderer({ rawContent, isMainStatement = false }: { rawConte
     );
   }
 
-  // Fallback to Markdown or plain text
+  // Unreachable; HTML returns directly above. Keep fallback clean for type narrowing.
   return (
-    <div ref={containerRef} className="problem-statement-body" style={{ fontSize: 'var(--text-sm)', lineHeight: '1.65', color: 'var(--text-main)' }}>
-      <style dangerouslySetInnerHTML={{ __html: PROBLEM_STATEMENT_STYLES }} />
-      <ReactMarkdown remarkPlugins={[remarkGfm]}>{contentToRender}</ReactMarkdown>
+    <div ref={containerRef} className="problem-statement-markdown" style={{ fontSize: 'var(--text-sm)', lineHeight: '1.65', color: 'var(--text-main)' }}>
+      <MarkdownRenderer content={trimmedRaw} />
     </div>
   );
 }
@@ -872,7 +921,15 @@ I can help you with:
 Please select one of the action chips above or ask a more specific question about standard library functions or debugging logic!`;
 };
 
-export default function ProblemStatementRenderer({ problem, onScrollToBottom }: { problem: ProblemData; onScrollToBottom?: () => void }) {
+export default function ProblemStatementRenderer({
+  problem,
+  onScrollToBottom,
+  hideExplanation = false,
+}: {
+  problem: ProblemData;
+  onScrollToBottom?: () => void;
+  hideExplanation?: boolean;
+}) {
   const [showVideoSolution, setShowVideoSolution] = useState(false);
   const [showTextSolution, setShowTextSolution] = useState(false);
 
@@ -1469,7 +1526,7 @@ export default function ProblemStatementRenderer({ problem, onScrollToBottom }: 
       )}
 
       {/* Notes / Explanation Section */}
-      {problem.explanation && (
+      {!hideExplanation && problem.explanation && (
         <section data-agent-problem-section="explanation" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', borderLeft: '3px solid var(--neon-purple)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
             <FileText size={14} style={{ color: 'var(--neon-purple)' }} /> Notes (Explanation)
@@ -1631,7 +1688,7 @@ export default function ProblemStatementRenderer({ problem, onScrollToBottom }: 
         <div className="ai-chat-messages" ref={chatContainerRef}>
           {chatMessages.map((msg, idx) => (
             <div key={idx} className={`ai-message ${msg.sender}`}>
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{msg.text}</ReactMarkdown>
+              <MarkdownRenderer content={msg.text} compact />
             </div>
           ))}
           {isTyping && (

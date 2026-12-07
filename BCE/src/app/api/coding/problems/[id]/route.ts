@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient } from '@/features/code-arena/server';
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await params;
-    const { supabase, user } = await getCodeArenaActor();
+    const { supabase, user, isInstructor } = await getCodeArenaActor();
     if (!user) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
@@ -62,8 +62,23 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       };
     }
 
+    // Hide explanations/follow_up when this problem belongs to an active non-completed battle
+    let hideExplanation = false;
+    if (!isInstructor && problem.created_by !== user.id) {
+      const adminClient = await getOptionalAdminClient();
+      const { data: activeLinks } = await (adminClient || supabase)
+        .from('coding_battle_problems')
+        .select('coding_battles!inner(status)')
+        .eq('problem_id', id)
+        .in('coding_battles.status', ['LOBBY', 'SCHEDULED', 'LIVE'])
+        .limit(1);
+      hideExplanation = Array.isArray(activeLinks) && activeLinks.length > 0;
+    }
+
     const normalizedData = {
       ...problem,
+      explanation: hideExplanation ? null : problem.explanation,
+      follow_up: hideExplanation ? null : problem.follow_up,
       statement: problem.description,
       inputDescription: problem.input_format,
       outputDescription: problem.output_format,

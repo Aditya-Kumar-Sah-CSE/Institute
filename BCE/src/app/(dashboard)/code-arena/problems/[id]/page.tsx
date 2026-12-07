@@ -2,7 +2,8 @@ import { Suspense } from 'react';
 import { notFound } from 'next/navigation';
 import { ArrowLeft, Trophy } from 'lucide-react';
 import Link from 'next/link';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient } from '@/features/code-arena/server';
+import { isMcqProblem } from '@/features/code-arena/lib/mcq';
 import ProblemStatementRenderer from '@/features/code-arena/components/ProblemStatementRenderer';
 import CodeEditor from '@/features/code-arena/components/CodeEditor';
 import ResizableIdeLayout from '@/features/code-arena/components/ResizableIdeLayout';
@@ -91,7 +92,7 @@ export default async function CodeProblemPage({ params, searchParams }: { params
   const { id } = await params;
   const search = await searchParams;
   const sheetId = search?.sheet;
-  const { supabase, user } = await getCodeArenaActor();
+  const { supabase, user, isInstructor } = await getCodeArenaActor();
   if (!user) return null;
 
   const { data: profile } = await supabase
@@ -248,15 +249,28 @@ export default async function CodeProblemPage({ params, searchParams }: { params
   } : null;
 
   const pAny = problem as any;
+  let hideSensitiveExplanation = !isInstructor && problem.created_by !== user.id && isMcqProblem(problem) && !hasSolved;
+  if (!hideSensitiveExplanation && !isInstructor && problem.created_by !== user.id) {
+    const adminClient = await getOptionalAdminClient();
+    const { data: activeLinks } = await (adminClient || supabase)
+      .from('coding_battle_problems')
+      .select('coding_battles!inner(status)')
+      .eq('problem_id', id)
+      .in('coding_battles.status', ['LOBBY', 'SCHEDULED', 'LIVE'])
+      .limit(1);
+    hideSensitiveExplanation = Array.isArray(activeLinks) && activeLinks.length > 0;
+  }
+
   let problemData = {
     ...problem,
+    explanation: hideSensitiveExplanation ? null : problem.explanation,
     samples: samples || [],
     constraintTestCase,
     hasSolved,
     hasAttempted,
     starterCode: pAny.starter_code || null,
     hints: pAny.hints || [],
-    follow_up: pAny.follow_up || null,
+    follow_up: hideSensitiveExplanation ? null : (pAny.follow_up || null),
     is_premium: !!pAny.is_premium,
     examples: pAny.examples || [],
     text_solution,
