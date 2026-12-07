@@ -773,4 +773,7 @@ test('28. Migration 157 SQL defines required constraints, atomic RPCs, tightened
   assert.match(sql, /idx_coding_battle_participants_leaderboard/);
   assert.match(sql, /idx_coding_submissions_battle_student_created/);
   assert.match(sql, /idx_coding_submissions_battle_pending/);
+  assert.match(sql, /code_arena_is_battle_creator\(battle_id,\s*auth\.uid\(\)\)/);
+  assert.doesNotMatch(sql, /code_arena_is_battle_creator\(battle_id\)/);
+  assert.doesNotMatch(sql, /\bcp\.points\b|\bc\.total_xp_earned\b|\bc\.accuracy_percentage\b|\bc\.problems_solved\b|\bcb\.organizer_logo_url\b|\bcb\.signature_url\b/);
 });

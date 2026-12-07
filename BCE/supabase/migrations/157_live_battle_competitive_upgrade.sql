@@ -11,6 +11,11 @@ ALTER TABLE public.coding_battles
   CHECK (status IN ('DRAFT', 'LOBBY', 'SCHEDULED', 'LIVE', 'FINALIZING', 'COMPLETED', 'CANCELLED'));
 
 ALTER TABLE public.coding_battles
+  ADD COLUMN IF NOT EXISTS organizer_name TEXT,
+  ADD COLUMN IF NOT EXISTS organizer_logo TEXT,
+  ADD COLUMN IF NOT EXISTS instructor_name TEXT,
+  ADD COLUMN IF NOT EXISTS instructor_designation TEXT,
+  ADD COLUMN IF NOT EXISTS instructor_signature TEXT,
   ADD COLUMN IF NOT EXISTS host_mode TEXT NOT NULL DEFAULT 'SPECTATOR'
     CHECK (host_mode IN ('SPECTATOR', 'PARTICIPANT')),
   ADD COLUMN IF NOT EXISTS scoring_mode TEXT NOT NULL DEFAULT 'POINTS'
@@ -48,6 +53,24 @@ CREATE TABLE IF NOT EXISTS public.coding_battle_admins (
 
 ALTER TABLE public.coding_battle_admins ENABLE ROW LEVEL SECURITY;
 
+CREATE OR REPLACE FUNCTION public.code_arena_is_battle_creator(battle_uuid UUID, user_uuid UUID)
+RETURNS BOOLEAN
+LANGUAGE SQL
+STABLE
+SECURITY DEFINER
+SET search_path = pg_catalog, public
+AS $$
+  SELECT EXISTS (
+    SELECT 1
+    FROM public.coding_battles b
+    WHERE b.id = battle_uuid
+      AND b.created_by = user_uuid
+  );
+$$;
+
+REVOKE ALL ON FUNCTION public.code_arena_is_battle_creator(UUID, UUID) FROM PUBLIC;
+GRANT EXECUTE ON FUNCTION public.code_arena_is_battle_creator(UUID, UUID) TO authenticated, service_role;
+
 CREATE OR REPLACE FUNCTION public.code_arena_is_battle_host_or_admin(p_battle_id UUID)
 RETURNS BOOLEAN
 LANGUAGE SQL
@@ -77,19 +100,25 @@ CREATE POLICY "Battle creators and explicit admins view admin roster"
   ON public.coding_battle_admins FOR SELECT
   USING (
     user_id = auth.uid()
-    OR public.code_arena_is_battle_creator(battle_id)
+    OR public.code_arena_is_battle_creator(battle_id, auth.uid())
   );
 
 DROP POLICY IF EXISTS "Battle creators manage explicit battle admins" ON public.coding_battle_admins;
 CREATE POLICY "Battle creators manage explicit battle admins"
   ON public.coding_battle_admins FOR ALL
-  USING (public.code_arena_is_battle_creator(battle_id))
-  WITH CHECK (public.code_arena_is_battle_creator(battle_id));
+  USING (public.code_arena_is_battle_creator(battle_id, auth.uid()))
+  WITH CHECK (public.code_arena_is_battle_creator(battle_id, auth.uid()));
 
 -- ============================================================================
 -- 3. Participant Competitive Metrics & Eligibility (`coding_battle_participants`)
 -- ============================================================================
 ALTER TABLE public.coding_battle_participants
+  ADD COLUMN IF NOT EXISTS suspicious_paste_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS tab_switch_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS focus_loss_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS devtools_count INTEGER NOT NULL DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS suspicious_log TEXT[] NOT NULL DEFAULT '{}',
+  ADD COLUMN IF NOT EXISTS is_flagged BOOLEAN NOT NULL DEFAULT FALSE,
   ADD COLUMN IF NOT EXISTS solved_count INTEGER NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS penalty_minutes INTEGER NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS attempts_count INTEGER NOT NULL DEFAULT 0,
@@ -190,12 +219,37 @@ CREATE POLICY "Final battle standings readable only after completion or by host"
 -- ============================================================================
 -- 5. Certificate Security & Tier Classification (`certificates`)
 -- ============================================================================
+-- Ensure prerequisite columns from Migrations 105/106/107 exist before creating indexes or RPCs
 ALTER TABLE public.certificates
+  ADD COLUMN IF NOT EXISTS battle_id UUID REFERENCES public.coding_battles(id) ON DELETE CASCADE,
+  ADD COLUMN IF NOT EXISTS certificate_code TEXT,
+  ADD COLUMN IF NOT EXISTS accuracy NUMERIC DEFAULT 100,
+  ADD COLUMN IF NOT EXISTS duration_minutes INTEGER DEFAULT 0,
+  ADD COLUMN IF NOT EXISTS signature_type TEXT NOT NULL DEFAULT 'default',
+  ADD COLUMN IF NOT EXISTS signature_name TEXT DEFAULT 'Aditya Kumar Sah',
+  ADD COLUMN IF NOT EXISTS signature_designation TEXT DEFAULT 'The Developer & The Coder',
+  ADD COLUMN IF NOT EXISTS signature_image_url TEXT,
+  ADD COLUMN IF NOT EXISTS instructor_signature TEXT,
+  ADD COLUMN IF NOT EXISTS organizer_logo TEXT,
   ADD COLUMN IF NOT EXISTS certificate_type TEXT NOT NULL DEFAULT 'PARTICIPATION'
     CHECK (certificate_type IN ('PARTICIPATION', 'WINNER', 'COURSE', 'SHEET')),
   ADD COLUMN IF NOT EXISTS achievement_tier TEXT NOT NULL DEFAULT 'PARTICIPANT'
     CHECK (achievement_tier IN ('RANK_1', 'RANK_2', 'RANK_3', 'WINNER', 'PARTICIPANT')),
   ADD COLUMN IF NOT EXISTS is_winner BOOLEAN NOT NULL DEFAULT FALSE;
+
+DO $$
+BEGIN
+  IF EXISTS (
+    SELECT 1 FROM information_schema.tables
+    WHERE table_schema = 'public' AND table_name = 'coding_sheets'
+  ) THEN
+    ALTER TABLE public.certificates
+      ADD COLUMN IF NOT EXISTS sheet_id UUID REFERENCES public.coding_sheets(id) ON DELETE CASCADE;
+  ELSE
+    ALTER TABLE public.certificates
+      ADD COLUMN IF NOT EXISTS sheet_id UUID;
+  END IF;
+END $$;
 
 CREATE UNIQUE INDEX IF NOT EXISTS idx_certificates_battle_user_unique
   ON public.certificates(user_id, battle_id)
@@ -213,6 +267,7 @@ CREATE UNIQUE INDEX IF NOT EXISTS idx_certificates_code_unique
 DROP POLICY IF EXISTS "Anyone can view certificates" ON public.certificates;
 DROP POLICY IF EXISTS "Users can view their own certificates" ON public.certificates;
 DROP POLICY IF EXISTS "Instructors and admins can view all certificates" ON public.certificates;
+DROP POLICY IF EXISTS "Battle hosts and instructors view relevant certificates" ON public.certificates;
 
 CREATE POLICY "Users can view their own certificates"
   ON public.certificates FOR SELECT
@@ -225,12 +280,13 @@ CREATE POLICY "Battle hosts and instructors view relevant certificates"
     OR EXISTS (
       SELECT 1 FROM public.profiles p
       WHERE p.id = auth.uid()
-        AND p.role IN ('SUPER_ADMIN', 'ADMIN', 'DEVELOPER')
+        AND LOWER(COALESCE(p.role, '')) IN ('super_admin', 'superadmin', 'admin', 'developer')
     )
   );
 
 -- 6b. Coding Submissions: keep practice/sheet public stats working, lock battle submissions during active battles
 DROP POLICY IF EXISTS "Code Arena students view own submissions" ON public.coding_submissions;
+DROP POLICY IF EXISTS "Code Arena submissions scoped safely" ON public.coding_submissions;
 CREATE POLICY "Code Arena submissions scoped safely"
   ON public.coding_submissions FOR SELECT
   USING (
@@ -248,6 +304,7 @@ CREATE POLICY "Code Arena submissions scoped safely"
 
 -- 6c. Battle Participants: hide live roster/scores/violation logs from competing participants until COMPLETED
 DROP POLICY IF EXISTS "Code Arena participants view battle roster" ON public.coding_battle_participants;
+DROP POLICY IF EXISTS "Code Arena participants view roster safely" ON public.coding_battle_participants;
 CREATE POLICY "Code Arena participants view roster safely"
   ON public.coding_battle_participants FOR SELECT
   USING (
@@ -436,9 +493,8 @@ BEGIN
 
   -- Compute deterministic per-problem & per-participant standings
   WITH battle_probs AS (
-    SELECT cbp.problem_id, COALESCE(cbp.points, cp.points, 100) AS problem_points
+    SELECT cbp.problem_id, COALESCE(cbp.points, 100) AS problem_points
     FROM public.coding_battle_problems cbp
-    JOIN public.coding_problems cp ON cp.id = cbp.problem_id
     WHERE cbp.battle_id = p_battle_id
   ),
   pre_deadline_subs AS (
@@ -574,7 +630,11 @@ BEGIN
 
   UPDATE public.coding_battles
   SET status = 'COMPLETED',
-      end_time = LEAST(COALESCE(end_time, v_now), v_now),
+      end_time = CASE
+        WHEN start_time IS NOT NULL AND LEAST(COALESCE(end_time, v_now), v_now) <= start_time
+          THEN GREATEST(v_now, start_time + INTERVAL '1 second')
+        ELSE LEAST(COALESCE(end_time, v_now), v_now)
+      END,
       finalized_at = v_now
   WHERE id = p_battle_id;
 
@@ -629,9 +689,9 @@ AS $$
     c.battle_id,
     c.sheet_id,
     c.course_rank,
-    c.total_xp_earned,
-    c.accuracy_percentage,
-    c.problems_solved,
+    c.xp_earned,
+    COALESCE(c.accuracy, 100)::NUMERIC,
+    c.tasks_completed,
     COALESCE(c.certificate_type, CASE WHEN COALESCE(c.course_rank, 999) BETWEEN 1 AND 3 THEN 'WINNER' ELSE 'PARTICIPATION' END),
     COALESCE(c.achievement_tier, CASE
       WHEN c.course_rank = 1 THEN 'RANK_1'
@@ -645,11 +705,11 @@ AS $$
     cs.title,
     cb.title,
     cb.status,
-    cb.organizer_name,
-    cb.organizer_logo_url,
-    cb.instructor_name,
-    cb.instructor_designation,
-    cb.signature_url
+    COALESCE(cb.organizer_name, c.company_name),
+    COALESCE(cb.organizer_logo, c.organizer_logo),
+    COALESCE(cb.instructor_name, c.signature_name),
+    COALESCE(cb.instructor_designation, c.signature_designation),
+    COALESCE(cb.instructor_signature, c.signature_image_url, c.instructor_signature)
   FROM public.certificates c
   LEFT JOIN public.profiles p ON p.id = c.user_id
   LEFT JOIN public.courses co ON co.id = c.course_id
