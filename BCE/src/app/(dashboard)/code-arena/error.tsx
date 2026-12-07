@@ -23,39 +23,38 @@ export default function CodeArenaError({
       minHeight: '65vh',
       padding: '24px 16px',
       textAlign: 'center',
-      background: 'var(--bg-secondary)',
-      border: '1px solid var(--glass-border)',
-      borderRadius: '16px',
+      background: 'var(--card)',
+      border: '1px solid var(--border)',
+      borderRadius: 'var(--radius-xl)',
       gap: '16px',
       margin: '24px auto',
       width: '100%',
       maxWidth: '600px',
-      boxSizing: 'border-box'
+      boxSizing: 'border-box',
+      boxShadow: 'var(--shadow-md)'
     }}>
       <h2 style={{
         fontSize: 'clamp(1.5rem, 5vw, 2rem)',
-        fontWeight: 'bold',
-        background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-        WebkitBackgroundClip: 'text',
-        WebkitTextFillColor: 'transparent',
+        fontWeight: 700,
+        color: 'var(--foreground)',
         margin: 0
       }}>
         Code Arena Offline
       </h2>
-      <p style={{ color: 'var(--text-secondary)', maxWidth: '500px', lineHeight: '1.6', margin: 0, fontSize: '0.95rem' }}>
+      <p style={{ color: 'var(--muted-foreground)', maxWidth: '500px', lineHeight: '1.6', margin: 0, fontSize: '0.95rem' }}>
         The Arena or Compiler module is temporarily unavailable or experiencing high traffic. The rest of Debuggerzz remains fully functional. You can try restarting the arena workspace.
       </p>
       {error.message && (
         <pre style={{
-          background: 'rgba(0,0,0,0.3)',
+          background: 'var(--destructive-subtle)',
           padding: '12px 16px',
-          borderRadius: '8px',
-          fontFamily: 'monospace',
+          borderRadius: 'var(--radius-md)',
+          fontFamily: 'var(--font-code)',
           fontSize: '0.82rem',
-          color: 'var(--neon-pink)',
+          color: 'var(--destructive)',
           maxWidth: '100%',
           overflowX: 'auto',
-          border: '1px solid rgba(239, 68, 68, 0.2)',
+          border: '1px solid var(--destructive-border)',
           margin: 0,
           boxSizing: 'border-box',
           whiteSpace: 'pre-wrap',

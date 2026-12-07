@@ -261,17 +261,17 @@ export default function BattleLobby({
       >
         <div
           style={{
-            width: '64px',
-            height: '64px',
-            borderRadius: '50%',
-            background: 'linear-gradient(135deg, rgba(6,182,212,0.2), rgba(59,130,246,0.2))',
-            color: 'var(--neon-cyan)',
+            width: '60px',
+            height: '60px',
+            borderRadius: 'var(--radius-lg)',
+            background: 'var(--subtle-green)',
+            color: 'var(--primary)',
             display: 'grid',
             placeItems: 'center',
-            border: '1px solid var(--neon-cyan)',
+            border: '1px solid var(--subtle-green-border)',
           }}
         >
-          <Swords size={32} />
+          <Swords size={28} />
         </div>
 
         <div>
@@ -281,9 +281,10 @@ export default function BattleLobby({
               alignItems: 'center',
               gap: '6px',
               padding: '4px 12px',
-              borderRadius: '12px',
-              background: 'rgba(6,182,212,0.1)',
-              color: 'var(--neon-cyan)',
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--subtle-green)',
+              border: '1px solid var(--subtle-green-border)',
+              color: 'var(--primary)',
               fontSize: 'var(--text-xs)',
               fontWeight: 700,
               marginBottom: 'var(--space-xs)',
@@ -291,10 +292,10 @@ export default function BattleLobby({
           >
             <Swords size={14} /> LOBBY WAITING ROOM
           </div>
-          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 800, margin: '4px 0' }}>
+          <h1 style={{ fontSize: 'var(--text-2xl)', fontWeight: 700, margin: '4px 0', color: 'var(--foreground)' }}>
             {battle.title}
           </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: 'var(--text-sm)', margin: 0 }}>
+          <p style={{ color: 'var(--muted-foreground)', fontSize: 'var(--text-sm)', margin: 0 }}>
             {battle.description || 'Get ready! The host will start the battle soon.'}
           </p>
         </div>
@@ -327,41 +328,41 @@ export default function BattleLobby({
         >
           <div
             style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid var(--glass-border)',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
               borderRadius: 'var(--radius-md)',
               padding: 'var(--space-md)',
             }}
           >
-            <Code2 size={18} style={{ color: 'var(--neon-cyan)', marginBottom: '4px' }} />
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Problems</div>
-            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 800 }}>{problemsCount}</div>
-          </div>
-
-  <div
-            style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid var(--glass-border)',
-              borderRadius: 'var(--radius-md)',
-              padding: 'var(--space-md)',
-            }}
-          >
-            <Clock size={18} style={{ color: 'var(--neon-purple)', marginBottom: '4px' }} />
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Duration</div>
-            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 800 }}>{battle.duration_minutes} Mins</div>
+            <Code2 size={18} style={{ color: 'var(--primary)', marginBottom: '4px' }} />
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted-foreground)' }}>Problems</div>
+            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--foreground)' }}>{problemsCount}</div>
           </div>
 
           <div
             style={{
-              background: 'rgba(255,255,255,0.03)',
-              border: '1px solid var(--glass-border)',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
               borderRadius: 'var(--radius-md)',
               padding: 'var(--space-md)',
             }}
           >
-            <Users size={18} style={{ color: 'var(--neon-emerald)', marginBottom: '4px' }} />
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Participants</div>
-            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 800 }}>
+            <Clock size={18} style={{ color: 'var(--primary)', marginBottom: '4px' }} />
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted-foreground)' }}>Duration</div>
+            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--foreground)' }}>{battle.duration_minutes} Mins</div>
+          </div>
+
+          <div
+            style={{
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
+              borderRadius: 'var(--radius-md)',
+              padding: 'var(--space-md)',
+            }}
+          >
+            <Users size={18} style={{ color: 'var(--primary)', marginBottom: '4px' }} />
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted-foreground)' }}>Participants</div>
+            <div style={{ fontSize: 'var(--text-lg)', fontWeight: 700, color: 'var(--foreground)' }}>
               {participantCount} / {battle.max_participants || 25}
             </div>
           </div>
@@ -371,8 +372,8 @@ export default function BattleLobby({
         <div
           style={{
             width: '100%',
-            background: 'rgba(6,182,212,0.05)',
-            border: '1px dashed var(--neon-cyan)',
+            background: 'var(--subtle-green)',
+            border: '1px dashed var(--subtle-green-border)',
             borderRadius: 'var(--radius-lg)',
             padding: 'var(--space-md) var(--space-lg)',
             display: 'flex',
@@ -383,10 +384,10 @@ export default function BattleLobby({
           }}
         >
           <div>
-            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', textAlign: 'left' }}>
+            <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted-foreground)', textAlign: 'left' }}>
               Battle Code
             </div>
-            <div style={{ fontSize: 'var(--text-xl)', fontWeight: 800, letterSpacing: '2px', color: 'var(--neon-cyan)' }}>
+            <div style={{ fontSize: 'var(--text-xl)', fontWeight: 700, fontFamily: 'var(--font-code)', letterSpacing: '2px', color: 'var(--primary)' }}>
               {joinCode}
             </div>
           </div>
@@ -425,11 +426,12 @@ export default function BattleLobby({
                   onChange={(e) => setNewTeamName(e.target.value)}
                   style={{
                     flex: 1,
+                    minWidth: '160px',
                     padding: '8px 12px',
                     borderRadius: 'var(--radius-sm)',
-                    background: 'rgba(0,0,0,0.2)',
-                    border: '1px solid var(--glass-border)',
-                    color: 'var(--text-main)',
+                    background: 'var(--input)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--foreground)',
                     fontSize: 'var(--text-xs)',
                     outline: 'none',
                   }}
@@ -439,9 +441,9 @@ export default function BattleLobby({
                 </Button>
               </form>
             ) : (
-              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', background: 'rgba(6,182,212,0.06)', border: '1px solid rgba(6,182,212,0.2)', borderRadius: '8px', padding: '8px 12px' }}>
-                <div style={{ fontSize: 'var(--text-xs)' }}>
-                  You are in team: <strong style={{ color: 'var(--neon-cyan)' }}>{myTeam.name}</strong> ({myTeam.members.length} member(s))
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', background: 'var(--subtle-green)', border: '1px solid var(--subtle-green-border)', borderRadius: 'var(--radius-md)', padding: '8px 12px' }}>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--foreground)' }}>
+                  You are in team: <strong style={{ color: 'var(--primary)' }}>{myTeam.name}</strong> ({myTeam.members.length} member(s))
                 </div>
                 <Button variant="secondary" size="sm" onClick={handleLeaveTeam}>
                   <LogOut size={12} /> Leave Team
@@ -452,7 +454,7 @@ export default function BattleLobby({
             {/* List teams */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px', marginTop: '4px' }}>
               {teams.length === 0 ? (
-                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontStyle: 'italic', padding: '8px' }}>
+                <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted-foreground)', fontStyle: 'italic', padding: '8px' }}>
                   No teams created yet. Create a team above or join via a teammate.
                 </div>
               ) : (
@@ -461,10 +463,10 @@ export default function BattleLobby({
                   const isFull = t.members.length >= (battle.max_team_size || 1);
                   const isUnderSize = t.members.length < (battle.min_team_size || 1);
                   return (
-                    <div key={t.id} style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid var(--glass-border)', borderRadius: 'var(--radius-md)', padding: '10px' }}>
+                    <div key={t.id} style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '10px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
-                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700 }}>
-                          🚀 {t.name} {isMyTeam && <span style={{ color: 'var(--neon-cyan)', fontSize: '10px' }}>(Your Team)</span>}
+                        <span style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--foreground)' }}>
+                          {t.name} {isMyTeam && <span style={{ color: 'var(--primary)', fontSize: '11px' }}>(Your Team)</span>}
                         </span>
                         {!myTeam && !isFull && (
                           <Button variant="secondary" size="sm" onClick={() => handleJoinTeam(t.id)}>
@@ -474,14 +476,14 @@ export default function BattleLobby({
                       </div>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '6px' }}>
                         {t.members.map((m: any) => (
-                          <div key={m.student_id} style={{ fontSize: '10px', display: 'inline-flex', padding: '2px 8px', background: 'rgba(255,255,255,0.05)', borderRadius: '10px' }}>
+                          <div key={m.student_id} style={{ fontSize: '11px', display: 'inline-flex', padding: '2px 8px', background: 'var(--card)', border: '1px solid var(--border)', color: 'var(--foreground)', borderRadius: 'var(--radius-sm)' }}>
                             {m.profiles?.full_name || 'Member'}
                           </div>
                         ))}
                       </div>
                       {isUnderSize && (
-                        <div style={{ color: '#f87171', fontSize: '9px', marginTop: '6px' }}>
-                          ⚠️ Needs at least {battle.min_team_size} members to compete (current: {t.members.length}).
+                        <div style={{ color: 'var(--destructive)', fontSize: '10px', marginTop: '6px' }}>
+                          Needs at least {battle.min_team_size} members to compete (current: {t.members.length}).
                         </div>
                       )}
                     </div>
@@ -492,9 +494,9 @@ export default function BattleLobby({
           </div>
         )}
 
-        {/* Solo / Unassigned Roster List (Default view or solo members under team play) */}
+        {/* Solo / Unassigned Roster List */}
         <div style={{ width: '100%', textAlign: 'left', marginTop: battle.team_mode ? '12px' : '0px' }}>
-          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--text-muted)', marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
+          <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--muted-foreground)', marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
             <span>{battle.team_mode ? 'Solo / Unassigned Members' : 'Joined Roster'} ({battle.team_mode ? soloParticipants.length : participantCount})</span>
             <span>Limit: {battle.max_participants || 25} Max</span>
           </div>
@@ -506,8 +508,9 @@ export default function BattleLobby({
               gap: '8px',
               maxHeight: '120px',
               overflowY: 'auto',
-              padding: '8px',
-              background: 'rgba(0,0,0,0.2)',
+              padding: '10px',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
               borderRadius: 'var(--radius-md)',
             }}
           >
@@ -519,19 +522,20 @@ export default function BattleLobby({
                   alignItems: 'center',
                   gap: '6px',
                   padding: '4px 10px',
-                  background: p.student_id === currentUser?.id ? 'rgba(6,182,212,0.2)' : 'rgba(255,255,255,0.05)',
-                  border: p.student_id === currentUser?.id ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
-                  borderRadius: '16px',
+                  background: p.student_id === currentUser?.id ? 'var(--subtle-green)' : 'var(--card)',
+                  border: p.student_id === currentUser?.id ? '1px solid var(--subtle-green-border)' : '1px solid var(--border)',
+                  borderRadius: 'var(--radius-sm)',
                   fontSize: 'var(--text-xs)',
+                  color: 'var(--foreground)',
                   fontWeight: p.student_id === currentUser?.id ? 700 : 500,
                 }}
               >
                 <span>{p.student?.full_name || p.profiles?.full_name || `Participant ${idx + 1}`}</span>
-                {p.student_id === currentUser?.id && <span style={{ color: 'var(--neon-cyan)' }}>(You)</span>}
+                {p.student_id === currentUser?.id && <span style={{ color: 'var(--primary)' }}>(You)</span>}
               </div>
             ))}
             {(battle.team_mode ? soloParticipants.length : participants.length) === 0 && (
-              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)', fontStyle: 'italic' }}>
+              <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted-foreground)', fontStyle: 'italic' }}>
                 No participants joined yet.
               </div>
             )}
@@ -545,9 +549,9 @@ export default function BattleLobby({
               width: '100%',
               padding: '10px 14px',
               borderRadius: 'var(--radius-md)',
-              background: 'rgba(239, 68, 68, 0.1)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#f87171',
+              background: 'var(--destructive-subtle)',
+              border: '1px solid var(--destructive-border)',
+              color: 'var(--destructive)',
               fontSize: 'var(--text-xs)',
               display: 'flex',
               alignItems: 'center',
@@ -564,16 +568,11 @@ export default function BattleLobby({
             <Button
               variant="primary"
               size="lg"
+              fullWidth
               onClick={handleStartBattleClick}
               disabled={starting}
-              style={{
-                width: '100%',
-                background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-                fontWeight: 800,
-                fontSize: 'var(--text-md)',
-              }}
             >
-              <Play size={20} /> {starting ? 'Starting Battle…' : isScheduledBattleInFuture(battle) ? 'Start Battle Early' : 'Start Battle'}
+              <Play size={18} /> {starting ? 'Starting Battle…' : isScheduledBattleInFuture(battle) ? 'Start Battle Early' : 'Start Battle'}
             </Button>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -581,13 +580,9 @@ export default function BattleLobby({
                 <Button
                   variant="primary"
                   size="lg"
+                  fullWidth
                   onClick={handleJoinAsParticipant}
                   isLoading={joiningParticipant}
-                  style={{
-                    width: '100%',
-                    background: 'linear-gradient(135deg, #10b981, #06b6d4)',
-                    fontWeight: 800,
-                  }}
                 >
                   <UserPlus size={18} /> Join Battle as Participant
                 </Button>
@@ -596,15 +591,16 @@ export default function BattleLobby({
                 style={{
                   padding: 'var(--space-md)',
                   borderRadius: 'var(--radius-md)',
-                  background: 'rgba(255,255,255,0.03)',
-                  color: 'var(--text-muted)',
+                  background: 'var(--secondary)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--muted-foreground)',
                   fontSize: 'var(--text-sm)',
                   fontWeight: 600,
                 }}
               >
                 {hasJoined
-                  ? '✅ Registered as participant • Waiting for the battle creator to start...'
-                  : '⏳ Waiting for battle creator to start...'}
+                  ? 'Registered as participant. Waiting for the battle creator to start...'
+                  : 'Waiting for the battle creator to start...'}
               </div>
             </div>
           )}

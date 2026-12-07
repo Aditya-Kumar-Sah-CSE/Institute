@@ -107,15 +107,13 @@
   100% { background-position: 200% 0; }
 }
 
-/* Neon border animation */
+/* Subtle border highlight animation */
 @keyframes neonBorder {
   0%, 100% {
-    border-color: rgba(0, 240, 255, 0.3);
-    box-shadow: 0 0 10px rgba(0, 240, 255, 0.1);
+    border-color: var(--border);
   }
   50% {
-    border-color: rgba(0, 240, 255, 0.6);
-    box-shadow: 0 0 20px rgba(0, 240, 255, 0.3);
+    border-color: var(--primary);
   }
 }
 

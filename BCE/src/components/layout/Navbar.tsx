@@ -214,7 +214,7 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
 
   if (profile) {
     if (isPlatformOwner) {
-      panelItems.push({ href: '/super-admin', label: 'Super Admin Panel', icon: 'Admin', style: { color: '#facc15', fontWeight: 'bold' } });
+      panelItems.push({ href: '/super-admin', label: 'Super Admin Panel', icon: 'Admin', style: { color: 'var(--warning-foreground)', fontWeight: '700' } });
     }
     if (currentView !== 'student') {
       panelItems.push({ href: '/dashboard', label: 'Student View', icon: 'Dashboard' });
@@ -269,39 +269,10 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
       <div className="navbar-left" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
         {mounted && canGoBack && (
           <button
+            type="button"
             onClick={handleBack}
             className="navbar-back-btn desktop-only hidden md:flex"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              background: 'rgba(255, 255, 255, 0.03)',
-              border: '1px solid var(--glass-border)',
-              borderRadius: '20px',
-              padding: '6px 14px',
-              fontSize: '12px',
-              fontWeight: 700,
-              color: 'var(--text-secondary)',
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
-              marginRight: '8px',
-              userSelect: 'none',
-              boxSizing: 'border-box',
-              height: '32px'
-            }}
             title="Go to previous page"
-            onMouseEnter={(e) => {
-              e.currentTarget.style.background = 'rgba(6, 182, 212, 0.08)';
-              e.currentTarget.style.borderColor = 'rgba(6, 182, 212, 0.3)';
-              e.currentTarget.style.color = 'var(--neon-cyan)';
-              e.currentTarget.style.boxShadow = '0 0 10px rgba(6, 182, 212, 0.2)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.background = 'rgba(255, 255, 255, 0.03)';
-              e.currentTarget.style.borderColor = 'var(--glass-border)';
-              e.currentTarget.style.color = 'var(--text-secondary)';
-              e.currentTarget.style.boxShadow = 'none';
-            }}
           >
             <ArrowLeft size={14} /> Back
           </button>
@@ -345,7 +316,7 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
                 onClick={() => window.dispatchEvent(new Event('toggleSmartAgentDrawer'))}
                 title="Open Debuggerzz AI"
               >
-                <Bot size={14} style={{ color: 'var(--neon-cyan)' }} />
+                <Bot size={14} aria-hidden="true" />
                 <span>Debuggerzz AI</span>
               </button>
             )}
@@ -442,21 +413,9 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
                 
                 {/* Mobile Theme Toggle Item */}
                 <div className="mobile-divider" />
-                <div
-                  className="mobile-theme-toggle"
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'space-between',
-                    padding: '8px 12px',
-                    borderRadius: 'var(--radius-sm)',
-                    background: 'rgba(255, 255, 255, 0.04)',
-                    border: '1px solid var(--glass-border)',
-                    margin: '4px 0'
-                  }}
-                >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--text-primary)', fontWeight: 'bold', fontSize: '13px' }}>
-                    <Sliders size={15} style={{ color: 'var(--neon-cyan)' }} />
+                <div className="mobile-theme-toggle mobile-theme-toggle-row">
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px', color: 'var(--foreground)', fontWeight: 600, fontSize: '13px' }}>
+                    <Sliders size={15} style={{ color: 'var(--primary)' }} />
                     <span>Theme Mode</span>
                   </div>
                   <ThemeToggle />
@@ -464,8 +423,8 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
 
                 {isStandalone && (
                   <>
-                    <div className="mobile-divider" style={{ borderTop: '1px solid var(--border-divider)', margin: '4px 0' }} />
-                    <button type="button" onClick={toggleOrientation} className="mobile-logout-btn" style={{ marginBottom: '8px', color: 'var(--text-primary)' }}>
+                    <div className="mobile-divider" />
+                    <button type="button" onClick={toggleOrientation} className="mobile-logout-btn" style={{ marginBottom: '4px', color: 'var(--foreground)' }}>
                       {isLandscape ? <Monitor size={16} className="mobile-nav-icon" /> : <Smartphone size={16} className="mobile-nav-icon" />} Rotate Display
                     </button>
                   </>

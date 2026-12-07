@@ -340,49 +340,49 @@ function CodeAnalysisRatingSection({
                 <div style={{
                   width: `${Math.min(100, overallRating * 10)}%`,
                   height: '100%',
-                  background: 'linear-gradient(90deg, #06b6d4 0%, #34d399 50%, #facc15 100%)',
+                  background: 'var(--primary)',
                   borderRadius: '4px',
                 }} />
               </div>
             </div>
 
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px', background: 'rgba(0,0,0,0.25)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '8px 10px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '8px', background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '8px 10px' }}>
               <div>
-                <div style={{ fontSize: '9.5px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Time Complexity (TC)</div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--neon-cyan)', marginTop: '2px', fontFamily: 'monospace' }}>
+                <div style={{ fontSize: '9.5px', color: 'var(--muted-foreground)', fontWeight: 700, textTransform: 'uppercase' }}>Time Complexity (TC)</div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)', marginTop: '2px', fontFamily: 'var(--font-code)' }}>
                   {complexity.analyzedTime}
                 </div>
-                <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px', lineHeight: 1.3 }}>
+                <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', marginTop: '2px', lineHeight: 1.3 }}>
                   {complexity.timeExplanation}
                 </div>
               </div>
               <div>
-                <div style={{ fontSize: '9.5px', color: 'var(--text-muted)', fontWeight: 700, textTransform: 'uppercase' }}>Space Complexity (SC)</div>
-                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--neon-purple)', marginTop: '2px', fontFamily: 'monospace' }}>
+                <div style={{ fontSize: '9.5px', color: 'var(--muted-foreground)', fontWeight: 700, textTransform: 'uppercase' }}>Space Complexity (SC)</div>
+                <div style={{ fontSize: '13px', fontWeight: 800, color: 'var(--primary)', marginTop: '2px', fontFamily: 'var(--font-code)' }}>
                   {complexity.analyzedSpace}
                 </div>
-                <div style={{ fontSize: '10px', color: '#94a3b8', marginTop: '2px', lineHeight: 1.3 }}>
+                <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', marginTop: '2px', lineHeight: 1.3 }}>
                   {complexity.spaceExplanation}
                 </div>
               </div>
             </div>
 
             {/* Compact Telemetry Distribution Bars */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
-              <div style={{ background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '7px 9px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: '8px' }}>
+              <div style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '7px 9px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
-                  <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-main)' }}>Runtime Dist.</span>
-                  <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#34d399' }}>Beats {runtimePercentile}%</span>
+                  <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--foreground)' }}>Runtime Dist.</span>
+                  <span style={{ fontSize: '9.5px', fontWeight: 800, color: 'var(--primary)' }}>Beats {runtimePercentile}%</span>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '32px', borderBottom: '1px solid var(--glass-border)' }}>
+                <div style={{ display: 'flex', alignItems: 'flex-end', gap: '3px', height: '32px', borderBottom: '1px solid var(--border)' }}>
                   {runtimeBins.map((bin, i) => (
                     <div key={i} style={{ flex: 1, height: '100%', display: 'flex', alignItems: 'flex-end' }}>
-                      <div style={{ width: '100%', height: `${bin.height}%`, background: bin.active ? '#34d399' : 'rgba(255, 255, 255, 0.08)', borderRadius: '2px 2px 0 0' }} />
+                      <div style={{ width: '100%', height: `${bin.height}%`, background: bin.active ? 'var(--primary)' : 'var(--border)', borderRadius: '2px 2px 0 0' }} />
                     </div>
                   ))}
                 </div>
               </div>
-              <div style={{ background: 'rgba(0, 0, 0, 0.25)', border: '1px solid var(--glass-border)', borderRadius: '8px', padding: '7px 9px' }}>
+              <div style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '8px', padding: '7px 9px' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '4px' }}>
                   <span style={{ fontSize: '10px', fontWeight: 700, color: 'var(--text-main)' }}>Memory Dist.</span>
                   <span style={{ fontSize: '9.5px', fontWeight: 800, color: '#c084fc' }}>Beats {memoryPercentile}%</span>
@@ -2477,22 +2477,22 @@ export default function CodeEditor({
                               </div>
 
                               {/* Details Grid */}
-                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: '8px', marginTop: '4px' }}>
+                              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 190px), 1fr))', gap: '8px', marginTop: '4px' }}>
                                 <div>
-                                  <div style={{ fontSize: '9px', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700 }}>Input</div>
-                                  <pre style={{ margin: '2px 0 0 0', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--glass-border)', borderRadius: '4px', padding: '6px', fontSize: '11px', fontFamily: 'monospace', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
+                                  <div style={{ fontSize: '9px', textTransform: 'uppercase', color: 'var(--muted-foreground)', fontWeight: 700 }}>Input</div>
+                                  <pre style={{ margin: '2px 0 0 0', background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '4px', padding: '6px', fontSize: '11px', fontFamily: 'var(--font-code)', color: 'var(--foreground)', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
                                     {tc.input || 'N/A'}
                                   </pre>
                                 </div>
                                 <div>
-                                  <div style={{ fontSize: '9px', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700 }}>Your Output</div>
-                                  <pre style={{ margin: '2px 0 0 0', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--glass-border)', borderRadius: '4px', padding: '6px', fontSize: '11px', fontFamily: 'monospace', color: isPassed ? 'var(--neon-green)' : '#f87171', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
+                                  <div style={{ fontSize: '9px', textTransform: 'uppercase', color: 'var(--muted-foreground)', fontWeight: 700 }}>Your Output</div>
+                                  <pre style={{ margin: '2px 0 0 0', background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '4px', padding: '6px', fontSize: '11px', fontFamily: 'var(--font-code)', color: isPassed ? 'var(--primary)' : 'var(--destructive)', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
                                     {tc.actualOutput || (tc.status === 'TIME_LIMIT_EXCEEDED' ? 'Time Limit Exceeded' : 'N/A')}
                                   </pre>
                                 </div>
                                 <div>
-                                  <div style={{ fontSize: '9px', textTransform: 'uppercase', color: 'var(--text-muted)', fontWeight: 700 }}>Expected Output</div>
-                                  <pre style={{ margin: '2px 0 0 0', background: 'rgba(0,0,0,0.2)', border: '1px solid var(--glass-border)', borderRadius: '4px', padding: '6px', fontSize: '11px', fontFamily: 'monospace', color: 'var(--text-main)', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
+                                  <div style={{ fontSize: '9px', textTransform: 'uppercase', color: 'var(--muted-foreground)', fontWeight: 700 }}>Expected Output</div>
+                                  <pre style={{ margin: '2px 0 0 0', background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: '4px', padding: '6px', fontSize: '11px', fontFamily: 'var(--font-code)', color: 'var(--foreground)', overflowX: 'auto', whiteSpace: 'pre-wrap' }}>
                                     {tc.expectedOutput || 'N/A'}
                                   </pre>
                                 </div>

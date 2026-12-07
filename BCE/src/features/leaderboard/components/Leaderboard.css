@@ -53,24 +53,22 @@
 }
 
 .rank-chat-btn {
-  background: var(--bg-elevated);
-  border: 1px solid var(--border-default);
-  color: var(--neon-cyan);
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--primary);
   cursor: pointer;
   padding: 5px;
   border-radius: 50%;
   display: flex;
   align-items: center;
   justify-content: center;
-  transition: all 0.2s ease;
-  box-shadow: 0 0 6px rgba(0, 240, 255, 0.15);
+  transition: background-color 0.2s ease, border-color 0.2s ease, color 0.2s ease;
   flex-shrink: 0;
 }
 
 .rank-chat-btn:hover:not(:disabled) {
-  transform: scale(1.15);
-  border-color: var(--neon-cyan);
-  box-shadow: 0 0 12px rgba(0, 240, 255, 0.4);
+  background: var(--subtle-green);
+  border-color: var(--primary);
 }
 
 .rank-chat-btn:disabled {
@@ -257,11 +255,10 @@
 }
 
 .pagination-num.active {
-  background: var(--neon-cyan);
-  color: #000;
-  border-color: var(--neon-cyan);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
   font-weight: var(--weight-bold);
-  box-shadow: 0 0 10px rgba(0, 240, 255, 0.4);
 }
 
 .pagination-ellipsis {

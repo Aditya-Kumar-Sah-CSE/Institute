@@ -337,21 +337,14 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
         {showSuperAdminSwitch && (
           <Link
             href="/super-admin"
-            className="sidebar-nav-item sidebar-switch"
+            className="sidebar-nav-item sidebar-switch sidebar-switch-super"
             onClick={handleNavClick}
             suppressHydrationWarning
-            style={{
-              background: 'linear-gradient(135deg, rgba(234, 179, 8, 0.2), rgba(245, 158, 11, 0.1))',
-              border: '1px solid rgba(234, 179, 8, 0.4)',
-              color: '#facc15',
-              fontWeight: 700,
-              marginBottom: '6px',
-            }}
           >
             <span className="sidebar-nav-icon">
-              <Crown className="w-5 h-5" style={{ color: '#facc15' }} />
+              <Crown className="w-5 h-5" />
             </span>
-            <span className="sidebar-nav-label">👑 Super Admin Panel</span>
+            <span className="sidebar-nav-label">Super Admin Panel</span>
           </Link>
         )}
         {showStudentSwitch && (
@@ -373,7 +366,7 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
           </a>
         )}
         {isInstallable && (
-          <button suppressHydrationWarning type="button" onClick={handleInstallClick} className="sidebar-nav-item" style={{ color: 'var(--neon-lime)', borderTop: '1px solid rgba(255,255,255,0.05)', paddingTop: '10px' }}>
+          <button suppressHydrationWarning type="button" onClick={handleInstallClick} className="sidebar-nav-item sidebar-install-btn">
             <span className="sidebar-nav-icon"><Download className="w-5 h-5" /></span>
             <span className="sidebar-nav-label">Install App</span>
           </button>

@@ -179,17 +179,18 @@ export default function InstructorCodeArenaClient({
               gap: '6px',
               fontSize: 'var(--text-xs)',
               fontWeight: 700,
-              color: 'var(--neon-cyan)',
-              background: 'rgba(6,182,212,0.1)',
+              color: 'var(--primary)',
+              background: 'var(--subtle-green)',
+              border: '1px solid var(--subtle-green-border)',
               padding: '4px 10px',
-              borderRadius: '12px',
+              borderRadius: 'var(--radius-sm)',
               marginBottom: '6px',
             }}
           >
             <Swords size={14} /> Instructor Code Arena Studio
           </div>
-          <h1 className="text-gradient" style={{ fontSize: 'var(--text-2xl)', margin: 0, fontWeight: 800 }}>
-            Manage Battles & Problems
+          <h1 style={{ fontSize: 'var(--text-2xl)', margin: 0, fontWeight: 700, color: 'var(--foreground)' }}>
+            Manage Battles &amp; Problems
           </h1>
           <p className="text-secondary" style={{ fontSize: 'var(--text-xs)', marginTop: '4px', margin: 0 }}>
             Create battles with custom or imported problems, monitor real-time participants, and view analytics.
@@ -212,7 +213,7 @@ export default function InstructorCodeArenaClient({
       </header>
 
       {/* Primary Dashboard Tabs */}
-      <div style={{ display: 'flex', borderBottom: '1px solid var(--glass-border)', gap: 'var(--space-md)' }}>
+      <div style={{ display: 'flex', flexWrap: 'wrap', borderBottom: '1px solid var(--border)', gap: 'var(--space-md)' }}>
         <button
           type="button"
           onClick={() => setActiveTab('BATTLES')}

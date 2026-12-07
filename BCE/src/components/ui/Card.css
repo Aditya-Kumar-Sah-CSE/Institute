@@ -1,9 +1,10 @@
 .card {
-  background: var(--bg-card);
-  border: 1px solid var(--border-default);
+  background: var(--card);
+  color: var(--card-foreground);
+  border: 1px solid var(--border);
   border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-md);
-  transition: all var(--transition-normal);
+  box-shadow: var(--shadow-sm);
+  transition: border-color var(--transition-fast), box-shadow var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
   min-width: 0;
   max-width: 100%;
   box-sizing: border-box;
@@ -13,35 +14,28 @@
 .card-pad-md { padding: var(--space-lg); }
 .card-pad-lg { padding: var(--space-2xl); }
 
-/* Variants */
+/* Variants (Clean Neutral + Accent Borders Only Where Requested) */
 .card-glass {
-  background: var(--glass-bg);
-  backdrop-filter: blur(12px);
-}
-
-.card-neon.card-neon-cyan {
-  border-color: rgba(0, 240, 255, 0.2);
-}
-
-.card-neon.card-neon-magenta {
-  border-color: rgba(255, 0, 229, 0.2);
-}
-
-.card-neon.card-neon-purple {
-  border-color: rgba(177, 78, 255, 0.2);
-}
-
-.card-neon.card-neon-lime {
-  border-color: rgba(57, 255, 20, 0.2);
-}
-
-.card-neon.card-neon-gold {
-  border-color: rgba(255, 215, 0, 0.2);
+  background: var(--card);
 }
 
 .card-gradient {
-  background: var(--gradient-card);
-  border-color: var(--glass-border);
+  background: var(--card);
+  border-color: var(--border);
+}
+
+.card-neon.card-neon-cyan,
+.card-neon.card-neon-lime {
+  border-color: var(--subtle-green-border);
+}
+
+.card-neon.card-neon-gold {
+  border-color: var(--warning-border);
+}
+
+.card-neon.card-neon-magenta,
+.card-neon.card-neon-purple {
+  border-color: var(--border);
 }
 
 /* Hover */
@@ -50,32 +44,12 @@
 }
 
 .card-hover:hover {
-  transform: translateY(-4px);
-  box-shadow: var(--shadow-elevated);
-  border-color: var(--glass-border-hover);
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-hover);
 }
 
-.card-hover.card-neon-cyan:hover {
-  box-shadow: var(--glow-cyan), var(--shadow-elevated);
-  border-color: rgba(0, 240, 255, 0.4);
-}
-
-.card-hover.card-neon-magenta:hover {
-  box-shadow: var(--glow-magenta), var(--shadow-elevated);
-  border-color: rgba(255, 0, 229, 0.4);
-}
-
-.card-hover.card-neon-purple:hover {
-  box-shadow: var(--glow-purple), var(--shadow-elevated);
-  border-color: rgba(177, 78, 255, 0.4);
-}
-
-.card-hover.card-neon-lime:hover {
-  box-shadow: var(--glow-lime), var(--shadow-elevated);
-  border-color: rgba(57, 255, 20, 0.4);
-}
-
-.card-hover.card-neon-gold:hover {
-  box-shadow: var(--glow-gold), var(--shadow-elevated);
-  border-color: rgba(255, 215, 0, 0.4);
+.card-hover.card-neon.card-neon-cyan:hover,
+.card-hover.card-neon.card-neon-lime:hover {
+  border-color: var(--primary);
 }

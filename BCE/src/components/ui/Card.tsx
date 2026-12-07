@@ -17,7 +17,7 @@ interface CardProps {
 export default function Card({
   children,
   variant = 'default',
-  neonColor = 'cyan',
+  neonColor,
   hover = false,
   padding = 'md',
   className,
@@ -25,13 +25,12 @@ export default function Card({
   onClick,
   title,
 }: CardProps) {
-  const baseClasses = `card card-${variant} card-pad-${padding} ${
-    hover ? 'card-hover' : ''
-  } ${neonColor ? `card-neon-${neonColor}` : ''}`;
+  const accentClass = variant === 'neon' ? `card-neon-${neonColor || 'lime'}` : '';
+  const baseClasses = `card card-${variant} card-pad-${padding} ${hover ? 'card-hover' : ''} ${accentClass}`;
 
   return (
     <div
-      className={`${baseClasses} ${className || ''}`}
+      className={`${baseClasses} ${className || ''}`.trim()}
       style={style}
       onClick={onClick}
       role={onClick ? 'button' : undefined}

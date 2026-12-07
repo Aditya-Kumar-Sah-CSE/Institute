@@ -285,29 +285,22 @@ export default function BattleEndScreen({
 
             {onClose && (
               <button
+                type="button"
                 onClick={onClose}
                 style={{
-                  background: 'rgba(255,255,255,0.04)',
-                  border: '1px solid var(--glass-border)',
-                  color: 'var(--text-muted)',
+                  background: 'var(--secondary)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--muted-foreground)',
                   cursor: 'pointer',
                   padding: '6px',
                   display: 'flex',
                   alignItems: 'center',
-                  borderRadius: '50%',
-                  transition: 'all 0.2s',
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+                  borderRadius: 'var(--radius-md)',
+                  transition: 'background-color 0.2s, color 0.2s',
                 }}
                 title="Close"
               >
-                <X size={20} />
+                <X size={18} />
               </button>
             )}
           </div>
@@ -370,30 +363,29 @@ export default function BattleEndScreen({
               width: '72px',
               height: '72px',
               borderRadius: '50%',
-              background: 'linear-gradient(135deg, rgba(6,182,212,0.2), rgba(124,58,237,0.2))',
-              border: '2px solid var(--neon-cyan)',
-              color: 'var(--neon-cyan)',
+              background: 'var(--subtle-green)',
+              border: '2px solid var(--primary)',
+              color: 'var(--primary)',
               display: 'grid',
               placeItems: 'center',
-              boxShadow: '0 0 20px rgba(0, 240, 255, 0.2)',
             }}
             title="Battle Finisher"
           >
-            <Trophy size={36} style={{ animation: 'pulse 2s infinite' }} />
+            <Trophy size={36} />
           </div>
         )}
 
         <div style={{ textAlign: 'center', margin: '12px 0 var(--space-lg) 0' }}>
-          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 800, margin: '4px 0' }}>
-            🎉 Thank You for Participating!
+          <h1 style={{ fontSize: 'var(--text-xl)', fontWeight: 700, margin: '4px 0', color: 'var(--foreground)' }}>
+            Thank You for Participating
           </h1>
-          <p style={{ color: 'var(--text-primary)', fontSize: '15px', fontWeight: 600, maxWidth: '650px', margin: '8px auto', lineHeight: 1.6 }}>
-            Congratulations, <span style={{ color: 'var(--neon-gold)' }}>{userName}</span>! You performed incredibly well!
+          <p style={{ color: 'var(--foreground)', fontSize: '15px', fontWeight: 600, maxWidth: '650px', margin: '8px auto', lineHeight: 1.6 }}>
+            Congratulations, <span style={{ color: 'var(--primary)' }}>{userName}</span>!
           </p>
-          <p style={{ color: 'var(--text-secondary)', fontSize: '14px', maxWidth: '600px', margin: '0 auto' }}>
-            You scored <span style={{ color: 'var(--neon-cyan)', fontWeight: 700 }}>{userStats.score} pts</span>, 
-            secured <span style={{ color: 'var(--neon-gold)', fontWeight: 700 }}>Rank #{userStats.rank}</span>, 
-            and successfully solved <span style={{ color: 'var(--neon-emerald)', fontWeight: 700 }}>{userStats.solvedCount}/{userStats.totalProblems}</span> problems!
+          <p style={{ color: 'var(--muted-foreground)', fontSize: '14px', maxWidth: '600px', margin: '0 auto' }}>
+            You scored <span style={{ color: 'var(--primary)', fontWeight: 700 }}>{userStats.score} pts</span>, 
+            secured <span style={{ color: 'var(--foreground)', fontWeight: 700 }}>Rank #{userStats.rank}</span>, 
+            and solved <span style={{ color: 'var(--primary)', fontWeight: 700 }}>{userStats.solvedCount}/{userStats.totalProblems}</span> problems.
           </p>
         </div>
 
@@ -402,37 +394,36 @@ export default function BattleEndScreen({
           {!issuedCert?.certificate_code ? (
             <div
               style={{
-                background: 'rgba(15, 23, 42, 0.72)',
-                border: '1px solid rgba(251, 191, 36, 0.3)',
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
                 borderRadius: 'var(--radius-lg)',
                 padding: '20px',
                 textAlign: 'center',
               }}
             >
-              <div style={{ fontSize: '14px', fontWeight: 700, color: '#fbbf24', marginBottom: '6px' }}>
+              <div style={{ fontSize: '14px', fontWeight: 700, color: 'var(--warning-foreground)', marginBottom: '6px' }}>
                 {checkingCert ? 'Verifying Certificate Eligibility...' : 'Certificate Locked'}
               </div>
-              <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)' }}>
+              <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted-foreground)' }}>
                 {certError || 'Validating your participant status and final contest standings...'}
               </p>
             </div>
           ) : (
           <div style={{
-            background: 'rgba(255,255,255,0.01)',
-            border: '1px solid var(--glass-border)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
             borderRadius: 'var(--radius-lg)',
-            padding: '12px',
+            padding: '16px',
             position: 'relative',
             display: 'flex',
             flexDirection: 'column',
             alignItems: 'center',
             gap: '16px',
-            boxShadow: 'inset 0 0 20px rgba(0,240,255,0.03)'
           }}>
-            <div style={{ fontSize: '12px', fontWeight: 800, color: issuedCert.is_winner ? '#fbbf24' : '#38bdf8' }}>
+            <div style={{ fontSize: '12px', fontWeight: 700, color: issuedCert.is_winner ? 'var(--warning-foreground)' : 'var(--primary)' }}>
               {issuedCert.is_winner
-                ? `🏆 Official Winner Certificate (Rank #${effectiveRank})`
-                : '📜 Official Participation Certificate'}
+                ? `Official Winner Certificate (Rank #${effectiveRank})`
+                : 'Official Participation Certificate'}
             </div>
             {/* The SVG Container: Official Verified Certificate Template */}
             <div style={{ width: '100%', maxWidth: '750px', aspectRatio: '3 / 2', overflow: 'hidden', borderRadius: '12px', border: '1px solid rgba(251, 191, 36, 0.28)', boxShadow: '0 16px 40px rgba(0,0,0,0.5)' }}>
@@ -459,36 +450,18 @@ export default function BattleEndScreen({
             {/* Interactive Download Dropdown & Action Buttons */}
             <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', width: '100%', justifyContent: 'center', alignItems: 'center' }}>
               <Button
-                variant="primary"
+                variant="secondary"
                 onClick={handleOpenCertificate}
                 disabled={claiming}
-                style={{
-                  background: 'linear-gradient(135deg, #fbbf24, #d97706)',
-                  color: '#000',
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px',
-                  boxShadow: '0 0 15px rgba(251, 191, 36, 0.3)'
-                }}
               >
-                <Award size={16} /> {claiming ? 'Loading Certificate...' : '🏆 View / Customize Signatures & Logo'}
+                <Award size={16} /> {claiming ? 'Loading Certificate...' : 'View / Customize Certificate'}
               </Button>
 
               {/* 3-Option Download Dropdown Button */}
               <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
                 <Button
-                  variant="secondary"
+                  variant="primary"
                   onClick={() => setShowDownloadDropdown(!showDownloadDropdown)}
-                  style={{
-                    background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px',
-                    color: '#fff',
-                    boxShadow: '0 0 15px rgba(0, 240, 255, 0.25)',
-                  }}
                 >
                   <Download size={16} /> Download Certificate <ChevronDown size={14} />
                 </Button>
@@ -500,69 +473,66 @@ export default function BattleEndScreen({
                       bottom: 'calc(100% + 8px)',
                       left: '50%',
                       transform: 'translateX(-50%)',
-                      background: '#0b0f19',
-                      border: '1px solid var(--neon-cyan)',
-                      borderRadius: '12px',
+                      background: 'var(--card)',
+                      border: '1px solid var(--border)',
+                      borderRadius: 'var(--radius-lg)',
                       padding: '8px',
                       display: 'flex',
                       flexDirection: 'column',
                       gap: '4px',
-                      minWidth: '230px',
+                      minWidth: 'min(230px, 85vw)',
                       zIndex: 1000,
-                      boxShadow: '0 10px 30px rgba(0,0,0,0.9), 0 0 15px rgba(0,240,255,0.2)',
+                      boxShadow: 'var(--shadow-dropdown)',
                     }}
                   >
                     <button
+                      type="button"
                       onClick={() => { setShowDownloadDropdown(false); downloadPNG(); }}
                       style={{
                         display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
-                        padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                        border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
-                        cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
+                        padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'transparent',
+                        border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
+                        cursor: 'pointer', textAlign: 'left', transition: 'background-color 0.15s',
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(0, 240, 255, 0.15)'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
-                      <ImageIcon size={16} style={{ color: 'var(--neon-cyan)' }} />
+                      <ImageIcon size={16} style={{ color: 'var(--primary)' }} />
                       <div>
                         <div>PNG Certificate</div>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>High-res image (.png)</div>
+                        <div style={{ fontSize: '10px', color: 'var(--muted-foreground)' }}>High-res image (.png)</div>
                       </div>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => { setShowDownloadDropdown(false); downloadJPG(); }}
                       style={{
                         display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
-                        padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                        border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
-                        cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
+                        padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'transparent',
+                        border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
+                        cursor: 'pointer', textAlign: 'left', transition: 'background-color 0.15s',
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(168, 85, 247, 0.15)'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
-                      <FileImage size={16} style={{ color: '#a855f7' }} />
+                      <FileImage size={16} style={{ color: 'var(--primary)' }} />
                       <div>
                         <div>JPG Certificate</div>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Standard image (.jpg)</div>
+                        <div style={{ fontSize: '10px', color: 'var(--muted-foreground)' }}>Standard image (.jpg)</div>
                       </div>
                     </button>
 
                     <button
+                      type="button"
                       onClick={() => { setShowDownloadDropdown(false); downloadSVG(); }}
                       style={{
                         display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
-                        padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                        border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
-                        cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
+                        padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'transparent',
+                        border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
+                        cursor: 'pointer', textAlign: 'left', transition: 'background-color 0.15s',
                       }}
-                      onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(251, 191, 36, 0.15)'}
-                      onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                     >
-                      <FileCode size={16} style={{ color: '#fbbf24' }} />
+                      <FileCode size={16} style={{ color: 'var(--primary)' }} />
                       <div>
                         <div>SVG Certificate</div>
-                        <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Vector graphics file (.svg)</div>
+                        <div style={{ fontSize: '10px', color: 'var(--muted-foreground)' }}>Vector graphics file (.svg)</div>
                       </div>
                     </button>
                   </div>
@@ -572,17 +542,8 @@ export default function BattleEndScreen({
               <Button
                 variant="secondary"
                 onClick={shareToStatus}
-                style={{
-                  background: 'linear-gradient(135deg, rgba(37,99,235,0.2), rgba(168,85,247,0.2))',
-                  border: '1px solid #3b82f6',
-                  color: '#60a5fa',
-                  fontWeight: 800,
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '8px'
-                }}
               >
-                <Share2 size={16} /> 📲 Add to Status / Story
+                <Share2 size={16} /> Share to Status
               </Button>
             </div>
           </div>
@@ -602,11 +563,6 @@ export default function BattleEndScreen({
           <Button
             variant="secondary"
             onClick={() => setCelebrateTick((t) => t + 1)}
-            style={{
-              background: 'rgba(251, 191, 36, 0.14)',
-              border: '1px solid rgba(251, 191, 36, 0.4)',
-              color: '#fde68a',
-            }}
           >
             <PartyPopper size={17} /> Celebrate
           </Button>

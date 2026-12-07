@@ -1009,19 +1009,20 @@ export default function CreateBattleWizard({
                 </div>
 
                 {teamMode && (
-                  <div style={{ display: 'flex', gap: 'var(--space-md)' }}>
-                    <div style={{ flex: 1 }}>
+                  <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
+                    <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                       <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>Min Team Members</label>
                       <input
                         type="number"
                         min={1}
                         style={{
                           width: '100%',
+                          minWidth: 0,
                           padding: '10px 14px',
                           borderRadius: 'var(--radius-sm)',
-                          background: 'var(--bg-card)',
-                          border: '1px solid var(--glass-border)',
-                          color: 'var(--text-main)',
+                          background: 'var(--input)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--foreground)',
                           fontSize: 'var(--text-sm)',
                           outline: 'none',
                         }}
@@ -1029,18 +1030,19 @@ export default function CreateBattleWizard({
                         onChange={(e) => setMinTeamSize(Number(e.target.value))}
                       />
                     </div>
-                    <div style={{ flex: 1 }}>
+                    <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                       <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>Max Team Members</label>
                       <input
                         type="number"
                         min={minTeamSize}
                         style={{
                           width: '100%',
+                          minWidth: 0,
                           padding: '10px 14px',
                           borderRadius: 'var(--radius-sm)',
-                          background: 'var(--bg-card)',
-                          border: '1px solid var(--glass-border)',
-                          color: 'var(--text-main)',
+                          background: 'var(--input)',
+                          border: '1px solid var(--border)',
+                          color: 'var(--foreground)',
                           fontSize: 'var(--text-sm)',
                           outline: 'none',
                         }}

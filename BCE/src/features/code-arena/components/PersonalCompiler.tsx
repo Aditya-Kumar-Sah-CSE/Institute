@@ -1468,38 +1468,39 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
     <div
       ref={workspaceContainerRef}
       className="compiler-layout"
-      style={isFullscreen ? {
-        position: 'fixed',
-        inset: 0,
-        zIndex: 9999,
-        background: 'var(--bg-primary)',
-        display: 'flex',
-        width: '100vw',
-        height: '100vh',
-        padding: '16px',
-        minHeight: 0,
-      } : {
-        display: 'flex',
-        width: '100%',
-        height: '100%',
-        flex: 1,
-        minHeight: 0,
-        position: 'relative',
-        background: 'var(--bg-primary)',
-        borderRadius: '8px',
-        border: '1px solid var(--glass-border)',
-        overflow: 'hidden'
+      style={{
+        ['--compiler-explorer-width' as any]: `${explorerWidth}%`,
+        ['--compiler-main-width' as any]: `${100 - explorerWidth}%`,
+        ...(isFullscreen ? {
+          position: 'fixed',
+          inset: 0,
+          zIndex: 9999,
+          background: 'var(--background)',
+          display: 'flex',
+          width: '100vw',
+          height: '100vh',
+          padding: '16px',
+          minHeight: 0,
+        } : {
+          display: 'flex',
+          width: '100%',
+          height: '100%',
+          flex: 1,
+          minHeight: 0,
+          position: 'relative',
+          background: 'var(--background)',
+          borderRadius: 'var(--radius-md)',
+          border: '1px solid var(--border)',
+          overflow: 'hidden'
+        }),
       }}
     >
       {/* 20% Panel: Local Explorer / Fallback tree */}
       <aside
-        className="snippet-panel"
+        className="snippet-panel compiler-explorer-aside"
         style={{
-          width: `${explorerWidth}%`,
-          flexShrink: 0,
-          flexGrow: 0,
           padding: 'var(--space-md)',
-          borderRight: '1px solid var(--glass-border)',
+          borderRight: '1px solid var(--border)',
           overflowY: 'auto',
           display: 'flex',
           flexDirection: 'column',
@@ -1786,10 +1787,8 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
 
       {/* 80% Panel: Editor + Console */}
       <section
-        className="compiler-main"
+        className="compiler-main compiler-main-section"
         style={{
-          width: `${100 - explorerWidth}%`,
-          height: '100%',
           flexShrink: 0,
           flexGrow: 1,
           minWidth: 0,
@@ -1799,12 +1798,12 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
       >
         <header className="code-editor-toolbar">
           {/* Left part: filename + Import & Solve */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
-            <span style={{ fontSize: '13px', fontWeight: 'bold', color: 'var(--text-main)', whiteSpace: 'nowrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--foreground)', whiteSpace: 'nowrap' }}>
               {activeFile?.name || 'No file selected'}
             </span>
             {activeFile?.isDirty && (
-              <span style={{ color: 'var(--neon-gold)', fontSize: '10px', whiteSpace: 'nowrap' }}>● Unsaved</span>
+              <span style={{ color: 'var(--warning)', fontSize: '10px', whiteSpace: 'nowrap' }}>● Unsaved</span>
             )}
 
             {/* Import & Solve Button */}
@@ -1816,25 +1815,16 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
-                padding: '4px 10px',
-                borderRadius: '6px',
+                padding: '5px 10px',
+                borderRadius: 'var(--radius-sm)',
                 fontSize: '11px',
                 fontWeight: 600,
-                background: 'linear-gradient(135deg, var(--neon-cyan, #06b6d4), var(--neon-purple, #8b5cf6))',
-                color: '#ffffff',
-                border: 'none',
+                background: 'var(--primary)',
+                color: 'var(--primary-foreground)',
+                border: '1px solid var(--primary)',
                 cursor: 'pointer',
-                boxShadow: '0 0 10px rgba(6, 182, 212, 0.25)',
                 whiteSpace: 'nowrap',
-                transition: 'all 0.15s ease',
-              }}
-              onMouseOver={(e) => {
-                e.currentTarget.style.opacity = '0.9';
-                e.currentTarget.style.transform = 'translateY(-1px)';
-              }}
-              onMouseOut={(e) => {
-                e.currentTarget.style.opacity = '1';
-                e.currentTarget.style.transform = 'translateY(0)';
+                transition: 'background-color 0.15s ease',
               }}
             >
               <Download size={12} />

@@ -4,9 +4,25 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import Button from '@/components/ui/Button';
-import { 
-  Swords, Plus, Code2, Trophy, ArrowRight, 
-  User, Flame, Activity, Trash2, BookOpen, BarChart2
+import Badge from '@/components/ui/Badge';
+import Alert from '@/components/ui/Alert';
+import Tabs, { type TabOption } from '@/components/ui/Tabs';
+import {
+  Swords,
+  Plus,
+  Code2,
+  ArrowRight,
+  User,
+  Trash2,
+  BookOpen,
+  BarChart2,
+  Clock,
+  Users,
+  CheckCircle2,
+  AlertCircle,
+  Shield,
+  Edit3,
+  KeyRound,
 } from 'lucide-react';
 import CreateBattleWizard from './CreateBattleWizard';
 import BattleRegistrationModal from './BattleRegistrationModal';
@@ -16,22 +32,21 @@ import { isExactBattleCreator, resolveBattleStatus } from '../utils/battleUtils'
 import { ScheduledBattleCountdown } from './ScheduledBattleCountdown';
 import './CodeArena.css';
 
+type BattleFilterTab = 'ALL' | 'LIVE' | 'UPCOMING' | 'COMPLETED' | 'MY_BATTLES';
+
 export default function CodeArenaClientHome({
   user,
   isInstructor,
   initialBattles,
   userJoinedBattleIds = [],
-  initialProblems,
   batches = [],
   profile,
-  bceSolved = 0,
-  externalAccounts = [],
 }: {
   user?: any;
   isInstructor: boolean;
   initialBattles: any[];
   userJoinedBattleIds?: string[];
-  initialProblems: any[];
+  initialProblems?: any[];
   batches?: any[];
   profile?: any;
   bceSolved?: number;
@@ -43,7 +58,7 @@ export default function CodeArenaClientHome({
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinSuccess, setJoinSuccess] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<'ALL' | 'LIVE' | 'UPCOMING' | 'COMPLETED' | 'MY_BATTLES'>('ALL');
+  const [activeTab, setActiveTab] = useState<BattleFilterTab>('ALL');
 
   const [battles, setBattles] = useState<any[]>(initialBattles);
   const [editingBattle, setEditingBattle] = useState<any | null>(null);
@@ -55,19 +70,18 @@ export default function CodeArenaClientHome({
     if (!window.confirm('Are you sure you want to delete this battle? This action cannot be undone.')) {
       return;
     }
-    
+
     try {
       const res = await fetch(`/api/coding/battles/${battleId}`, {
         method: 'DELETE',
       });
-      
+
       const json = await res.json();
       if (!res.ok) {
         throw new Error(json.error || json.message || 'Failed to delete battle.');
       }
-      
-      // Update local state
-      setBattles(prev => prev.filter(b => b.id !== battleId));
+
+      setBattles((prev) => prev.filter((b) => b.id !== battleId));
     } catch (err: any) {
       alert(err.message || 'An error occurred while deleting the battle.');
     }
@@ -75,7 +89,15 @@ export default function CodeArenaClientHome({
 
   const handleJoinBattle = async () => {
     const cleanCode = joinCodeInput.trim().toUpperCase();
-    if (!cleanCode) return;
+    if (!cleanCode) {
+      setJoinError('Please enter a battle invitation code.');
+      return;
+    }
+    if (cleanCode.length < 4) {
+      setJoinError('Invitation code must be at least 4 characters.');
+      return;
+    }
+
     setJoining(true);
     setJoinError(null);
     setJoinSuccess(null);
@@ -89,13 +111,13 @@ export default function CodeArenaClientHome({
 
       const json = await res.json();
       if (!res.ok || !json.success) {
-        throw new Error(json.error?.message || 'Battle not found or code invalid.');
+        throw new Error(json.error?.message || 'Battle not found or invitation code invalid.');
       }
 
-      setJoinSuccess('Successfully matched battle! Entering arena...');
+      setJoinSuccess('Battle verified. Redirecting into the arena...');
       setTimeout(() => {
         window.location.href = `/code-arena/battles/${json.data.id}`;
-      }, 1000);
+      }, 900);
     } catch (err: any) {
       setJoinError(err.message || 'Battle not found.');
     } finally {
@@ -103,14 +125,15 @@ export default function CodeArenaClientHome({
     }
   };
 
-  const cfAccount = externalAccounts?.find(a => a.platform === 'CODEFORCES');
-  const lcAccount = externalAccounts?.find(a => a.platform === 'LEETCODE');
-  const ccAccount = externalAccounts?.find(a => a.platform === 'CODECHEF');
-  
-  const liveBattles = battles.filter((b) => resolveBattleStatus(b) === 'LIVE');
   const currentUserId = user?.id || profile?.id;
+  const liveBattles = battles.filter((b) => resolveBattleStatus(b) === 'LIVE');
+  const upcomingBattles = battles.filter((b) => resolveBattleStatus(b) === 'UPCOMING');
+  const completedBattles = battles.filter((b) => resolveBattleStatus(b) === 'COMPLETED');
+  const myBattles = battles.filter(
+    (b) => Boolean(currentUserId && (b.created_by === currentUserId || joinedBattleIds.includes(b.id)))
+  );
 
-  const filteredBattles = battles.filter(b => {
+  const filteredBattles = battles.filter((b) => {
     const resolvedStatus = resolveBattleStatus(b);
     if (activeTab === 'ALL') return true;
     if (activeTab === 'LIVE') return resolvedStatus === 'LIVE';
@@ -122,65 +145,99 @@ export default function CodeArenaClientHome({
     return true;
   });
 
+  const filterTabs: TabOption<BattleFilterTab>[] = [
+    { id: 'ALL', label: 'All Battles', count: battles.length },
+    { id: 'LIVE', label: 'Live', count: liveBattles.length },
+    { id: 'UPCOMING', label: 'Upcoming', count: upcomingBattles.length },
+    { id: 'COMPLETED', label: 'Completed', count: completedBattles.length },
+    { id: 'MY_BATTLES', label: 'Your Battles', count: myBattles.length, icon: <Shield size={13} /> },
+  ];
+
+  const getStatusBadgeConfig = (status: string) => {
+    switch (status) {
+      case 'LIVE':
+        return { variant: 'success' as const, label: 'Live', dot: true };
+      case 'FINALIZING':
+        return { variant: 'warning' as const, label: 'Finalizing', dot: true };
+      case 'CANCELLED':
+        return { variant: 'destructive' as const, label: 'Cancelled', dot: false };
+      case 'COMPLETED':
+        return { variant: 'neutral' as const, label: 'Completed', dot: false };
+      case 'UPCOMING':
+      case 'SCHEDULED':
+      case 'LOBBY':
+      default:
+        return { variant: 'warning' as const, label: status === 'LOBBY' ? 'Lobby' : 'Upcoming', dot: false };
+    }
+  };
+
   return (
     <div className="code-arena-page-container">
-            
-      {/* 1. Premium Top Navigation */}
-      <nav className="arena-top-navbar" style={{ justifyContent: 'center', padding: '10px 16px' }}>
-        <div style={{ display: 'flex', gap: 'var(--space-md)', alignItems: 'center', flexWrap: 'wrap', justifyContent: 'center' }}>
-          <Link href="/code-arena/compiler" className="navbar-link">
-            <Code2 size={13} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'text-bottom' }} /> Compiler
-          </Link>
-          <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
-          <Link href="/code-arena/sheets" className="navbar-link">
-            <BookOpen size={13} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'text-bottom' }} /> Coding Sheets
-          </Link>
-          <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
-          <Link href="/code-arena/profile" className="navbar-link">
-            <User size={13} style={{ display: 'inline', marginRight: '4px', verticalAlign: 'text-bottom' }} /> Profile
-          </Link>
+      {/* 1. Arena Heading, Tool Links & Primary Create Battle Action */}
+      <header className="arena-hero-header">
+        <div className="arena-heading-group">
+          <div className="arena-heading-eyebrow">
+            <Swords size={15} />
+            <span>Competitive Programming Workspace</span>
+          </div>
+          <h1 className="arena-page-title">Code Arena</h1>
+          <p className="arena-page-subtitle">
+            Join scheduled coding battles, compete on live problem sets, and review finalized rankings.
+          </p>
+        </div>
+
+        <div className="arena-header-actions">
+          <nav className="arena-subnav" aria-label="Code Arena tools">
+            <Link href="/code-arena/compiler" className="arena-subnav-link">
+              <Code2 size={14} /> Compiler
+            </Link>
+            <Link href="/code-arena/sheets" className="arena-subnav-link">
+              <BookOpen size={14} /> Coding Sheets
+            </Link>
+            <Link href="/code-arena/profile" className="arena-subnav-link">
+              <User size={14} /> Profile
+            </Link>
+          </nav>
+
           {isInstructor && (
-            <>
-              <span style={{ color: 'rgba(255,255,255,0.1)' }}>|</span>
-              <button 
-                suppressHydrationWarning 
-                onClick={() => setShowWizard(true)}
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-                  border: 'none',
-                  color: '#fff',
-                  padding: '4px 12px',
-                  borderRadius: '6px',
-                  fontSize: '12px',
-                  fontWeight: 700,
-                  cursor: 'pointer'
-                }}
-              >
-                <Plus size={13} /> Create Battle
-              </button>
-            </>
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              className="arena-create-battle-cta"
+              icon={<Plus size={16} />}
+              onClick={() => {
+                setEditingBattle(null);
+                setShowWizard(true);
+              }}
+            >
+              Create Battle
+            </Button>
           )}
         </div>
-      </nav>
+      </header>
 
-      {/* 3. Upcoming & Live Contests Alert (CodeChef, Codeforces, LeetCode) */}
-      <UpcomingContestsAlert />
+      {/* 2. Responsive Battle Filter Badges */}
+      <section className="arena-filters-bar" aria-label="Filter battles">
+        <Tabs
+          items={filterTabs}
+          value={activeTab}
+          onChange={setActiveTab}
+          ariaLabel="Battle status filters"
+          className="arena-tabs"
+        />
+      </section>
 
-      {/* Removed Quick Actions Cards row */}
-
-      {/* 4. Join Battle Via Invitation Code */}
-      <div className="arena-invitation-container">
+      {/* 3. Join a Battle Section */}
+      <section className="arena-invitation-container" aria-label="Join a Battle">
         <div className="arena-invitation-card">
           <div className="invitation-left">
-            <div className="invitation-badge-icon">
-              <Trophy size={20} />
+            <div className="invitation-badge-icon" aria-hidden="true">
+              <KeyRound size={18} />
             </div>
             <div className="invitation-message">
-              <h3>Join a Battle</h3>
-              <p>Enter the invitation code shared by your instructor or batchmates to get started.</p>
+              <h2>Join a Battle</h2>
+              <p>Enter the invitation code shared by your host or instructor to register directly.</p>
             </div>
           </div>
 
@@ -189,107 +246,99 @@ export default function CodeArenaClientHome({
               suppressHydrationWarning
               type="text"
               className="invitation-input"
-              placeholder="SL-XXXXX"
+              aria-label="Battle invitation code"
+              placeholder="e.g. SL-XXXXX"
               value={joinCodeInput}
-              onChange={(e) => setJoinCodeInput(e.target.value.toUpperCase().trim())}
-              onKeyDown={(e) => { if (e.key === 'Enter') handleJoinBattle(); }}
+              onChange={(e) => {
+                setJoinCodeInput(e.target.value.toUpperCase().trim());
+                if (joinError) setJoinError(null);
+              }}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && joinCodeInput.trim()) {
+                  handleJoinBattle();
+                }
+              }}
               disabled={joining}
               maxLength={12}
             />
-            <button 
-              suppressHydrationWarning
-              className="invitation-btn" 
-              onClick={handleJoinBattle} 
+            <Button
+              type="button"
+              variant="primary"
+              size="md"
+              className="invitation-btn"
+              onClick={handleJoinBattle}
+              isLoading={joining}
               disabled={joining || !joinCodeInput.trim()}
             >
-              {joining ? 'Joining...' : 'Join Battle →'}
-            </button>
+              {joining ? 'Joining...' : 'Join Battle'}
+            </Button>
           </div>
         </div>
-        {joinError && <div className="join-feedback-error">❌ {joinError}</div>}
-        {joinSuccess && <div className="join-feedback-success">✨ {joinSuccess}</div>}
-      </div>
 
-      {/* 5. Live Battle Spotlight (Only shown when live battles are active) */}
-      {liveBattles.length > 0 && (
-        <div className="arena-live-spotlight">
-          <div className="spotlight-badge">
-            <span className="live-pulse"></span>
-            🔴 LIVE NOW
-          </div>
-          <div className="spotlight-content">
-            <div className="spotlight-info">
-              <h2>{liveBattles[0].title}</h2>
-              <div className="spotlight-meta">
-                <span>Duration: {liveBattles[0].duration_minutes} mins</span>
-                <span className="meta-dot">•</span>
-                <span>Type: {liveBattles[0].creator_role === 'FACULTY' ? 'Instructor Match' : 'Student Lounge'}</span>
-                <span className="meta-dot">•</span>
-                <span className="text-neon-gold">Code: {liveBattles[0].join_code}</span>
-              </div>
-            </div>
-            <Link href={`/code-arena/battles/${liveBattles[0].id}`} className="spotlight-action-btn">
-              Enter Arena <ArrowRight size={14} />
-            </Link>
-          </div>
-        </div>
-      )}
+        {joinError && (
+          <Alert variant="destructive" icon={<AlertCircle size={16} />}>
+            {joinError}
+          </Alert>
+        )}
+        {joinSuccess && (
+          <Alert variant="success" icon={<CheckCircle2 size={16} />}>
+            {joinSuccess}
+          </Alert>
+        )}
+      </section>
 
-      {/* 6. Active & Recent Battles Grid */}
-      <section id="battles-section" className="arena-battles-section">
+      {/* 4. Active & Recent Contests */}
+      <section id="battles-section" className="arena-battles-section" aria-label="Active and Recent Contests">
         <div className="arena-section-header">
           <div>
-            <h2>Active & Recent Battles</h2>
-
-          </div>
-          
-          <div className="arena-tabs">
-            <button 
-              suppressHydrationWarning
-              className={`arena-tab-btn ${activeTab === 'ALL' ? 'active' : ''}`}
-              onClick={() => setActiveTab('ALL')}
-            >
-              All
-            </button>
-            <button 
-              suppressHydrationWarning
-              className={`arena-tab-btn ${activeTab === 'LIVE' ? 'active' : ''}`}
-              onClick={() => setActiveTab('LIVE')}
-            >
-              Live
-            </button>
-            <button 
-              suppressHydrationWarning
-              className={`arena-tab-btn ${activeTab === 'UPCOMING' ? 'active' : ''}`}
-              onClick={() => setActiveTab('UPCOMING')}
-            >
-              Upcoming
-            </button>
-            <button 
-              suppressHydrationWarning
-              className={`arena-tab-btn ${activeTab === 'COMPLETED' ? 'active' : ''}`}
-              onClick={() => setActiveTab('COMPLETED')}
-            >
-              Completed
-            </button>
-            <button 
-              suppressHydrationWarning
-              className={`arena-tab-btn ${activeTab === 'MY_BATTLES' ? 'active' : ''}`}
-              onClick={() => setActiveTab('MY_BATTLES')}
-            >
-              🛡️ Your Battles
-            </button>
+            <h2>Active &amp; Recent Contests</h2>
+            <p className="arena-section-caption">
+              Showing {filteredBattles.length} {filteredBattles.length === 1 ? 'contest' : 'contests'}
+              {activeTab !== 'ALL' ? ` in ${activeTab.replace('_', ' ').toLowerCase()}` : ''}
+            </p>
           </div>
         </div>
+
+        {/* Highlight Banner for Active Live Contest */}
+        {liveBattles.length > 0 && (activeTab === 'ALL' || activeTab === 'LIVE') && (
+          <div className="arena-live-spotlight">
+            <div className="spotlight-content">
+              <div className="spotlight-info">
+                <Badge variant="success" dot size="sm">
+                  Live Contest Active
+                </Badge>
+                <h3>{liveBattles[0].title}</h3>
+                <div className="spotlight-meta">
+                  <span>{liveBattles[0].duration_minutes} mins</span>
+                  <span className="meta-dot" aria-hidden="true">•</span>
+                  <span>{liveBattles[0].creator_role === 'FACULTY' ? 'Instructor Hosted' : 'Peer Contest'}</span>
+                  <span className="meta-dot" aria-hidden="true">•</span>
+                  <span className="spotlight-code">Code: {liveBattles[0].join_code}</span>
+                </div>
+              </div>
+              <Link href={`/code-arena/battles/${liveBattles[0].id}`} className="spotlight-action-btn">
+                Enter Arena <ArrowRight size={14} />
+              </Link>
+            </div>
+          </div>
+        )}
 
         {filteredBattles.length === 0 ? (
           <div className="arena-empty-card">
-            <Swords size={32} className="text-muted" style={{ marginBottom: '8px' }} />
-            <h3>No battles found</h3>
-            <p className="text-secondary">There are no battles matching this criteria at the moment.</p>
+            <Swords size={28} className="arena-empty-icon" />
+            <h3>No contests found</h3>
+            <p>There are no battles matching this filter right now.</p>
             {isInstructor && (
-              <Button size="sm" style={{ marginTop: 'var(--space-md)' }} onClick={() => setShowWizard(true)}>
-                + Create Battle
+              <Button
+                variant="primary"
+                size="sm"
+                icon={<Plus size={14} />}
+                onClick={() => {
+                  setEditingBattle(null);
+                  setShowWizard(true);
+                }}
+              >
+                Create Battle
               </Button>
             )}
           </div>
@@ -299,164 +348,160 @@ export default function CodeArenaClientHome({
               const resolvedStatus = resolveBattleStatus(b);
               const isLive = resolvedStatus === 'LIVE';
               const isCompleted = resolvedStatus === 'COMPLETED';
-              const borderGlowClass = isLive ? 'card-glow-live' : isCompleted ? 'card-glow-completed' : 'card-glow-upcoming';
+              const isCancelled = resolvedStatus === 'CANCELLED';
+              const statusBadge = getStatusBadgeConfig(resolvedStatus);
 
-              const participantCount = typeof b.coding_battle_participants?.[0]?.count === 'number'
-                ? b.coding_battle_participants[0].count
-                : (Array.isArray(b.coding_battle_participants) ? b.coding_battle_participants.length : 0);
-              const problemCount = typeof b.coding_battle_problems?.[0]?.count === 'number'
-                ? b.coding_battle_problems[0].count
-                : (Array.isArray(b.coding_battle_problems) ? b.coding_battle_problems.length : 0);
+              const participantCount =
+                typeof b.coding_battle_participants?.[0]?.count === 'number'
+                  ? b.coding_battle_participants[0].count
+                  : Array.isArray(b.coding_battle_participants)
+                  ? b.coding_battle_participants.length
+                  : 0;
+              const problemCount =
+                typeof b.coding_battle_problems?.[0]?.count === 'number'
+                  ? b.coding_battle_problems[0].count
+                  : Array.isArray(b.coding_battle_problems)
+                  ? b.coding_battle_problems.length
+                  : 0;
               const maxParticipants = b.max_participants || 25;
               const isCreator = isExactBattleCreator(b, currentUserId);
+              const isRegistered = joinedBattleIds.includes(b.id) || isCreator;
+
+              const creatorLabel =
+                b.organizer_name ||
+                (b.creator_role === 'FACULTY' ? 'Instructor Hosted' : 'Club Contest');
 
               return (
-                <div key={b.id} className={`arena-battle-card ${borderGlowClass}`}>
-                  <div className="battle-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-                    <span suppressHydrationWarning className={`status-badge-styled ${resolvedStatus.toLowerCase()}`}>
-                      <span className="status-dot"></span>
-                      {resolvedStatus}
-                    </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      <span className="join-code-disp">{b.join_code}</span>
-                      {isCreator && (
-                        <>
+                <article key={b.id} className={`arena-battle-card status-${resolvedStatus.toLowerCase()}`}>
+                  <div className="battle-card-top">
+                    <div className="battle-card-status-row">
+                      <Badge variant={statusBadge.variant} dot={statusBadge.dot} size="sm">
+                        {statusBadge.label}
+                      </Badge>
+                      <span className="join-code-disp" title="Invitation code">
+                        {b.join_code}
+                      </span>
+                    </div>
+
+                    {(isCreator || isInstructor) && (
+                      <div className="battle-card-admin-actions">
+                        {isCreator && (
                           <button
+                            type="button"
                             onClick={(e) => {
                               e.preventDefault();
                               e.stopPropagation();
                               setEditingBattle(b);
                               setShowWizard(true);
                             }}
-                            style={{
-                              background: 'rgba(6, 182, 212, 0.1)',
-                              border: '1px solid rgba(6, 182, 212, 0.3)',
-                              color: '#00f0ff',
-                              cursor: 'pointer',
-                              padding: '2px 6px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              borderRadius: '4px',
-                              fontSize: '10px',
-                              fontWeight: 600,
-                              transition: 'all 0.2s',
-                            }}
-                            title="Edit Battle & Certificate Details"
+                            className="battle-icon-action-btn"
+                            title="Edit Battle Details"
                           >
-                            Edit
+                            <Edit3 size={12} />
+                            <span>Edit</span>
                           </button>
-                          <button
-                            onClick={(e) => {
-                              e.preventDefault();
-                              e.stopPropagation();
-                              handleDeleteBattle(b.id);
-                            }}
-                            style={{
-                              background: 'transparent',
-                              border: 'none',
-                              color: 'rgba(239, 68, 68, 0.7)',
-                              cursor: 'pointer',
-                              padding: '4px',
-                              display: 'flex',
-                              alignItems: 'center',
-                              borderRadius: '4px',
-                              transition: 'all 0.2s',
-                            }}
-                            onMouseEnter={(e) => {
-                              e.currentTarget.style.color = '#ef4444';
-                              e.currentTarget.style.background = 'rgba(239, 68, 68, 0.1)';
-                            }}
-                            onMouseLeave={(e) => {
-                              e.currentTarget.style.color = 'rgba(239, 68, 68, 0.7)';
-                              e.currentTarget.style.background = 'transparent';
-                            }}
-                            title="Delete Battle"
-                          >
-                            <Trash2 size={13} />
-                          </button>
-                        </>
-                      )}
-                      
-                      {/* Analytics Button for Creator or Instructor */}
-                      {(isCreator || isInstructor) && (
+                        )}
                         <button
+                          type="button"
                           onClick={(e) => {
                             e.preventDefault();
                             e.stopPropagation();
                             setAnalyticsBattle(b);
                           }}
-                          style={{
-                            background: 'rgba(168, 85, 247, 0.1)',
-                            border: '1px solid rgba(168, 85, 247, 0.3)',
-                            color: 'var(--neon-purple)',
-                            cursor: 'pointer',
-                            padding: '2px 6px',
-                            display: 'flex',
-                            alignItems: 'center',
-                            gap: '3px',
-                            borderRadius: '4px',
-                            fontSize: '10px',
-                            fontWeight: 700,
-                          }}
+                          className="battle-icon-action-btn"
                           title="View Battle Analytics & Roster"
                         >
-                          <BarChart2 size={11} /> Analytics
+                          <BarChart2 size={12} />
+                          <span>Analytics</span>
                         </button>
-                      )}
-                    </div>
+                        {isCreator && (
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.preventDefault();
+                              e.stopPropagation();
+                              handleDeleteBattle(b.id);
+                            }}
+                            className="battle-icon-action-btn battle-icon-action-danger"
+                            aria-label={`Delete ${b.title}`}
+                            title="Delete Battle"
+                          >
+                            <Trash2 size={12} />
+                          </button>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="battle-card-body">
-                    <h3 className="card-battle-title" title={b.title}>{b.title}</h3>
-                    <div className="battle-details-row" style={{ flexWrap: 'wrap', gap: '8px' }}>
-                      <span>🕒 {b.duration_minutes} mins</span>
-                      <span style={{ color: 'var(--neon-cyan)', fontWeight: 700 }}>
-                        👥 {participantCount}/{maxParticipants} Registered
+                    <h3 className="card-battle-title" title={b.title}>
+                      {b.title}
+                    </h3>
+
+                    <div className="battle-details-grid">
+                      <span className="battle-meta-item">
+                        <Clock size={12} aria-hidden="true" />
+                        <span>{b.duration_minutes || 30} min</span>
                       </span>
-                      <span>💻 {problemCount} {problemCount === 1 ? 'prob' : 'probs'}</span>
-                      <span>👨‍🏫 {b.creator_role === 'FACULTY' ? 'Instructor' : 'Student'}</span>
+                      <span className="battle-meta-item">
+                        <Users size={12} aria-hidden="true" />
+                        <span>
+                          {participantCount}/{maxParticipants} joined
+                        </span>
+                      </span>
+                      <span className="battle-meta-item">
+                        <Code2 size={12} aria-hidden="true" />
+                        <span>
+                          {problemCount} {problemCount === 1 ? 'problem' : 'problems'}
+                        </span>
+                      </span>
+                      <span className="battle-meta-item">
+                        <User size={12} aria-hidden="true" />
+                        <span>{creatorLabel}</span>
+                      </span>
                     </div>
+
                     <ScheduledBattleCountdown battle={b} variant="card" />
                   </div>
 
                   <div className="battle-card-footer">
-                    {(() => {
-                      const isRegistered = joinedBattleIds.includes(b.id) || isCreator;
-                      const actionText = isLive ? 'Enter Battle →' : isCompleted ? 'View Results →' : 'Enter Lobby →';
-
-                      if (!isRegistered && !isCompleted) {
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => setRegistrationBattle(b)}
-                            className={`btn-battle-action ${isLive ? 'action-live' : 'action-upcoming'}`}
-                            style={{ border: 'none', cursor: 'pointer', width: '100%', display: 'block', textAlign: 'center' }}
-                          >
-                            Register & Enter →
-                          </button>
-                        );
-                      }
-
-                      return (
-                        <Link 
-                          href={`/code-arena/battles/${b.id}`} 
-                          className={`btn-battle-action ${isLive ? 'action-live' : isCompleted ? 'action-completed' : 'action-upcoming'}`}
-                        >
-                          {actionText}
-                        </Link>
-                      );
-                    })()}
+                    {isCancelled ? (
+                      <button type="button" disabled className="btn-battle-action action-cancelled">
+                        Contest Cancelled
+                      </button>
+                    ) : !isRegistered && !isCompleted ? (
+                      <button
+                        type="button"
+                        onClick={() => setRegistrationBattle(b)}
+                        className={`btn-battle-action ${isLive ? 'action-live' : 'action-upcoming'}`}
+                      >
+                        Register &amp; Enter <ArrowRight size={13} />
+                      </button>
+                    ) : (
+                      <Link
+                        href={`/code-arena/battles/${b.id}`}
+                        className={`btn-battle-action ${
+                          isLive ? 'action-live' : isCompleted ? 'action-completed' : 'action-upcoming'
+                        }`}
+                      >
+                        {isLive ? 'Enter Battle' : isCompleted ? 'View Results' : 'Enter Lobby'}
+                        <ArrowRight size={13} />
+                      </Link>
+                    )}
                   </div>
-                </div>
+                </article>
               );
             })}
           </div>
         )}
       </section>
 
-{/* Curated Practice Problems section removed */}
+      {/* 5. Upcoming & Live Contests Alert (External Platforms) */}
+      <section aria-label="Upcoming and Live Contests Alert">
+        <UpcomingContestsAlert />
+      </section>
 
-      {/* Pre-Battle Registration Modal */}
+      {/* Modals */}
       {registrationBattle && (
         <BattleRegistrationModal
           battle={registrationBattle}
@@ -470,7 +515,6 @@ export default function CodeArenaClientHome({
         />
       )}
 
-      {/* Battle Analytics & Roster Modal */}
       {analyticsBattle && (
         <BattleAnalyticsModal
           battle={analyticsBattle}
@@ -480,7 +524,6 @@ export default function CodeArenaClientHome({
         />
       )}
 
-      {/* Create / Edit Battle Wizard Modal */}
       {showWizard && (
         <CreateBattleWizard
           isInstructor={isInstructor}
@@ -492,7 +535,7 @@ export default function CodeArenaClientHome({
           }}
           onSuccess={(savedBattle) => {
             if (editingBattle) {
-              setBattles(prev => prev.map(b => b.id === savedBattle.id ? { ...b, ...savedBattle } : b));
+              setBattles((prev) => prev.map((b) => (b.id === savedBattle.id ? { ...b, ...savedBattle } : b)));
             } else {
               setBattles([savedBattle, ...battles]);
             }
@@ -501,7 +544,6 @@ export default function CodeArenaClientHome({
           }}
         />
       )}
-
     </div>
   );
 }

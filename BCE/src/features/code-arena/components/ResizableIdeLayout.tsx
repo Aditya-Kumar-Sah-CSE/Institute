@@ -120,13 +120,13 @@ export default function ResizableIdeLayout({ problemData }: { problemData: Probl
           style={{
             display: 'flex',
             width: '100%',
-            background: 'rgba(15, 23, 42, 0.95)',
-            border: '1px solid var(--glass-border)',
-            borderRadius: '10px',
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-md)',
             padding: '4px',
             marginBottom: '10px',
             gap: '4px',
-            boxShadow: '0 4px 16px rgba(0,0,0,0.4)',
+            boxShadow: 'var(--shadow-sm)',
             boxSizing: 'border-box'
           }}
         >
@@ -140,15 +140,14 @@ export default function ResizableIdeLayout({ problemData }: { problemData: Probl
               justifyContent: 'center',
               gap: '6px',
               padding: '9px 12px',
-              borderRadius: '7px',
+              borderRadius: 'var(--radius-sm)',
               border: 'none',
               fontSize: '12px',
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: 'pointer',
-              background: mobileTab === 'statement' ? 'linear-gradient(135deg, #06b6d4, #3b82f6)' : 'transparent',
-              color: mobileTab === 'statement' ? '#ffffff' : 'var(--text-muted)',
-              boxShadow: mobileTab === 'statement' ? '0 2px 8px rgba(6, 182, 212, 0.4)' : 'none',
-              transition: 'all 0.15s ease',
+              background: mobileTab === 'statement' ? 'var(--primary)' : 'transparent',
+              color: mobileTab === 'statement' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+              transition: 'background-color 0.15s ease, color 0.15s ease',
             }}
           >
             <BookOpen size={14} /> Statement
@@ -164,15 +163,14 @@ export default function ResizableIdeLayout({ problemData }: { problemData: Probl
               justifyContent: 'center',
               gap: '6px',
               padding: '9px 12px',
-              borderRadius: '7px',
+              borderRadius: 'var(--radius-sm)',
               border: 'none',
               fontSize: '12px',
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: 'pointer',
-              background: mobileTab === 'editor' ? 'linear-gradient(135deg, #8b5cf6, #ec4899)' : 'transparent',
-              color: mobileTab === 'editor' ? '#ffffff' : 'var(--text-muted)',
-              boxShadow: mobileTab === 'editor' ? '0 2px 8px rgba(139, 92, 246, 0.4)' : 'none',
-              transition: 'all 0.15s ease',
+              background: mobileTab === 'editor' ? 'var(--primary)' : 'transparent',
+              color: mobileTab === 'editor' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+              transition: 'background-color 0.15s ease, color 0.15s ease',
             }}
           >
             <Code2 size={14} /> Editor
@@ -188,15 +186,14 @@ export default function ResizableIdeLayout({ problemData }: { problemData: Probl
               justifyContent: 'center',
               gap: '6px',
               padding: '9px 12px',
-              borderRadius: '7px',
+              borderRadius: 'var(--radius-sm)',
               border: 'none',
               fontSize: '12px',
-              fontWeight: 700,
+              fontWeight: 600,
               cursor: 'pointer',
-              background: mobileTab === 'results' ? 'linear-gradient(135deg, #10b981, #06b6d4)' : 'transparent',
-              color: mobileTab === 'results' ? '#ffffff' : 'var(--text-muted)',
-              boxShadow: mobileTab === 'results' ? '0 2px 8px rgba(16, 185, 129, 0.4)' : 'none',
-              transition: 'all 0.15s ease',
+              background: mobileTab === 'results' ? 'var(--primary)' : 'transparent',
+              color: mobileTab === 'results' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
+              transition: 'background-color 0.15s ease, color 0.15s ease',
             }}
           >
             <Play size={14} /> Result

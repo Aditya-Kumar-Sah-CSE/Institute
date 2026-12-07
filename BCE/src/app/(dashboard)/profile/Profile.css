@@ -371,12 +371,12 @@
   align-items: center;
   gap: 10px;
   padding: 10px 14px;
-  background: rgba(0, 0, 0, 0.2);
+  background: var(--secondary);
   border-radius: var(--radius-md);
   text-decoration: none;
-  color: var(--text-primary);
-  border: 1px solid var(--glass-border);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  color: var(--foreground);
+  border: 1px solid var(--border);
+  transition: transform 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
   font-size: 0.9rem;
   font-weight: var(--weight-semibold);
   position: relative;
@@ -385,8 +385,8 @@
 
 .connected-profile-link:hover {
   transform: translateY(-2px);
-  background: rgba(255, 255, 255, 0.03);
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.3);
+  background: var(--subtle-green);
+  border-color: var(--subtle-green-border);
 }
 
 .connected-profile-icon-wrapper {
@@ -395,11 +395,10 @@
   justify-content: center;
   padding: 6px;
   border-radius: var(--radius-md);
-  transition: all 0.25s ease;
+  transition: transform 0.2s ease;
 }
 
 .connected-profile-link:hover .connected-profile-icon-wrapper {
-  transform: scale(1.1);
-  box-shadow: 0 0 8px currentColor;
+  transform: scale(1.06);
 }
 

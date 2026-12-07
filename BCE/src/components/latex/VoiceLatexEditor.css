@@ -4,9 +4,9 @@
   max-width: 1440px;
   margin: 0 auto;
   padding: 1.5rem;
-  background-color: #0b0e14;
-  color: #e2e8f0;
-  font-family: var(--font-inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif);
+  background-color: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
   min-height: 100vh;
 }
 
@@ -16,10 +16,9 @@
   align-items: center;
   justify-content: space-between;
   padding: 1.25rem 1.5rem;
-  background: rgba(18, 24, 38, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   margin-bottom: 1.25rem;
 }
 
@@ -32,9 +31,10 @@
 .brand-badge {
   width: 44px;
   height: 44px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(59, 130, 246, 0.2));
-  border: 1px solid rgba(6, 182, 212, 0.4);
+  border-radius: var(--radius-md);
+  background: var(--subtle-green);
+  border: 1px solid var(--subtle-green-border);
+  color: var(--primary);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -43,13 +43,13 @@
 .workspace-header h1 {
   font-size: 1.35rem;
   font-weight: 700;
-  color: #f8fafc;
+  color: var(--foreground);
   margin: 0;
 }
 
 .workspace-header p {
   font-size: 0.85rem;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   margin: 0.2rem 0 0 0;
 }
 
@@ -63,32 +63,32 @@
   align-items: center;
   gap: 0.4rem;
   padding: 0.5rem 0.9rem;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #e2e8f0;
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--foreground);
   font-size: 0.85rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .history-btn:hover:not(:disabled) {
-  background: rgba(6, 182, 212, 0.15);
-  border-color: rgba(6, 182, 212, 0.4);
-  color: #38bdf8;
+  background: var(--subtle-green);
+  border-color: var(--subtle-green-border);
+  color: var(--primary);
 }
 
 .history-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 /* Voice Controls Panel */
 .voice-controls-panel {
-  background: rgba(15, 23, 42, 0.8);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
   padding: 1rem 1.25rem;
   margin-bottom: 1.25rem;
 }
@@ -112,10 +112,10 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.65rem 1.25rem;
-  border-radius: 10px;
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-  border: none;
-  color: #ffffff;
+  border-radius: var(--radius-md);
+  background: var(--primary);
+  border: 1px solid var(--primary);
+  color: var(--primary-foreground);
   font-weight: 600;
   font-size: 0.9rem;
   cursor: pointer;

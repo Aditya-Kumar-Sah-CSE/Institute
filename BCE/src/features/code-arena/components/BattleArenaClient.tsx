@@ -1301,9 +1301,9 @@ export default function BattleArenaClient({
           {battle.status === 'COMPLETED' && !isVirtualPractice && !dismissCompletedBanner ? (
             <Card
               style={{
-                background: 'linear-gradient(135deg, rgba(11, 15, 25, 0.9), rgba(30, 27, 75, 0.9))',
-                border: '1px solid var(--neon-cyan)',
-                borderRadius: 'var(--radius-lg)',
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-xl)',
                 padding: 'var(--space-2xl) var(--space-xl)',
                 textAlign: 'center',
                 display: 'flex',
@@ -1312,7 +1312,7 @@ export default function BattleArenaClient({
                 gap: 'var(--space-lg)',
                 maxWidth: '650px',
                 margin: '40px auto',
-                boxShadow: '0 10px 30px rgba(0,240,255,0.1)',
+                boxShadow: 'var(--shadow-lg)',
                 position: 'relative'
               }}
             >
@@ -1371,27 +1371,19 @@ export default function BattleArenaClient({
                     type="button"
                     onClick={() => setDismissCompletedBanner(true)}
                     style={{
-                      background: 'rgba(255,255,255,0.04)',
-                      border: '1px solid var(--glass-border)',
-                      color: 'var(--text-muted)',
+                      background: 'var(--secondary)',
+                      border: '1px solid var(--border)',
+                      color: 'var(--muted-foreground)',
                       cursor: 'pointer',
                       padding: '6px',
                       display: 'flex',
                       alignItems: 'center',
-                      borderRadius: '50%',
-                      transition: 'all 0.2s',
-                    }}
-                    onMouseEnter={(e) => {
-                      e.currentTarget.style.color = 'var(--text-primary)';
-                      e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
-                    }}
-                    onMouseLeave={(e) => {
-                      e.currentTarget.style.color = 'var(--text-muted)';
-                      e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+                      borderRadius: 'var(--radius-md)',
+                      transition: 'background-color 0.2s, color 0.2s',
                     }}
                     title="Dismiss Banner"
                   >
-                    <X size={20} />
+                    <X size={18} />
                   </button>
                 </div>
               </div>
@@ -1478,64 +1470,65 @@ export default function BattleArenaClient({
                     width: '80px',
                     height: '80px',
                     borderRadius: '50%',
-                    background: 'linear-gradient(135deg, rgba(6,182,212,0.2), rgba(124,58,237,0.2))',
-                    border: '2px solid var(--neon-cyan)',
-                    color: 'var(--neon-cyan)',
+                    background: 'var(--subtle-green)',
+                    border: '2px solid var(--primary)',
+                    color: 'var(--primary)',
                     display: 'grid',
                     placeItems: 'center',
-                    boxShadow: '0 0 20px rgba(0, 240, 255, 0.2)',
                   }}
                   title="Battle Finisher"
                 >
-                  <Trophy size={40} style={{ animation: 'pulse 2s infinite' }} />
+                  <Trophy size={38} />
                 </div>
               )}
 
               <div>
-                <h2 className="text-gradient" style={{ fontSize: '28px', fontWeight: 800, margin: '4px 0' }}>
-                  Thank You for Participating!
+                <h2 style={{ fontSize: '26px', fontWeight: 700, margin: '4px 0', color: 'var(--foreground)' }}>
+                  Thank You for Participating
                 </h2>
 
                 {/* Participant and Organizer Info */}
-                <div style={{ margin: '12px 0 6px 0', fontSize: '14px', color: 'var(--text-primary)', fontWeight: 600 }}>
-                  Participant: <span style={{ color: 'var(--neon-gold)' }}>{studentName}</span>
-                  <span style={{ margin: '0 8px', color: 'rgba(255,255,255,0.2)' }}>|</span>
-                  Organized by: <span style={{ color: 'var(--neon-cyan)' }}>{organizerName}</span>
+                <div style={{ margin: '10px 0 6px 0', fontSize: '14px', color: 'var(--foreground)', fontWeight: 600 }}>
+                  Participant: <span style={{ color: 'var(--primary)' }}>{studentName}</span>
+                  <span style={{ margin: '0 8px', color: 'var(--border)' }}>|</span>
+                  Organized by: <span style={{ color: 'var(--foreground)' }}>{organizerName}</span>
                 </div>
 
-                <p style={{ color: 'var(--text-secondary)', fontSize: '14px', lineHeight: 1.6, marginTop: '6px' }}>
+                <p style={{ color: 'var(--muted-foreground)', fontSize: '14px', lineHeight: 1.6, marginTop: '6px' }}>
                   The battle <strong>{battle.title}</strong> has ended. Coding workspace and submissions are now closed.
                 </p>
               </div>
 
               <div style={{
-                background: 'rgba(255,255,255,0.02)',
-                border: '1px solid var(--glass-border)',
-                borderRadius: '8px',
-                padding: '16px 24px',
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
+                borderRadius: 'var(--radius-md)',
+                padding: '16px 20px',
                 width: '100%',
                 display: 'flex',
+                flexWrap: 'wrap',
+                gap: '16px',
                 justifyContent: 'space-around',
                 margin: '8px 0'
               }}>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Rank</span>
-                  <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--neon-gold)' }}>
+                  <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Rank</span>
+                  <span style={{ fontSize: '20px', fontWeight: 700, color: 'var(--foreground)' }}>
                     {userRank ? `#${userRank}` : '—'}
                   </span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Score</span>
-                  <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--neon-cyan)' }}>{userScore} pts</span>
+                  <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Score</span>
+                  <span style={{ fontSize: '20px', fontWeight: 700, color: 'var(--primary)' }}>{userScore} pts</span>
                 </div>
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase' }}>Solved</span>
-                  <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--neon-emerald)' }}>{officialSolvedProblemIds.size} / {problems.length}</span>
+                  <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', textTransform: 'uppercase' }}>Solved</span>
+                  <span style={{ fontSize: '20px', fontWeight: 700, color: 'var(--primary)' }}>{officialSolvedProblemIds.size} / {problems.length}</span>
                 </div>
               </div>
 
               {!issuedCert?.certificate_code && (
-                <div style={{ fontSize: '12.5px', color: '#fde68a', background: 'rgba(251, 191, 36, 0.1)', border: '1px solid rgba(251, 191, 36, 0.3)', borderRadius: '8px', padding: '10px 14px', width: '100%' }}>
+                <div style={{ fontSize: '12.5px', color: 'var(--warning-foreground)', background: 'var(--warning-subtle)', border: '1px solid var(--warning-border)', borderRadius: 'var(--radius-md)', padding: '10px 14px', width: '100%' }}>
                   {certError ||
                     (!myParticipant
                       ? 'Official certificates are restricted strictly to registered contest participants who solve at least 1 problem.'
@@ -1549,17 +1542,8 @@ export default function BattleArenaClient({
                 <>
                 <div ref={dropdownRef} style={{ position: 'relative', display: 'inline-block' }}>
                   <Button
-                    variant="secondary"
+                    variant="primary"
                     onClick={() => setShowDownloadDropdown(!showDownloadDropdown)}
-                    style={{
-                      background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-                      fontWeight: 800,
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '8px',
-                      color: '#fff',
-                      boxShadow: '0 0 15px rgba(0, 240, 255, 0.25)',
-                    }}
                   >
                     <Download size={16} /> Download Certificate <ChevronDown size={14} />
                   </Button>
@@ -1571,69 +1555,66 @@ export default function BattleArenaClient({
                         bottom: 'calc(100% + 8px)',
                         left: '50%',
                         transform: 'translateX(-50%)',
-                        background: '#0b0f19',
-                        border: '1px solid var(--neon-cyan)',
-                        borderRadius: '12px',
+                        background: 'var(--card)',
+                        border: '1px solid var(--border)',
+                        borderRadius: 'var(--radius-lg)',
                         padding: '8px',
                         display: 'flex',
                         flexDirection: 'column',
                         gap: '4px',
-                        minWidth: '230px',
+                        minWidth: 'min(230px, 85vw)',
                         zIndex: 1000,
-                        boxShadow: '0 10px 30px rgba(0,0,0,0.9), 0 0 15px rgba(0,240,255,0.2)',
+                        boxShadow: 'var(--shadow-dropdown)',
                       }}
                     >
                       <button
+                        type="button"
                         onClick={() => { setShowDownloadDropdown(false); downloadPNG(); }}
                         style={{
                           display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
-                          padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                          border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
-                          cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
+                          padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'transparent',
+                          border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
+                          cursor: 'pointer', textAlign: 'left', transition: 'background-color 0.15s',
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(0, 240, 255, 0.15)'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                       >
-                        <ImageIcon size={16} style={{ color: 'var(--neon-cyan)' }} />
+                        <ImageIcon size={16} style={{ color: 'var(--primary)' }} />
                         <div>
                           <div>PNG Certificate</div>
-                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>High-res image (.png)</div>
+                          <div style={{ fontSize: '10px', color: 'var(--muted-foreground)' }}>High-res image (.png)</div>
                         </div>
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => { setShowDownloadDropdown(false); downloadJPG(); }}
                         style={{
                           display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
-                          padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                          border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
-                          cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
+                          padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'transparent',
+                          border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
+                          cursor: 'pointer', textAlign: 'left', transition: 'background-color 0.15s',
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(168, 85, 247, 0.15)'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                       >
-                        <FileImage size={16} style={{ color: '#a855f7' }} />
+                        <FileImage size={16} style={{ color: 'var(--primary)' }} />
                         <div>
                           <div>JPG Certificate</div>
-                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Standard image (.jpg)</div>
+                          <div style={{ fontSize: '10px', color: 'var(--muted-foreground)' }}>Standard image (.jpg)</div>
                         </div>
                       </button>
 
                       <button
+                        type="button"
                         onClick={() => { setShowDownloadDropdown(false); downloadCertificate(); }}
                         style={{
                           display: 'flex', alignItems: 'center', gap: '10px', width: '100%',
-                          padding: '10px 12px', borderRadius: '8px', background: 'transparent',
-                          border: 'none', color: '#fff', fontSize: '13px', fontWeight: 600,
-                          cursor: 'pointer', textAlign: 'left', transition: 'background 0.2s',
+                          padding: '10px 12px', borderRadius: 'var(--radius-sm)', background: 'transparent',
+                          border: 'none', color: 'var(--foreground)', fontSize: '13px', fontWeight: 600,
+                          cursor: 'pointer', textAlign: 'left', transition: 'background-color 0.15s',
                         }}
-                        onMouseEnter={(e) => e.currentTarget.style.background = 'rgba(251, 191, 36, 0.15)'}
-                        onMouseLeave={(e) => e.currentTarget.style.background = 'transparent'}
                       >
-                        <FileCode size={16} style={{ color: '#fbbf24' }} />
+                        <FileCode size={16} style={{ color: 'var(--primary)' }} />
                         <div>
                           <div>SVG Certificate</div>
-                          <div style={{ fontSize: '10px', color: 'var(--text-muted)' }}>Vector graphics file (.svg)</div>
+                          <div style={{ fontSize: '10px', color: 'var(--muted-foreground)' }}>Vector graphics file (.svg)</div>
                         </div>
                       </button>
                     </div>
@@ -1643,17 +1624,8 @@ export default function BattleArenaClient({
                 <Button
                   variant="secondary"
                   onClick={shareToStatus}
-                  style={{
-                    background: 'linear-gradient(135deg, rgba(37,99,235,0.2), rgba(168,85,247,0.2))',
-                    border: '1px solid #3b82f6',
-                    color: '#60a5fa',
-                    fontWeight: 800,
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: '8px'
-                  }}
                 >
-                  <Share2 size={16} /> 📲 Add to Status / Story
+                  <Share2 size={16} /> Share to Status
                 </Button>
                 </>
                 )}
@@ -2445,12 +2417,12 @@ export default function BattleArenaClient({
                   alignItems: 'center',
                   gap: '6px',
                   padding: '6px 12px',
-                  borderRadius: '999px',
-                  background: 'linear-gradient(135deg, rgba(251, 191, 36, 0.16), rgba(168, 85, 247, 0.2))',
-                  border: '1px solid rgba(251, 191, 36, 0.45)',
-                  color: '#fde68a',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'var(--subtle-green)',
+                  border: '1px solid var(--subtle-green-border)',
+                  color: 'var(--primary)',
                   fontSize: '12px',
-                  fontWeight: 700,
+                  fontWeight: 600,
                   cursor: 'pointer',
                 }}
               >
@@ -2484,30 +2456,30 @@ export default function BattleArenaClient({
                       alignItems: 'center',
                       flexWrap: 'wrap',
                       gap: '10px',
-                      background: isSelf ? 'rgba(6,182,212,0.1)' : 'var(--bg-card)',
-                      border: isSelf ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
+                      background: isSelf ? 'var(--subtle-green)' : 'var(--card)',
+                      border: isSelf ? '1px solid var(--subtle-green-border)' : '1px solid var(--border)',
                       padding: '12px 14px',
-                      borderRadius: 'var(--radius-sm)',
+                      borderRadius: 'var(--radius-md)',
                     }}
                   >
                     <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0, flex: '1 1 200px' }}>
-                      <span style={{ fontWeight: 800, fontSize: 'var(--text-sm)', minWidth: '30px', color: pt.rank === 1 ? '#facc15' : pt.rank === 2 ? '#cbd5e1' : pt.rank === 3 ? '#fbbf24' : 'var(--text-muted)' }}>
+                      <span style={{ fontWeight: 700, fontSize: 'var(--text-sm)', minWidth: '30px', color: pt.rank <= 3 ? 'var(--primary)' : 'var(--muted-foreground)' }}>
                         #{pt.rank}
                       </span>
-                      <div style={{ fontWeight: isSelf ? 800 : 600, fontSize: 'var(--text-sm)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
+                      <div style={{ fontWeight: isSelf ? 700 : 600, fontSize: 'var(--text-sm)', display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0, color: 'var(--foreground)' }}>
                         <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                          {pt.profiles?.full_name || pt.student?.full_name || 'Anonymous Student'} {isSelf && <span style={{ color: 'var(--neon-cyan)' }}>(You)</span>}
+                          {pt.profiles?.full_name || pt.student?.full_name || 'Anonymous Student'} {isSelf && <span style={{ color: 'var(--primary)' }}>(You)</span>}
                         </span>
                         {pt.is_flagged && (
                           <span 
                             style={{ 
-                              background: 'rgba(239, 68, 68, 0.15)', 
-                              color: '#f87171', 
-                              fontSize: '9px', 
-                              padding: '1px 6px', 
+                              background: 'var(--destructive-subtle)', 
+                              color: 'var(--destructive)', 
+                              fontSize: '10px', 
+                              padding: '2px 6px', 
                               borderRadius: '4px', 
                               fontWeight: 700, 
-                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              border: '1px solid var(--destructive-border)',
                               display: 'inline-flex',
                               alignItems: 'center',
                               gap: '2px',
@@ -2523,17 +2495,17 @@ export default function BattleArenaClient({
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
-                      <span style={{ fontSize: '11px', color: 'var(--neon-emerald)', fontWeight: 700 }}>
+                      <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', fontWeight: 600 }}>
                         {pt.solved_count ?? 0} solved • {pt.penalty_minutes ?? 0}m
                       </span>
                       <span
                         title={pt.finished_at ? new Date(pt.finished_at).toLocaleString() : 'No final submission recorded yet'}
-                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: pt.finished_at ? 'var(--text-secondary)' : 'var(--text-muted)' }}
+                        style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '11px', color: 'var(--muted-foreground)' }}
                       >
                         <Clock size={12} />
                         {exactSubmitDisplay}
                       </span>
-                      <span style={{ fontWeight: 800, color: 'var(--neon-cyan)', fontSize: 'var(--text-md)' }}>
+                      <span style={{ fontWeight: 700, color: 'var(--primary)', fontSize: 'var(--text-md)' }}>
                         {pt.score || 0} pts
                       </span>
                     </div>
@@ -2617,30 +2589,28 @@ export default function BattleArenaClient({
                             style={{
                               background: 'none',
                               border: 'none',
-                              color: 'var(--neon-cyan)',
+                              color: 'var(--primary)',
                               textDecoration: 'underline',
                               cursor: 'pointer',
                               padding: 0,
-                              fontWeight: 700,
+                              fontWeight: 600,
                               fontSize: 'var(--text-sm)',
                               textAlign: 'left'
                             }}
-                            onMouseOver={(e) => e.currentTarget.style.color = 'var(--neon-pink)'}
-                            onMouseOut={(e) => e.currentTarget.style.color = 'var(--neon-cyan)'}
                           >
                             {problemTitle}
                           </button>
                         </td>
-                        <td style={{ padding: '10px 12px', fontWeight: 700 }}>{sub.language}</td>
+                        <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--foreground)' }}>{sub.language}</td>
                         <td style={{ padding: '10px 12px' }}>
                           <span
                             style={{
                               padding: '2px 8px',
-                              borderRadius: '8px',
+                              borderRadius: 'var(--radius-sm)',
                               fontSize: 'var(--text-xs)',
                               fontWeight: 700,
-                              background: sub.status === 'ACCEPTED' ? 'rgba(16,185,129,0.15)' : 'rgba(239,68,68,0.15)',
-                              color: sub.status === 'ACCEPTED' ? 'var(--neon-emerald)' : '#f87171',
+                              background: sub.status === 'ACCEPTED' ? 'var(--subtle-green)' : 'var(--destructive-subtle)',
+                              color: sub.status === 'ACCEPTED' ? 'var(--primary)' : 'var(--destructive)',
                             }}
                           >
                             {sub.status}
@@ -2651,21 +2621,21 @@ export default function BattleArenaClient({
                                 marginLeft: '8px',
                                 padding: '2px 6px',
                                 borderRadius: '4px',
-                                fontSize: '9px',
+                                fontSize: '10px',
                                 fontWeight: 700,
-                                background: 'rgba(168,85,247,0.15)',
-                                color: '#c084fc',
-                                border: '1px solid rgba(168,85,247,0.3)',
+                                background: 'var(--secondary)',
+                                color: 'var(--muted-foreground)',
+                                border: '1px solid var(--border)',
                               }}
                             >
                               PRACTICE
                             </span>
                           )}
                         </td>
-                        <td style={{ padding: '10px 12px', fontWeight: 700 }}>
+                        <td style={{ padding: '10px 12px', fontWeight: 600, color: 'var(--foreground)' }}>
                           {sub.passed_tests || 0} / {sub.total_tests || 0}
                         </td>
-                        <td style={{ padding: '10px 12px', color: 'var(--neon-cyan)', fontWeight: 600, fontSize: 'var(--text-xs)' }}>
+                        <td style={{ padding: '10px 12px', color: 'var(--muted-foreground)', fontWeight: 600, fontSize: 'var(--text-xs)' }}>
                           {execTimeDisplay}
                         </td>
                       </tr>

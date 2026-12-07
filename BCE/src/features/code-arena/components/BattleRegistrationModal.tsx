@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { createPortal } from 'react-dom';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
+import Alert from '@/components/ui/Alert';
 import { Users, User, Trophy, Clock, X, AlertCircle, ShieldCheck } from 'lucide-react';
 
 interface BattleRegistrationModalProps {
@@ -15,7 +16,6 @@ interface BattleRegistrationModalProps {
 
 export default function BattleRegistrationModal({
   battle,
-  user,
   onClose,
   onSuccess,
 }: BattleRegistrationModalProps) {
@@ -62,7 +62,7 @@ export default function BattleRegistrationModal({
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(0, 0, 0, 0.85)',
+        background: 'var(--bg-overlay)',
         zIndex: 2000000,
         display: 'grid',
         placeItems: 'center',
@@ -71,30 +71,37 @@ export default function BattleRegistrationModal({
       }}
     >
       <Card
-        variant="glass"
         style={{
           maxWidth: '500px',
           width: '100%',
-          borderRadius: '16px',
-          background: 'var(--bg-elevated, #0b0f19)',
-          border: '1px solid var(--glass-border, rgba(255,255,255,0.1))',
+          borderRadius: 'var(--radius-xl)',
+          background: 'var(--bg-modal)',
+          border: '1px solid var(--border)',
           padding: '24px',
           position: 'relative',
+          boxShadow: 'var(--shadow-elevated)',
         }}
       >
         <button
+          type="button"
           onClick={onClose}
+          aria-label="Close registration modal"
           style={{
             position: 'absolute',
             top: '16px',
             right: '16px',
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-muted)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-md)',
+            color: 'var(--muted-foreground)',
             cursor: 'pointer',
+            width: '32px',
+            height: '32px',
+            display: 'grid',
+            placeItems: 'center',
           }}
         >
-          <X size={20} />
+          <X size={16} />
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginBottom: '16px' }}>
@@ -102,19 +109,24 @@ export default function BattleRegistrationModal({
             style={{
               width: '40px',
               height: '40px',
-              borderRadius: '10px',
-              background: 'rgba(6, 182, 212, 0.15)',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--subtle-green)',
+              border: '1px solid var(--subtle-green-border)',
               display: 'grid',
               placeItems: 'center',
-              color: 'var(--neon-cyan)',
+              color: 'var(--primary)',
+              flexShrink: 0,
             }}
           >
             <Trophy size={20} />
           </div>
           <div>
-            <h3 style={{ fontSize: '18px', fontWeight: 800, margin: 0 }}>Battle Registration</h3>
-            <span style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Register before entering the arena</span>
+            <h3 style={{ fontSize: '18px', fontWeight: 700, margin: 0, color: 'var(--foreground)' }}>
+              Battle Registration
+            </h3>
+            <span style={{ fontSize: '12px', color: 'var(--muted-foreground)' }}>
+              Register before entering the arena
+            </span>
           </div>
         </div>
 
@@ -122,72 +134,60 @@ export default function BattleRegistrationModal({
         <div
           style={{
             padding: '12px 16px',
-            borderRadius: '10px',
-            background: 'rgba(255,255,255,0.03)',
-            border: '1px solid rgba(255,255,255,0.06)',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
             marginBottom: '20px',
           }}
         >
-          <div style={{ fontWeight: 700, fontSize: '15px', color: '#fff', marginBottom: '6px' }}>
+          <div style={{ fontWeight: 700, fontSize: '15px', color: 'var(--foreground)', marginBottom: '6px' }}>
             {battle.title}
           </div>
-          <div style={{ display: 'flex', gap: '16px', fontSize: '12px', color: 'var(--text-muted)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: '12px', color: 'var(--muted-foreground)' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               <Clock size={13} /> {battle.duration_minutes} mins
             </span>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
               <Users size={13} /> Limit: {battle.max_participants || 25} Max
             </span>
-            <span style={{ color: 'var(--neon-gold)', fontWeight: 700 }}>
+            <span style={{ color: 'var(--foreground)', fontFamily: 'var(--font-code)', fontWeight: 700 }}>
               Code: {battle.join_code}
             </span>
           </div>
         </div>
 
         {error && (
-          <div
-            style={{
-              padding: '10px 14px',
-              borderRadius: '8px',
-              background: 'rgba(239, 68, 68, 0.15)',
-              border: '1px solid rgba(239, 68, 68, 0.3)',
-              color: '#f87171',
-              fontSize: '13px',
-              marginBottom: '16px',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '8px',
-            }}
-          >
-            <AlertCircle size={16} style={{ flexShrink: 0 }} />
-            <span>{error}</span>
+          <div style={{ marginBottom: '16px' }}>
+            <Alert variant="destructive" icon={<AlertCircle size={16} />}>
+              {error}
+            </Alert>
           </div>
         )}
 
         {/* Mode Selector */}
         <div style={{ marginBottom: '20px' }}>
-          <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '8px', color: 'var(--text-muted)' }}>
+          <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '8px', color: 'var(--muted-foreground)' }}>
             CHOOSE REGISTRATION MODE
           </label>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(170px, 1fr))', gap: '10px' }}>
             <button
               type="button"
               onClick={() => setMode('INDIVIDUAL')}
               style={{
                 padding: '14px',
-                borderRadius: '10px',
-                border: mode === 'INDIVIDUAL' ? '2px solid var(--neon-cyan)' : '1px solid rgba(255,255,255,0.1)',
-                background: mode === 'INDIVIDUAL' ? 'rgba(6, 182, 212, 0.1)' : 'rgba(255,255,255,0.02)',
-                color: mode === 'INDIVIDUAL' ? '#fff' : 'var(--text-muted)',
+                borderRadius: 'var(--radius-md)',
+                border: mode === 'INDIVIDUAL' ? '2px solid var(--primary)' : '1px solid var(--border)',
+                background: mode === 'INDIVIDUAL' ? 'var(--subtle-green)' : 'var(--card)',
+                color: mode === 'INDIVIDUAL' ? 'var(--foreground)' : 'var(--muted-foreground)',
                 cursor: 'pointer',
                 textAlign: 'center',
-                transition: 'all 0.2s ease',
+                transition: 'border-color 0.2s ease, background-color 0.2s ease',
               }}
             >
-              <User size={20} style={{ margin: '0 auto 6px auto', color: mode === 'INDIVIDUAL' ? 'var(--neon-cyan)' : 'inherit' }} />
+              <User size={20} style={{ margin: '0 auto 6px auto', color: mode === 'INDIVIDUAL' ? 'var(--primary)' : 'inherit' }} />
               <div style={{ fontSize: '13px', fontWeight: 700 }}>Individual (Solo)</div>
-              <div style={{ fontSize: '11px', opacity: 0.7 }}>Compete alone</div>
+              <div style={{ fontSize: '11px', color: 'var(--muted-foreground)' }}>Compete alone</div>
             </button>
 
             <button
@@ -195,18 +195,18 @@ export default function BattleRegistrationModal({
               onClick={() => setMode('TEAM')}
               style={{
                 padding: '14px',
-                borderRadius: '10px',
-                border: mode === 'TEAM' ? '2px solid var(--neon-purple)' : '1px solid rgba(255,255,255,0.1)',
-                background: mode === 'TEAM' ? 'rgba(168, 85, 247, 0.1)' : 'rgba(255,255,255,0.02)',
-                color: mode === 'TEAM' ? '#fff' : 'var(--text-muted)',
+                borderRadius: 'var(--radius-md)',
+                border: mode === 'TEAM' ? '2px solid var(--primary)' : '1px solid var(--border)',
+                background: mode === 'TEAM' ? 'var(--subtle-green)' : 'var(--card)',
+                color: mode === 'TEAM' ? 'var(--foreground)' : 'var(--muted-foreground)',
                 cursor: 'pointer',
                 textAlign: 'center',
-                transition: 'all 0.2s ease',
+                transition: 'border-color 0.2s ease, background-color 0.2s ease',
               }}
             >
-              <Users size={20} style={{ margin: '0 auto 6px auto', color: mode === 'TEAM' ? 'var(--neon-purple)' : 'inherit' }} />
+              <Users size={20} style={{ margin: '0 auto 6px auto', color: mode === 'TEAM' ? 'var(--primary)' : 'inherit' }} />
               <div style={{ fontSize: '13px', fontWeight: 700 }}>Team Mode</div>
-              <div style={{ fontSize: '11px', opacity: 0.7 }}>
+              <div style={{ fontSize: '11px', color: 'var(--muted-foreground)' }}>
                 {isTeamBattle ? 'Team battle enabled' : 'Form a squad'}
               </div>
             </button>
@@ -215,21 +215,22 @@ export default function BattleRegistrationModal({
 
         {mode === 'TEAM' && (
           <div style={{ marginBottom: '20px' }}>
-            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px' }}>
-              TEAM NAME <span style={{ color: '#ef4444' }}>*</span>
+            <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px', color: 'var(--foreground)' }}>
+              TEAM NAME <span style={{ color: 'var(--destructive)' }}>*</span>
             </label>
             <input
               type="text"
-              placeholder="e.g. Cyber Knights"
+              placeholder="e.g. Byte Builders"
               value={teamName}
               onChange={(e) => setTeamName(e.target.value)}
               style={{
                 width: '100%',
+                minWidth: 0,
                 padding: '10px 14px',
-                borderRadius: '8px',
-                background: 'rgba(0,0,0,0.3)',
-                border: '1px solid var(--glass-border)',
-                color: '#fff',
+                borderRadius: 'var(--radius-md)',
+                background: 'var(--input)',
+                border: '1px solid var(--border)',
+                color: 'var(--foreground)',
                 fontSize: '14px',
                 outline: 'none',
               }}
@@ -239,21 +240,15 @@ export default function BattleRegistrationModal({
 
         {/* Action Button */}
         <Button
+          type="button"
+          variant="primary"
+          size="md"
+          fullWidth
           onClick={handleRegister}
           isLoading={loading}
-          style={{
-            width: '100%',
-            padding: '12px',
-            borderRadius: '10px',
-            fontSize: '14px',
-            fontWeight: 800,
-            background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-            border: 'none',
-            color: '#000',
-            cursor: 'pointer',
-          }}
+          icon={<ShieldCheck size={16} />}
         >
-          <ShieldCheck size={16} /> Register & Enter Battle →
+          Register &amp; Enter Battle
         </Button>
       </Card>
     </div>

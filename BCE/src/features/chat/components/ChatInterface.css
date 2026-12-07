@@ -73,11 +73,11 @@
   display: flex;
   height: calc(100dvh - 64px);
   width: 100%;
-  background: radial-gradient(circle at center 20%, rgba(0, 240, 255, 0.04), transparent 60%), var(--bg-card);
+  background: var(--background);
   border-radius: 0;
   overflow: hidden;
   border: none;
-  border-top: 1px solid var(--border-divider);
+  border-top: 1px solid var(--border);
   font-family: var(--font-sans);
   position: relative;
   margin: 0 !important;

@@ -936,14 +936,15 @@ export default function SheetDetailClient({
                   This coding sheet requires a passcode to access. Enter the code provided by your instructor to enroll.
                 </p>
               </div>
-              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', width: '100%', maxWidth: '320px' }}>
+              <div style={{ display: 'flex', gap: '8px', alignItems: 'center', width: '100%', maxWidth: '320px', flexWrap: 'wrap' }}>
                 <input
                   type="text"
                   value={passcodeInput}
                   onChange={(e) => { setPasscodeInput(e.target.value); setEnrollError(''); }}
                   placeholder="Enter passcode..."
                   style={{
-                    flex: 1,
+                    flex: '1 1 160px',
+                    minWidth: 0,
                     padding: '10px 14px',
                     borderRadius: 'var(--radius-sm)',
                     background: 'var(--bg-card)',
@@ -963,8 +964,8 @@ export default function SheetDetailClient({
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '6px',
                     padding: '10px 20px', borderRadius: 'var(--radius-sm)',
-                    background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))',
-                    border: 'none', color: 'white', fontSize: '13px', fontWeight: 700,
+                    background: 'var(--primary)',
+                    border: 'none', color: 'var(--primary-foreground, #ffffff)', fontSize: '13px', fontWeight: 700,
                     cursor: enrolling ? 'wait' : 'pointer', opacity: enrolling || !passcodeInput.trim() ? 0.5 : 1,
                     transition: 'opacity 0.2s ease',
                   }}

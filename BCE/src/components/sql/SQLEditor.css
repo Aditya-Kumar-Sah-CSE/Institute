@@ -3,13 +3,13 @@
   flex-direction: column;
   height: 100%;
   min-height: calc(100vh - 80px);
-  background: #090d16;
-  color: #f1f5f9;
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans);
   overflow: hidden;
-  border-radius: 12px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  box-shadow: 0 20px 40px rgba(0, 0, 0, 0.5);
+  border-radius: var(--radius-lg);
+  border: 1px solid var(--border);
+  box-shadow: var(--shadow-md);
 }
 
 /* Toolbar */
@@ -18,9 +18,8 @@
   align-items: center;
   justify-content: space-between;
   padding: 12px 16px;
-  background: rgba(15, 23, 42, 0.95);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(12px);
+  background: var(--card);
+  border-bottom: 1px solid var(--border);
   gap: 12px;
   flex-wrap: wrap;
 }
@@ -36,26 +35,27 @@
   align-items: center;
   gap: 8px;
   font-weight: 700;
-  font-size: 1.1rem;
-  color: #38bdf8;
+  font-size: 1.05rem;
+  color: var(--primary);
   margin-right: 12px;
 }
 
 .sql-select {
-  background: #1e293b;
-  color: #e2e8f0;
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  background: var(--input);
+  color: var(--foreground);
+  border: 1px solid var(--border);
   padding: 6px 12px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
   font-weight: 500;
   outline: none;
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: border-color 0.2s ease;
 }
 
-.sql-select:hover {
-  border-color: #38bdf8;
+.sql-select:hover,
+.sql-select:focus {
+  border-color: var(--ring);
 }
 
 .sql-btn {
@@ -63,45 +63,45 @@
   align-items: center;
   gap: 6px;
   padding: 6px 14px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   font-size: 0.85rem;
   font-weight: 600;
   cursor: pointer;
-  border: none;
-  transition: all 0.2s ease;
+  border: 1px solid transparent;
+  transition: background-color 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
 
 .sql-btn-primary {
-  background: linear-gradient(135deg, #0284c7, #2563eb);
-  color: #ffffff;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.3);
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
 }
 
 .sql-btn-primary:hover {
-  background: linear-gradient(135deg, #0369a1, #1d4ed8);
-  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.4);
+  background: var(--primary-hover);
+  border-color: var(--primary-hover);
 }
 
 .sql-btn-secondary {
-  background: #1e293b;
-  color: #cbd5e1;
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--card);
+  color: var(--foreground);
+  border: 1px solid var(--border);
 }
 
 .sql-btn-secondary:hover {
-  background: #334155;
-  color: #ffffff;
+  background: var(--secondary);
+  border-color: var(--border-hover);
 }
 
 .sql-btn-danger {
-  background: rgba(225, 29, 72, 0.15);
-  color: #fb7185;
-  border: 1px solid rgba(225, 29, 72, 0.3);
+  background: var(--destructive-subtle);
+  color: var(--destructive);
+  border: 1px solid var(--destructive-border);
 }
 
 .sql-btn-danger:hover {
-  background: rgba(225, 29, 72, 0.3);
-  color: #ffffff;
+  background: var(--destructive);
+  color: var(--destructive-foreground);
 }
 
 /* Main Split View */
@@ -116,8 +116,8 @@
   width: 260px;
   min-width: 200px;
   max-width: 380px;
-  background: #0f172a;
-  border-right: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--card);
+  border-right: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -125,12 +125,12 @@
 
 .sql-sidebar-header {
   padding: 12px 14px;
-  font-size: 0.85rem;
+  font-size: 0.8rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: #94a3b8;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  color: var(--muted-foreground);
+  border-bottom: 1px solid var(--border);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -144,9 +144,9 @@
 
 .sql-table-item {
   margin-bottom: 6px;
-  border-radius: 6px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.04);
+  border-radius: var(--radius-sm);
+  background: var(--background);
+  border: 1px solid var(--border);
   overflow: hidden;
 }
 
@@ -158,12 +158,12 @@
   cursor: pointer;
   font-size: 0.85rem;
   font-weight: 600;
-  color: #f1f5f9;
-  transition: background 0.15s ease;
+  color: var(--foreground);
+  transition: background-color 0.15s ease;
 }
 
 .sql-table-header:hover {
-  background: rgba(255, 255, 255, 0.06);
+  background: var(--secondary);
 }
 
 .sql-table-actions {
@@ -179,18 +179,18 @@
 }
 
 .sql-badge-pk {
-  background: rgba(234, 179, 8, 0.2);
-  color: #fde047;
+  background: var(--warning-subtle);
+  color: var(--warning-foreground);
 }
 
 .sql-badge-fk {
-  background: rgba(168, 85, 247, 0.2);
-  color: #c084fc;
+  background: var(--subtle-green);
+  color: var(--primary);
 }
 
 .sql-badge-count {
-  background: rgba(148, 163, 184, 0.15);
-  color: #94a3b8;
+  background: var(--secondary);
+  color: var(--muted-foreground);
 }
 
 .sql-columns-list {
@@ -198,7 +198,7 @@
   display: flex;
   flex-direction: column;
   gap: 4px;
-  border-top: 1px solid rgba(255, 255, 255, 0.04);
+  border-top: 1px solid var(--border);
 }
 
 .sql-column-item {
@@ -206,21 +206,21 @@
   align-items: center;
   justify-content: space-between;
   font-size: 0.8rem;
-  color: #cbd5e1;
+  color: var(--foreground);
   padding: 3px 6px;
   border-radius: 4px;
   cursor: pointer;
 }
 
 .sql-column-item:hover {
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
+  background: var(--subtle-green);
+  color: var(--primary);
 }
 
 .sql-type-label {
   font-size: 0.7rem;
-  color: #64748b;
-  font-family: monospace;
+  color: var(--muted-foreground);
+  font-family: var(--font-code);
 }
 
 /* Editor & Results Container */
@@ -229,21 +229,22 @@
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  min-width: 0;
 }
 
 .sql-editor-panel {
   flex: 1;
   min-height: 220px;
   position: relative;
-  background: #090d16;
+  background: var(--background);
 }
 
 /* Results Panel */
 .sql-results-panel {
   height: 320px;
   min-height: 180px;
-  background: #0f172a;
-  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--card);
+  border-top: 1px solid var(--border);
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -253,8 +254,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: #090d16;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+  background: var(--secondary);
+  border-bottom: 1px solid var(--border);
   padding: 0 12px;
 }
 
@@ -267,10 +268,10 @@
   padding: 8px 16px;
   font-size: 0.82rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   cursor: pointer;
   border-bottom: 2px solid transparent;
-  transition: all 0.2s ease;
+  transition: color 0.15s ease, border-color 0.15s ease;
   background: transparent;
   border-top: none;
   border-left: none;
@@ -278,17 +279,17 @@
 }
 
 .sql-tab:hover {
-  color: #f1f5f9;
+  color: var(--foreground);
 }
 
 .sql-tab.active {
-  color: #38bdf8;
-  border-bottom-color: #38bdf8;
+  color: var(--primary);
+  border-bottom-color: var(--primary);
 }
 
 .sql-stats-badge {
   font-size: 0.78rem;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -312,34 +313,34 @@
 .sql-data-table th {
   position: sticky;
   top: 0;
-  background: #1e293b;
-  color: #38bdf8;
+  background: var(--secondary);
+  color: var(--foreground);
   font-weight: 600;
   padding: 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+  border-bottom: 1px solid var(--border);
   white-space: nowrap;
   cursor: pointer;
   user-select: none;
 }
 
 .sql-data-table th:hover {
-  background: #334155;
+  background: var(--card);
 }
 
 .sql-data-table td {
   padding: 8px 12px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
-  color: #e2e8f0;
+  border-bottom: 1px solid var(--border);
+  color: var(--foreground);
   white-space: nowrap;
-  font-family: monospace;
+  font-family: var(--font-code);
 }
 
 .sql-data-table tr:hover {
-  background: rgba(255, 255, 255, 0.03);
+  background: var(--secondary);
 }
 
 .sql-null-tag {
-  color: #64748b;
+  color: var(--muted-foreground);
   font-style: italic;
   font-size: 0.75rem;
 }
@@ -348,11 +349,11 @@
 .sql-error-box {
   margin: 16px;
   padding: 14px 18px;
-  background: rgba(225, 29, 72, 0.1);
-  border: 1px solid rgba(225, 29, 72, 0.3);
-  border-radius: 8px;
-  color: #fca5a5;
-  font-family: monospace;
+  background: var(--destructive-subtle);
+  border: 1px solid var(--destructive-border);
+  border-radius: var(--radius-md);
+  color: var(--destructive);
+  font-family: var(--font-code);
   font-size: 0.85rem;
   display: flex;
   flex-direction: column;
@@ -361,7 +362,7 @@
 
 .sql-error-title {
   font-weight: 700;
-  color: #f43f5e;
+  color: var(--destructive);
   display: flex;
   align-items: center;
   gap: 6px;
@@ -377,22 +378,22 @@
 
 .sql-history-item {
   padding: 10px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 6px;
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .sql-history-item:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(56, 189, 248, 0.3);
+  background: var(--secondary);
+  border-color: var(--primary);
 }
 
 .sql-history-query {
-  font-family: monospace;
+  font-family: var(--font-code);
   font-size: 0.82rem;
-  color: #f1f5f9;
+  color: var(--foreground);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -404,7 +405,7 @@
   justify-content: space-between;
   margin-top: 6px;
   font-size: 0.75rem;
-  color: #64748b;
+  color: var(--muted-foreground);
 }
 
 /* Pagination Bar */
@@ -412,17 +413,19 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 12px;
-  background: #090d16;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 8px 12px;
+  background: var(--secondary);
+  border-top: 1px solid var(--border);
   font-size: 0.8rem;
-  color: #94a3b8;
+  color: var(--muted-foreground);
 }
 
 .sql-page-btn {
-  background: #1e293b;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #f1f5f9;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--foreground);
   padding: 4px 10px;
   border-radius: 4px;
   cursor: pointer;
@@ -430,15 +433,15 @@
 }
 
 .sql-page-btn:disabled {
-  opacity: 0.4;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
 /* Mobile Segmented Navigation */
 .sql-mobile-nav {
   display: none;
-  background: #0f172a;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  background: var(--secondary);
+  border-bottom: 1px solid var(--border);
   padding: 6px;
   gap: 4px;
 }
@@ -452,22 +455,20 @@
   padding: 8px 12px;
   font-size: 0.8rem;
   font-weight: 600;
-  color: #94a3b8;
+  color: var(--muted-foreground);
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   cursor: pointer;
-  transition: all 0.2s ease;
+  transition: background-color 0.15s ease, color 0.15s ease;
   touch-action: manipulation;
 }
 
 .sql-mobile-tab.active {
-  background: #1e293b;
-  color: #38bdf8;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
-/* Responsive Media Queries */
 @media (max-width: 1024px) {
   .sql-sidebar {
     width: 220px;
@@ -520,7 +521,7 @@
     width: 100% !important;
     max-width: 100% !important;
     border-right: none;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid var(--border);
     max-height: 280px;
   }
 

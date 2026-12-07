@@ -238,28 +238,27 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
       case 'CODECHEF':
         return { name: 'CodeChef', icon: <ChefHat size={13} />, color: '#f59e0b', bg: 'rgba(245, 158, 11, 0.15)', border: 'rgba(245, 158, 11, 0.4)' };
       case 'CODEFORCES':
-        return { name: 'Codeforces', icon: <BarChart3 size={13} />, color: '#38bdf8', bg: 'rgba(56, 189, 248, 0.15)', border: 'rgba(56, 189, 248, 0.4)' };
+        return { name: 'Codeforces', icon: <BarChart3 size={13} />, color: 'var(--foreground)', bg: 'var(--secondary)', border: 'var(--border)' };
       case 'LEETCODE':
-        return { name: 'LeetCode', icon: <Code2 size={13} />, color: '#ffa116', bg: 'rgba(255, 161, 22, 0.15)', border: 'rgba(255, 161, 22, 0.4)' };
+        return { name: 'LeetCode', icon: <Code2 size={13} />, color: 'var(--warning-foreground)', bg: 'var(--warning-subtle)', border: 'var(--warning-border)' };
       case 'GEEKSFORGEEKS':
-        return { name: 'GeeksforGeeks', icon: <BookOpen size={13} />, color: '#22c55e', bg: 'rgba(34, 197, 94, 0.15)', border: 'rgba(34, 197, 94, 0.4)' };
+        return { name: 'GeeksforGeeks', icon: <BookOpen size={13} />, color: 'var(--primary)', bg: 'var(--subtle-green)', border: 'var(--subtle-green-border)' };
       case 'CODE360':
-        return { name: 'Code 360', icon: <Flame size={13} />, color: '#ff6600', bg: 'rgba(255, 102, 0, 0.15)', border: 'rgba(255, 102, 0, 0.4)' };
+        return { name: 'Code 360', icon: <Flame size={13} />, color: 'var(--warning-foreground)', bg: 'var(--warning-subtle)', border: 'var(--warning-border)' };
       default:
-        return { name: platform, icon: <Trophy size={13} />, color: 'var(--neon-cyan)', bg: 'rgba(6, 182, 212, 0.15)', border: 'rgba(6, 182, 212, 0.4)' };
+        return { name: platform, icon: <Trophy size={13} />, color: 'var(--foreground)', bg: 'var(--secondary)', border: 'var(--border)' };
     }
   };
 
   return (
     <div className="upcoming-contests-alert-card" style={{
-      background: 'var(--bg-card)',
-      backdropFilter: 'blur(12px)',
-      border: '1px solid var(--border-default)',
-      borderRadius: 'var(--radius-md)',
-      padding: '14px 18px',
+      background: 'var(--card)',
+      border: '1px solid var(--border)',
+      borderRadius: 'var(--radius-lg)',
+      padding: '16px 20px',
       marginBottom: '20px',
-      boxShadow: 'var(--shadow-md)',
-      transition: 'all 0.3s ease',
+      boxShadow: 'var(--shadow-sm)',
+      transition: 'border-color 0.2s ease',
     }}>
       <div 
         onClick={handleToggle}
@@ -272,76 +271,79 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
           gap: '12px',
         }}
       >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: 1, minWidth: 0 }}>
           <div style={{
-            width: '34px',
-            height: '34px',
-            borderRadius: '8px',
-            background: 'rgba(34, 197, 94, 0.15)',
-            border: '1px solid rgba(34, 197, 94, 0.3)',
+            width: '36px',
+            height: '36px',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--subtle-green-border)',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: '#22c55e',
+            color: 'var(--primary)',
             flexShrink: 0,
           }}>
             <Bell size={18} />
           </div>
           <div style={{ minWidth: 0 }}>
-            <h3 style={{ margin: 0, fontSize: 'var(--text-md)', fontWeight: 800, color: 'var(--text-main)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <h3 style={{ margin: 0, fontSize: 'var(--text-base)', fontWeight: 700, color: 'var(--foreground)', display: 'flex', alignItems: 'center', gap: '6px' }}>
               Upcoming & Live Contests Alert
               {(loading || isBackgroundFetching) && (
-                <RefreshCw size={14} className="spin animate-spin" style={{ color: 'var(--neon-emerald)' }} />
+                <RefreshCw size={14} className="spin animate-spin" style={{ color: 'var(--primary)' }} />
               )}
             </h3>
-            <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-              {isExpanded ? 'Live countdown timers & verified contest registration' : 'Tap 3-dots menu to view Codeforces, LeetCode, CodeChef, GFG & Code 360 contests'}
+            <p style={{ margin: 0, fontSize: 'var(--text-xs)', color: 'var(--muted-foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {isExpanded ? 'Live countdown timers and contest registration status' : 'Track upcoming contests on Codeforces, LeetCode, CodeChef, GFG & Code 360'}
             </p>
           </div>
         </div>
 
-        {/* 3-Dots / Close Toggle Button */}
+        {/* Toggle Button */}
         <button
+          type="button"
           suppressHydrationWarning
           onClick={(e) => {
             e.stopPropagation();
             handleToggle();
           }}
+          aria-label={isExpanded ? 'Close Contests' : 'View Contests'}
           title={isExpanded ? 'Close Contests' : 'View Contests'}
           style={{
-            background: isExpanded ? 'rgba(239, 68, 68, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-            border: isExpanded ? '1px solid rgba(239, 68, 68, 0.4)' : '1px solid var(--glass-border)',
-            borderRadius: '8px',
+            background: isExpanded ? 'var(--destructive-subtle)' : 'var(--secondary)',
+            border: isExpanded ? '1px solid var(--destructive-border)' : '1px solid var(--border)',
+            borderRadius: 'var(--radius-md)',
             width: '36px',
             height: '36px',
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'center',
-            color: isExpanded ? '#f87171' : 'var(--text-main)',
+            color: isExpanded ? 'var(--destructive)' : 'var(--foreground)',
             cursor: 'pointer',
             flexShrink: 0,
-            transition: 'all 0.2s ease',
+            transition: 'background-color 0.2s ease, border-color 0.2s ease',
           }}
         >
-          {isExpanded ? <X size={20} /> : <MoreVertical size={20} />}
+          {isExpanded ? <X size={18} /> : <MoreVertical size={18} />}
         </button>
       </div>
 
       {/* Expanded Content Area */}
       {isExpanded && (
-        <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--glass-border)' }}>
+        <div style={{ marginTop: '16px', paddingTop: '14px', borderTop: '1px solid var(--border)' }}>
           {/* Subtle Cached Data Notice */}
           {isCachedNotice && (
             <div style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
-              padding: '6px 12px',
-              borderRadius: '6px',
-              background: 'rgba(6, 182, 212, 0.1)',
-              border: '1px solid rgba(6, 182, 212, 0.3)',
-              color: '#06b6d4',
-              fontSize: '11px',
+              gap: '8px',
+              padding: '8px 12px',
+              borderRadius: 'var(--radius-sm)',
+              background: 'var(--secondary)',
+              border: '1px solid var(--border)',
+              color: 'var(--muted-foreground)',
+              fontSize: '12px',
               marginBottom: '12px',
               fontWeight: 600
             }}>
@@ -349,7 +351,7 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
               <button
                 type="button"
                 onClick={() => loadContestsData(true)}
-                style={{ background: 'none', border: 'none', color: '#06b6d4', cursor: 'pointer', fontSize: '11px', textDecoration: 'underline', fontWeight: 'bold' }}
+                style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', fontSize: '12px', textDecoration: 'underline', fontWeight: 700 }}
               >
                 Retry Network
               </button>
@@ -364,10 +366,10 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
               justifyContent: 'space-between',
               gap: '8px',
               padding: '10px 14px',
-              borderRadius: '8px',
-              background: 'rgba(239, 68, 68, 0.15)',
-              border: '1px solid rgba(239, 68, 68, 0.4)',
-              color: '#f87171',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--destructive-subtle)',
+              border: '1px solid var(--destructive-border)',
+              color: 'var(--destructive)',
               fontSize: '12px',
               marginBottom: '14px'
             }}>
@@ -376,9 +378,10 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                 <span>{errorMessage}</span>
               </div>
               <button 
+                type="button"
                 suppressHydrationWarning
                 onClick={() => setErrorMessage(null)} 
-                style={{ background: 'none', border: 'none', color: '#f87171', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}
+                style={{ background: 'none', border: 'none', color: 'var(--destructive)', cursor: 'pointer', fontSize: '14px', fontWeight: 'bold' }}
               >
                 ✕
               </button>
@@ -390,27 +393,28 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
             display: 'flex',
             flexWrap: 'wrap',
             gap: '6px',
-            background: 'var(--bg-secondary)',
-            padding: '6px',
-            borderRadius: '8px',
-            border: '1px solid var(--border-default)',
+            background: 'var(--secondary)',
+            padding: '5px',
+            borderRadius: 'var(--radius-md)',
+            border: '1px solid var(--border)',
             marginBottom: '14px',
           }}>
             {(['ALL', 'CODECHEF', 'CODEFORCES', 'LEETCODE', 'GEEKSFORGEEKS', 'CODE360'] as const).map((plt) => (
               <button
+                type="button"
                 suppressHydrationWarning
                 key={plt}
                 onClick={() => setSelectedPlatform(plt)}
                 style={{
-                  padding: '5px 12px',
-                  fontSize: '11px',
-                  fontWeight: 700,
-                  borderRadius: '6px',
+                  padding: '6px 12px',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  borderRadius: 'var(--radius-sm)',
                   border: 'none',
-                  background: selectedPlatform === plt ? 'var(--neon-emerald)' : 'transparent',
-                  color: selectedPlatform === plt ? '#000' : 'var(--text-muted)',
+                  background: selectedPlatform === plt ? 'var(--primary)' : 'transparent',
+                  color: selectedPlatform === plt ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
                   cursor: 'pointer',
-                  transition: 'all 0.2s ease',
+                  transition: 'background-color 0.15s ease, color 0.15s ease',
                   flex: '1 1 auto',
                   textAlign: 'center',
                 }}
@@ -434,11 +438,11 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
 
           {/* Contest Cards Grid */}
           {filteredContests.length === 0 ? (
-            <div style={{ padding: '24px', textAlign: 'center', color: 'var(--text-muted)', fontSize: 'var(--text-sm)', background: 'rgba(0,0,0,0.2)', borderRadius: '8px' }}>
+            <div style={{ padding: '24px', textAlign: 'center', color: 'var(--muted-foreground)', fontSize: 'var(--text-sm)', background: 'var(--secondary)', borderRadius: 'var(--radius-md)', border: '1px dashed var(--border)' }}>
               {loading ? 'Fetching live contest schedules...' : 'No upcoming contests found for this platform filter.'}
             </div>
           ) : (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: '12px' }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '12px' }}>
               {filteredContests.map((c) => {
                 const badge = getPlatformBadge(c.platform);
                 const now = Date.now();
@@ -454,25 +458,26 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                   <div
                     key={c.id}
                     style={{
-                      background: isLive ? 'rgba(239, 68, 68, 0.08)' : 'var(--bg-elevated)',
-                      border: isLive ? '1px solid rgba(239, 68, 68, 0.4)' : isStartingSoon ? '1px solid rgba(245, 158, 11, 0.4)' : '1px solid var(--border-default)',
-                      borderRadius: '10px',
+                      background: isLive ? 'var(--subtle-green)' : 'var(--bg-elevated)',
+                      border: isLive ? '1px solid var(--subtle-green-border)' : isStartingSoon ? '1px solid var(--warning-border)' : '1px solid var(--border)',
+                      borderRadius: 'var(--radius-md)',
                       padding: '14px',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'space-between',
                       gap: '12px',
-                      transition: 'transform 0.2s ease, border-color 0.2s ease',
+                      minWidth: 0,
+                      transition: 'border-color 0.2s ease',
                     }}
                   >
                     <div>
-                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '8px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
                         <span style={{
                           display: 'inline-flex',
                           alignItems: 'center',
                           gap: '4px',
                           padding: '3px 8px',
-                          borderRadius: '6px',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '11px',
                           fontWeight: 700,
                           background: badge.bg,
@@ -489,14 +494,14 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                             alignItems: 'center',
                             gap: '4px',
                             fontSize: '11px',
-                            fontWeight: 800,
-                            color: '#ef4444',
-                            background: 'rgba(239, 68, 68, 0.15)',
+                            fontWeight: 700,
+                            color: 'var(--primary)',
+                            background: 'var(--subtle-green)',
+                            border: '1px solid var(--subtle-green-border)',
                             padding: '2px 8px',
-                            borderRadius: '12px',
-                            animation: 'pulse 1.5s infinite',
+                            borderRadius: 'var(--radius-sm)',
                           }}>
-                            <Radio size={12} /> LIVE NOW
+                            <Radio size={12} /> Live Now
                           </span>
                         ) : isStartingSoon ? (
                           <span style={{
@@ -504,26 +509,27 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                             alignItems: 'center',
                             gap: '4px',
                             fontSize: '11px',
-                            fontWeight: 800,
-                            color: '#f59e0b',
-                            background: 'rgba(245, 158, 11, 0.15)',
+                            fontWeight: 700,
+                            color: 'var(--warning-foreground)',
+                            background: 'var(--warning-subtle)',
+                            border: '1px solid var(--warning-border)',
                             padding: '2px 8px',
-                            borderRadius: '12px',
+                            borderRadius: 'var(--radius-sm)',
                           }}>
-                            <Zap size={12} /> STARTING SOON
+                            <Zap size={12} /> Starting Soon
                           </span>
                         ) : (
-                          <span style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
+                          <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
                             <Calendar size={12} /> {new Date(c.startTime).toLocaleDateString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' })}
                           </span>
                         )}
                       </div>
 
-                      <h4 style={{ margin: '0 0 6px 0', fontSize: '14px', fontWeight: 700, color: 'var(--text-main)', lineHeight: '1.3' }}>
+                      <h4 style={{ margin: '0 0 6px 0', fontSize: '14px', fontWeight: 700, color: 'var(--foreground)', lineHeight: '1.35' }}>
                         {c.title}
                       </h4>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: isLive ? '#ef4444' : isStartingSoon ? '#f59e0b' : 'var(--neon-emerald)', fontWeight: 800 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: isLive ? 'var(--primary)' : isStartingSoon ? 'var(--warning-foreground)' : 'var(--muted-foreground)', fontWeight: 700 }}>
                         <Timer size={14} />
                         <span>
                           {isLive ? `Ends in ${formatTimeRemaining(c.endTime)}` : `Starts in ${formatTimeRemaining(c.startTime)}`}
@@ -534,6 +540,7 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                     {/* Registration Action Buttons */}
                     {isVerifiedRegistered ? (
                       <button
+                        type="button"
                         disabled
                         style={{
                           display: 'inline-flex',
@@ -541,19 +548,20 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                           justifyContent: 'center',
                           gap: '6px',
                           padding: '8px 14px',
-                          borderRadius: '6px',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '12px',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'default',
-                          background: 'rgba(34, 197, 94, 0.18)',
-                          color: '#22c55e',
-                          border: '1px solid rgba(34, 197, 94, 0.4)',
+                          background: 'var(--subtle-green)',
+                          color: 'var(--primary)',
+                          border: '1px solid var(--subtle-green-border)',
                         }}
                       >
-                        <CheckCircle2 size={14} /> ✓ Registered
+                        <CheckCircle2 size={14} /> Registered
                       </button>
                     ) : isVerifying ? (
                       <button
+                        type="button"
                         disabled
                         style={{
                           display: 'inline-flex',
@@ -561,12 +569,12 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                           justifyContent: 'center',
                           gap: '6px',
                           padding: '8px 14px',
-                          borderRadius: '6px',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '12px',
-                          fontWeight: 700,
-                          background: 'rgba(255, 255, 255, 0.1)',
-                          color: 'var(--neon-cyan)',
-                          border: '1px solid var(--glass-border)',
+                          fontWeight: 600,
+                          background: 'var(--secondary)',
+                          color: 'var(--muted-foreground)',
+                          border: '1px solid var(--border)',
                           cursor: 'wait'
                         }}
                       >
@@ -574,6 +582,7 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                       </button>
                     ) : isPendingVerification ? (
                       <button
+                        type="button"
                         onClick={() => handleVerifyRegistration(c)}
                         style={{
                           display: 'inline-flex',
@@ -581,21 +590,22 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                           justifyContent: 'center',
                           gap: '6px',
                           padding: '8px 14px',
-                          borderRadius: '6px',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '12px',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
-                          background: 'rgba(245, 158, 11, 0.2)',
-                          color: '#f59e0b',
-                          border: '1px solid rgba(245, 158, 11, 0.5)',
-                          transition: 'all 0.2s ease',
+                          background: 'var(--warning-subtle)',
+                          color: 'var(--warning-foreground)',
+                          border: '1px solid var(--warning-border)',
+                          transition: 'opacity 0.2s ease',
                         }}
                         title="Click to confirm you completed registration on official site"
                       >
-                        <Zap size={13} /> I&apos;ve Registered
+                        <Zap size={13} /> Confirm Registration
                       </button>
                     ) : (
                       <button
+                        type="button"
                         onClick={() => handleRegisterClick(c)}
                         style={{
                           display: 'inline-flex',
@@ -603,21 +613,19 @@ export default function UpcomingContestsAlert({ initialExpand = false }: Upcomin
                           justifyContent: 'center',
                           gap: '6px',
                           padding: '8px 14px',
-                          borderRadius: '6px',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '12px',
-                          fontWeight: 700,
+                          fontWeight: 600,
                           cursor: 'pointer',
-                          background: isLive
-                            ? 'linear-gradient(90deg, #ef4444, #dc2626)'
-                            : 'var(--neon-emerald)',
-                          color: isLive ? '#fff' : '#000',
-                          border: 'none',
-                          transition: 'all 0.2s ease',
+                          background: 'var(--primary)',
+                          color: 'var(--primary-foreground)',
+                          border: '1px solid var(--primary)',
+                          transition: 'background-color 0.2s ease',
                         }}
                       >
                         {isLive ? (
                           <>
-                            <Radio size={13} className="animate-pulse" /> Enter Live Contest
+                            <Radio size={13} /> Enter Live Contest
                           </>
                         ) : (
                           <>

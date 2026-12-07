@@ -84,9 +84,9 @@ export function ScheduledBattleCountdown({
         style={{
           width: '100%',
           padding: '14px 16px',
-          borderRadius: '14px',
-          background: 'linear-gradient(135deg, rgba(6, 182, 212, 0.12), rgba(139, 92, 246, 0.14))',
-          border: '1px solid rgba(6, 182, 212, 0.38)',
+          borderRadius: 'var(--radius-lg)',
+          background: 'var(--subtle-green)',
+          border: '1px solid var(--subtle-green-border)',
           display: 'flex',
           flexDirection: 'column',
           alignItems: 'center',
@@ -100,10 +100,10 @@ export function ScheduledBattleCountdown({
             alignItems: 'center',
             gap: '6px',
             fontSize: '11px',
-            fontWeight: 800,
-            letterSpacing: '0.6px',
+            fontWeight: 700,
+            letterSpacing: '0.06em',
             textTransform: 'uppercase',
-            color: 'var(--neon-cyan)',
+            color: 'var(--primary)',
           }}
         >
           <Clock size={14} /> Scheduled Battle Starts In
@@ -112,9 +112,9 @@ export function ScheduledBattleCountdown({
           suppressHydrationWarning
           style={{
             fontSize: 'clamp(1.35rem, 4vw, 1.85rem)',
-            fontWeight: 900,
-            fontFamily: 'monospace',
-            color: '#f8fafc',
+            fontWeight: 800,
+            fontFamily: 'var(--font-code)',
+            color: 'var(--foreground)',
             letterSpacing: '0.04em',
           }}
         >
@@ -128,10 +128,10 @@ export function ScheduledBattleCountdown({
               alignItems: 'center',
               gap: '6px',
               fontSize: '12px',
-              color: 'var(--text-secondary)',
+              color: 'var(--muted-foreground)',
             }}
           >
-            <Calendar size={12} style={{ color: 'var(--neon-purple)' }} /> Scheduled for {formattedStart}
+            <Calendar size={12} style={{ color: 'var(--primary)' }} /> Scheduled for {formattedStart}
           </div>
         )}
       </div>
@@ -145,13 +145,9 @@ export function ScheduledBattleCountdown({
         flexDirection: 'column',
         gap: '4px',
         padding: '8px 10px',
-        borderRadius: '10px',
-        background: isLiveWithEnd
-          ? 'rgba(16, 185, 129, 0.1)'
-          : 'rgba(6, 182, 212, 0.08)',
-        border: isLiveWithEnd
-          ? '1px solid rgba(16, 185, 129, 0.35)'
-          : '1px solid rgba(6, 182, 212, 0.28)',
+        borderRadius: 'var(--radius-md)',
+        background: isLiveWithEnd ? 'var(--subtle-green)' : 'var(--warning-subtle)',
+        border: isLiveWithEnd ? '1px solid var(--subtle-green-border)' : '1px solid var(--warning-border)',
       }}
     >
       <div
@@ -170,7 +166,7 @@ export function ScheduledBattleCountdown({
             gap: '5px',
             fontSize: '11px',
             fontWeight: 700,
-            color: isLiveWithEnd ? '#34d399' : 'var(--neon-cyan)',
+            color: isLiveWithEnd ? 'var(--primary)' : 'var(--warning-foreground)',
           }}
         >
           <Clock size={12} /> {isLiveWithEnd ? 'Ends in' : 'Starts in'}
@@ -180,8 +176,8 @@ export function ScheduledBattleCountdown({
           style={{
             fontSize: '12px',
             fontWeight: 800,
-            fontFamily: 'monospace',
-            color: isLiveWithEnd ? '#6ee7b7' : '#f8fafc',
+            fontFamily: 'var(--font-code)',
+            color: isLiveWithEnd ? 'var(--primary)' : 'var(--foreground)',
           }}
         >
           {nowMs === null ? '--:--' : countdown.label}
@@ -194,8 +190,8 @@ export function ScheduledBattleCountdown({
             display: 'inline-flex',
             alignItems: 'center',
             gap: '5px',
-            fontSize: '10.5px',
-            color: 'var(--text-muted)',
+            fontSize: '11px',
+            color: 'var(--muted-foreground)',
           }}
         >
           <Calendar size={11} /> {formattedStart}
@@ -236,7 +232,7 @@ export function EarlyStartConfirmModal({
         position: 'fixed',
         inset: 0,
         zIndex: 2000050,
-        background: 'rgba(2, 6, 23, 0.82)',
+        background: 'var(--bg-overlay)',
         backdropFilter: 'blur(6px)',
         display: 'grid',
         placeItems: 'center',
@@ -250,15 +246,16 @@ export function EarlyStartConfirmModal({
         style={{
           width: '100%',
           maxWidth: '440px',
-          background: 'var(--bg-elevated, #0f172a)',
-          border: '1px solid rgba(251, 191, 36, 0.45)',
-          borderRadius: '16px',
+          background: 'var(--bg-modal)',
+          border: '1px solid var(--warning-border)',
+          borderRadius: 'var(--radius-xl)',
           padding: '22px',
-          boxShadow: '0 24px 50px rgba(0,0,0,0.65)',
+          boxShadow: 'var(--shadow-elevated)',
           position: 'relative',
           display: 'flex',
           flexDirection: 'column',
           gap: '14px',
+          color: 'var(--foreground)',
         }}
       >
         <button
@@ -269,14 +266,15 @@ export function EarlyStartConfirmModal({
             position: 'absolute',
             top: '14px',
             right: '14px',
-            background: 'transparent',
-            border: 'none',
-            color: 'var(--text-muted)',
+            background: 'var(--secondary)',
+            border: '1px solid var(--border)',
+            borderRadius: 'var(--radius-sm)',
+            color: 'var(--muted-foreground)',
             cursor: 'pointer',
-            padding: '4px',
+            padding: '5px',
           }}
         >
-          <X size={18} />
+          <X size={16} />
         </button>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -284,10 +282,10 @@ export function EarlyStartConfirmModal({
             style={{
               width: '40px',
               height: '40px',
-              borderRadius: '10px',
-              background: 'rgba(251, 191, 36, 0.14)',
-              border: '1px solid rgba(251, 191, 36, 0.4)',
-              color: '#fbbf24',
+              borderRadius: 'var(--radius-md)',
+              background: 'var(--warning-subtle)',
+              border: '1px solid var(--warning-border)',
+              color: 'var(--warning)',
               display: 'grid',
               placeItems: 'center',
               flexShrink: 0,
@@ -296,10 +294,10 @@ export function EarlyStartConfirmModal({
             <AlertTriangle size={20} />
           </div>
           <div>
-            <h3 id="early-start-modal-title" style={{ margin: 0, fontSize: '16px', fontWeight: 800 }}>
+            <h3 id="early-start-modal-title" style={{ margin: 0, fontSize: '16px', fontWeight: 700, color: 'var(--foreground)' }}>
               Start Scheduled Battle Early?
             </h3>
-            <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--text-muted)' }}>
+            <p style={{ margin: '2px 0 0 0', fontSize: '12px', color: 'var(--muted-foreground)' }}>
               {battle.title}
             </p>
           </div>
@@ -308,24 +306,24 @@ export function EarlyStartConfirmModal({
         <div
           style={{
             padding: '12px 14px',
-            borderRadius: '10px',
-            background: 'rgba(251, 191, 36, 0.08)',
-            border: '1px solid rgba(251, 191, 36, 0.25)',
+            borderRadius: 'var(--radius-md)',
+            background: 'var(--warning-subtle)',
+            border: '1px solid var(--warning-border)',
             fontSize: '13px',
             lineHeight: 1.55,
-            color: 'var(--text-secondary)',
+            color: 'var(--foreground)',
           }}
         >
           <div>
             This battle is scheduled to start at{' '}
-            <strong style={{ color: '#f8fafc' }}>{scheduledDisplay || 'a later time'}</strong>.
+            <strong>{scheduledDisplay || 'a later time'}</strong>.
           </div>
           {!countdown.expired && (
-            <div style={{ marginTop: '6px', fontSize: '12px', color: '#fde68a', fontWeight: 700 }}>
-              Time remaining until scheduled start: <span style={{ fontFamily: 'monospace' }}>{countdown.label}</span>
+            <div style={{ marginTop: '6px', fontSize: '12px', color: 'var(--warning-foreground)', fontWeight: 700 }}>
+              Time remaining until scheduled start: <span style={{ fontFamily: 'var(--font-code)' }}>{countdown.label}</span>
             </div>
           )}
-          <div style={{ marginTop: '8px', fontSize: '12px' }}>
+          <div style={{ marginTop: '8px', fontSize: '12px', color: 'var(--muted-foreground)' }}>
             Starting now will open all problems and start the {battle.duration_minutes || 30}-minute live contest clock immediately for all joined participants.
           </div>
         </div>
@@ -339,14 +337,6 @@ export function EarlyStartConfirmModal({
             variant="primary"
             onClick={onConfirm}
             isLoading={isLoading}
-            style={{
-              background: 'linear-gradient(135deg, #f59e0b, #ea580c)',
-              color: '#ffffff',
-              fontWeight: 800,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
           >
             <Play size={14} /> Yes, Start Now
           </Button>
