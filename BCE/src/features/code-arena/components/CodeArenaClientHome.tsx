@@ -12,7 +12,8 @@ import CreateBattleWizard from './CreateBattleWizard';
 import BattleRegistrationModal from './BattleRegistrationModal';
 import BattleAnalyticsModal from './BattleAnalyticsModal';
 import UpcomingContestsAlert from './contests/UpcomingContestsAlert';
-import { resolveBattleStatus } from '../utils/battleUtils';
+import { isExactBattleCreator, resolveBattleStatus } from '../utils/battleUtils';
+import { ScheduledBattleCountdown } from './ScheduledBattleCountdown';
 import './CodeArena.css';
 
 export default function CodeArenaClientHome({
@@ -107,8 +108,7 @@ export default function CodeArenaClientHome({
   const ccAccount = externalAccounts?.find(a => a.platform === 'CODECHEF');
   
   const liveBattles = battles.filter((b) => resolveBattleStatus(b) === 'LIVE');
-  const liveBattlesCount = liveBattles.length;
-  const joinedSet = new Set(userJoinedBattleIds);
+  const currentUserId = user?.id || profile?.id;
 
   const filteredBattles = battles.filter(b => {
     const resolvedStatus = resolveBattleStatus(b);
@@ -117,8 +117,7 @@ export default function CodeArenaClientHome({
     if (activeTab === 'UPCOMING') return resolvedStatus === 'UPCOMING';
     if (activeTab === 'COMPLETED') return resolvedStatus === 'COMPLETED';
     if (activeTab === 'MY_BATTLES') {
-      const currentUserId = user?.id || profile?.id;
-      return Boolean(currentUserId && (b.created_by === currentUserId || joinedSet.has(b.id)));
+      return Boolean(currentUserId && (b.created_by === currentUserId || joinedBattleIds.includes(b.id)));
     }
     return true;
   });
@@ -309,18 +308,18 @@ export default function CodeArenaClientHome({
                 ? b.coding_battle_problems[0].count
                 : (Array.isArray(b.coding_battle_problems) ? b.coding_battle_problems.length : 0);
               const maxParticipants = b.max_participants || 25;
-              const isCreator = b.created_by === profile?.id || b.created_by === user?.id;
+              const isCreator = isExactBattleCreator(b, currentUserId);
 
               return (
                 <div key={b.id} className={`arena-battle-card ${borderGlowClass}`}>
-                  <div className="battle-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                  <div className="battle-card-top" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
                     <span suppressHydrationWarning className={`status-badge-styled ${resolvedStatus.toLowerCase()}`}>
                       <span className="status-dot"></span>
                       {resolvedStatus}
                     </span>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                       <span className="join-code-disp">{b.join_code}</span>
-                      {(b.created_by === profile?.id || isInstructor) && (
+                      {isCreator && (
                         <>
                           <button
                             onClick={(e) => {
@@ -417,11 +416,12 @@ export default function CodeArenaClientHome({
                       <span>💻 {problemCount} {problemCount === 1 ? 'prob' : 'probs'}</span>
                       <span>👨‍🏫 {b.creator_role === 'FACULTY' ? 'Instructor' : 'Student'}</span>
                     </div>
+                    <ScheduledBattleCountdown battle={b} variant="card" />
                   </div>
 
                   <div className="battle-card-footer">
                     {(() => {
-                      const isRegistered = joinedBattleIds.includes(b.id) || isCreator || isInstructor;
+                      const isRegistered = joinedBattleIds.includes(b.id) || isCreator;
                       const actionText = isLive ? 'Enter Battle →' : isCompleted ? 'View Results →' : 'Enter Lobby →';
 
                       if (!isRegistered && !isCompleted) {

@@ -1,6 +1,11 @@
 import { createClient } from '@/lib/supabase/server';
 import { CheckCircle2, ShieldAlert, Award, Calendar, Trophy, BadgeCheck } from 'lucide-react';
 import Link from 'next/link';
+import {
+  hydrateBattleBranding,
+  normalizeCertificateImageHref,
+  resolveBattleSignatoryDefaults,
+} from '@/features/code-arena/lib/battleBranding';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -91,11 +96,14 @@ export default async function VerifyCertificatePage({ params }: VerifyProps) {
 
   const isBattle = Boolean(cert.coding_battles);
   const resourceTitle = isBattle ? (cert.coding_battles as any)?.title : (cert.courses as any)?.title;
-  const battleObj = cert.coding_battles as any;
-  const instructorName = cert.signature_name || battleObj?.instructor_name || 'Aditya Kumar Sah';
-  const instructorDesignation = cert.signature_designation || battleObj?.instructor_designation || 'The Developer & The Coder';
-  const instructorSig = cert.signature_image_url || cert.instructor_signature || battleObj?.instructor_signature;
-  const logoPath = cert.organizer_logo || battleObj?.organizer_logo;
+  const battleObj = cert.coding_battles ? hydrateBattleBranding(cert.coding_battles as any) : null;
+  const defaults = battleObj ? resolveBattleSignatoryDefaults(battleObj, null) : null;
+  const instructorName = cert.signature_name || defaults?.instructorName || 'Aditya Kumar Sah';
+  const instructorDesignation = cert.signature_designation || defaults?.instructorDesignation || 'The Developer & The Coder';
+  const instructorSig = normalizeCertificateImageHref(
+    cert.signature_image_url || cert.instructor_signature || defaults?.instructorSignature
+  );
+  const logoPath = normalizeCertificateImageHref(cert.organizer_logo || defaults?.organizerLogo);
   const rankVal = cert.course_rank || 1;
 
   return (

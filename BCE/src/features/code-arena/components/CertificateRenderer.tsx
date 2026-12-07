@@ -6,6 +6,7 @@ import Button from '@/components/ui/Button';
 import { useRouter } from 'next/navigation';
 import { downloadSvgAsImage, downloadSvgAsVector } from '@/lib/utils/certificateExporter';
 import PremiumCertificateSvg from './PremiumCertificateSvg';
+import { hydrateBattleBranding, resolveBattleSignatoryDefaults } from '../lib/battleBranding';
 
 interface CertificateRendererProps {
   cert: any;
@@ -25,17 +26,26 @@ export default function CertificateRenderer({
   shareExpiresAt = '',
 }: CertificateRendererProps) {
   const router = useRouter();
+  const hydratedBattle = cert.coding_battles ? hydrateBattleBranding(cert.coding_battles) : null;
+  const battleDefaults = hydratedBattle ? resolveBattleSignatoryDefaults(hydratedBattle, null) : null;
+
   const [signatureType, setSignatureType] = useState<'default' | 'upload' | 'draw'>(cert.signature_type || 'default');
-  const [signatureName, setSignatureName] = useState(cert.signature_name || 'Aditya Kumar Sah');
-  const [signatureDesignation, setSignatureDesignation] = useState(cert.signature_designation || 'The Developer & The Coder');
-  const [signatureImage, setSignatureImage] = useState<string | null>(cert.signature_image_url || null);
+  const [signatureName, setSignatureName] = useState(
+    cert.signature_name || battleDefaults?.instructorName || 'Aditya Kumar Sah'
+  );
+  const [signatureDesignation, setSignatureDesignation] = useState(
+    cert.signature_designation || battleDefaults?.instructorDesignation || 'The Developer & The Coder'
+  );
+  const [signatureImage, setSignatureImage] = useState<string | null>(
+    cert.signature_image_url || cert.instructor_signature || battleDefaults?.instructorSignature || null
+  );
   
   // Organizer branding state
   const [organizerName, setOrganizerName] = useState<string>(
-    cert.coding_battles?.organizer_name || cert.company_name || 'Debuggerzz Code Arena'
+    hydratedBattle?.organizer_name || cert.company_name || battleDefaults?.organizerName || 'Debuggerzz Code Arena'
   );
   const [organizerLogo, setOrganizerLogo] = useState<string | null>(
-    cert.coding_battles?.organizer_logo || null
+    cert.organizer_logo || hydratedBattle?.organizer_logo || battleDefaults?.organizerLogo || null
   );
 
   const [isDrawing, setIsDrawing] = useState(false);
@@ -347,6 +357,7 @@ export default function CertificateRenderer({
       )}
 
       {/* Main Grid: Certificate on top/left, signature customizer on right/bottom (ONLY if canEditSettings) */}
+      <style dangerouslySetInnerHTML={{ __html: `@media (max-width: 900px) { .cert-renderer-grid { grid-template-columns: 1fr !important; } }` }} />
       <div style={{ display: 'grid', gridTemplateColumns: (!isPublicShare && canEditSettings) ? '1fr 340px' : '1fr', gap: '24px', alignItems: 'start', flexWrap: 'wrap' }} className="cert-renderer-grid">
         
         {/* Left Side: The SVG Certificate view */}
@@ -372,10 +383,10 @@ export default function CertificateRenderer({
               certificateCode={cert.certificate_code || cert.id?.substring(0, 18).toUpperCase() || 'CB-2026-VERIFIED'}
               verifyUrl={`${siteOrigin}/verify/certificate/${cert.certificate_code || cert.id}`}
               organizerName={organizerName}
-              organizerLogo={cert.organizer_logo || cert.coding_battles?.organizer_logo || organizerLogo || null}
-              instructorName={signatureName || cert.signature_name || 'Aditya Kumar Sah'}
-              instructorDesignation={signatureDesignation || cert.signature_designation || 'The Developer & The Coder'}
-              instructorSignature={cert.instructor_signature || signatureImage || null}
+              organizerLogo={organizerLogo || cert.organizer_logo || hydratedBattle?.organizer_logo || null}
+              instructorName={signatureName || cert.signature_name || battleDefaults?.instructorName || 'Aditya Kumar Sah'}
+              instructorDesignation={signatureDesignation || cert.signature_designation || battleDefaults?.instructorDesignation || 'The Developer & The Coder'}
+              instructorSignature={signatureImage || cert.signature_image_url || cert.instructor_signature || hydratedBattle?.instructor_signature || null}
               isPreviewWatermark={isPreviewCert}
             />
           </div>

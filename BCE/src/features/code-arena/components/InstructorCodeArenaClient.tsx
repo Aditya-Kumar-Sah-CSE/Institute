@@ -25,7 +25,8 @@ import CreateBattleWizard from './CreateBattleWizard';
 import BattleAnalyticsModal from './BattleAnalyticsModal';
 import ProblemForm from './ProblemForm';
 import { deleteCodingProblem, duplicateCodingProblem } from '../actions';
-import { resolveBattleStatus } from '../utils/battleUtils';
+import { isExactBattleCreator, isScheduledBattleInFuture, resolveBattleStatus } from '../utils/battleUtils';
+import { EarlyStartConfirmModal, ScheduledBattleCountdown } from './ScheduledBattleCountdown';
 import './CodeArena.css';
 
 export default function InstructorCodeArenaClient({
@@ -52,6 +53,8 @@ export default function InstructorCodeArenaClient({
   const [showCreateProblemModal, setShowCreateProblemModal] = useState(false);
 
   const [startingId, setStartingId] = useState<string | null>(null);
+  const [earlyConfirmBattle, setEarlyConfirmBattle] = useState<any | null>(null);
+  const [joiningBattleId, setJoiningBattleId] = useState<string | null>(null);
 
   // Filtered Battles
   const filteredBattles = battles.filter((b) => {
@@ -63,21 +66,31 @@ export default function InstructorCodeArenaClient({
     return true;
   });
 
-  // Host Start Battle Action
-  const handleStartBattle = async (battleId: string) => {
+  // Creator-only Start Battle Action
+  const executeStartBattle = async (battleId: string, forceEarly = false) => {
     setStartingId(battleId);
     try {
       const res = await fetch(`/api/coding/battles/${battleId}/start`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ forceEarly }),
       });
       const json = await res.json();
+
+      if (res.status === 409 && json.error?.code === 'EARLY_START_CONFIRM_REQUIRED') {
+        const target = battles.find((b) => b.id === battleId);
+        if (target) {
+          setEarlyConfirmBattle(target);
+          return;
+        }
+      }
 
       if (!res.ok || !json.success) {
         alert(json.error?.message || 'Could not start battle.');
         return;
       }
 
-      // Update state locally
+      setEarlyConfirmBattle(null);
       setBattles((prev) =>
         prev.map((b) => (b.id === battleId ? { ...b, status: 'LIVE', start_time: json.battle.start_time, end_time: json.battle.end_time } : b))
       );
@@ -85,6 +98,35 @@ export default function InstructorCodeArenaClient({
       alert(err.message || 'Failed to start battle.');
     } finally {
       setStartingId(null);
+    }
+  };
+
+  const handleStartBattle = (battle: any) => {
+    if (isScheduledBattleInFuture(battle)) {
+      setEarlyConfirmBattle(battle);
+      return;
+    }
+    void executeStartBattle(battle.id, false);
+  };
+
+  const handleJoinAsParticipant = async (battle: any) => {
+    setJoiningBattleId(battle.id);
+    try {
+      const res = await fetch('/api/coding/battles/join', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ joinCode: battle.join_code }),
+      });
+      const json = await res.json();
+      if (!res.ok && !json.alreadyJoined) {
+        alert(json.error?.message || 'Could not join battle.');
+        return;
+      }
+      window.location.href = `/code-arena/battles/${battle.id}`;
+    } catch (err: any) {
+      alert(err.message || 'Failed to join battle.');
+    } finally {
+      setJoiningBattleId(null);
     }
   };
 
@@ -253,10 +295,11 @@ export default function InstructorCodeArenaClient({
           ) : (
             <div className="problem-grid">
               {filteredBattles.map((b) => {
-                const isLobby = b.status === 'LOBBY' || b.status === 'DRAFT' || b.status === 'SCHEDULED';
-                const isLive = b.status === 'LIVE';
-                const isDone = b.status === 'COMPLETED';
-                const isCreator = b.created_by === user?.id || user?.role === 'admin' || user?.role === 'instructor';
+                const resolvedStatus = resolveBattleStatus(b);
+                const isLobby = resolvedStatus === 'UPCOMING';
+                const isLive = resolvedStatus === 'LIVE';
+                const isDone = resolvedStatus === 'COMPLETED';
+                const isCreator = isExactBattleCreator(b, user?.id);
 
                 const participantCount = typeof b.coding_battle_participants?.[0]?.count === 'number'
                   ? b.coding_battle_participants[0].count
@@ -293,8 +336,8 @@ export default function InstructorCodeArenaClient({
                     </div>
 
                     {/* Title & Specs */}
-                    <div>
-                      <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 700, margin: '4px 0 6px 0' }}>{b.title}</h3>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                      <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 700, margin: '4px 0 0 0' }}>{b.title}</h3>
                       <div style={{ display: 'flex', flexWrap: 'wrap', gap: '12px', fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                         <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
                           <Clock size={12} /> {b.duration_minutes} mins
@@ -306,19 +349,32 @@ export default function InstructorCodeArenaClient({
                           <Code2 size={12} /> {problemCount} {problemCount === 1 ? 'problem' : 'problems'}
                         </span>
                       </div>
+                      <ScheduledBattleCountdown battle={b} variant="card" />
                     </div>
 
                     {/* Action Footer */}
                     <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', marginTop: 'var(--space-xs)' }}>
-                      <Link
-                        href={`/code-arena/battles/${b.id}`}
-                        className="btn btn-secondary btn-sm"
-                        style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
-                      >
-                        Open <ArrowRight size={14} />
-                      </Link>
+                      {isCreator ? (
+                        <Link
+                          href={`/code-arena/battles/${b.id}`}
+                          className="btn btn-secondary btn-sm"
+                          style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}
+                        >
+                          Open <ArrowRight size={14} />
+                        </Link>
+                      ) : (
+                        <Button
+                          size="sm"
+                          variant="primary"
+                          onClick={() => handleJoinAsParticipant(b)}
+                          isLoading={joiningBattleId === b.id}
+                          style={{ flex: 1 }}
+                        >
+                          Join &amp; Play <ArrowRight size={14} />
+                        </Button>
+                      )}
 
-                      {/* Creator can edit battle anytime (Lobby, Live, or Completed) */}
+                      {/* ONLY exact battle creator can edit, start, or end */}
                       {isCreator && (
                         <Button
                           size="sm"
@@ -342,13 +398,13 @@ export default function InstructorCodeArenaClient({
                         <BarChart2 size={14} /> Analytics
                       </Button>
 
-                      {isLobby && (
-                        <Button size="sm" onClick={() => handleStartBattle(b.id)} isLoading={startingId === b.id}>
+                      {isCreator && isLobby && (
+                        <Button size="sm" onClick={() => handleStartBattle(b)} isLoading={startingId === b.id}>
                           <Play size={14} /> Start
                         </Button>
                       )}
 
-                      {isLive && (
+                      {isCreator && isLive && (
                         <Button size="sm" variant="danger" onClick={() => handleEndBattle(b.id)}>
                           <Square size={14} /> End
                         </Button>
@@ -370,6 +426,17 @@ export default function InstructorCodeArenaClient({
             </div>
           )}
         </section>
+      )}
+
+      {earlyConfirmBattle && (
+        <EarlyStartConfirmModal
+          battle={earlyConfirmBattle}
+          isLoading={startingId === earlyConfirmBattle.id}
+          onCancel={() => setEarlyConfirmBattle(null)}
+          onConfirm={() => {
+            void executeStartBattle(earlyConfirmBattle.id, true);
+          }}
+        />
       )}
 
       {/* TAB 2: INTERNAL PROBLEMS */}

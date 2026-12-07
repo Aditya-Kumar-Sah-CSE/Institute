@@ -1,9 +1,50 @@
 import { notFound } from 'next/navigation';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { unstable_cache } from 'next/cache';
+import { getCodeArenaActor, getOptionalAdminClient } from '@/features/code-arena/server';
 import { createAdminClient } from '@/lib/supabase/server';
 import BattleArenaClient from '@/features/code-arena/components/BattleArenaClient';
+import { hydrateBattleBranding } from '@/features/code-arena/lib/battleBranding';
 import { sortBattleParticipants } from '@/features/code-arena/lib/battleService';
 import '@/features/code-arena/components/CodeArena.css';
+
+function fetchCachedBattleProblemsAndSamples(battleId: string) {
+  return unstable_cache(
+    async () => {
+      const adminClient = await getOptionalAdminClient();
+      if (!adminClient) return { problems: [], samples: [] };
+
+      const { data: problemLinks } = await adminClient
+        .from('coding_battle_problems')
+        .select(
+          'points, order_index, coding_problems(id, title, slug, difficulty, tags, description, constraints, input_format, output_format, supported_languages, source_type, external_platform, external_problem_id, external_url, explanation, follow_up)'
+        )
+        .eq('battle_id', battleId)
+        .order('order_index', { ascending: true });
+
+      const problems = (problemLinks || []).map((link: any) => ({
+        ...link.coding_problems,
+        points: link.points,
+        orderIndex: link.order_index,
+      }));
+
+      let allSamples: any[] = [];
+      if (problems.length > 0) {
+        const problemIds = problems.map((p: any) => p.id);
+        const { data: fetchedSamples } = await adminClient
+          .from('coding_problem_test_cases')
+          .select('id, problem_id, input, expected_output, sample_name, order_index')
+          .in('problem_id', problemIds)
+          .eq('is_hidden', false)
+          .order('order_index', { ascending: true });
+        allSamples = fetchedSamples || [];
+      }
+
+      return { problems, samples: allSamples };
+    },
+    [`battle-problems-v1-${battleId}`],
+    { revalidate: 30, tags: [`battle-problems-${battleId}`] }
+  )();
+}
 
 export default async function BattleRoomPage({ params }: { params: Promise<{ id: string }> }) {
   const resolvedParams = await params;
@@ -11,44 +52,54 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
   const { supabase, user, isInstructor } = await getCodeArenaActor();
   if (!user) return null;
 
-  // 1. Fetch battle details
-  const { data: battle } = await supabase
-    .from('coding_battles')
-    .select('id, title, description, status, start_time, end_time, duration_minutes, creator_role, join_code, visibility, created_by, created_at, profiles:created_by(full_name:name)')
-    .eq('id', battleId)
-    .maybeSingle();
+  // 1. Fetch battle details (select * so organizer_name, organizer_logo, team settings, and branding all load immediately) + viewer profile name
+  const [{ data: rawBattle }, { data: viewerProfile }] = await Promise.all([
+    supabase
+      .from('coding_battles')
+      .select('*, profiles:created_by(full_name:name, role)')
+      .eq('id', battleId)
+      .maybeSingle(),
+    supabase
+      .from('profiles')
+      .select('name, role, avatar_url')
+      .eq('id', user.id)
+      .maybeSingle(),
+  ]);
 
-  if (!battle) return notFound();
+  if (!rawBattle) return notFound();
+  const battle = hydrateBattleBranding(rawBattle);
 
-  // Create admin client to bypass RLS for fetching problems & testcases, 
-  // since RLS on coding_battle_problems restricts standard students who are not active participants.
-  // The primary authorization check is already done above via user's `supabase` client check on `coding_battles`.
-  const adminClient = await createAdminClient();
+  // 2. Fetch linked battle problems + samples through per-battle cached loader so 50-100 concurrent joins avoid redundant DB load
+  let { problems, samples: allSamples } = await fetchCachedBattleProblemsAndSamples(battleId);
+  if (problems.length === 0) {
+    const adminClient = await createAdminClient();
+    const { data: problemLinks } = await adminClient
+      .from('coding_battle_problems')
+      .select(
+        'points, order_index, coding_problems(id, title, slug, difficulty, tags, description, constraints, input_format, output_format, supported_languages, source_type, external_platform, external_problem_id, external_url, explanation, follow_up)'
+      )
+      .eq('battle_id', battleId)
+      .order('order_index', { ascending: true });
+    problems = (problemLinks || []).map((link: any) => ({
+      ...link.coding_problems,
+      points: link.points,
+      orderIndex: link.order_index,
+    }));
+    if (problems.length > 0) {
+      const problemIds = problems.map((p: any) => p.id);
+      const { data: fetchedSamples } = await adminClient
+        .from('coding_problem_test_cases')
+        .select('id, problem_id, input, expected_output, sample_name, order_index')
+        .in('problem_id', problemIds)
+        .eq('is_hidden', false)
+        .order('order_index', { ascending: true });
+      allSamples = fetchedSamples || [];
+    }
+  }
 
-  // 2. Fetch linked battle problems with platform badges & supported_languages (using admin client to support virtual practice participants)
-  const { data: problemLinks } = await adminClient
-    .from('coding_battle_problems')
-    .select('points, order_index, coding_problems(id, title, slug, difficulty, tags, description, constraints, input_format, output_format, supported_languages, source_type, external_platform, external_problem_id, external_url, explanation)')
-    .eq('battle_id', battleId)
-    .order('order_index', { ascending: true });
-
-  const problems = (problemLinks || []).map((link: any) => ({
-    ...link.coding_problems,
-    points: link.points,
-    orderIndex: link.order_index,
-  }));
-
-  // Fetch sample test cases for ALL problems in the battle to render Examples & Notes
+  // Fetch sample test cases mapped per problem and sanitize explanations per battle state
   let problemsWithSamples = problems;
   if (problems.length > 0) {
-    const problemIds = problems.map((p: any) => p.id);
-    const { data: allSamples } = await adminClient
-      .from('coding_problem_test_cases')
-      .select('id, problem_id, input, expected_output, sample_name, order_index')
-      .in('problem_id', problemIds)
-      .eq('is_hidden', false)
-      .order('order_index', { ascending: true });
-
     const canRevealExplanation = battle.status === 'COMPLETED';
     problemsWithSamples = problems.map((p: any) => {
       const problemSamples = (allSamples || [])
@@ -83,6 +134,11 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
 
   // 4. Set initial testcases for first problem from our fetched samples
   const initialTestCases = problemsWithSamples.length > 0 ? problemsWithSamples[0].samples : [];
+  const enrichedCurrentUser = {
+    ...user,
+    name: viewerProfile?.name || user.user_metadata?.name || null,
+    avatar_url: viewerProfile?.avatar_url || null,
+  };
 
   return (
     <BattleArenaClient
@@ -90,7 +146,7 @@ export default async function BattleRoomPage({ params }: { params: Promise<{ id:
       problems={problemsWithSamples}
       participants={participants || []}
       initialTestCases={initialTestCases}
-      currentUser={user}
+      currentUser={enrichedCurrentUser}
       isInstructor={isInstructor}
     />
   );

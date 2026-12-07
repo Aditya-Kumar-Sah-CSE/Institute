@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
+import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
 
 export async function POST(_: Request, { params }: { params: Promise<{ id:string }> }) {
   const { id } = await params; const { supabase, user, profile } = await getCodeArenaActor(); if (!user) return NextResponse.json({ error:'Unauthorized' }, { status:401 });
@@ -25,5 +26,6 @@ export async function POST(_: Request, { params }: { params: Promise<{ id:string
     }
   }
   if (error?.code === '23505') return NextResponse.json({ data: { battle_id: id, student_id: user.id }, alreadyJoined: true }, { status: 200 });
+  if (!error) invalidateBattleLeaderboardCache(id);
   return error ? NextResponse.json({ error:error.message }, { status: error?.code === '42501' ? 409 : 400 }) : NextResponse.json({ data }, { status:201 });
 }

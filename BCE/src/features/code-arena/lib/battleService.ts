@@ -243,6 +243,7 @@ export async function syncBattleParticipantScore(args: {
       score: totalScore,
       finished_at: nextFinishedAt,
     });
+    invalidateBattleLeaderboardCache(battleId);
     return { score: totalScore, finished_at: nextFinishedAt };
   }
 
@@ -256,6 +257,80 @@ export async function syncBattleParticipantScore(args: {
     .eq('student_id', userId)
     .lte('score', totalScore);
 
+  invalidateBattleLeaderboardCache(battleId);
   return { score: totalScore, finished_at: nextFinishedAt };
 }
+
+interface LeaderboardSnapshotEntry {
+  expiresAt: number;
+  ranked: RankedBattleParticipant[];
+  battleStartTime: string | null;
+}
+
+const LEADERBOARD_TTL_MS = 2000;
+const MAX_LEADERBOARD_CACHE_KEYS = 200;
+const leaderboardSnapshotCache = new Map<string, LeaderboardSnapshotEntry>();
+const leaderboardInFlight = new Map<string, Promise<{ ranked: RankedBattleParticipant[]; battleStartTime: string | null }>>();
+
+export function invalidateBattleLeaderboardCache(battleId?: string | null): void {
+  if (!battleId) {
+    leaderboardSnapshotCache.clear();
+    return;
+  }
+  leaderboardSnapshotCache.delete(battleId);
+}
+
+/**
+ * Coalesces concurrent leaderboard reads per battleId (2-second TTL + in-flight deduplication)
+ * so 50-100 concurrent participants polling or submitting across multiple simultaneous battles
+ * only trigger a single DB query instead of N redundant queries.
+ */
+export async function getOrComputeBattleLeaderboardCache(
+  battleId: string,
+  loader: () => Promise<{ ranked: RankedBattleParticipant[]; battleStartTime: string | null }>,
+  ttlMs: number = LEADERBOARD_TTL_MS
+): Promise<{ ranked: RankedBattleParticipant[]; battleStartTime: string | null; cacheHit: boolean }> {
+  const now = Date.now();
+  const cached = leaderboardSnapshotCache.get(battleId);
+  if (cached && cached.expiresAt > now) {
+    return {
+      ranked: cached.ranked,
+      battleStartTime: cached.battleStartTime,
+      cacheHit: true,
+    };
+  }
+
+  const pending = leaderboardInFlight.get(battleId);
+  if (pending) {
+    const res = await pending;
+    return { ...res, cacheHit: true };
+  }
+
+  const run = loader()
+    .then((result) => {
+      if (leaderboardSnapshotCache.size >= MAX_LEADERBOARD_CACHE_KEYS) {
+        for (const [k, v] of leaderboardSnapshotCache.entries()) {
+          if (v.expiresAt <= Date.now()) leaderboardSnapshotCache.delete(k);
+        }
+        if (leaderboardSnapshotCache.size >= MAX_LEADERBOARD_CACHE_KEYS) {
+          const oldest = leaderboardSnapshotCache.keys().next().value;
+          if (oldest) leaderboardSnapshotCache.delete(oldest);
+        }
+      }
+      leaderboardSnapshotCache.set(battleId, {
+        ranked: result.ranked,
+        battleStartTime: result.battleStartTime,
+        expiresAt: Date.now() + ttlMs,
+      });
+      return result;
+    })
+    .finally(() => {
+      leaderboardInFlight.delete(battleId);
+    });
+
+  leaderboardInFlight.set(battleId, run);
+  const res = await run;
+  return { ...res, cacheHit: false };
+}
+
 

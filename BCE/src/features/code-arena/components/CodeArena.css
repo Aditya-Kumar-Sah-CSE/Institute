@@ -4156,6 +4156,18 @@
   }
 }
 
+@media screen and (max-width: 640px) {
+  .arena-battles-grid,
+  .problem-grid {
+    grid-template-columns: 1fr !important;
+  }
+  .arena-battle-card,
+  .problem-card {
+    min-width: 0 !important;
+    padding: 14px !important;
+  }
+}
+
 @media screen and (max-width: 480px) {
   .arena-battles-grid {
     grid-template-columns: 1fr;

@@ -598,10 +598,27 @@ export default function CreateBattleWizard({
       return;
     }
 
+    if (isScheduled) {
+      if (!scheduledStartTime) {
+        alert('Please choose a scheduled start date and time.');
+        return;
+      }
+      const parsedStart = new Date(scheduledStartTime);
+      if (Number.isNaN(parsedStart.getTime())) {
+        alert('Please enter a valid scheduled date and time.');
+        return;
+      }
+    }
+
     setCreating(true);
     try {
       const endpoint = isEditing ? `/api/coding/battles/${initialBattle.id}` : '/api/coding/battles';
       const method = isEditing ? 'PATCH' : 'POST';
+      // Convert browser-local datetime-local input to exact UTC ISO on client so IST/server timezone skew never occurs
+      const scheduledStartTimeIso =
+        isScheduled && scheduledStartTime
+          ? new Date(scheduledStartTime).toISOString()
+          : null;
 
       const res = await fetch(endpoint, {
         method,
@@ -616,7 +633,7 @@ export default function CreateBattleWizard({
           teamMode,
           minTeamSize,
           maxTeamSize,
-          scheduledStartTime: isScheduled ? scheduledStartTime : null,
+          scheduledStartTime: scheduledStartTimeIso,
           organizerName: organizerName.trim() || null,
           organizerLogo: organizerLogo.trim() || null,
           instructorName: instructorName.trim() || null,

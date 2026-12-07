@@ -15,7 +15,10 @@ import {
   ShieldAlert,
   Plus,
   LogOut,
+  UserPlus,
 } from 'lucide-react';
+import { EarlyStartConfirmModal, ScheduledBattleCountdown } from './ScheduledBattleCountdown';
+import { isScheduledBattleInFuture } from '../utils/battleUtils';
 
 interface BattleLobbyProps {
   battle: any;
@@ -36,6 +39,8 @@ export default function BattleLobby({
 }: BattleLobbyProps) {
   const [starting, setStarting] = useState(false);
   const [startError, setStartError] = useState<string | null>(null);
+  const [showEarlyConfirm, setShowEarlyConfirm] = useState(false);
+  const [joiningParticipant, setJoiningParticipant] = useState(false);
   const [copied, setCopied] = useState(false);
   const [shared, setShared] = useState(false);
 
@@ -165,20 +170,31 @@ export default function BattleLobby({
     }
   };
 
-  const handleStartBattle = async () => {
+  const hasJoined = participants.some(
+    (p) => (p.student_id || p.profiles?.id) === currentUser?.id
+  );
+
+  const executeStartBattle = async (forceEarly = false) => {
     setStarting(true);
     setStartError(null);
 
     try {
       const res = await fetch(`/api/coding/battles/${battle.id}/start`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ forceEarly }),
       });
 
       const data = await res.json();
+      if (res.status === 409 && data.error?.code === 'EARLY_START_CONFIRM_REQUIRED') {
+        setShowEarlyConfirm(true);
+        return;
+      }
       if (!res.ok || !data.success) {
         throw new Error(data.error?.message || 'Failed to start battle');
       }
 
+      setShowEarlyConfirm(false);
       onBattleStarted(data.battle);
     } catch (err: any) {
       setStartError(err.message || 'Error starting battle');
@@ -187,14 +203,44 @@ export default function BattleLobby({
     }
   };
 
+  const handleStartBattleClick = () => {
+    if (isScheduledBattleInFuture(battle)) {
+      setShowEarlyConfirm(true);
+      return;
+    }
+    void executeStartBattle(false);
+  };
+
+  const handleJoinAsParticipant = async () => {
+    setJoiningParticipant(true);
+    setStartError(null);
+    try {
+      const res = await fetch(`/api/coding/battles/${battle.id}/participants`, {
+        method: 'POST',
+      });
+      const data = await res.json();
+      if (!res.ok && !data.alreadyJoined) {
+        throw new Error(data.error || 'Could not join battle');
+      }
+      window.location.reload();
+    } catch (err: any) {
+      setStartError(err.message || 'Could not join battle');
+    } finally {
+      setJoiningParticipant(false);
+    }
+  };
+
   return (
     <div
       style={{
         maxWidth: '720px',
+        width: '100%',
+        padding: '0 12px',
         margin: 'var(--space-xl) auto',
         display: 'flex',
         flexDirection: 'column',
         gap: 'var(--space-lg)',
+        boxSizing: 'border-box',
       }}
     >
       <Card
@@ -202,7 +248,7 @@ export default function BattleLobby({
           background: 'var(--bg-elevated)',
           border: '1px solid var(--glass-border)',
           borderRadius: 'var(--radius-xl)',
-          padding: 'var(--space-2xl)',
+          padding: 'clamp(16px, 4vw, 32px)',
           boxShadow: '0 20px 40px rgba(0,0,0,0.3)',
           display: 'flex',
           flexDirection: 'column',
@@ -250,6 +296,22 @@ export default function BattleLobby({
             {battle.description || 'Get ready! The host will start the battle soon.'}
           </p>
         </div>
+
+        {/* Scheduled Countdown Timer */}
+        <ScheduledBattleCountdown
+          battle={battle}
+          variant="lobby"
+          onReachedStart={() => {
+            void fetch(`/api/coding/battles/${battle.id}?light=1`)
+              .then((r) => r.json())
+              .then((j) => {
+                if (j?.success && j?.data?.status === 'LIVE') {
+                  onBattleStarted({ ...battle, ...j.data });
+                }
+              })
+              .catch(() => {});
+          }}
+        />
 
         {/* Battle Spec Cards */}
         <div
@@ -353,7 +415,7 @@ export default function BattleLobby({
             )}
 
             {!myTeam ? (
-              <form onSubmit={handleCreateTeam} style={{ display: 'flex', gap: '8px' }}>
+              <form onSubmit={handleCreateTeam} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
                 <input
                   type="text"
                   placeholder="Enter custom team name..."
@@ -495,12 +557,12 @@ export default function BattleLobby({
         )}
 
         {/* Action Controls */}
-        <div style={{ width: '100%', marginTop: 'var(--space-md)' }}>
+        <div style={{ width: '100%', marginTop: 'var(--space-md)', display: 'flex', flexDirection: 'column', gap: '10px' }}>
           {isHost ? (
             <Button
               variant="primary"
               size="lg"
-              onClick={handleStartBattle}
+              onClick={handleStartBattleClick}
               disabled={starting}
               style={{
                 width: '100%',
@@ -509,24 +571,54 @@ export default function BattleLobby({
                 fontSize: 'var(--text-md)',
               }}
             >
-              <Play size={20} /> {starting ? 'Starting Battle…' : 'Start Battle'}
+              <Play size={20} /> {starting ? 'Starting Battle…' : isScheduledBattleInFuture(battle) ? 'Start Battle Early' : 'Start Battle'}
             </Button>
           ) : (
-            <div
-              style={{
-                padding: 'var(--space-md)',
-                borderRadius: 'var(--radius-md)',
-                background: 'rgba(255,255,255,0.03)',
-                color: 'var(--text-muted)',
-                fontSize: 'var(--text-sm)',
-                fontWeight: 600,
-              }}
-            >
-              ⏳ Waiting for host to start battle...
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+              {!hasJoined && (
+                <Button
+                  variant="primary"
+                  size="lg"
+                  onClick={handleJoinAsParticipant}
+                  isLoading={joiningParticipant}
+                  style={{
+                    width: '100%',
+                    background: 'linear-gradient(135deg, #10b981, #06b6d4)',
+                    fontWeight: 800,
+                  }}
+                >
+                  <UserPlus size={18} /> Join Battle as Participant
+                </Button>
+              )}
+              <div
+                style={{
+                  padding: 'var(--space-md)',
+                  borderRadius: 'var(--radius-md)',
+                  background: 'rgba(255,255,255,0.03)',
+                  color: 'var(--text-muted)',
+                  fontSize: 'var(--text-sm)',
+                  fontWeight: 600,
+                }}
+              >
+                {hasJoined
+                  ? '✅ Registered as participant • Waiting for the battle creator to start...'
+                  : '⏳ Waiting for battle creator to start...'}
+              </div>
             </div>
           )}
         </div>
       </Card>
+
+      {showEarlyConfirm && (
+        <EarlyStartConfirmModal
+          battle={battle}
+          isLoading={starting}
+          onCancel={() => setShowEarlyConfirm(false)}
+          onConfirm={() => {
+            void executeStartBattle(true);
+          }}
+        />
+      )}
     </div>
   );
 }

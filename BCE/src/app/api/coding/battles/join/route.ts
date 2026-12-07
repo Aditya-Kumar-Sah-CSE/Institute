@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
+import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
 
 export async function POST(request: Request) {
   const { supabase, user } = await getCodeArenaActor();
@@ -84,12 +85,22 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Insert participant row atomically (RLS row lock in migration 088 prevents exceeding cap under load)
-    const { error: joinError } = await supabase.from('coding_battle_participants').insert({
+    // 4. Insert participant row atomically (allow any authenticated admin/dev/superadmin/faculty/student to join)
+    const adminClient = await getOptionalAdminClient();
+    let { error: joinError } = await supabase.from('coding_battle_participants').insert({
       battle_id: battle.id,
       student_id: user.id,
       score: 0,
     });
+
+    if (joinError && adminClient && shouldRetryWithAdminClient(joinError) && currentParticipantsCount !== null && (currentParticipantsCount || 0) < maxLimit) {
+      const retry = await adminClient.from('coding_battle_participants').insert({
+        battle_id: battle.id,
+        student_id: user.id,
+        score: 0,
+      });
+      joinError = retry.error;
+    }
 
     if (joinError) {
       // Unique constraint (23505) on concurrent double-tap join: treat as idempotent success
@@ -110,6 +121,8 @@ export async function POST(request: Request) {
         { status: isCapacityOrRls ? 409 : 400 }
       );
     }
+
+    invalidateBattleLeaderboardCache(battle.id);
 
     return NextResponse.json({
       success: true,

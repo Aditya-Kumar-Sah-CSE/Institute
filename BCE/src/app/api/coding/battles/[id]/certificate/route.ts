@@ -1,6 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
+import {
+  hydrateBattleBranding,
+  resolveBattleSignatoryDefaults,
+} from '@/features/code-arena/lib/battleBranding';
+import { sortBattleParticipants } from '@/features/code-arena/lib/battleService';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 export async function GET(
@@ -18,7 +23,7 @@ export async function GET(
 
     const { data: cert, error } = await supabase
       .from('certificates')
-      .select('*, profiles(name, role)')
+      .select('*, profiles(name, role), coding_battles(*)')
       .eq('user_id', user.id)
       .eq('battle_id', battleId)
       .maybeSingle();
@@ -27,7 +32,26 @@ export async function GET(
       return NextResponse.json({ error: error.message }, { status: 500 });
     }
 
-    return NextResponse.json({ success: true, data: cert });
+    if (!cert) {
+      return NextResponse.json({ success: true, data: null });
+    }
+
+    const hydratedBattle = cert.coding_battles ? hydrateBattleBranding(cert.coding_battles) : null;
+    const defaults = hydratedBattle ? resolveBattleSignatoryDefaults(hydratedBattle, null) : null;
+
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...cert,
+        coding_battles: hydratedBattle,
+        organizer_logo: (cert as any).organizer_logo || defaults?.organizerLogo || null,
+        instructor_signature:
+          cert.signature_image_url ||
+          (cert as any).instructor_signature ||
+          defaults?.instructorSignature ||
+          null,
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Internal error' }, { status: 500 });
   }
@@ -46,10 +70,13 @@ export async function POST(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    // 1. Get battle info (wildcard avoids PGRST204 when optional migration-105 columns are absent)
-    const { data: battle, error: battleError } = await supabase
+    const adminClient = await getOptionalAdminClient();
+    const readClient = adminClient || supabase;
+
+    // 1. Get battle info + creator profile (wildcard avoids PGRST204 when optional migration-105 columns are absent)
+    const { data: battle, error: battleError } = await readClient
       .from('coding_battles')
-      .select('*')
+      .select('*, profiles:created_by(name, role)')
       .eq('id', battleId)
       .single();
 
@@ -57,20 +84,29 @@ export async function POST(
       return NextResponse.json({ error: 'Battle not found' }, { status: 404 });
     }
 
-    // 2. Get participant stats
-    const { data: participant, error: partError } = await supabase
-      .from('coding_battle_participants')
-      .select('score, rank, joined_at, finished_at')
-      .eq('battle_id', battleId)
-      .eq('student_id', user.id)
-      .single();
+    const hydratedBattle = hydrateBattleBranding(battle);
 
-    if (partError || !participant) {
+    // 2. Get all battle participants so exact rank (score + finished_at tiebreak) is real and accurate
+    const { data: allParticipants, error: partsErr } = await readClient
+      .from('coding_battle_participants')
+      .select('student_id, score, joined_at, finished_at')
+      .eq('battle_id', battleId);
+
+    if (partsErr || !allParticipants) {
       return NextResponse.json({ error: 'Participant stats not found' }, { status: 404 });
     }
 
+    const rankedAll = sortBattleParticipants(allParticipants, hydratedBattle.start_time || null);
+    const participant = rankedAll.find((p) => p.student_id === user.id);
+
+    if (!participant) {
+      return NextResponse.json({ error: 'Participant stats not found' }, { status: 404 });
+    }
+
+    const computedRank = participant.rank || 1;
+
     // 3. Count problems and submissions
-    const { data: battleProblems } = await supabase
+    const { data: battleProblems } = await readClient
       .from('coding_battle_problems')
       .select('problem_id')
       .eq('battle_id', battleId);
@@ -83,7 +119,7 @@ export async function POST(
 
     if (problemIds.length > 0) {
       // Solved submissions in this battle
-      const { data: subs } = await supabase
+      const { data: subs } = await readClient
         .from('coding_submissions')
         .select('problem_id, status')
         .eq('battle_id', battleId)
@@ -108,14 +144,22 @@ export async function POST(
       );
     }
 
-    // 5. Get default company settings & organizer name
-    const { data: settings } = await supabase
-      .from('company_settings')
-      .select('company_name')
-      .maybeSingle();
-    const companyName = battle.organizer_name || settings?.company_name || 'Debuggerzz Code Arena';
-    const instructorNameVal = battle.instructor_name || 'Aditya Kumar Sah';
-    const instructorDesignationVal = battle.instructor_designation || 'The Developer & The Coder';
+    // 5. Resolve real organizer, partner logo, instructor name, designation, and signature
+    const [{ data: settings }, { data: recipientProfile }] = await Promise.all([
+      readClient.from('company_settings').select('company_name').maybeSingle(),
+      readClient.from('profiles').select('name, role').eq('id', user.id).maybeSingle(),
+    ]);
+
+    const signatory = resolveBattleSignatoryDefaults(hydratedBattle, (hydratedBattle as any).profiles);
+    const companyName =
+      hydratedBattle.organizer_name ||
+      settings?.company_name ||
+      signatory.organizerName ||
+      'Debuggerzz Code Arena';
+    const instructorNameVal = signatory.instructorName;
+    const instructorDesignationVal = signatory.instructorDesignation;
+    const instructorSigVal = signatory.instructorSignature;
+    const organizerLogoVal = signatory.organizerLogo;
 
     // 6. Generate Certificate Code: CB-YYYY-MMDD-SCORE-RANDOM
     const issueDateObj = new Date();
@@ -127,67 +171,81 @@ export async function POST(
     const certCode = `CB-${year}-${month}${day}-${scoreVal}-${rand}`;
 
     // 7. Check if certificate exists, else insert
-    const { data: existingCert } = await supabase
+    const { data: existingCert } = await readClient
       .from('certificates')
       .select('*')
       .eq('user_id', user.id)
       .eq('battle_id', battleId)
       .maybeSingle();
 
-    const adminClient = await getOptionalAdminClient();
     let certData;
     if (existingCert) {
-      // Update stats in case they completed more problems or got a higher rank
-      const certUpdates = {
+      const keepManualDraw = existingCert.signature_type === 'draw' && Boolean(existingCert.signature_image_url);
+      const certUpdates: Record<string, any> = {
         xp_earned: scoreVal,
-        course_rank: participant.rank || 1,
+        course_rank: computedRank,
         tasks_completed: solvedCount,
         total_tasks: totalProblems,
         accuracy,
         duration_minutes: duration,
+        company_name: companyName,
+        organizer_logo: organizerLogoVal || (existingCert as any).organizer_logo || null,
       };
-      let { data: updatedCert, error: updateError } = await supabase
-        .from('certificates')
-        .update(certUpdates)
-        .eq('id', existingCert.id)
-        .select()
-        .single();
 
-      if (updateError && adminClient && shouldRetryWithAdminClient(updateError)) {
-        const retry = await adminClient
-          .from('certificates')
-          .update(certUpdates)
-          .eq('id', existingCert.id)
-          .select()
-          .single();
-        updatedCert = retry.data;
-        updateError = retry.error;
+      if (!keepManualDraw) {
+        certUpdates.signature_type = instructorSigVal ? 'upload' : 'default';
+        certUpdates.signature_name = instructorNameVal;
+        certUpdates.signature_designation = instructorDesignationVal;
+        certUpdates.signature_image_url = instructorSigVal || existingCert.signature_image_url || null;
+        certUpdates.instructor_signature = instructorSigVal || existingCert.signature_image_url || null;
       }
 
-      if (updateError) {
-        return NextResponse.json({ error: updateError.message }, { status: 500 });
+      const { result: updateRes } = await executeWithMissingColumnFallback({
+        payload: certUpdates,
+        optionalColumns: ['instructor_signature', 'organizer_logo'],
+        run: async (payload) => {
+          const primary = await supabase
+            .from('certificates')
+            .update(payload)
+            .eq('id', existingCert.id)
+            .select()
+            .single();
+          if (primary.error && adminClient && shouldRetryWithAdminClient(primary.error)) {
+            return await adminClient
+              .from('certificates')
+              .update(payload)
+              .eq('id', existingCert.id)
+              .select()
+              .single();
+          }
+          return primary;
+        },
+      });
+
+      if (updateRes.error) {
+        return NextResponse.json({ error: updateRes.error.message }, { status: 500 });
       }
-      certData = updatedCert;
+      certData = updateRes.data;
     } else {
-      // Create new certificate with snapshot of instructor details (stripping missing optional columns if un-migrated)
+      // Create new certificate with snapshot of real battle signatory details
       const { result: insertRes } = await executeWithMissingColumnFallback({
         payload: {
           user_id: user.id,
           battle_id: battleId,
           xp_earned: scoreVal,
-          course_rank: participant.rank || 1,
+          course_rank: computedRank,
           tasks_completed: solvedCount,
           total_tasks: totalProblems,
           accuracy,
           duration_minutes: duration,
           company_name: companyName,
           certificate_code: certCode,
-          signature_type: (battle as any).instructor_signature ? 'upload' : 'default',
+          signature_type: instructorSigVal ? 'upload' : 'default',
           signature_name: instructorNameVal,
           signature_designation: instructorDesignationVal,
-          signature_image_url: (battle as any).instructor_signature || null,
-          instructor_signature: (battle as any).instructor_signature || null,
-          organizer_logo: (battle as any).organizer_logo || null,
+          signature_image_url: instructorSigVal || null,
+          instructor_signature: instructorSigVal || null,
+          organizer_logo: organizerLogoVal || null,
         },
         optionalColumns: ['instructor_signature', 'organizer_logo'],
         run: async (payload) => {
@@ -206,7 +264,21 @@ export async function POST(
       certData = newCert;
     }
 
-    return NextResponse.json({ success: true, data: certData });
+    return NextResponse.json({
+      success: true,
+      data: {
+        ...certData,
+        course_rank: certData?.course_rank ?? computedRank,
+        profiles: recipientProfile || null,
+        coding_battles: hydratedBattle,
+        organizer_logo: (certData as any)?.organizer_logo || organizerLogoVal || null,
+        instructor_signature:
+          certData?.signature_image_url ||
+          (certData as any)?.instructor_signature ||
+          instructorSigVal ||
+          null,
+      },
+    });
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Internal error' }, { status: 500 });
   }

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
+import { encodeBattleBrandingDescription, extractBattleBrandingMetadata } from '@/features/code-arena/lib/battleBranding';
+import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 export async function PATCH(
   request: Request,
@@ -16,7 +18,7 @@ export async function PATCH(
     // 1. Fetch certificate
     const { data: cert, error: certError } = await supabase
       .from('certificates')
-      .select('*, courses(created_by), coding_battles(created_by), coding_sheets(created_by)')
+      .select('*, courses(created_by), coding_battles(id, created_by, description, organizer_name, organizer_logo), coding_sheets(created_by)')
       .eq('id', id)
       .maybeSingle();
 
@@ -37,7 +39,8 @@ export async function PATCH(
       .eq('id', user.id)
       .single();
 
-    const isAdmin = profile?.role === 'admin';
+    const roleLower = (profile?.role || '').toLowerCase();
+    const isAdmin = ['admin', 'super_admin', 'superadmin', 'developer'].includes(roleLower);
 
     if (!isInstructor && !isAdmin && !isCreator) {
       return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
@@ -50,35 +53,78 @@ export async function PATCH(
     const updates: any = {};
     if (signatureType !== undefined) updates.signature_type = signatureType;
     if (signatureName !== undefined) updates.signature_name = signatureName.trim() || 'Aditya Kumar Sah';
-    if (signatureDesignation !== undefined) updates.signature_designation = signatureDesignation.trim() || 'The Developer & The Coder';
-    if (organizerName !== undefined) updates.company_name = organizerName.trim() || 'BCE Code Arena';
-    
-    // Safely replace signature image URL (which can be a Base64 string or public upload link)
+    if (signatureDesignation !== undefined) updates.signature_designation = signatureDesignation.trim() || 'Battle Organizer';
+    if (organizerName !== undefined) updates.company_name = organizerName.trim() || 'Debuggerzz Code Arena';
+    if (organizerLogo !== undefined) updates.organizer_logo = organizerLogo || null;
+
     if (signatureImageUrl !== undefined) {
       updates.signature_image_url = signatureImageUrl || null;
+      updates.instructor_signature = signatureImageUrl || null;
     }
 
-    const { data: updatedCert, error: updateError } = await supabase
-      .from('certificates')
-      .update(updates)
-      .eq('id', id)
-      .select()
-      .single();
+    const adminClient = await getOptionalAdminClient();
+    const { result: certUpdateRes } = await executeWithMissingColumnFallback({
+      payload: updates,
+      optionalColumns: ['instructor_signature', 'organizer_logo'],
+      run: async (payload) => {
+        const primary = await supabase
+          .from('certificates')
+          .update(payload)
+          .eq('id', id)
+          .select()
+          .single();
+        if (primary.error && adminClient && shouldRetryWithAdminClient(primary.error)) {
+          return await adminClient
+            .from('certificates')
+            .update(payload)
+            .eq('id', id)
+            .select()
+            .single();
+        }
+        return primary;
+      },
+    });
 
+    const { data: updatedCert, error: updateError } = certUpdateRes;
     if (updateError) {
       return NextResponse.json({ error: updateError.message }, { status: 500 });
     }
 
-    // Also update associated battle if battle_id is present and organizer params provided
-    if (cert.battle_id && (organizerName !== undefined || organizerLogo !== undefined)) {
-      const battleUpdates: any = {};
-      if (organizerName !== undefined) battleUpdates.organizer_name = organizerName.trim() || null;
-      if (organizerLogo !== undefined) battleUpdates.organizer_logo = organizerLogo || null;
+    // Sync organizer & signature branding back to the battle too when present
+    if (cert.battle_id && (organizerName !== undefined || organizerLogo !== undefined || signatureName !== undefined || signatureDesignation !== undefined || signatureImageUrl !== undefined)) {
+      const existingBattle = cert.coding_battles as any;
+      const existingMeta = extractBattleBrandingMetadata(existingBattle?.description);
+      const battlePayload: Record<string, any> = {};
+      if (organizerName !== undefined) battlePayload.organizer_name = organizerName.trim() || null;
+      if (organizerLogo !== undefined) battlePayload.organizer_logo = organizerLogo || null;
+      if (signatureName !== undefined) battlePayload.instructor_name = signatureName.trim() || null;
+      if (signatureDesignation !== undefined) battlePayload.instructor_designation = signatureDesignation.trim() || null;
+      if (signatureImageUrl !== undefined) battlePayload.instructor_signature = signatureImageUrl || null;
 
-      await supabase
-        .from('coding_battles')
-        .update(battleUpdates)
-        .eq('id', cert.battle_id);
+      const { strippedColumns } = await executeWithMissingColumnFallback({
+        payload: battlePayload,
+        optionalColumns: ['instructor_name', 'instructor_designation', 'instructor_signature'],
+        run: async (payload) => {
+          if (Object.keys(payload).length === 0) return { error: null };
+          return await (adminClient || supabase).from('coding_battles').update(payload).eq('id', cert.battle_id);
+        },
+      });
+
+      if (strippedColumns.length > 0 || Object.keys(existingMeta).length > 0) {
+        const mergedMeta = {
+          ...existingMeta,
+          ...battlePayload,
+        };
+        const encodedDesc = encodeBattleBrandingDescription(
+          existingBattle?.description,
+          mergedMeta,
+          ['instructor_name', 'instructor_designation', 'instructor_signature', 'organizer_name', 'organizer_logo']
+        );
+        await (adminClient || supabase)
+          .from('coding_battles')
+          .update({ description: encodedDesc })
+          .eq('id', cert.battle_id);
+      }
     }
 
     return NextResponse.json({ success: true, data: updatedCert });

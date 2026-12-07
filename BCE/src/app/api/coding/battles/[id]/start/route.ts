@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
+import { revalidateTag } from 'next/cache';
 import { getCodeArenaActor } from '@/features/code-arena/server';
+import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
 
 export async function POST(
   request: Request,
@@ -7,7 +9,7 @@ export async function POST(
 ) {
   try {
     const { id: battleId } = await params;
-    const { supabase, user, isInstructor } = await getCodeArenaActor();
+    const { supabase, user } = await getCodeArenaActor();
 
     if (!user) {
       return NextResponse.json(
@@ -19,7 +21,7 @@ export async function POST(
     // 1. Fetch battle details to verify ownership & problems count
     const { data: battle, error: battleErr } = await supabase
       .from('coding_battles')
-      .select('id, created_by, status, duration_minutes')
+      .select('id, created_by, status, duration_minutes, start_time')
       .eq('id', battleId)
       .single();
 
@@ -30,11 +32,28 @@ export async function POST(
       );
     }
 
-    // Creator check: Only creator or instructor can start
-    if (battle.created_by !== user.id && !isInstructor) {
+    // Creator check: ONLY the exact battle creator can start this battle
+    if (battle.created_by !== user.id) {
       return NextResponse.json(
-        { success: false, error: { code: 'FORBIDDEN', message: 'Only the battle creator can start this battle' } },
+        { success: false, error: { code: 'FORBIDDEN', message: 'Only the battle creator can start this battle.' } },
         { status: 403 }
+      );
+    }
+
+    const reqBody = await request.json().catch(() => ({}));
+    const forceEarly = Boolean((reqBody as any)?.forceEarly);
+    const now = new Date();
+    if (battle.status === 'SCHEDULED' && battle.start_time && now < new Date(battle.start_time) && !forceEarly) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'EARLY_START_CONFIRM_REQUIRED',
+            message: 'Battle is scheduled to start later. Confirm early start to begin immediately.',
+          },
+          scheduledStartTime: battle.start_time,
+        },
+        { status: 409 }
       );
     }
 
@@ -66,7 +85,6 @@ export async function POST(
     }
 
     // 3. Server-side atomic start timestamp calculation
-    const now = new Date();
     const durationMins = battle.duration_minutes || 30;
     const endTime = new Date(now.getTime() + durationMins * 60 * 1000);
 
@@ -88,6 +106,9 @@ export async function POST(
         { status: 500 }
       );
     }
+
+    revalidateTag(`battle-problems-${battleId}`, { expire: 0 });
+    invalidateBattleLeaderboardCache(battleId);
 
     return NextResponse.json({
       success: true,

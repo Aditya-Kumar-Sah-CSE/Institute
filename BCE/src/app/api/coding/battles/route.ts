@@ -1,6 +1,15 @@
 import { NextResponse } from 'next/server';
 import crypto from 'crypto';
-import { getCodeArenaActor, getOptionalAdminClient, publishBattleProblems, shouldRetryWithAdminClient } from '@/features/code-arena/server';
+import {
+  getCodeArenaActor,
+  getOptionalAdminClient,
+  publishBattleProblems,
+  shouldRetryWithAdminClient,
+} from '@/features/code-arena/server';
+import {
+  encodeBattleBrandingDescription,
+  hydrateBattleBranding,
+} from '@/features/code-arena/lib/battleBranding';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
 async function generateUniqueJoinCode(supabase: any): Promise<string> {
@@ -43,7 +52,7 @@ export async function GET() {
   const { data, error } = await query;
   return error
     ? NextResponse.json({ success: false, error: { message: error.message } }, { status: 400 })
-    : NextResponse.json({ success: true, data });
+    : NextResponse.json({ success: true, data: (data || []).map((b: any) => hydrateBattleBranding(b)) });
 }
 
 export async function POST(request: Request) {
@@ -111,30 +120,32 @@ export async function POST(request: Request) {
     const startTimeVal = hasScheduled ? new Date(scheduledStartTime).toISOString() : null;
     const endTimeVal = hasScheduled ? new Date(new Date(scheduledStartTime).getTime() + duration * 60 * 1000).toISOString() : null;
 
+    const rawBrandingPayload: Record<string, any> = {
+      title: title.trim(),
+      description: description || null,
+      duration_minutes: duration,
+      batch_id: isInstructor && batchId ? batchId : null,
+      creator_role: creatorRole,
+      join_code: joinCode,
+      visibility: isInstructor ? (batchId ? 'BATCH' : visibility) : visibility,
+      status: statusVal,
+      start_time: startTimeVal,
+      end_time: endTimeVal,
+      created_by: user.id,
+      max_participants: Number(maxParticipants || 25),
+      team_mode: Boolean(teamMode),
+      min_team_size: Number(minTeamSize || 1),
+      max_team_size: Number(maxTeamSize || 1),
+      organizer_name: organizerName?.trim() || null,
+      organizer_logo: organizerLogo?.trim() || null,
+      instructor_name: instructorName?.trim() || null,
+      instructor_designation: instructorDesignation?.trim() || null,
+      instructor_signature: instructorSignature?.trim() || null,
+    };
+
     // 1. Create battle (gracefully strip un-migrated optional branding columns if DB lacks migration 105)
-    const { result: createRes } = await executeWithMissingColumnFallback({
-      payload: {
-        title: title.trim(),
-        description: description || null,
-        duration_minutes: duration,
-        batch_id: isInstructor && batchId ? batchId : null,
-        creator_role: creatorRole,
-        join_code: joinCode,
-        visibility: isInstructor ? (batchId ? 'BATCH' : visibility) : visibility,
-        status: statusVal,
-        start_time: startTimeVal,
-        end_time: endTimeVal,
-        created_by: user.id,
-        max_participants: Number(maxParticipants || 25),
-        team_mode: Boolean(teamMode),
-        min_team_size: Number(minTeamSize || 1),
-        max_team_size: Number(maxTeamSize || 1),
-        organizer_name: organizerName?.trim() || null,
-        organizer_logo: organizerLogo?.trim() || null,
-        instructor_name: instructorName?.trim() || null,
-        instructor_designation: instructorDesignation?.trim() || null,
-        instructor_signature: instructorSignature?.trim() || null,
-      },
+    const { result: createRes, strippedColumns } = await executeWithMissingColumnFallback({
+      payload: rawBrandingPayload,
       optionalColumns: ['instructor_name', 'instructor_designation', 'instructor_signature'],
       run: (payload) => supabase.from('coding_battles').insert(payload).select().single(),
     });
@@ -149,6 +160,25 @@ export async function POST(request: Request) {
       );
     }
 
+    const adminClient = await getOptionalAdminClient();
+
+    // If un-migrated columns (e.g. instructor_designation / instructor_signature) were stripped,
+    // persist them inside description metadata so certificate branding never disappears.
+    if (strippedColumns.length > 0) {
+      const encodedDesc = encodeBattleBrandingDescription(
+        battle.description,
+        rawBrandingPayload,
+        strippedColumns
+      );
+      if (encodedDesc !== battle.description) {
+        await (adminClient || supabase)
+          .from('coding_battles')
+          .update({ description: encodedDesc })
+          .eq('id', battle.id);
+        battle.description = encodedDesc;
+      }
+    }
+
     // 2. Link problems atomically (auto-publish battle problems so all students pass problem & submission checks)
     const problemLinks = problems.map((p: any, idx: number) => ({
       battle_id: battle.id,
@@ -157,7 +187,6 @@ export async function POST(request: Request) {
       order_index: idx,
     }));
 
-    const adminClient = await getOptionalAdminClient();
     let { error: linkError } = await supabase.from('coding_battle_problems').insert(problemLinks);
     if (linkError && adminClient && shouldRetryWithAdminClient(linkError)) {
       const retryLink = await adminClient.from('coding_battle_problems').insert(problemLinks);
@@ -194,7 +223,7 @@ export async function POST(request: Request) {
       });
     }
 
-    return NextResponse.json({ success: true, data: battle }, { status: 201 });
+    return NextResponse.json({ success: true, data: hydrateBattleBranding(battle) }, { status: 201 });
   } catch (err: any) {
     return NextResponse.json(
       { success: false, error: { code: 'SERVER_ERROR', message: err.message || 'Battle creation failed' } },

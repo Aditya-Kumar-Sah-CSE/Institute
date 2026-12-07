@@ -48,6 +48,8 @@ import {
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
 import { getMcqLanguageForMode, MCQ_OPTION_LABELS, parseMcqProblem } from '../lib/mcq';
 import { shouldHideBattleExplanation, sortBattleParticipants } from '../lib/battleService';
+import { isExactBattleCreator } from '../utils/battleUtils';
+import { normalizeCertificateImageHref, resolveBattleSignatoryDefaults } from '../lib/battleBranding';
 import {
   formatExactElapsedMs,
   formatExactTimestamp,
@@ -171,10 +173,12 @@ export default function BattleArenaClient({
   const [virtualStartTime, setVirtualStartTime] = useState<string | null>(null);
 
   const [dismissCompletedBanner, setDismissCompletedBanner] = useState(false);
+  const [issuedCert, setIssuedCert] = useState<any | null>(null);
   const [isMounted, setIsMounted] = useState(false);
   const [siteOrigin, setSiteOrigin] = useState('https://debuggerzz.in');
   const [leaderboardCelebrateTick, setLeaderboardCelebrateTick] = useState(0);
   const celebratedLeaderboardVisitRef = useRef(false);
+  const realtimeRefreshTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     setIsMounted(true);
@@ -193,25 +197,54 @@ export default function BattleArenaClient({
       setLeaderboardCelebrateTick((t) => t + 1);
     }
   }, [activeTab, participants.length]);
-  const myParticipant = participants.find(p => p.profiles?.id === currentUser?.id);
-  const studentName = myParticipant?.profiles?.full_name || currentUser?.name || currentUser?.user_metadata?.name || 'BCE Star Programmer';
-  const organizerName = battle.organizer_name || battle.profiles?.full_name || 'BCE Faculty';
-  const organizerLogo = battle.organizer_logo || null;
+  const myParticipant = participants.find(p => (p.student_id || p.profiles?.id) === currentUser?.id);
+  const signatoryDefaults = resolveBattleSignatoryDefaults(battle, battle?.profiles || null);
+  const studentName =
+    issuedCert?.profiles?.name ||
+    myParticipant?.profiles?.full_name ||
+    currentUser?.name ||
+    currentUser?.user_metadata?.name ||
+    'BCE Star Programmer';
+  const organizerName = issuedCert?.company_name || signatoryDefaults.organizerName || 'Debuggerzz Code Arena';
+  const organizerLogo = issuedCert?.organizer_logo || signatoryDefaults.organizerLogo || null;
+  const safeOrganizerLogoPreview = normalizeCertificateImageHref(organizerLogo);
+
+  const ensureIssuedCertificate = async (): Promise<any | null> => {
+    if (issuedCert?.certificate_code) return issuedCert;
+    try {
+      const res = await fetch(`/api/coding/battles/${battle.id}/certificate`, { method: 'POST' });
+      const json = await res.json();
+      if (json.success && json.data) {
+        setIssuedCert(json.data);
+        return json.data;
+      }
+    } catch (e) {
+      console.error('Failed to issue battle certificate:', e);
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (battle.status === 'COMPLETED' && myParticipant && !issuedCert?.certificate_code) {
+      void ensureIssuedCertificate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle.status, battle.id, myParticipant?.student_id]);
 
   const currentProblem = problems[activeProblemIdx];
   const currentMcq = currentProblem ? parseMcqProblem(currentProblem) : null;
-  const isHost = battle.created_by === currentUser?.id || isInstructor;
+  const isHost = isExactBattleCreator(battle, currentUser?.id);
 
-  // 1. Poll battle status and database server clock skew in parallel
+  // 1. Lightweight poll for battle status & server clock skew (stops polling once battle is COMPLETED/CANCELLED)
   useEffect(() => {
     let active = true;
     async function syncBattleState() {
       try {
-        const res = await fetch(`/api/coding/battles/${battle.id}`);
+        const res = await fetch(`/api/coding/battles/${battle.id}?light=1`);
         if (res.ok && active) {
           const json = await res.json();
           if (json.success && json.data) {
-            setBattle(json.data);
+            setBattle((prev: any) => ({ ...prev, ...json.data }));
             if (json.server_now) {
               setServerNow(json.server_now);
             }
@@ -222,16 +255,39 @@ export default function BattleArenaClient({
       }
     }
     syncBattleState();
+    if (battle.status === 'COMPLETED' || battle.status === 'CANCELLED') {
+      return () => {
+        active = false;
+      };
+    }
     const interval = setInterval(syncBattleState, 10000);
     return () => {
       active = false;
       clearInterval(interval);
     };
-  }, [battle.id]);
+  }, [battle.id, battle.status]);
 
-  // 2. Realtime listener to synchronize joined participant roster changes
+  // 2. Debounced Realtime listener to coalesce 50-100 concurrent participant updates cleanly
   useEffect(() => {
     const supabaseBrowser = createClient();
+    const triggerDebouncedReload = () => {
+      if (realtimeRefreshTimerRef.current) return;
+      realtimeRefreshTimerRef.current = setTimeout(async () => {
+        realtimeRefreshTimerRef.current = null;
+        try {
+          const res = await fetch(`/api/coding/battles/${battle.id}/leaderboard`);
+          if (res.ok) {
+            const json = await res.json();
+            if (json.success && json.participants) {
+              setParticipants(json.participants);
+            }
+          }
+        } catch (err) {
+          console.error('Realtime sync reload fail:', err);
+        }
+      }, 1200);
+    };
+
     const channel = supabaseBrowser
       .channel(`participants-activity:${battle.id}`)
       .on(
@@ -242,23 +298,15 @@ export default function BattleArenaClient({
           table: 'coding_battle_participants',
           filter: `battle_id=eq.${battle.id}`,
         },
-        async () => {
-          try {
-            const res = await fetch(`/api/coding/battles/${battle.id}/leaderboard`);
-            if (res.ok) {
-              const json = await res.json();
-              if (json.success && json.participants) {
-                setParticipants(json.participants);
-              }
-            }
-          } catch (err) {
-            console.error('Realtime sync reload fail:', err);
-          }
-        }
+        triggerDebouncedReload
       )
       .subscribe();
 
     return () => {
+      if (realtimeRefreshTimerRef.current) {
+        clearTimeout(realtimeRefreshTimerRef.current);
+        realtimeRefreshTimerRef.current = null;
+      }
       supabaseBrowser.removeChannel(channel);
     };
   }, [battle.id]);
@@ -282,6 +330,8 @@ export default function BattleArenaClient({
 
 
   const downloadPNG = async () => {
+    await ensureIssuedCertificate();
+    await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsImage('battle-certificate-svg-arena', {
       filename: `${cleanTitle}_SDE_Certificate`,
@@ -292,6 +342,8 @@ export default function BattleArenaClient({
   };
 
   const downloadJPG = async () => {
+    await ensureIssuedCertificate();
+    await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsImage('battle-certificate-svg-arena', {
       filename: `${cleanTitle}_SDE_Certificate`,
@@ -302,6 +354,8 @@ export default function BattleArenaClient({
   };
 
   const downloadCertificate = async () => {
+    await ensureIssuedCertificate();
+    await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsVector('battle-certificate-svg-arena', `${cleanTitle}_BCE_Certificate`);
   };
@@ -943,92 +997,85 @@ export default function BattleArenaClient({
                 position: 'relative'
               }}
             >
-              {/* Permanent Top-Left Debuggerzz Logo */}
+              {/* Responsive Top Header Row: Left Debuggerzz Logo, Right Partner Logo + Close */}
               <div
                 style={{
-                  position: 'absolute',
-                  top: '14px',
-                  left: '16px',
+                  width: '100%',
                   display: 'flex',
+                  justifyContent: 'space-between',
                   alignItems: 'center',
-                  gap: '8px',
+                  gap: '10px',
+                  flexWrap: 'wrap',
                   zIndex: 10,
                 }}
-                title="Debuggerzz • Official Coding Club of BCE"
               >
-                <img
-                  src="/images/debuggerzz-logo.png"
-                  alt="Debuggerzz"
-                  style={{
-                    width: '44px',
-                    height: '44px',
-                    borderRadius: '50%',
-                    background: '#ffffff',
-                    padding: '2px',
-                    border: '2px solid rgba(251, 191, 36, 0.75)',
-                    objectFit: 'contain',
-                    boxShadow: '0 0 14px rgba(251, 191, 36, 0.25)',
-                  }}
-                />
-              </div>
-
-              {/* Optional Organizing Partner Logo on Top-Right */}
-              {organizerLogo && (
                 <div
-                  style={{
-                    position: 'absolute',
-                    top: '14px',
-                    right: '54px',
-                    zIndex: 10,
-                    background: 'rgba(255,255,255,0.95)',
-                    padding: '4px 8px',
-                    borderRadius: '10px',
-                    border: '1.5px solid rgba(56, 189, 248, 0.5)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                  }}
-                  title={`Organized by ${organizerName}`}
+                  style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+                  title="Debuggerzz • Official Coding Club of BCE"
                 >
-                  {organizerLogo.trim().startsWith('<svg') ? (
-                    <div style={{ width: '36px', height: '36px', overflow: 'hidden' }} dangerouslySetInnerHTML={{ __html: organizerLogo }} />
-                  ) : (
-                    <img src={organizerLogo} alt={organizerName} style={{ maxHeight: '36px', maxWidth: '100px', objectFit: 'contain' }} />
-                  )}
+                  <img
+                    src="/images/debuggerzz-logo.png"
+                    alt="Debuggerzz"
+                    style={{
+                      width: '44px',
+                      height: '44px',
+                      borderRadius: '50%',
+                      background: '#ffffff',
+                      padding: '2px',
+                      border: '2px solid rgba(251, 191, 36, 0.75)',
+                      objectFit: 'contain',
+                      boxShadow: '0 0 14px rgba(251, 191, 36, 0.25)',
+                    }}
+                  />
                 </div>
-              )}
 
-              {/* Dismiss cross button */}
-              <button
-                type="button"
-                onClick={() => setDismissCompletedBanner(true)}
-                style={{
-                  position: 'absolute',
-                  top: '16px',
-                  right: '16px',
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
-                  padding: '4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  borderRadius: '50%',
-                  transition: 'all 0.2s',
-                  zIndex: 10
-                }}
-                onMouseEnter={(e) => {
-                  e.currentTarget.style.color = 'var(--text-primary)';
-                  e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-                }}
-                onMouseLeave={(e) => {
-                  e.currentTarget.style.color = 'var(--text-muted)';
-                  e.currentTarget.style.background = 'transparent';
-                }}
-                title="Dismiss Banner"
-              >
-                <X size={20} />
-              </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+                  {safeOrganizerLogoPreview && (
+                    <div
+                      style={{
+                        background: 'rgba(255,255,255,0.95)',
+                        padding: '4px 8px',
+                        borderRadius: '10px',
+                        border: '1.5px solid rgba(56, 189, 248, 0.5)',
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                      title={`Organized by ${organizerName}`}
+                    >
+                      <img src={safeOrganizerLogoPreview} alt={organizerName} style={{ maxHeight: '36px', maxWidth: '100px', objectFit: 'contain' }} />
+                    </div>
+                  )}
+
+                  {/* Dismiss cross button */}
+                  <button
+                    type="button"
+                    onClick={() => setDismissCompletedBanner(true)}
+                    style={{
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid var(--glass-border)',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: '6px',
+                      display: 'flex',
+                      alignItems: 'center',
+                      borderRadius: '50%',
+                      transition: 'all 0.2s',
+                    }}
+                    onMouseEnter={(e) => {
+                      e.currentTarget.style.color = 'var(--text-primary)';
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+                    }}
+                    onMouseLeave={(e) => {
+                      e.currentTarget.style.color = 'var(--text-muted)';
+                      e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+                    }}
+                    title="Dismiss Banner"
+                  >
+                    <X size={20} />
+                  </button>
+                </div>
+              </div>
 
               {/* The Hidden SVG Container for Certificate Download */}
               {isMounted && (
@@ -1038,20 +1085,19 @@ export default function BattleArenaClient({
                     recipientName={studentName}
                     credentialType="BATTLE"
                     resourceTitle={battle.title || 'Code Arena Battle'}
-                    issueDateStr={new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
-                    score={userScore || 0}
-                    rank={userRank}
+                    issueDateStr={new Date(issuedCert?.issued_at || Date.now()).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
+                    score={issuedCert?.xp_earned ?? userScore ?? 0}
+                    rank={issuedCert?.course_rank ?? userRank}
                     certificateCode={
-                      myParticipant?.certificate_code ||
-                      myParticipant?.id?.substring(0, 18)?.toUpperCase() ||
-                      'CB-2026-LIVE-BATTLE'
+                      issuedCert?.certificate_code ||
+                      `CB-${new Date().getFullYear()}-${userScore || 0}-${battle.id.substring(0, 6).toUpperCase()}`
                     }
-                    verifyUrl={`${siteOrigin}/verify/certificate/${myParticipant?.id || battle.id}`}
+                    verifyUrl={`${siteOrigin}/verify/certificate/${issuedCert?.certificate_code || issuedCert?.id || battle.id}`}
                     organizerName={organizerName}
                     organizerLogo={organizerLogo}
-                    instructorName={battle.instructor_name || 'Aditya Kumar Sah'}
-                    instructorDesignation={battle.instructor_designation || 'The Developer & The Coder'}
-                    instructorSignature={battle.instructor_signature || null}
+                    instructorName={issuedCert?.signature_name || signatoryDefaults.instructorName}
+                    instructorDesignation={issuedCert?.signature_designation || signatoryDefaults.instructorDesignation}
+                    instructorSignature={issuedCert?.signature_image_url || issuedCert?.instructor_signature || signatoryDefaults.instructorSignature}
                   />
                 </div>
               )}

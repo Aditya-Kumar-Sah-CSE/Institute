@@ -5,6 +5,7 @@ import { getCodeArenaActor } from '@/features/code-arena/server';
 import { isFeatureAllowed } from '@/lib/feature-flags';
 import LockedFeatureScreen from '@/components/ui/LockedFeatureScreen';
 import CodeArenaClientHome from '@/features/code-arena/components/CodeArenaClientHome';
+import { hydrateBattleBranding } from '@/features/code-arena/lib/battleBranding';
 import '@/features/code-arena/components/CodeArena.css';
 
 export default async function CodeArenaPage() {
@@ -31,7 +32,7 @@ export default async function CodeArenaPage() {
   ] = await Promise.all([
     supabase
       .from('coding_battles')
-      .select('id, title, description, status, start_time, end_time, duration_minutes, creator_role, join_code, visibility, created_by, created_at, max_participants, coding_battle_problems(count), coding_battle_participants(count)')
+      .select('id, title, description, status, start_time, end_time, duration_minutes, creator_role, join_code, visibility, created_by, created_at, max_participants, organizer_name, organizer_logo, coding_battle_problems(count), coding_battle_participants(count)')
       .order('created_at', { ascending: false })
       .limit(50),
     supabase
@@ -75,7 +76,7 @@ export default async function CodeArenaPage() {
     solved: solvedProblemIds.has(p.id)
   }));
 
-  const battlesList = battles || [];
+  const battlesList = (battles || []).map((b: any) => hydrateBattleBranding(b));
   const batches = batchesData?.data || [];
 
   return (

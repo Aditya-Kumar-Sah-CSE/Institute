@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { downloadSvgAsImage, downloadSvgAsVector } from '@/lib/utils/certificateExporter';
 import PremiumCertificateSvg from './PremiumCertificateSvg';
 import LeaderboardCelebration from '@/components/shared/LeaderboardCelebration';
+import { hydrateBattleBranding, normalizeCertificateImageHref, resolveBattleSignatoryDefaults } from '../lib/battleBranding';
 
 interface BattleEndScreenProps {
   battle: any;
@@ -35,8 +36,34 @@ export default function BattleEndScreen({
 }: BattleEndScreenProps) {
   const router = useRouter();
   const [claiming, setClaiming] = useState(false);
+  const [issuedCert, setIssuedCert] = useState<any | null>(null);
   const [showDownloadDropdown, setShowDownloadDropdown] = useState(false);
   const dropdownRef = useRef<HTMLDivElement | null>(null);
+
+  const hydratedBattle = hydrateBattleBranding(battle || {});
+  const signatoryDefaults = resolveBattleSignatoryDefaults(hydratedBattle, hydratedBattle?.profiles || null);
+
+  const ensureIssuedCertificate = async (): Promise<any | null> => {
+    if (issuedCert?.certificate_code) return issuedCert;
+    try {
+      const res = await fetch(`/api/coding/battles/${battle.id}/certificate`, { method: 'POST' });
+      const json = await res.json();
+      if (json.success && json.data) {
+        setIssuedCert(json.data);
+        return json.data;
+      }
+    } catch (e) {
+      console.error('Failed to ensure certificate:', e);
+    }
+    return null;
+  };
+
+  useEffect(() => {
+    if (battle?.id) {
+      void ensureIssuedCertificate();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [battle?.id]);
 
   // Close dropdown on outside click
   useEffect(() => {
@@ -56,10 +83,9 @@ export default function BattleEndScreen({
   const handleOpenCertificate = async () => {
     setClaiming(true);
     try {
-      const res = await fetch(`/api/coding/battles/${battle.id}/certificate`, { method: 'POST' });
-      const json = await res.json();
-      if (json.success && json.data?.id) {
-        router.push(`/certificates/${json.data.id}`);
+      const certData = await ensureIssuedCertificate();
+      if (certData?.id) {
+        router.push(`/certificates/${certData.id}`);
       }
     } catch (e) {
       console.error('Failed to load certificate:', e);
@@ -67,18 +93,36 @@ export default function BattleEndScreen({
       setClaiming(false);
     }
   };
-  const userName = currentUser?.name || currentUser?.user_metadata?.name || 'Debuggerzz Member';
-  const organizerName = battle.organizer_name || battle.profiles?.full_name || 'DEBUGGERZZ CODE ARENA';
-  const organizerLogo = battle.organizer_logo || null;
+  const userName =
+    issuedCert?.profiles?.name ||
+    currentUser?.name ||
+    currentUser?.user_metadata?.name ||
+    'Debuggerzz Member';
+  const organizerName = issuedCert?.company_name || signatoryDefaults.organizerName || 'DEBUGGERZZ CODE ARENA';
+  const organizerLogo = issuedCert?.organizer_logo || signatoryDefaults.organizerLogo || null;
+  const safeOrganizerLogoPreview = normalizeCertificateImageHref(organizerLogo);
+  const resolvedInstructorName = issuedCert?.signature_name || signatoryDefaults.instructorName;
+  const resolvedInstructorDesignation =
+    issuedCert?.signature_designation || signatoryDefaults.instructorDesignation;
+  const resolvedInstructorSignature =
+    issuedCert?.signature_image_url ||
+    issuedCert?.instructor_signature ||
+    signatoryDefaults.instructorSignature ||
+    null;
+
   const [celebrateTick, setCelebrateTick] = useState(1);
   const [siteOrigin, setSiteOrigin] = useState('https://debuggerzz.in');
 
-  const certCode = `CB-${new Date().getFullYear()}-${userStats.score}-${battle.id.substring(0, 6).toUpperCase()}`;
-  const currentDateStr = new Date().toLocaleDateString('en-US', {
+  const certCode =
+    issuedCert?.certificate_code ||
+    `CB-${new Date().getFullYear()}-${userStats.score}-${battle.id.substring(0, 6).toUpperCase()}`;
+  const currentDateStr = new Date(issuedCert?.issued_at || Date.now()).toLocaleDateString('en-US', {
     year: 'numeric',
     month: 'long',
     day: 'numeric',
   });
+  const effectiveScore = issuedCert?.xp_earned ?? userStats.score ?? 0;
+  const effectiveRank = issuedCert?.course_rank ?? userStats.rank;
 
   useEffect(() => {
     if (typeof window !== 'undefined' && window.location?.origin) {
@@ -87,11 +131,15 @@ export default function BattleEndScreen({
   }, []);
 
   const downloadSVG = async () => {
+    await ensureIssuedCertificate();
+    await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsVector('battle-certificate-svg', `${cleanTitle}_Official_Certificate`);
   };
 
   const downloadPNG = async () => {
+    await ensureIssuedCertificate();
+    await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsImage('battle-certificate-svg', {
       filename: `${cleanTitle}_Official_SDE_Certificate`,
@@ -102,6 +150,8 @@ export default function BattleEndScreen({
   };
 
   const downloadJPG = async () => {
+    await ensureIssuedCertificate();
+    await new Promise((r) => setTimeout(r, 60));
     const cleanTitle = (battle.title || 'Battle').replace(/\s+/g, '_');
     await downloadSvgAsImage('battle-certificate-svg', {
       filename: `${cleanTitle}_Official_SDE_Certificate`,
@@ -158,92 +208,86 @@ export default function BattleEndScreen({
       <LeaderboardCelebration triggerKey={celebrateTick} intensity="grand" />
 
       <Card className="battle-complete-card" style={{ position: 'relative', maxWidth: '880px', width: '95%' }}>
-        {/* Permanent Debuggerzz Club Logo on Top-Left */}
+        {/* Responsive Top Header Strip: Permanent Left Debuggerzz Logo, Right Partner Logo + Close */}
         <div
           style={{
-            position: 'absolute',
-            top: '14px',
-            left: '16px',
+            width: '100%',
             display: 'flex',
+            justifyContent: 'space-between',
             alignItems: 'center',
-            gap: '8px',
+            gap: '10px',
+            flexWrap: 'wrap',
+            marginBottom: '4px',
             zIndex: 10,
           }}
-          title="Debuggerzz • Official Coding Club of BCE"
         >
-          <img
-            src="/images/debuggerzz-logo.png"
-            alt="Debuggerzz"
-            style={{
-              width: '44px',
-              height: '44px',
-              borderRadius: '50%',
-              background: '#ffffff',
-              padding: '2px',
-              border: '2px solid rgba(251, 191, 36, 0.75)',
-              objectFit: 'contain',
-              boxShadow: '0 0 14px rgba(251, 191, 36, 0.25)',
-            }}
-          />
-        </div>
-
-        {/* Partner / Other Logo on Top-Right */}
-        {organizerLogo && (
           <div
-            style={{
-              position: 'absolute',
-              top: '14px',
-              right: onClose ? '54px' : '16px',
-              zIndex: 10,
-              background: 'rgba(255,255,255,0.95)',
-              padding: '4px 8px',
-              borderRadius: '10px',
-              border: '1.5px solid rgba(56, 189, 248, 0.5)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-            title={`Organized by ${organizerName}`}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px' }}
+            title="Debuggerzz • Official Coding Club of BCE"
           >
-            {organizerLogo.trim().startsWith('<svg') ? (
-              <div style={{ width: '36px', height: '36px', overflow: 'hidden' }} dangerouslySetInnerHTML={{ __html: organizerLogo }} />
-            ) : (
-              <img src={organizerLogo} alt={organizerName} style={{ maxHeight: '36px', maxWidth: '100px', objectFit: 'contain' }} />
+            <img
+              src="/images/debuggerzz-logo.png"
+              alt="Debuggerzz"
+              style={{
+                width: '44px',
+                height: '44px',
+                borderRadius: '50%',
+                background: '#ffffff',
+                padding: '2px',
+                border: '2px solid rgba(251, 191, 36, 0.75)',
+                objectFit: 'contain',
+                boxShadow: '0 0 14px rgba(251, 191, 36, 0.25)',
+              }}
+            />
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+            {safeOrganizerLogoPreview && (
+              <div
+                style={{
+                  background: 'rgba(255,255,255,0.95)',
+                  padding: '4px 8px',
+                  borderRadius: '10px',
+                  border: '1.5px solid rgba(56, 189, 248, 0.5)',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
+                }}
+                title={`Organized by ${organizerName}`}
+              >
+                <img src={safeOrganizerLogoPreview} alt={organizerName} style={{ maxHeight: '36px', maxWidth: '100px', objectFit: 'contain' }} />
+              </div>
+            )}
+
+            {onClose && (
+              <button
+                onClick={onClose}
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid var(--glass-border)',
+                  color: 'var(--text-muted)',
+                  cursor: 'pointer',
+                  padding: '6px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  borderRadius: '50%',
+                  transition: 'all 0.2s',
+                }}
+                onMouseEnter={(e) => {
+                  e.currentTarget.style.color = 'var(--text-primary)';
+                  e.currentTarget.style.background = 'rgba(255,255,255,0.08)';
+                }}
+                onMouseLeave={(e) => {
+                  e.currentTarget.style.color = 'var(--text-muted)';
+                  e.currentTarget.style.background = 'rgba(255,255,255,0.04)';
+                }}
+                title="Close"
+              >
+                <X size={20} />
+              </button>
             )}
           </div>
-        )}
-
-        {onClose && (
-          <button
-            onClick={onClose}
-            style={{
-              position: 'absolute',
-              top: '16px',
-              right: '16px',
-              background: 'transparent',
-              border: 'none',
-              color: 'var(--text-muted)',
-              cursor: 'pointer',
-              padding: '4px',
-              display: 'flex',
-              alignItems: 'center',
-              borderRadius: '50%',
-              transition: 'all 0.2s',
-              zIndex: 10
-            }}
-            onMouseEnter={(e) => {
-              e.currentTarget.style.color = 'var(--text-primary)';
-              e.currentTarget.style.background = 'rgba(255,255,255,0.05)';
-            }}
-            onMouseLeave={(e) => {
-              e.currentTarget.style.color = 'var(--text-muted)';
-              e.currentTarget.style.background = 'transparent';
-            }}
-            title="Close"
-          >
-            <X size={20} />
-          </button>
-        )}
+        </div>
         {/* Center Rank Badge or Trophy Cup */}
         {userStats.rank === 1 ? (
           <div
@@ -351,15 +395,15 @@ export default function BattleEndScreen({
                 credentialType="BATTLE"
                 resourceTitle={battle.title || 'Code Arena Battle'}
                 issueDateStr={currentDateStr}
-                score={userStats.score || 0}
-                rank={userStats.rank}
+                score={effectiveScore}
+                rank={effectiveRank}
                 certificateCode={certCode}
                 verifyUrl={`${siteOrigin}/verify/certificate/${certCode}`}
                 organizerName={organizerName}
                 organizerLogo={organizerLogo}
-                instructorName={battle.instructor_name || 'Aditya Kumar Sah'}
-                instructorDesignation={battle.instructor_designation || 'The Developer & The Coder'}
-                instructorSignature={battle.instructor_signature || null}
+                instructorName={resolvedInstructorName}
+                instructorDesignation={resolvedInstructorDesignation}
+                instructorSignature={resolvedInstructorSignature}
               />
             </div>
             

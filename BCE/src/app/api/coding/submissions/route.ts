@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { getCodeArenaActor, getOptionalAdminClient } from '@/features/code-arena/server';
 import { judgeService, getCachedHiddenTests, setCachedHiddenTests } from '@/features/code-arena/judge';
 import type { CodeLanguage } from '@/features/code-arena/types';
@@ -39,7 +39,7 @@ export async function POST(request: Request) {
   }
 
   const { checkRateLimit } = await import('@/lib/rate-limit');
-  const rl = checkRateLimit(`submitCode:${user.id}`, 20, 60000);
+  const rl = checkRateLimit(`submitCode:${user.id}`, 40, 60000);
   if (!rl.success) {
     return NextResponse.json({ success: false, error: { code: 'RATE_LIMIT_EXCEEDED', message: rl.error } }, { status: 429 });
   }
@@ -440,8 +440,16 @@ export async function POST(request: Request) {
         }
       }
 
-      // Post-submission XP, activity, and badge updates
-      (async () => {
+      // Non-blocking post-submission XP, activity, and badge updates scheduled via Next.js after()
+      const scheduleBackgroundTask = (fn: () => Promise<void>) => {
+        try {
+          after(fn);
+        } catch {
+          void fn();
+        }
+      };
+
+      scheduleBackgroundTask(async () => {
         try {
           // 1. Check if already solved
           const { data: alreadySolved } = await dbClient
@@ -477,7 +485,7 @@ export async function POST(request: Request) {
             tasks.push(awardXpTask);
 
             const updateActivityTask = (async () => {
-              const { data: profile } = await dbClient.from('profiles').select('institution_id').eq('id', user.id).single();
+              const { data: profileRow } = await dbClient.from('profiles').select('institution_id').eq('id', user.id).single();
               const { data: currentActivity } = await dbClient
                 .from('daily_coding_activity')
                 .select('problems_solved')
@@ -491,7 +499,7 @@ export async function POST(request: Request) {
                   .eq('user_id', user.id).eq('date', today);
               } else {
                 await dbClient.from('daily_coding_activity')
-                  .insert({ user_id: user.id, institution_id: profile?.institution_id || null, date: today, problems_solved: 1 });
+                  .insert({ user_id: user.id, institution_id: profileRow?.institution_id || null, date: today, problems_solved: 1 });
               }
             })();
             tasks.push(updateActivityTask);
@@ -531,7 +539,7 @@ export async function POST(request: Request) {
         } catch (postErr) {
           console.error('Failed post-submission tasks:', postErr);
         }
-      })();
+      });
     }
 
     return error

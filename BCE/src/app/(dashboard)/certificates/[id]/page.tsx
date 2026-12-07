@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 import Link from 'next/link';
 import Button from '@/components/ui/Button';
 import CertificateRenderer from '@/features/code-arena/components/CertificateRenderer';
+import { hydrateBattleBranding } from '@/features/code-arena/lib/battleBranding';
 import './Certificate.css';
 
 export default async function CertificatePage({ 
@@ -109,14 +110,17 @@ export default async function CertificatePage({
   } else {
     const { data: fetchedCert, error } = await supabase
       .from('certificates')
-      .select('*, courses(title, created_by), coding_battles(title, created_by, organizer_name, organizer_logo), coding_sheets(title, created_by), profiles!certificates_user_id_fkey(name, role)')
+      .select('*, courses(title, created_by), coding_battles(*), coding_sheets(title, created_by), profiles!certificates_user_id_fkey(name, role)')
       .eq('id', id)
       .single();
 
     if (error || !fetchedCert) {
       notFound();
     }
-    cert = fetchedCert;
+    cert = {
+      ...fetchedCert,
+      coding_battles: fetchedCert.coding_battles ? hydrateBattleBranding(fetchedCert.coding_battles) : null,
+    };
 
     isOwner = cert.user_id === user.id;
     isInstructor =

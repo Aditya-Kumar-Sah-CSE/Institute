@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { normalizeCertificateImageHref } from '../lib/battleBranding';
 
 export interface PremiumCertificateSvgProps {
   svgId?: string;
@@ -37,10 +38,10 @@ export default function PremiumCertificateSvg({
   certificateCode,
   verifyUrl,
   organizerName,
-  organizerLogo,
+  organizerLogo: rawOrganizerLogo,
   instructorName,
   instructorDesignation,
-  instructorSignature,
+  instructorSignature: rawInstructorSignature,
   isPreviewWatermark = false,
 }: PremiumCertificateSvgProps) {
   const pfx = svgId.replace(/[^a-zA-Z0-9_-]/g, '') || 'cert';
@@ -69,6 +70,8 @@ export default function PremiumCertificateSvg({
   const displayOrg = clampText(organizerName || 'Debuggerzz Code Arena', 36);
   const signer = clampText(instructorName || 'Aditya Kumar Sah', 32);
   const signerTitle = clampText(instructorDesignation || 'The Developer & The Coder', 40);
+  const organizerLogo = normalizeCertificateImageHref(rawOrganizerLogo);
+  const instructorSignature = normalizeCertificateImageHref(rawInstructorSignature);
   const numericRank = typeof rank === 'number' ? rank : Number(rank);
   const isRank1 = numericRank === 1;
   const isRank2 = numericRank === 2;
