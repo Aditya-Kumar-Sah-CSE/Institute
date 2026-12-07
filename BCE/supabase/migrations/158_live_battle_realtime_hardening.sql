@@ -81,7 +81,7 @@ END $$;
 -- 4. Break Any coding_battles <-> coding_battle_participants RLS Recursion
 --    and Harden `coding_battles` SELECT RLS for Realtime Subscribers
 -- ============================================================================
-CREATE OR REPLACE FUNCTION public.code_arena_is_battle_participant(p_battle_id UUID, p_user_id UUID)
+CREATE OR REPLACE FUNCTION public.code_arena_is_battle_participant(battle_uuid UUID, student_uuid UUID)
 RETURNS BOOLEAN
 LANGUAGE SQL
 STABLE
@@ -91,8 +91,8 @@ AS $$
   SELECT EXISTS (
     SELECT 1
     FROM public.coding_battle_participants bp
-    WHERE bp.battle_id = p_battle_id
-      AND bp.student_id = p_user_id
+    WHERE bp.battle_id = battle_uuid
+      AND bp.student_id = student_uuid
   );
 $$;
 

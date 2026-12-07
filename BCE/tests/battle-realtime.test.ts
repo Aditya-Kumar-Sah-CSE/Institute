@@ -45,8 +45,8 @@ test('01. Migration 158 configures Realtime publication idempotently without tou
   assert.match(sql, /GRANT SELECT ON public\.coding_submissions TO authenticated/);
   assert.doesNotMatch(sql, /GRANT\s+(ALL|INSERT|UPDATE|DELETE)\s+ON\s+public\.coding_/i);
 
-  // Non-recursive RLS helper breaks coding_battles <-> coding_battle_participants cycle
-  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.code_arena_is_battle_participant\(/);
+  // Non-recursive RLS helper breaks coding_battles <-> coding_battle_participants cycle while preserving 087 param names
+  assert.match(sql, /CREATE OR REPLACE FUNCTION public\.code_arena_is_battle_participant\(battle_uuid UUID, student_uuid UUID\)/);
   assert.match(sql, /SECURITY DEFINER/);
   assert.match(sql, /public\.code_arena_is_battle_participant\(id,\s*auth\.uid\(\)\)/);
 });
