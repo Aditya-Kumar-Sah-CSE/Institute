@@ -11,7 +11,7 @@ import './Navbar.css';
 import type { Profile } from '@/types';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import { getIcon } from '@/lib/icon-mapper';
-import { resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
+import { isOptimizableImageUrl, resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 import { signOut } from '@/features/auth/actions/auth';
 import { isAdminRole, isInstructorRole } from '@/lib/role-utils';
 import { Menu, ArrowLeft, Smartphone, Monitor, Bot, Sliders, ChevronDown, Lock } from 'lucide-react';
@@ -266,7 +266,7 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
 
   return (
     <header className="dashboard-navbar" style={{ padding: '0 var(--space-md)' }} suppressHydrationWarning>
-      <div className="navbar-left" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
+      <div className="navbar-left" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
         {mounted && canGoBack && (
           <button
             type="button"
@@ -279,25 +279,25 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
         )}
 
         {displayCompanyName && (
-          <Link href={homeLink} className="company-branding-nav" style={{ padding: '0', display: 'flex', alignItems: 'center', gap: 'var(--space-2)' }}>
+          <Link href={homeLink} className="company-branding-nav" style={{ padding: '0', display: 'flex', alignItems: 'center', gap: 'var(--space-xs)' }}>
             {resolvedCompanyLogo ? (
-              <Image unoptimized src={resolvedCompanyLogo} alt={displayCompanyName} width={32} height={32} className="company-nav-logo" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '9999px' }} priority />
+              <Image unoptimized={!isOptimizableImageUrl(resolvedCompanyLogo)} src={resolvedCompanyLogo} alt={displayCompanyName} width={32} height={32} sizes="32px" className="company-nav-logo" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '9999px' }} priority />
             ) : (
-              <Image unoptimized src="/icon-192x192.png" alt={displayCompanyName} width={32} height={32} className="company-nav-logo" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '9999px' }} priority />
+              <Image src="/icon-192x192.png" alt={displayCompanyName} width={32} height={32} sizes="32px" className="company-nav-logo" style={{ width: '32px', height: '32px', objectFit: 'cover', borderRadius: '9999px' }} priority />
             )}
             {/* Desktop only company name */}
             <span className="company-nav-name desktop-only hidden md:block" style={{ fontWeight: 'bold' }}>{displayCompanyName}</span>
           </Link>
         )}
-        <h1 className="navbar-title desktop-only hidden md:block" style={{ marginLeft: 'var(--space-2)' }}>{pageTitle}</h1>
+        <h1 className="navbar-title desktop-only hidden md:block" style={{ marginLeft: 'var(--space-xs)' }}>{pageTitle}</h1>
       </div>
 
       <div className="navbar-center mobile-only md:hidden">
         {/* Hidden on mobile view per optimization */}
       </div>
 
-      <div className="navbar-right" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-3)' }}>
-        {mounted && profile && (
+      <div className="navbar-right" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
+        {profile && (
           <div className="desktop-agent-buttons" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             <button 
               type="button"

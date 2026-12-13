@@ -4,7 +4,7 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { ArrowLeft, Trophy, Search, Brain, BookOpen, PlayCircle, Check, Copy, ExternalLink } from 'lucide-react';
-import { useSmartAgentSession } from '@/features/analytics/context/SmartAgentSessionContext';
+import { useSmartAgentLauncher } from '@/features/analytics/context/SmartAgentShellContext';
 import SpotifyConnect from './SpotifyConnect';
 import FocusTimer from './FocusTimer';
 import UserAvatar from '@/components/shared/UserAvatar';
@@ -26,7 +26,7 @@ export default function PracticeArenaHeader({
   sheetId,
 }: PracticeArenaHeaderProps) {
   const router = useRouter();
-  const smartAgentSession = useSmartAgentSession();
+  const smartAgentSession = useSmartAgentLauncher();
   const [isGptModalOpen, setIsGptModalOpen] = useState(false);
   const [promptText, setPromptText] = useState('');
   const [copied, setCopied] = useState(false);

@@ -3,18 +3,20 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
+import dynamic from 'next/dynamic';
 import { usePathname } from 'next/navigation';
-import { createClient } from '@/lib/supabase/client';
 import './Sidebar.css';
 import { NAV_ITEMS, ADMIN_NAV_ITEMS, INSTRUCTOR_NAV_ITEMS } from '@/lib/constants';
 import { getIcon } from '@/lib/icon-mapper';
 import { isAdminRole, isInstructorRole, isSuperAdminRole } from '@/lib/role-utils';
+import { isOptimizableImageUrl } from '@/lib/club-utils';
 import XPBar from '@/components/shared/XPBar';
 import LevelBadge from '@/components/shared/LevelBadge';
-import Modal from '@/components/ui/Modal';
 import type { Profile } from '@/types';
 import { LogOut, User, Download, X, ChevronRight, ChevronDown, ChevronLeft, Crown } from 'lucide-react';
 import { signOut } from '@/features/auth/actions/auth';
+
+const Modal = dynamic(() => import('@/components/ui/Modal'), { ssr: false });
 
 const ITEM_GROUPS: Record<string, string> = {
   'Dashboard': 'Overview',
@@ -178,9 +180,9 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
       className={sidebarClasses} 
       suppressHydrationWarning
     >
-      <div className="sidebar-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-2)' }} suppressHydrationWarning>
+      <div className="sidebar-header" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-xs)' }} suppressHydrationWarning>
         <Link href={logoHref} className="sidebar-logo">
-          <img src="/icon-192x192.png" alt="Debuggerzz" width={28} height={28} style={{ width: '28px', height: '28px', borderRadius: '9999px', objectFit: 'cover', flexShrink: 0 }} />
+          <Image src="/icon-192x192.png" alt="Debuggerzz" width={28} height={28} style={{ width: '28px', height: '28px', borderRadius: '9999px', objectFit: 'cover', flexShrink: 0 }} />
           <span className="sidebar-logo-text">Debuggerzz</span>
         </Link>
         <button 
@@ -211,7 +213,7 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
                 fill
                 sizes="64px"
                 style={{ objectFit: 'cover' }}
-                unoptimized={true}
+                unoptimized={!isOptimizableImageUrl(profile.avatar_url)}
                 priority={true}
               />
             ) : (
@@ -235,22 +237,24 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
             </div>
           )}
 
-          <Modal isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} title="Profile Picture" size="sm">
-            <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-xl)' }}>
-              {profile.avatar_url && (
-                <div style={{ position: 'relative', width: '280px', height: '280px', borderRadius: '50%', overflow: 'hidden', border: '4px solid var(--neon-cyan)', boxShadow: 'var(--glow-cyan-strong)' }}>
-                  <Image 
-                    src={profile.avatar_url} 
-                    alt={profile.name} 
-                    fill
-                    sizes="280px"
-                    style={{ objectFit: 'cover' }}
-                    unoptimized={true}
-                  />
-                </div>
-              )}
-            </div>
-          </Modal>
+          {isPreviewOpen && (
+            <Modal isOpen={isPreviewOpen} onClose={() => setIsPreviewOpen(false)} title="Profile Picture" size="sm">
+              <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 'var(--space-xl)' }}>
+                {profile.avatar_url && (
+                  <div style={{ position: 'relative', width: '280px', height: '280px', borderRadius: '50%', overflow: 'hidden', border: '4px solid var(--primary)', boxShadow: 'var(--shadow-lg)' }}>
+                    <Image 
+                      src={profile.avatar_url} 
+                      alt={profile.name} 
+                      fill
+                      sizes="280px"
+                      style={{ objectFit: 'cover' }}
+                      unoptimized={!isOptimizableImageUrl(profile.avatar_url)}
+                    />
+                  </div>
+                )}
+              </div>
+            </Modal>
+          )}
         </div>
       )}
 

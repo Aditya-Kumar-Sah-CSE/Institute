@@ -11,7 +11,7 @@ interface XpEvent {
   action: string;
 }
 
-export default function XpCelebrator() {
+export default function XpCelebrator({ userId }: { userId?: string }) {
   const [xpEvents, setXpEvents] = useState<XpEvent[]>([]);
   const popupRef = useRef<HTMLDivElement>(null);
   const autoCloseTimersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
@@ -133,44 +133,85 @@ export default function XpCelebrator() {
 
   useEffect(() => {
     const supabase = createClient();
-    
-    let channel: ReturnType<typeof supabase.channel>;
+    let active = true;
+    let channel: ReturnType<typeof supabase.channel> | null = null;
+    let deferredTimer: number | null = null;
+    let idleHandle: number | null = null;
 
-    const setupRealtime = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
-      if (!user) return;
+    const cleanupChannel = () => {
+      if (channel) {
+        supabase.removeChannel(channel);
+        channel = null;
+      }
+    };
 
-        const uniqueId = Math.random().toString(36).substring(2, 9);
-        channel = supabase
-          .channel(`xp_toast_${user.id}_${uniqueId}`)
-          .on(
-            'postgres_changes',
-            { event: 'INSERT', schema: 'public', table: 'xp_log', filter: `user_id=eq.${user.id}` },
-            (payload) => {
-              const newEvent = payload.new as XpEvent;
-              setXpEvents(prev => [...prev, newEvent]);
+    const subscribeWithUser = async () => {
+      if (!active || channel) return;
+      const targetUserId = userId || (await supabase.auth.getUser()).data.user?.id;
+      if (!active || !targetUserId) return;
 
-              const timer = setTimeout(() => {
-                autoCloseTimersRef.current.delete(timer);
-                setXpEvents(prev => prev.filter(e => e.id !== newEvent.id));
-              }, 1000);
-              autoCloseTimersRef.current.add(timer);
-            }
-          )
-          .subscribe();
-      };
-  
-      setupRealtime();
-  
-      const timers = autoCloseTimersRef.current;
-      return () => {
-        timers.forEach(clearTimeout);
-        timers.clear();
-        if (channel) {
-          supabase.removeChannel(channel);
-        }
-      };
-  }, []);
+      const uniqueId = Math.random().toString(36).substring(2, 9);
+      channel = supabase
+        .channel(`xp_toast_${targetUserId}_${uniqueId}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'xp_log', filter: `user_id=eq.${targetUserId}` },
+          (payload) => {
+            const newEvent = payload.new as XpEvent;
+            setXpEvents(prev => [...prev, newEvent]);
+
+            const timer = setTimeout(() => {
+              autoCloseTimersRef.current.delete(timer);
+              setXpEvents(prev => prev.filter(e => e.id !== newEvent.id));
+            }, 1000);
+            autoCloseTimersRef.current.add(timer);
+          }
+        )
+        .subscribe();
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+
+    const scheduleSubscribe = () => {
+      if (typeof win.requestIdleCallback === 'function') {
+        idleHandle = win.requestIdleCallback(() => void subscribeWithUser(), { timeout: 1500 });
+      } else {
+        deferredTimer = globalThis.setTimeout(() => void subscribeWithUser(), 800) as unknown as number;
+      }
+    };
+
+    scheduleSubscribe();
+
+    const handlePageHide = () => {
+      cleanupChannel();
+    };
+
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && active) {
+        void subscribeWithUser();
+      }
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pageshow', handlePageShow);
+
+    const timers = autoCloseTimersRef.current;
+    return () => {
+      active = false;
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('pageshow', handlePageShow);
+      if (idleHandle !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleHandle);
+      }
+      if (deferredTimer !== null) globalThis.clearTimeout(deferredTimer);
+      timers.forEach(clearTimeout);
+      timers.clear();
+      cleanupChannel();
+    };
+  }, [userId]);
 
   const dismissEvent = (id: string) => {
     setXpEvents(prev => prev.filter(e => e.id !== id));

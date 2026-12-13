@@ -3,7 +3,7 @@
 import React from 'react';
 import Button from '@/components/ui/Button';
 import { Bot } from 'lucide-react';
-import { useSmartAgentSession } from '../context/SmartAgentSessionContext';
+import { useSmartAgentLauncher } from '../context/SmartAgentShellContext';
 
 interface OpenAgentPlanButtonProps {
   label?: string;
@@ -14,7 +14,7 @@ export default function OpenAgentPlanButton({
   label = 'Talk to Debuggerzz AI about your learning plan →',
   prompt = 'Explain my personalized learning plan, why these topics are recommended, and what I should study today.'
 }: OpenAgentPlanButtonProps) {
-  const { openDrawer } = useSmartAgentSession();
+  const { openDrawer } = useSmartAgentLauncher();
 
   return (
     <Button 
@@ -24,7 +24,8 @@ export default function OpenAgentPlanButton({
       style={{ 
         gap: '6px', 
         whiteSpace: 'nowrap',
-        background: 'linear-gradient(135deg, var(--neon-cyan) 0%, rgba(99, 102, 241, 1) 100%)',
+        background: 'var(--primary)',
+        color: 'var(--primary-foreground)',
         border: 'none',
         fontWeight: 'bold',
         padding: '10px 16px'

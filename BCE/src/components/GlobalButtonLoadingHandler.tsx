@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useRef, Suspense } from 'react';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { useEffect, useRef } from 'react';
+import { usePathname } from 'next/navigation';
 
 interface ActiveButton {
   element: HTMLElement;
@@ -12,20 +12,19 @@ interface ActiveButton {
   overlay: HTMLElement;
 }
 
-function GlobalButtonLoadingHandlerInner() {
+export default function GlobalButtonLoadingHandler() {
   const pathname = usePathname();
-  const searchParams = useSearchParams();
   const activeButtonsRef = useRef<Set<ActiveButton>>(new Set());
   const lastClickedRef = useRef<{ element: HTMLElement; timestamp: number } | null>(null);
 
-  // Stop animations when Next.js path or search params change (navigation complete)
+  // Stop animations when Next.js pathname changes (navigation complete)
   useEffect(() => {
     activeButtonsRef.current.forEach((btn) => {
       if (btn.isNavigation) {
         stopButtonAnimation(btn);
       }
     });
-  }, [pathname, searchParams]);
+  }, [pathname]);
 
   const stopButtonAnimation = (btn: ActiveButton) => {
     btn.element.classList.remove('premium-loading-active');
@@ -212,6 +211,15 @@ function GlobalButtonLoadingHandlerInner() {
       }, 100);
     };
 
+    const handlePopState = () => {
+      activeButtonsRef.current.forEach((btn) => {
+        if (btn.isNavigation) {
+          stopButtonAnimation(btn);
+        }
+      });
+    };
+    window.addEventListener('popstate', handlePopState);
+
     return () => {
       document.removeEventListener('click', handleClick, true);
       document.removeEventListener('submit', handleSubmit, true);
@@ -219,16 +227,9 @@ function GlobalButtonLoadingHandlerInner() {
       XMLHttpRequest.prototype.send = originalSend;
       window.history.pushState = originalPushState;
       window.history.replaceState = originalReplaceState;
+      window.removeEventListener('popstate', handlePopState);
     };
   }, []);
 
   return null;
-}
-
-export default function GlobalButtonLoadingHandler() {
-  return (
-    <Suspense fallback={null}>
-      <GlobalButtonLoadingHandlerInner />
-    </Suspense>
-  );
 }

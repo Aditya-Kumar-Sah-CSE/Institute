@@ -84,9 +84,10 @@ export default function DashboardAlertMarquee({
     }
 
     const refresh = async () => {
+      if (document.hidden) return;
       const [contestResult, battleResult, noticeResult] = await Promise.allSettled([
         fetchContestsDeduped({ force: true, signal: controller.signal }),
-        fetch('/api/coding/battles', { cache: 'no-store', signal: controller.signal }).then((response) => response.ok ? response.json() : Promise.reject()),
+        fetch('/api/coding/battles', { signal: controller.signal }).then((response) => response.ok ? response.json() : Promise.reject()),
         getNotices(20),
       ]);
       if (!active) return;
@@ -97,7 +98,11 @@ export default function DashboardAlertMarquee({
     };
 
     const poll = window.setInterval(() => void refresh(), 60_000);
-    const clock = window.setInterval(() => setNow(Date.now()), 30_000);
+    const clock = window.setInterval(() => {
+      if (!document.hidden) {
+        setNow(Date.now());
+      }
+    }, 30_000);
     return () => {
       active = false;
       controller.abort();

@@ -60,9 +60,10 @@ export default function AgentInteractionCursor({ sessionActive }: AgentInteracti
   const [activeSession, setActiveSession] = useState<boolean>(() => sessionActive ?? isAgentSessionActive());
   const isPersistent = sessionActive ?? activeSession;
 
-  // Scroll tracking — keeps cursor correct during page scroll
+  // Scroll tracking — only attached when cursor is visible
+  const isCursorVisible = isPersistent || visualState.state !== 'idle' || Boolean(visualState.targetRect);
   useEffect(() => {
-    if (typeof window === 'undefined') return;
+    if (typeof window === 'undefined' || !isCursorVisible) return;
 
     const handleScroll = () => {
       setScrollY(window.scrollY);
@@ -72,20 +73,21 @@ export default function AgentInteractionCursor({ sessionActive }: AgentInteracti
     window.addEventListener('scroll', handleScroll, { passive: true });
     handleScroll();
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
+  }, [isCursorVisible]);
 
-  // Window resize handler
+  // Window resize handler — only attached when cursor is visible
   useEffect(() => {
+    if (typeof window === 'undefined' || !isCursorVisible) return;
     const handleResize = () => {
       if (!visualState.targetRect && (visualState.state === 'idle' || visualState.state === 'success')) {
         targetPosRef.current = getCenterPos();
       }
     };
-    if (typeof window !== 'undefined') {
-      window.addEventListener('resize', handleResize);
-      return () => window.removeEventListener('resize', handleResize);
-    }
-  }, [visualState.state, visualState.targetRect]);
+    window.addEventListener('resize', handleResize);
+    return () => window.removeEventListener('resize', handleResize);
+  }, [isCursorVisible, visualState.state, visualState.targetRect]);
+
+  const scheduleAnimationRef = useRef<() => void>(() => {});
 
   // Subscribe to visual state changes
   useEffect(() => {
@@ -102,9 +104,10 @@ export default function AgentInteractionCursor({ sessionActive }: AgentInteracti
         const centerX = payload.targetRect.left + payload.targetRect.width / 2;
         const centerY = payload.targetRect.top + payload.targetRect.height / 2;
         targetPosRef.current = { x: centerX, y: centerY };
+        scheduleAnimationRef.current();
       } else if (payload.state === 'scanning' || payload.state === 'reading') {
-        // Default to screen center when agent is active with no specific target
         targetPosRef.current = getCenterPos();
+        scheduleAnimationRef.current();
       } else if (payload.state === 'idle') {
         targetPosRef.current = getCenterPos();
       }
@@ -122,29 +125,36 @@ export default function AgentInteractionCursor({ sessionActive }: AgentInteracti
     };
   }, [isPersistent]);
 
-  // Smooth lerp animation — slower factor (0.12) for visible movement
+  // Smooth lerp animation — settles cleanly and stops scheduling RAF when idle/converged
   useEffect(() => {
     let active = true;
 
     const animate = () => {
+      animFrameRef.current = null;
+      if (!active) return;
+
+      let shouldContinue = false;
       setPos(prev => {
         const dx = targetPosRef.current.x - prev.x;
         const dy = targetPosRef.current.y - prev.y;
         if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) {
-          return targetPosRef.current;
+          shouldContinue = false;
+          return prev.x === targetPosRef.current.x && prev.y === targetPosRef.current.y
+            ? prev
+            : targetPosRef.current;
         }
+        shouldContinue = true;
         const next = {
           x: prev.x + dx * 0.12,
           y: prev.y + dy * 0.12
         };
 
-        // Build trail — only add point if moved enough distance
         const tdx = next.x - lastTrailPos.current.x;
         const tdy = next.y - lastTrailPos.current.y;
         if (tdx * tdx + tdy * tdy > TRAIL_SAMPLE_DIST * TRAIL_SAMPLE_DIST) {
           lastTrailPos.current = { x: next.x, y: next.y };
-          setTrail(prev => {
-            const updated = [...prev, { x: next.x, y: next.y }];
+          setTrail(prevTrail => {
+            const updated = [...prevTrail, { x: next.x, y: next.y }];
             return updated.slice(-TRAIL_LENGTH);
           });
         }
@@ -152,17 +162,30 @@ export default function AgentInteractionCursor({ sessionActive }: AgentInteracti
         return next;
       });
 
-      if (active) {
+      if (active && shouldContinue) {
         animFrameRef.current = requestAnimationFrame(animate);
       }
     };
 
-    animFrameRef.current = requestAnimationFrame(animate);
+    scheduleAnimationRef.current = () => {
+      if (active && animFrameRef.current === null) {
+        animFrameRef.current = requestAnimationFrame(animate);
+      }
+    };
+
+    if (isCursorVisible) {
+      scheduleAnimationRef.current();
+    }
+
     return () => {
       active = false;
-      if (animFrameRef.current) cancelAnimationFrame(animFrameRef.current);
+      scheduleAnimationRef.current = () => {};
+      if (animFrameRef.current) {
+        cancelAnimationFrame(animFrameRef.current);
+        animFrameRef.current = null;
+      }
     };
-  }, []);
+  }, [isCursorVisible]);
 
   const { state, targetText, targetRect, message } = visualState;
   const isVisibleState = isPersistent || state !== 'idle';

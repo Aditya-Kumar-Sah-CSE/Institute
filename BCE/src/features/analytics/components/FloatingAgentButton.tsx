@@ -1,29 +1,13 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
-import dynamic from 'next/dynamic';
-import { useSmartAgentSession } from '../context/SmartAgentSessionContext';
-
-const DynamicSmartAgentDrawer = dynamic(() => import('./SmartAgentDrawer'), {
-  ssr: false,
-});
+import React from 'react';
+import SmartAgentLazyHost from '@/components/SmartAgentLazyHost';
 
 /**
- * Smart Agent Provider component:
- * Lazily downloads and mounts SmartAgentDrawer only once opened.
+ * Legacy wrapper preserved for compatibility; mounts only the lazy AI runtime trigger host.
  */
 export default function FloatingAgentButton() {
-  const { isOpen } = useSmartAgentSession();
-  const [hasOpened, setHasOpened] = useState(false);
-
-  useEffect(() => {
-    if (isOpen && !hasOpened) {
-      setHasOpened(true);
-    }
-  }, [isOpen, hasOpened]);
-
-  if (!hasOpened) return null;
-  return <DynamicSmartAgentDrawer />;
+  return <SmartAgentLazyHost />;
 }
 
 

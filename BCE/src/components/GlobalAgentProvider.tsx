@@ -2,20 +2,20 @@
 
 import React from 'react';
 import { LivePageContextProvider } from '@/features/analytics/context/LivePageContext';
-import { SmartAgentSessionProvider } from '@/features/analytics/context/SmartAgentSessionContext';
-import FloatingAgentButton from '@/features/analytics/components/FloatingAgentButton';
+import { SmartAgentShellProvider } from '@/features/analytics/context/SmartAgentShellContext';
+import SmartAgentLazyHost from '@/components/SmartAgentLazyHost';
 
 /**
- * Global persistent Smart Agent provider mounted at root layout level.
- * Guarantees a SINGLE continuous Smart Agent session across Student, Instructor, Admin, and Developer panels.
+ * Global lightweight Smart Agent launcher provider at root layout level.
+ * Defers downloading @google/genai, DOM scanners, voice session engines, and cursor overlay until opened.
  */
 export default function GlobalAgentProvider({ children }: { children: React.ReactNode }) {
   return (
     <LivePageContextProvider>
-      <SmartAgentSessionProvider>
+      <SmartAgentShellProvider>
         {children}
-        <FloatingAgentButton />
-      </SmartAgentSessionProvider>
+        <SmartAgentLazyHost />
+      </SmartAgentShellProvider>
     </LivePageContextProvider>
   );
 }

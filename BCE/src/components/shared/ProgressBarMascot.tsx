@@ -21,14 +21,18 @@ export default function ProgressBarMascot({ percent, size = 'xs' }: ProgressBarM
 
   return (
     <span
-      className="pb-mascot"
-      style={{
-        width: px,
-        height: px,
-        left: `clamp(${px / 2}px, ${clamped}%, calc(100% - ${px / 2}px))`,
-      }}
+      className="pb-mascot-rail"
+      style={{ ['--pb-inset' as string]: `${px / 2}px` }}
       aria-hidden="true"
     >
+      <span
+        className="pb-mascot-slider"
+        style={{ transform: `translate3d(${clamped}%, 0, 0)` }}
+      >
+        <span
+          className="pb-mascot"
+          style={{ width: px, height: px }}
+        >
       <svg viewBox="0 0 140 136" width={px} height={px}>
         <defs>
           <linearGradient id={`pb-b-${uid}`} x1="0%" y1="0%" x2="10%" y2="100%">
@@ -63,6 +67,8 @@ export default function ProgressBarMascot({ percent, size = 'xs' }: ProgressBarM
         {/* Smile */}
         <path d="M66.5 63 C68 65, 72 65, 73.5 63" fill="none" stroke="#3b332d" strokeWidth="2" strokeLinecap="round" />
       </svg>
+        </span>
+      </span>
     </span>
   );
 }

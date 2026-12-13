@@ -66,30 +66,11 @@ export default function DashboardCompanionHub({
   const lastPointerMoveRef = useRef<number>(0);
 
   const [isHovered, setIsHovered] = useState(false);
-  const [isBlinking, setIsBlinking] = useState(false);
   const [isTapped, setIsTapped] = useState(false);
   const [tapMessageIndex, setTapMessageIndex] = useState<number | null>(null);
   const [hoveredTile, setHoveredTile] = useState<HoveredItem>(null);
   const tapTimerRef = useRef<number | null>(null);
-
-  // Periodic natural blink
-  useEffect(() => {
-    const prefersReduced =
-      typeof window !== 'undefined' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (prefersReduced) return;
-
-    let blinkTimeout: number | undefined;
-    const interval = window.setInterval(() => {
-      setIsBlinking(true);
-      blinkTimeout = window.setTimeout(() => setIsBlinking(false), 145);
-    }, 4200);
-
-    return () => {
-      window.clearInterval(interval);
-      if (blinkTimeout) window.clearTimeout(blinkTimeout);
-    };
-  }, []);
+  const mascotRectRef = useRef<DOMRect | null>(null);
 
   // Smooth zero-rerender eye tracking (mouse + touch tap + gentle idle glance on mobile)
   useEffect(() => {
@@ -132,10 +113,14 @@ export default function DashboardCompanionHub({
       }
     };
 
+    const invalidateRect = () => {
+      mascotRectRef.current = null;
+    };
+
     const lookAtPoint = (clientX: number, clientY: number) => {
       const svg = mascotRef.current;
       if (!svg) return;
-      const rect = svg.getBoundingClientRect();
+      const rect = mascotRectRef.current ?? (mascotRectRef.current = svg.getBoundingClientRect());
       const faceX = rect.left + rect.width * 0.5;
       const faceY = rect.top + rect.height * 0.42;
 
@@ -157,6 +142,7 @@ export default function DashboardCompanionHub({
     };
 
     const handlePointerDown = (e: PointerEvent) => {
+      invalidateRect();
       lookAtPoint(e.clientX, e.clientY);
     };
 
@@ -176,7 +162,7 @@ export default function DashboardCompanionHub({
     ];
     let glanceIdx = 0;
     const idleInterval = window.setInterval(() => {
-      if (Date.now() - lastPointerMoveRef.current < 2600) return;
+      if (document.hidden || Date.now() - lastPointerMoveRef.current < 2600) return;
       targetOffsetRef.current = glancePoints[glanceIdx % glancePoints.length];
       glanceIdx += 1;
       startTick();
@@ -184,11 +170,15 @@ export default function DashboardCompanionHub({
 
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('pointerdown', handlePointerDown, { passive: true });
+    window.addEventListener('resize', invalidateRect, { passive: true });
+    window.addEventListener('scroll', invalidateRect, { passive: true });
     document.addEventListener('mouseleave', handlePointerLeave);
 
     return () => {
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('pointerdown', handlePointerDown);
+      window.removeEventListener('resize', invalidateRect);
+      window.removeEventListener('scroll', invalidateRect);
       document.removeEventListener('mouseleave', handlePointerLeave);
       window.clearInterval(idleInterval);
       if (rafRef.current !== null) window.cancelAnimationFrame(rafRef.current);
@@ -468,10 +458,9 @@ export default function DashboardCompanionHub({
                 <ellipse cx="98" cy="64" rx="5.5" ry="3.2" fill="#e09a8b" opacity="0.6" />
 
                 <g
+                  className="companion-mascot-eye"
                   style={{
                     transformOrigin: '52px 52px',
-                    transform: isBlinking ? 'scaleY(0.1)' : 'scaleY(1)',
-                    transition: 'transform 90ms ease',
                   }}
                 >
                   <circle cx="52" cy="52" r="8.6" fill="#ffffff" stroke="#3b332d" strokeWidth="2.1" />
@@ -482,10 +471,9 @@ export default function DashboardCompanionHub({
                 </g>
 
                 <g
+                  className="companion-mascot-eye"
                   style={{
                     transformOrigin: '88px 52px',
-                    transform: isBlinking ? 'scaleY(0.1)' : 'scaleY(1)',
-                    transition: 'transform 90ms ease',
                   }}
                 >
                   <circle cx="88" cy="52" r="8.6" fill="#ffffff" stroke="#3b332d" strokeWidth="2.1" />

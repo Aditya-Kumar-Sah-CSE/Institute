@@ -35,11 +35,30 @@ const nextConfig: NextConfig = {
           { key: 'Cache-Control', value: 'no-cache, no-store, must-revalidate' }
         ]
       },
+      {
+        source: '/manifest.json',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=86400, stale-while-revalidate=604800' }
+        ]
+      },
+      {
+        source: '/images/:path*',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=2592000, stale-while-revalidate=86400' }
+        ]
+      },
+      {
+        source: '/:file(icon-192x192\\.png|icon-512x512\\.png|icon-maskable-192x192\\.png|icon-maskable-512x512\\.png|xicon-192x192\\.png|xicon-512x512\\.png|favicon-16x16\\.png|favicon-32x32\\.png|favicon\\.ico)',
+        headers: [
+          { key: 'Cache-Control', value: 'public, max-age=31536000, immutable' }
+        ]
+      },
     ];
   },
 
   allowedDevOrigins: ['172.17.41.247', 'localhost', '127.0.0.1'],
   images: {
+    minimumCacheTTL: 2592000,
     formats: ['image/avif', 'image/webp'],
     remotePatterns: [
       {

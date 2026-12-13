@@ -13,6 +13,7 @@ import { Suspense } from 'react';
 import {
   AsyncDashboardCourseCard,
   AsyncDashboardSheetsCard,
+  DashboardActivityHubSkeleton,
   DashboardCardSuspense,
   DashboardGoalSection,
 } from './components/DashboardAsyncCards';
@@ -167,7 +168,17 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
         </div>
       )}
 
-      <div className="dashboard-stats-grid">
+      <Suspense fallback={<DashboardActivityHubSkeleton />}>
+        <DeferredActivityHub
+          userId={user.id}
+          userXp={profile.xp || 0}
+          streakDays={profile.streak_days || 0}
+          totalActiveDays={profile.total_active_days || 0}
+          courseIds={enrolledCourseIds}
+        />
+      </Suspense>
+
+      <div className="dashboard-stats-grid dashboard-stats-grid--vertical">
         <DashboardCardSuspense>
           <AsyncDashboardCourseCard summaryPromise={courseSummaryPromise} />
         </DashboardCardSuspense>
@@ -182,16 +193,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
           <DashboardGoalSection userId={user.id} />
         </DashboardCardSuspense>
       </div>
-
-      <Suspense fallback={<div className="skeleton-dash" style={{ height: '240px', borderRadius: '22px' }}></div>}>
-        <DeferredActivityHub
-          userId={user.id}
-          userXp={profile.xp || 0}
-          streakDays={profile.streak_days || 0}
-          totalActiveDays={profile.total_active_days || 0}
-          courseIds={enrolledCourseIds}
-        />
-      </Suspense>
     </div>
   );
 }

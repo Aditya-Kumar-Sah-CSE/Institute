@@ -85,11 +85,21 @@
 .xp-bar-md .xp-bar-track { height: 12px; }
 .xp-bar-lg .xp-bar-track { height: 16px; }
 
+.xp-bar-pos-rail {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 15;
+  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+  will-change: transform;
+}
+
 /* Interactive tooltip above mascot/tip */
 .xp-bar-tooltip {
   position: absolute;
+  left: 0;
   bottom: calc(100% + 10px);
-  transform: translateX(-50%) translateY(6px) scale(0.95);
+  transform: translate3d(-50%, 6px, 0) scale(0.95);
   background: var(--card);
   color: var(--foreground);
   border: 1px solid var(--border);
@@ -102,7 +112,7 @@
   opacity: 0;
   z-index: 25;
   box-shadow: var(--shadow-md);
-  transition: opacity 0.2s ease, transform 0.2s ease, left 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 0.2s ease, transform 0.2s ease;
 }
 
 .xp-bar-has-mascot .xp-bar-tooltip {
@@ -117,21 +127,20 @@
 .xp-bar-active .xp-bar-tooltip,
 .xp-bar-track:hover .xp-bar-tooltip {
   opacity: 1;
-  transform: translateX(-50%) translateY(0) scale(1);
+  transform: translate3d(-50%, 0, 0) scale(1);
 }
 
 /* Running / Dancing / Celebrating 2x Mascot */
 .xp-bar-mascot {
   position: absolute;
+  left: 0;
   bottom: calc(100% - 4px);
   width: 76px;
   height: 76px;
-  transform: translateX(-50%);
-  transition: left 1.1s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: translate3d(-50%, 0, 0);
   pointer-events: auto;
   cursor: pointer;
   z-index: 15;
-  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.48));
 }
 
 .xp-mascot-svg {
@@ -233,13 +242,22 @@
 }
 
 /* Clean green progress fill */
+.xp-bar-fill-clip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
 .xp-bar-fill {
+  width: 100%;
   height: 100%;
   background: var(--primary);
   border-radius: var(--radius-full);
   position: relative;
-  transition: width 1.1s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
-  min-width: 6px;
+  transition: transform 1.1s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.2s ease;
+  will-change: transform;
 }
 
 .xp-bar-active .xp-bar-fill,
@@ -294,12 +312,12 @@
 /* Subtle progress edge marker */
 .xp-bar-tip {
   position: absolute;
-  right: -2px;
+  left: 0;
   top: 50%;
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  transform: translateY(-50%);
+  transform: translate3d(-50%, -50%, 0);
   background: var(--background);
   border: 2px solid var(--primary);
   transition: transform 0.2s ease;
@@ -314,7 +332,7 @@
 
 .xp-bar-active .xp-bar-tip,
 .xp-bar-track:hover .xp-bar-tip {
-  transform: translateY(-50%) scale(1.15);
+  transform: translate3d(-50%, -50%, 0) scale(1.15);
 }
 
 /* Footer row */
@@ -408,8 +426,8 @@
 }
 
 @keyframes xpTipPulse {
-  0%, 100% { box-shadow: 0 0 0 3px rgba(34, 211, 238, 0.35), 0 0 12px 2px rgba(34, 211, 238, 0.8); }
-  50% { box-shadow: 0 0 0 5px rgba(34, 211, 238, 0.5), 0 0 18px 4px rgba(34, 211, 238, 1); }
+  0%, 100% { transform: translate3d(-50%, -50%, 0) scale(1); opacity: 0.9; }
+  50% { transform: translate3d(-50%, -50%, 0) scale(1.12); opacity: 1; }
 }
 
 @keyframes xpBoltPulse {

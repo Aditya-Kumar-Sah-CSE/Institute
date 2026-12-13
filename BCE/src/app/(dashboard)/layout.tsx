@@ -82,8 +82,8 @@ export default async function DashboardLayout({
       <MobileBottomNav />
 
       <DailyStreakSync needsSync={needsStreakSync} />
-      <XpCelebrator />
-      <FeedbackWidget />
+      <XpCelebrator userId={user.id} />
+      <FeedbackWidget initialName={profile.name || ''} />
       <Analytics />
     </div>
   );

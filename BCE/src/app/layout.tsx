@@ -6,14 +6,14 @@ const outfit = Outfit({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-display',
-  preload: false,
+  preload: true,
 });
 
 const jetbrainsMono = JetBrains_Mono({
   subsets: ['latin'],
   display: 'swap',
   variable: '--font-mono',
-  preload: false,
+  preload: true,
 });
 
 import { ThemeProvider } from '@/components/ThemeProvider';
@@ -68,8 +68,6 @@ import PwaRegister from '@/components/PwaRegister';
 import { DynamicPWAInstallPrompt, DynamicPwaUpdateToast } from '@/components/DynamicWrappers';
 import GlobalAgentProvider from '@/components/GlobalAgentProvider';
 
-import AgentInteractionCursor from '@/features/analytics/components/AgentInteractionCursor';
-
 export default function RootLayout({
   children,
 }: Readonly<{
@@ -80,7 +78,6 @@ export default function RootLayout({
       <body suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable}`}>
         <ThemeProvider attribute="data-theme" defaultTheme="light" enableSystem={false} disableTransitionOnChange={false}>
           <GlobalAgentProvider>
-            <AgentInteractionCursor />
             <AuthChangeHandler />
             <GlobalButtonLoadingHandler />
             <PwaRegister />

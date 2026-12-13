@@ -23,6 +23,26 @@ const PLATFORM_NAMES: Record<UnifiedContest['platform'], string> = {
   CODE360: 'Code360',
 };
 
+function ContestCountdown({ targetTime, prefix }: { targetTime: number; prefix: string }) {
+  const [now, setNow] = useState(() => Date.now());
+
+  useEffect(() => {
+    setNow(Date.now());
+    const clock = window.setInterval(() => {
+      if (!document.hidden) {
+        setNow(Date.now());
+      }
+    }, 1000);
+    return () => window.clearInterval(clock);
+  }, []);
+
+  return (
+    <span className="contest-card-countdown">
+      <Clock3 size={13} /> {prefix} {formatTimeLeft(targetTime - now)}
+    </span>
+  );
+}
+
 function formatTimeLeft(milliseconds: number) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
   const days = Math.floor(totalSeconds / 86400);
@@ -58,6 +78,7 @@ export default function DashboardContestCard() {
       const sorted = sortContests(list, currentTime);
       if (!signal?.aborted) {
         setContests(sorted);
+        setNow(currentTime);
         setIndex((previous) => sorted.length ? previous % sorted.length : 0);
       }
     } catch {
@@ -70,13 +91,21 @@ export default function DashboardContestCard() {
   useEffect(() => {
     const controller = new AbortController();
     void loadContests(controller.signal, false);
-    const refresh = window.setInterval(() => void loadContests(controller.signal, true), 5 * 60 * 1000);
-    const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    const refresh = window.setInterval(() => {
+      if (!document.hidden) {
+        void loadContests(controller.signal, true);
+      }
+    }, 5 * 60 * 1000);
+    const boundarySync = window.setInterval(() => {
+      if (!document.hidden) {
+        setNow(Date.now());
+      }
+    }, 60 * 1000);
     setNow(Date.now());
     return () => {
       controller.abort();
       window.clearInterval(refresh);
-      window.clearInterval(clock);
+      window.clearInterval(boundarySync);
     };
   }, [loadContests]);
 
@@ -90,7 +119,7 @@ export default function DashboardContestCard() {
   const contestTitleCharacters = Array.from(contest?.title || '');
   const contestTitleLabel = contestTitleCharacters.length > 10 ? `${contestTitleCharacters.slice(0, 10).join('')}...` : contestTitleCharacters.join('');
   const isLive = !!contest && contest.startTime <= now && contest.endTime > now;
-  const timeLeft = contest ? (isLive ? contest.endTime - now : contest.startTime - now) : 0;
+  const targetTime = contest ? (isLive ? contest.endTime : contest.startTime) : 0;
   const timeLabel = useMemo(() => (value: number) => new Date(value).toLocaleString(undefined, {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   }), []);
@@ -123,9 +152,7 @@ export default function DashboardContestCard() {
             <div className="stat-card-meta">
               <span>Starts {timeLabel(contest.startTime)}</span>
               <span>Ends {timeLabel(contest.endTime)}</span>
-              <span className="contest-card-countdown">
-                <Clock3 size={13} /> {isLive ? 'Ends in' : 'Starts in'} {formatTimeLeft(timeLeft)}
-              </span>
+              <ContestCountdown targetTime={targetTime} prefix={isLive ? 'Ends in' : 'Starts in'} />
             </div>
             <div className="contest-card-footer">
               {contest.registerUrl ? <a href={contest.registerUrl} target="_blank" rel="noopener noreferrer" className="contest-card-action">

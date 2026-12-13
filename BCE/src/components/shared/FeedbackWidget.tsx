@@ -2,20 +2,18 @@
 
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { usePathname } from 'next/navigation';
 import { submitFeedback } from '@/features/feedback/actions/feedback';
 import { createClient } from '@/lib/supabase/client';
 import Button from '@/components/ui/Button';
 import { ChevronLeft } from 'lucide-react';
 import './FeedbackWidget.css';
 
-export default function FeedbackWidget() {
-  const pathname = usePathname();
+export default function FeedbackWidget({ initialName = '' }: { initialName?: string }) {
   const [isOpen, setIsOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [success, setSuccess] = useState(false);
   const [error, setError] = useState('');
-  const [defaultName, setDefaultName] = useState('');
+  const [defaultName, setDefaultName] = useState(initialName);
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [mounted, setMounted] = useState(false);
 
@@ -24,13 +22,19 @@ export default function FeedbackWidget() {
   }, []);
 
   useEffect(() => {
+    if (initialName) {
+      setDefaultName(initialName);
+      return;
+    }
+
+    let active = true;
     const fetchUser = async () => {
       try {
         const supabase = createClient();
         const { data: { user }, error } = await supabase.auth.getUser();
-        if (user && !error) {
-          const { data: profile } = await supabase.from('profiles').select('name').eq('id', user.id).single();
-          if (profile?.name) {
+        if (active && user && !error) {
+          const { data: profile } = await supabase.from('profiles').select('name').eq('id', user.id).maybeSingle();
+          if (active && profile?.name) {
             setDefaultName(profile.name);
           }
         }
@@ -39,7 +43,10 @@ export default function FeedbackWidget() {
       }
     };
     fetchUser();
-  }, [pathname]);
+    return () => {
+      active = false;
+    };
+  }, [initialName]);
 
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();

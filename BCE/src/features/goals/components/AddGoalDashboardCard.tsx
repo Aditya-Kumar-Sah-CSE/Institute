@@ -1,12 +1,14 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import Card from '@/components/ui/Card';
 import { ArrowRight, Play } from 'lucide-react';
-import FocusModeWindow from './FocusModeWindow';
-import Modal from '@/components/ui/Modal';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+
+const FocusModeWindow = dynamic(() => import('./FocusModeWindow'), { ssr: false });
+const Modal = dynamic(() => import('@/components/ui/Modal'), { ssr: false });
 import { usePremiumAlert } from '../hooks/usePremiumAlert';
 import {
   getActiveRoutine,
@@ -403,6 +405,7 @@ export default function AddGoalDashboardCard({
         </div>
       </Card>
 
+      {isModalOpen && (
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Create Learning Goal" size="md">
          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
             <div>
@@ -492,6 +495,7 @@ export default function AddGoalDashboardCard({
 
          </div>
       </Modal>
+      )}
 
       {activeSession && (
          <FocusModeWindow 

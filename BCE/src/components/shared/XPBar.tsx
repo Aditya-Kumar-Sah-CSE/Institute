@@ -116,24 +116,23 @@ export default function XPBar({ xp = 0, showLabel = true, size = 'md', className
       >
         {/* Interactive floating callout pill above the mascot */}
         {showLabel && (
-          <div
-            className={`xp-bar-tooltip ${isMascotHovered ? 'xp-bar-tooltip-mascot' : ''}`}
-            style={{ left: `${Math.min(82, Math.max(18, displayProgress))}%` }}
-          >
-            {isMascotHovered
-              ? 'Hii! I am Mascot 👋'
-              : isMaxLevel
-              ? `Max Level • ${safeXP.toLocaleString('en-US')} XP`
-              : `${roundedPercent}% • ${remainingXP.toLocaleString('en-US')} XP to ${nextLevelLabel}`}
+          <div className="xp-bar-pos-rail" style={{ transform: `translate3d(${Math.min(82, Math.max(18, displayProgress))}%, 0, 0)` }}>
+            <div className={`xp-bar-tooltip ${isMascotHovered ? 'xp-bar-tooltip-mascot' : ''}`}>
+              {isMascotHovered
+                ? 'Hii! I am Mascot 👋'
+                : isMaxLevel
+                ? `Max Level • ${safeXP.toLocaleString('en-US')} XP`
+                : `${roundedPercent}% • ${remainingXP.toLocaleString('en-US')} XP to ${nextLevelLabel}`}
+            </div>
           </div>
         )}
 
         {/* Running / Dancing / Celebrating 2x Mascot riding the progress tip */}
         {showMascot && (
-          <div
-            className={`xp-bar-mascot xp-mascot-${mascotMood}`}
-            style={{ left: `${Math.min(93, Math.max(7, displayProgress))}%` }}
-            onMouseEnter={() => setIsMascotHovered(true)}
+          <div className="xp-bar-pos-rail" style={{ transform: `translate3d(${Math.min(93, Math.max(7, displayProgress))}%, 0, 0)` }}>
+            <div
+              className={`xp-bar-mascot xp-mascot-${mascotMood}`}
+              onMouseEnter={() => setIsMascotHovered(true)}
             onMouseLeave={() => setIsMascotHovered(false)}
             onTouchStart={() => setIsMascotHovered(true)}
             onClick={(e) => {
@@ -231,6 +230,7 @@ export default function XPBar({ xp = 0, showLabel = true, size = 'md', className
                 strokeLinecap="round"
               />
             </svg>
+            </div>
           </div>
         )}
 
@@ -243,15 +243,21 @@ export default function XPBar({ xp = 0, showLabel = true, size = 'md', className
           </div>
         )}
 
-        <div
-          className="xp-bar-fill"
-          style={{ width: `${displayProgress}%` }}
-        >
-          <div className="xp-bar-glow" />
-          <div className="xp-bar-shimmer" />
-          {pulseSeq > 0 && <div key={pulseSeq} className="xp-bar-surge" />}
-          {displayProgress > 1 && showMascot && <span className="xp-bar-tip" aria-hidden="true" />}
+        <div className="xp-bar-fill-clip">
+          <div
+            className="xp-bar-fill"
+            style={{ transform: `translate3d(-${100 - Math.max(2, displayProgress)}%, 0, 0)` }}
+          >
+            <div className="xp-bar-glow" />
+            <div className="xp-bar-shimmer" />
+            {pulseSeq > 0 && <div key={pulseSeq} className="xp-bar-surge" />}
+          </div>
         </div>
+        {displayProgress > 1 && showMascot && (
+          <div className="xp-bar-pos-rail" style={{ transform: `translate3d(${displayProgress}%, 0, 0)` }}>
+            <span className="xp-bar-tip" aria-hidden="true" />
+          </div>
+        )}
         {!showMascot && <ProgressBarMascot percent={displayProgress} size="xs" />}
       </div>
 

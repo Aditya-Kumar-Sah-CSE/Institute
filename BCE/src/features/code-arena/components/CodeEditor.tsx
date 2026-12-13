@@ -27,7 +27,7 @@ import {
   Brain,
   MessageSquare,
 } from 'lucide-react';
-import { useSmartAgentSession } from '@/features/analytics/context/SmartAgentSessionContext';
+import { useSmartAgentLauncher } from '@/features/analytics/context/SmartAgentShellContext';
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
 import { useRouter } from 'next/navigation';
 import type { ProblemData } from './ProblemStatementRenderer';
@@ -877,7 +877,7 @@ export default function CodeEditor({
   const supportedLanguages = (problem.supported_languages || ['cpp17', 'c', 'java', 'python', 'javascript']) as CodeLanguage[];
 
   const router = useRouter();
-  const smartAgentSession = useSmartAgentSession();
+  const smartAgentSession = useSmartAgentLauncher();
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [saveStatus, setSaveStatus] = useState<'Saved' | 'Saving...' | 'Unsaved changes' | 'Save failed'>('Saved');
   

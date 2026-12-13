@@ -1,3 +1,5 @@
+import fs from 'node:fs';
+import path from 'node:path';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
@@ -133,4 +135,77 @@ test('fetchProfilesMapByIds falls back cleanly to profiles when public_profiles 
   });
   assert.equal(secondMap.get('u-1')?.name, 'Ada Lovelace');
   assert.deepEqual(queriedTables, ['profiles']);
+});
+
+const repoRoot = process.cwd();
+
+function readSrc(relPath: string): string {
+  return fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
+}
+
+test('dashboard enforces Live Updates -> Mascot -> vertically stacked 4-card hierarchy with reserved heights', () => {
+  const pageTsx = readSrc('src/app/(dashboard)/dashboard/page.tsx');
+  const layoutCss = readSrc('src/app/(dashboard)/DashboardLayout.css');
+
+  const activityHubIdx = pageTsx.indexOf('<DeferredActivityHub');
+  const cardsGridIdx = pageTsx.indexOf('dashboard-stats-grid--vertical');
+  const courseIdx = pageTsx.indexOf('<AsyncDashboardCourseCard');
+  const sheetsIdx = pageTsx.indexOf('<AsyncDashboardSheetsCard');
+  const contestIdx = pageTsx.indexOf('<DashboardContestCard');
+  const goalIdx = pageTsx.indexOf('<DashboardGoalSection');
+
+  assert.ok(activityHubIdx > 0 && cardsGridIdx > activityHubIdx, 'DeferredActivityHub (Live Updates + Mascot) must render above stacked cards');
+  assert.ok(courseIdx < sheetsIdx && sheetsIdx < contestIdx && contestIdx < goalIdx, 'Cards must follow Course -> Sheets -> Contests -> Routine order');
+
+  assert.ok(layoutCss.includes('.dashboard-stats-grid--vertical'), 'Missing .dashboard-stats-grid--vertical styles');
+  assert.ok(!layoutCss.includes('display: contents'), 'Mobile display: contents reordering must be removed');
+  assert.ok(!layoutCss.includes('order: 3;'), 'Mobile CSS order overrides must be removed');
+});
+
+test('RootLayout avoids useSearchParams CSR bailout and splits AI SDK runtime cleanly', () => {
+  const btnHandler = readSrc('src/components/GlobalButtonLoadingHandler.tsx');
+  const liveCtx = readSrc('src/features/analytics/context/LivePageContext.tsx');
+  const globalAgent = readSrc('src/components/GlobalAgentProvider.tsx');
+
+  assert.ok(!btnHandler.includes('useSearchParams'), 'GlobalButtonLoadingHandler must not call useSearchParams in RootLayout');
+  assert.ok(!liveCtx.includes('useSearchParams'), 'LivePageContext must not call useSearchParams in RootLayout');
+  assert.ok(!liveCtx.includes('MutationObserver'), 'LivePageContext must defer DOM observation until runtime drawer activation');
+  assert.ok(globalAgent.includes('SmartAgentShellProvider'), 'GlobalAgentProvider must mount lightweight SmartAgentShellProvider');
+  assert.ok(!globalAgent.includes('SmartAgentSessionProvider'), 'GlobalAgentProvider must not statically import SmartAgentSessionProvider');
+});
+
+test('dashboard animations use GPU composited properties and Realtime cleans up on pagehide', () => {
+  const pbCss = readSrc('src/components/shared/ProgressBarMascot.css');
+  const xpCss = readSrc('src/components/shared/XPBar.css');
+  const animCss = readSrc('src/styles/animations.css');
+  const bellTsx = readSrc('src/components/layout/NotificationBell.tsx');
+  const xpTsx = readSrc('src/components/shared/XpCelebrator.tsx');
+
+  assert.ok(!pbCss.includes('transition: left'), 'ProgressBarMascot must transition transform, not left');
+  assert.ok(!xpCss.includes('transition: width'), 'XPBar fill must transition transform, not width');
+  assert.ok(!animCss.includes('filter: brightness'), 'firePulse must not animate non-composited filter property');
+  assert.ok(bellTsx.includes("'pagehide'") && bellTsx.includes("'pageshow'"), 'NotificationBell must close/restore Realtime on pagehide/pageshow for BFCache');
+  assert.ok(xpTsx.includes("'pagehide'") && xpTsx.includes("'pageshow'"), 'XpCelebrator must close/restore Realtime on pagehide/pageshow for BFCache');
+});
+
+test('source files do not contain UTF-8 BOM prefixes', () => {
+  const stack = [path.join(repoRoot, 'src')];
+  const offenders: string[] = [];
+
+  while (stack.length > 0) {
+    const current = stack.pop()!;
+    for (const entry of fs.readdirSync(current, { withFileTypes: true })) {
+      const fullPath = path.join(current, entry.name);
+      if (entry.isDirectory()) {
+        stack.push(fullPath);
+      } else if (/\.(css|ts|tsx|js|jsx|json)$/i.test(entry.name)) {
+        const buf = fs.readFileSync(fullPath);
+        if (buf.length >= 3 && buf[0] === 0xef && buf[1] === 0xbb && buf[2] === 0xbf) {
+          offenders.push(path.relative(repoRoot, fullPath));
+        }
+      }
+    }
+  }
+
+  assert.deepEqual(offenders, []);
 });

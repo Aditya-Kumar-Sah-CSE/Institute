@@ -190,12 +190,18 @@ const normalizeRoutePath = (r: string): string => {
   return r.split('?')[0].split('#')[0].replace(/\/$/, '').toLowerCase();
 };
 
-export function SmartAgentSessionProvider({ children }: { children: React.ReactNode }) {
+export function SmartAgentSessionProvider({
+  children,
+  initialOpen = false,
+}: {
+  children: React.ReactNode;
+  initialOpen?: boolean;
+}) {
   const router = useRouter();
   const pathname = usePathname();
   const { liveContext, executeDOMActionOnPage } = useLivePageContext();
 
-  const [isOpen, setIsOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(initialOpen);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isWrapped, setIsWrapped] = useState(false);
   const [isVoiceMode, setIsVoiceMode] = useState(true);
@@ -353,10 +359,14 @@ export function SmartAgentSessionProvider({ children }: { children: React.ReactN
   useEffect(() => {
     isOpenRef.current = isOpen;
     setAgentSessionActive(isOpen);
+    if (isOpen && !providerCheckedRef.current) {
+      providerCheckedRef.current = true;
+      refreshProviderStatus();
+    }
     if (!isOpen) {
       stopVoiceSession();
     }
-  }, [isOpen]);
+  }, [isOpen, refreshProviderStatus]);
 
   useEffect(() => {
     const checkBlocked = () =>

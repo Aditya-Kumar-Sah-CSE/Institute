@@ -24,8 +24,40 @@ export default function NotificationBell({ userId }: { userId: string }) {
 
   useEffect(() => {
     const sb = createClient();
+    let active = true;
+    let channel: ReturnType<typeof sb.channel> | null = null;
+    let deferredTimer: number | null = null;
 
-    // Initial fetch
+    const cleanupChannel = () => {
+      if (channel) {
+        sb.removeChannel(channel);
+        channel = null;
+      }
+    };
+
+    const subscribeNotifications = () => {
+      if (!active || channel) return;
+      channel = sb
+        .channel(`public:notifications:user_id=eq.${userId}`)
+        .on(
+          'postgres_changes',
+          { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+          (payload) => {
+            setNotifications((prev) => [payload.new as Notification, ...prev]);
+          }
+        )
+        .on(
+          'postgres_changes',
+          { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
+          (payload) => {
+            setNotifications((prev) =>
+              prev.map(n => n.id === payload.new.id ? payload.new as Notification : n)
+            );
+          }
+        )
+        .subscribe();
+    };
+
     const fetchNotifications = async () => {
       const { data } = await sb
         .from('notifications')
@@ -33,34 +65,29 @@ export default function NotificationBell({ userId }: { userId: string }) {
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(20);
-      
-      if (data) setNotifications(data);
+
+      if (active && data) setNotifications(data);
     };
 
-    fetchNotifications();
+    void fetchNotifications();
+    deferredTimer = window.setTimeout(subscribeNotifications, 600);
 
-    // Subscribe to realtime updates
-    const channel = sb.channel(`public:notifications:user_id=eq.${userId}`)
-      .on(
-        'postgres_changes',
-        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-        (payload) => {
-          setNotifications((prev) => [payload.new as Notification, ...prev]);
-        }
-      )
-      .on(
-        'postgres_changes',
-        { event: 'UPDATE', schema: 'public', table: 'notifications', filter: `user_id=eq.${userId}` },
-        (payload) => {
-          setNotifications((prev) => 
-            prev.map(n => n.id === payload.new.id ? payload.new as Notification : n)
-          );
-        }
-      )
-      .subscribe();
+    const handlePageHide = () => cleanupChannel();
+    const handlePageShow = (event: PageTransitionEvent) => {
+      if (event.persisted && active) {
+        subscribeNotifications();
+      }
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('pageshow', handlePageShow);
 
     return () => {
-      sb.removeChannel(channel);
+      active = false;
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('pageshow', handlePageShow);
+      if (deferredTimer !== null) window.clearTimeout(deferredTimer);
+      cleanupChannel();
     };
   }, [userId]);
 
@@ -159,7 +186,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
                       borderLeft: 'none',
                       borderRight: 'none',
                       borderTop: '1px solid var(--glass-border)',
-                      color: 'var(--neon-cyan)',
+                      color: 'var(--primary)',
                       cursor: 'pointer',
                       fontWeight: 'bold',
                       fontSize: 'var(--text-sm)'

@@ -3,7 +3,8 @@
   align-items: stretch;
   width: 100%;
   min-width: 0;
-  margin: 0 0 var(--space-lg);
+  min-height: 46px;
+  margin: 0;
   overflow: hidden;
   border: 1px solid var(--border);
   border-radius: var(--radius-md);

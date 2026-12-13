@@ -1,8 +1,19 @@
-import React, { createContext, useContext, useState, useEffect, useCallback, ReactNode, Suspense } from 'react';
+'use client';
+
+import React, { createContext, useContext, useState, useCallback, useRef, ReactNode } from 'react';
 import { LivePageContext, ProblemContext, buildDefaultLiveContext } from '@/lib/ai/live-page-context';
-import { extractLiveDOMContext, invalidateDOMCache, isScanningDOM } from '@/lib/ai/live-dom-reader';
-import { executeLiveDOMAction, DOMActionResult, WhitelistedActionType } from '@/lib/ai/live-dom-executor';
-import { usePathname, useSearchParams } from 'next/navigation';
+import type { DOMActionResult, WhitelistedActionType } from '@/lib/ai/live-dom-executor';
+
+export interface LivePageRuntimeBridge {
+  getCurrentPageContext: () => LivePageContext;
+  executeDOMActionOnPage: (
+    actionType: WhitelistedActionType | string,
+    query: string | number,
+    valueToType?: string,
+    elementIndex?: number
+  ) => DOMActionResult;
+  resetLiveContext: () => void;
+}
 
 interface LivePageContextValue {
   liveContext: LivePageContext;
@@ -15,16 +26,21 @@ interface LivePageContextValue {
     valueToType?: string,
     elementIndex?: number
   ) => DOMActionResult;
+  registerRuntimeBridge: (bridge: LivePageRuntimeBridge | null) => void;
+  mergeProblemContext: (previous: ProblemContext | undefined, next: ProblemContext | undefined) => ProblemContext | undefined;
+  replaceLiveContext: React.Dispatch<React.SetStateAction<LivePageContext>>;
 }
 
 const LivePageContextObj = createContext<LivePageContextValue | undefined>(undefined);
 
-function LivePageContextProviderInner({ children }: { children: ReactNode }) {
-  const pathname = usePathname();
-  const searchParams = useSearchParams();
-  const fullRoute = pathname + (searchParams?.toString() ? `?${searchParams.toString()}` : '');
+function getClientRoute(): string {
+  if (typeof window === 'undefined') return '/dashboard';
+  return `${window.location.pathname}${window.location.search || ''}` || '/dashboard';
+}
 
-  const [contextState, setContextState] = useState<LivePageContext>(() => buildDefaultLiveContext(fullRoute));
+export function LivePageContextProvider({ children }: { children: ReactNode }) {
+  const [contextState, setContextState] = useState<LivePageContext>(() => buildDefaultLiveContext('/dashboard'));
+  const bridgeRef = useRef<LivePageRuntimeBridge | null>(null);
 
   const mergeProblemContext = useCallback((previous: ProblemContext | undefined, next: ProblemContext | undefined) => {
     if (!previous) return next;
@@ -47,88 +63,31 @@ function LivePageContextProviderInner({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  // 1. ROUTE CHANGE & INITIAL EXTRACTION EFFECT (Runs post-hydration to avoid attribute mutation mismatches)
-  useEffect(() => {
-    invalidateDOMCache();
-
-    // Defer DOM scanning slightly so React finishes initial hydration reconciliation first
-    const timer = setTimeout(() => {
-      const freshCtx = extractLiveDOMContext(fullRoute, true);
-      setContextState(previous => ({ ...freshCtx, problemContext: mergeProblemContext(previous.problemContext, freshCtx.problemContext) }));
-    }, 250);
-
-    return () => clearTimeout(timer);
-  }, [fullRoute]);
-
-  // 2. INCREMENTAL MUTATION OBSERVER EFFECT FOR DYNAMIC CONTENT (MODALS, TOASTS, TAB SWITCHES, DATA FETCHING)
-  useEffect(() => {
-    if (typeof window === 'undefined' || typeof document === 'undefined' || !document.body) return;
-
-    let debounceTimer: NodeJS.Timeout | null = null;
-
-    const observer = new MutationObserver((mutations) => {
-      if (isScanningDOM) return;
-
-      // Filter out mutations caused by scanner attributes or inside agent drawers
-      const isRelevantMutation = mutations.some((mutation) => {
-        if (mutation.type === 'attributes' && mutation.attributeName === 'data-agent-runtime-id') {
-          return false;
-        }
-        const target = mutation.target as HTMLElement | null;
-        if (!target) return false;
-        if (target.closest('.smart-agent-drawer, .smart-mentor-drawer')) {
-          return false;
-        }
-        return true;
-      });
-
-      if (!isRelevantMutation) return;
-
-      if (debounceTimer) clearTimeout(debounceTimer);
-      debounceTimer = setTimeout(() => {
-        if (isScanningDOM) return;
-        invalidateDOMCache();
-        const updatedCtx = extractLiveDOMContext(fullRoute, true);
-        setContextState(previous => ({ ...updatedCtx, problemContext: mergeProblemContext(previous.problemContext, updatedCtx.problemContext) }));
-      }, 120);
-    });
-
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-      attributes: true,
-      attributeFilter: ['class', 'style', 'hidden', 'disabled', 'aria-expanded', 'aria-hidden', 'aria-selected', 'role', 'data-agent-action', 'data-agent-label']
-    });
-
-    return () => {
-      if (debounceTimer) clearTimeout(debounceTimer);
-      observer.disconnect();
-    };
-  }, [fullRoute]);
-
   const setLiveContext = useCallback((newCtx: Partial<LivePageContext>) => {
+    const route = newCtx.route || getClientRoute();
     setContextState(prev => ({
       ...prev,
       ...newCtx,
       problemContext: mergeProblemContext(prev.problemContext, newCtx.problemContext),
-      route: newCtx.route || fullRoute,
-      timestamp: Date.now()
+      route,
+      timestamp: Date.now(),
     }));
-  }, [fullRoute]);
+  }, [mergeProblemContext]);
+
+  const registerRuntimeBridge = useCallback((bridge: LivePageRuntimeBridge | null) => {
+    bridgeRef.current = bridge;
+  }, []);
 
   const resetLiveContext = useCallback(() => {
-    invalidateDOMCache();
-    const fresh = extractLiveDOMContext(fullRoute, true);
-    setContextState(previous => ({ ...fresh, problemContext: mergeProblemContext(previous.problemContext, fresh.problemContext) }));
-  }, [fullRoute]);
+    bridgeRef.current?.resetLiveContext();
+  }, []);
 
-  // On-demand tool invocation helper to fetch fresh live DOM context
   const getCurrentPageContext = useCallback((): LivePageContext => {
-    invalidateDOMCache();
-    const fresh = extractLiveDOMContext(fullRoute, true);
-    setContextState(previous => ({ ...fresh, problemContext: mergeProblemContext(previous.problemContext, fresh.problemContext) }));
-    return fresh;
-  }, [fullRoute]);
+    if (bridgeRef.current) {
+      return bridgeRef.current.getCurrentPageContext();
+    }
+    return contextState;
+  }, [contextState]);
 
   const executeDOMActionOnPage = useCallback((
     actionType: WhitelistedActionType | string,
@@ -136,28 +95,31 @@ function LivePageContextProviderInner({ children }: { children: ReactNode }) {
     valueToType?: string,
     elementIndex?: number
   ): DOMActionResult => {
-    const res = executeLiveDOMAction(actionType, query, valueToType, elementIndex);
-    // Refresh page context after DOM action execution
-    setTimeout(() => {
-      invalidateDOMCache();
-      const fresh = extractLiveDOMContext(fullRoute, true);
-      setContextState(fresh);
-    }, 150);
-    return res;
-  }, [fullRoute]);
+    if (bridgeRef.current) {
+      return bridgeRef.current.executeDOMActionOnPage(actionType, query, valueToType, elementIndex);
+    }
+    return {
+      success: false,
+      actionType: String(actionType) as WhitelistedActionType,
+      message: 'AI runtime is initializing. Please retry in a moment.',
+    };
+  }, []);
 
   return (
-    <LivePageContextObj.Provider value={{ liveContext: contextState, setLiveContext, resetLiveContext, getCurrentPageContext, executeDOMActionOnPage }}>
+    <LivePageContextObj.Provider
+      value={{
+        liveContext: contextState,
+        setLiveContext,
+        resetLiveContext,
+        getCurrentPageContext,
+        executeDOMActionOnPage,
+        registerRuntimeBridge,
+        mergeProblemContext,
+        replaceLiveContext: setContextState,
+      }}
+    >
       {children}
     </LivePageContextObj.Provider>
-  );
-}
-
-export function LivePageContextProvider({ children }: { children: ReactNode }) {
-  return (
-    <Suspense fallback={null}>
-      <LivePageContextProviderInner>{children}</LivePageContextProviderInner>
-    </Suspense>
   );
 }
 
@@ -169,11 +131,16 @@ export function useLivePageContext(): LivePageContextValue {
       liveContext: fallbackCtx,
       setLiveContext: () => {},
       resetLiveContext: () => {},
-      getCurrentPageContext: () => typeof window !== 'undefined' ? extractLiveDOMContext('/dashboard', true) : buildDefaultLiveContext('/dashboard'),
-      executeDOMActionOnPage: (actionType, query, valueToType, elementIndex) => executeLiveDOMAction(actionType, query, valueToType, elementIndex)
+      getCurrentPageContext: () => fallbackCtx,
+      executeDOMActionOnPage: (actionType) => ({
+        success: false,
+        actionType: String(actionType) as WhitelistedActionType,
+        message: 'LivePageContext not initialized.',
+      }),
+      registerRuntimeBridge: () => {},
+      mergeProblemContext: (_prev, next) => next,
+      replaceLiveContext: () => {},
     };
   }
   return ctx;
 }
-
-

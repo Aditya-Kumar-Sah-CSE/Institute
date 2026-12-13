@@ -38,7 +38,7 @@ const AssignmentCard = dynamic(() => import('@/features/courses/components/Assig
 const LessonDoubts = dynamic(() => import('@/app/(dashboard)/courses/[courseId]/[lessonId]/components/LessonDoubts'), { ssr: false });
 const FastApiDocsStudio = dynamic(() => import('@/features/courses/components/FastApiDocsStudio'), { ssr: false });
 import { registerMonacoIntelliSense, intelliSenseEditorOptions } from '@/features/code-arena/lib/monacoIntelliSense';
-import { useSmartAgentSession } from '@/features/analytics/context/SmartAgentSessionContext';
+import { useSmartAgentLauncher } from '@/features/analytics/context/SmartAgentShellContext';
 import { recordLastCourseActivity } from '@/features/courses/lib/courseProgressTracker';
 import {
   detectFastApiCode,
@@ -532,7 +532,7 @@ export default function GuidedCourseWorkspace({
   showDoubts = false,
 }: GuidedCourseWorkspaceProps) {
   const router = useRouter();
-  const smartAgentSession = useSmartAgentSession();
+  const smartAgentSession = useSmartAgentLauncher();
 
   const steps: GuidedLessonStep[] = useMemo(() => {
     const raw = (lesson as any)?.interactive_steps;

@@ -47,7 +47,12 @@ export default function DashboardSheetsCard({ initialSummary }: { initialSummary
       </div>
 
       <div className="dashboard-primary-progress" aria-label={percent === null ? 'Sheet completion unavailable' : `Sheet completion ${percent}%`}>
-        <div style={{ width: `${percent || 0}%` }} />
+        <div className="dashboard-primary-progress-clip">
+          <div
+            className="dashboard-primary-progress-bar"
+            style={{ transform: `translate3d(-${100 - (percent || 0)}%, 0, 0)` }}
+          />
+        </div>
       </div>
 
       <div className="dashboard-primary-detail">

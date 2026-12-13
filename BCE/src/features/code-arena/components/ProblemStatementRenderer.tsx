@@ -31,7 +31,7 @@ import Modal from '@/components/ui/Modal';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { useSmartAgentSession } from '@/features/analytics/context/SmartAgentSessionContext';
+import { useSmartAgentLauncher } from '@/features/analytics/context/SmartAgentShellContext';
 
 export interface ProblemSample {
   input: string;
@@ -959,7 +959,7 @@ export default function ProblemStatementRenderer({
   const chatContainerRef = useRef<HTMLDivElement>(null);
   const router = useRouter();
   const navigation = problem.navigation;
-  const smartAgentSession = useSmartAgentSession();
+  const smartAgentSession = useSmartAgentLauncher();
 
   // Prefetch adjacent problem pages
   useEffect(() => {

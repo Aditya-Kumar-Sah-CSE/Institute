@@ -5,38 +5,57 @@ import AddGoalDashboardCard from '@/features/goals/components/AddGoalDashboardCa
 import DashboardCourseCard, { type DashboardCourseSummary } from '@/features/courses/components/DashboardCourseCard';
 import DashboardSheetsCard, { type DashboardSheetSummary } from '@/features/code-arena/components/DashboardSheetsCard';
 
+export function DashboardActivityHubSkeleton() {
+  return (
+    <>
+      <div className="dashboard-skeleton-block dashboard-alert-marquee-skeleton" aria-hidden="true" />
+      <div className="companion-hub-wrapper companion-hub-skeleton" aria-hidden="true">
+        <div className="dashboard-skeleton-block companion-hub-skeleton-inner" />
+      </div>
+    </>
+  );
+}
+
 export function DashboardCardSkeleton() {
   return (
-    <Card variant="glass" padding="lg" className="stat-card" style={{ minHeight: '168px' }}>
-      <div
-        className="stat-card-icon"
-        style={{
-          background: 'rgba(255,255,255,0.05)',
-          width: '48px',
-          height: '48px',
-          borderRadius: '12px',
-          animation: 'pulse 1.5s infinite ease-in-out',
-        }}
-      />
-      <div className="stat-card-content" style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginLeft: '16px', flex: 1 }}>
+    <Card
+      variant="glass"
+      padding="lg"
+      className="stat-card dashboard-primary-card dashboard-card-skeleton"
+      aria-hidden="true"
+    >
+      <div className="dashboard-primary-header">
         <div
-          style={{
-            height: '24px',
-            width: '72%',
-            backgroundColor: 'rgba(255,255,255,0.06)',
-            borderRadius: '6px',
-            animation: 'pulse 1.5s infinite ease-in-out',
-          }}
+          className="stat-card-icon dashboard-primary-icon dashboard-skeleton-block"
+          style={{ borderRadius: '12px' }}
         />
+        <div className="dashboard-primary-heading">
+          <div className="dashboard-primary-title-row">
+            <div className="dashboard-skeleton-block" style={{ height: '22px', width: '120px', borderRadius: '6px' }} />
+            <div className="dashboard-skeleton-block" style={{ height: '22px', width: '78px', borderRadius: '999px' }} />
+          </div>
+          <div
+            className="dashboard-skeleton-block"
+            style={{ height: '16px', width: '58%', borderRadius: '4px', marginTop: '6px' }}
+          />
+        </div>
+      </div>
+      <div className="dashboard-primary-metrics">
+        <div className="dashboard-skeleton-block" style={{ minHeight: '48px' }} />
+        <div className="dashboard-skeleton-block" style={{ minHeight: '48px' }} />
+        <div className="dashboard-skeleton-block" style={{ minHeight: '48px' }} />
+      </div>
+      <div className="dashboard-primary-progress" />
+      <div className="dashboard-primary-detail">
+        <div className="dashboard-skeleton-block" style={{ height: '14px', width: '110px', borderRadius: '4px' }} />
         <div
-          style={{
-            height: '16px',
-            width: '48%',
-            backgroundColor: 'rgba(255,255,255,0.04)',
-            borderRadius: '4px',
-            animation: 'pulse 1.5s infinite ease-in-out',
-          }}
+          className="dashboard-skeleton-block"
+          style={{ height: '14px', width: '68%', borderRadius: '4px', marginTop: '6px' }}
         />
+      </div>
+      <div className="dashboard-primary-footer">
+        <div className="dashboard-skeleton-block" style={{ height: '14px', width: '130px', borderRadius: '4px' }} />
+        <div className="dashboard-skeleton-block" style={{ height: '30px', width: '116px', borderRadius: '8px' }} />
       </div>
     </Card>
   );

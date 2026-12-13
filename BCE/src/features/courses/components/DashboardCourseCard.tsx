@@ -75,7 +75,12 @@ export default function DashboardCourseCard({ initialSummary }: { initialSummary
       </div>
 
       <div className="dashboard-primary-progress" aria-label={`Course completion ${progressPct}%`}>
-        <div style={{ width: `${progressPct}%` }} />
+        <div className="dashboard-primary-progress-clip">
+          <div
+            className="dashboard-primary-progress-bar"
+            style={{ transform: `translate3d(-${100 - progressPct}%, 0, 0)` }}
+          />
+        </div>
         {progressPct > 0 && <ProgressBarMascot percent={progressPct} />}
       </div>
 
