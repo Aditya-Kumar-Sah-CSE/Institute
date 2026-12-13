@@ -8,7 +8,7 @@ export default function DashboardLoading() {
   return (
     <div className="dashboard-main-container" aria-busy="true" aria-label="Loading dashboard">
       <DashboardActivityHubSkeleton />
-      <div className="dashboard-stats-grid dashboard-stats-grid--vertical">
+      <div className="dashboard-stats-grid dashboard-stats-grid--cards">
         <DashboardCardSkeleton />
         <DashboardCardSkeleton />
         <DashboardCardSkeleton />

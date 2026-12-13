@@ -178,7 +178,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
         />
       </Suspense>
 
-      <div className="dashboard-stats-grid dashboard-stats-grid--vertical">
+      <div className="dashboard-stats-grid dashboard-stats-grid--cards">
         <DashboardCardSuspense>
           <AsyncDashboardCourseCard summaryPromise={courseSummaryPromise} />
         </DashboardCardSuspense>

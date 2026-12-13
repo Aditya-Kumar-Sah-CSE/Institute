@@ -143,23 +143,30 @@ function readSrc(relPath: string): string {
   return fs.readFileSync(path.join(repoRoot, relPath), 'utf8');
 }
 
-test('dashboard enforces Live Updates -> Mascot -> vertically stacked 4-card hierarchy with reserved heights', () => {
+test('dashboard enforces Live Updates -> Mascot -> 4-card desktop row / 1-card mobile stack & 40-char contest title', () => {
   const pageTsx = readSrc('src/app/(dashboard)/dashboard/page.tsx');
+  const loadingTsx = readSrc('src/app/(dashboard)/dashboard/loading.tsx');
   const layoutCss = readSrc('src/app/(dashboard)/DashboardLayout.css');
+  const contestTsx = readSrc('src/app/(dashboard)/dashboard/components/DashboardContestCard.tsx');
 
   const activityHubIdx = pageTsx.indexOf('<DeferredActivityHub');
-  const cardsGridIdx = pageTsx.indexOf('dashboard-stats-grid--vertical');
+  const cardsGridIdx = pageTsx.indexOf('dashboard-stats-grid--cards');
   const courseIdx = pageTsx.indexOf('<AsyncDashboardCourseCard');
   const sheetsIdx = pageTsx.indexOf('<AsyncDashboardSheetsCard');
   const contestIdx = pageTsx.indexOf('<DashboardContestCard');
   const goalIdx = pageTsx.indexOf('<DashboardGoalSection');
 
-  assert.ok(activityHubIdx > 0 && cardsGridIdx > activityHubIdx, 'DeferredActivityHub (Live Updates + Mascot) must render above stacked cards');
+  assert.ok(activityHubIdx > 0 && cardsGridIdx > activityHubIdx, 'DeferredActivityHub (Live Updates + Mascot) must render above dashboard cards');
   assert.ok(courseIdx < sheetsIdx && sheetsIdx < contestIdx && contestIdx < goalIdx, 'Cards must follow Course -> Sheets -> Contests -> Routine order');
+  assert.ok(loadingTsx.includes('dashboard-stats-grid--cards'), 'Dashboard loading skeleton must use matching dashboard-stats-grid--cards class');
 
-  assert.ok(layoutCss.includes('.dashboard-stats-grid--vertical'), 'Missing .dashboard-stats-grid--vertical styles');
+  assert.ok(layoutCss.includes('.dashboard-stats-grid--cards'), 'Missing .dashboard-stats-grid--cards styles');
+  assert.match(layoutCss, /\.dashboard-stats-grid--cards\s*\{[\s\S]*?repeat\(4,\s*minmax\(0,\s*1fr\)\)/, 'Desktop must render all 4 cards in 1 row');
+  assert.match(layoutCss, /@media\s*\(max-width:\s*768px\)[\s\S]*?\.dashboard-stats-grid--cards\s*\{[\s\S]*?grid-template-columns:\s*minmax\(0,\s*1fr\)/, 'Mobile must stack 1 card per row');
   assert.ok(!layoutCss.includes('display: contents'), 'Mobile display: contents reordering must be removed');
   assert.ok(!layoutCss.includes('order: 3;'), 'Mobile CSS order overrides must be removed');
+
+  assert.ok(contestTsx.includes('maxContestTitleChars = 40'), 'Contest title must allow 40 characters before ellipsis');
 });
 
 test('RootLayout avoids useSearchParams CSR bailout and splits AI SDK runtime cleanly', () => {

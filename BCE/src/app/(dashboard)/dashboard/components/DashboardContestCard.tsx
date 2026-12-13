@@ -116,8 +116,12 @@ export default function DashboardContestCard() {
   }, [contests.length]);
 
   const contest = contests[index] || null;
+  const maxContestTitleChars = 40;
   const contestTitleCharacters = Array.from(contest?.title || '');
-  const contestTitleLabel = contestTitleCharacters.length > 10 ? `${contestTitleCharacters.slice(0, 10).join('')}...` : contestTitleCharacters.join('');
+  const contestTitleLabel =
+    contestTitleCharacters.length > maxContestTitleChars
+      ? `${contestTitleCharacters.slice(0, maxContestTitleChars).join('')}...`
+      : contestTitleCharacters.join('');
   const isLive = !!contest && contest.startTime <= now && contest.endTime > now;
   const targetTime = contest ? (isLive ? contest.endTime : contest.startTime) : 0;
   const timeLabel = useMemo(() => (value: number) => new Date(value).toLocaleString(undefined, {
