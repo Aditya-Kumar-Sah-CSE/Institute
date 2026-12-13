@@ -1,6 +1,5 @@
 'use client';
 
-import '@/lib/monacoInit';
 import dynamic from 'next/dynamic';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
@@ -33,11 +32,11 @@ import {
 } from 'lucide-react';
 import Button from '@/components/ui/Button';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
-import { CodeBlockWrapper } from '@/components/ui/MarkdownRenderer';
-import LessonView from '@/features/courses/components/LessonView';
-import AssignmentCard from '@/features/courses/components/AssignmentCard';
-import LessonDoubts from '@/app/(dashboard)/courses/[courseId]/[lessonId]/components/LessonDoubts';
-import FastApiDocsStudio from '@/features/courses/components/FastApiDocsStudio';
+import { CodeBlockWrapper } from '@/components/ui/CodeBlockWrapper';
+const LessonView = dynamic(() => import('@/features/courses/components/LessonView'), { ssr: false });
+const AssignmentCard = dynamic(() => import('@/features/courses/components/AssignmentCard'), { ssr: false });
+const LessonDoubts = dynamic(() => import('@/app/(dashboard)/courses/[courseId]/[lessonId]/components/LessonDoubts'), { ssr: false });
+const FastApiDocsStudio = dynamic(() => import('@/features/courses/components/FastApiDocsStudio'), { ssr: false });
 import { registerMonacoIntelliSense, intelliSenseEditorOptions } from '@/features/code-arena/lib/monacoIntelliSense';
 import { useSmartAgentSession } from '@/features/analytics/context/SmartAgentSessionContext';
 import { recordLastCourseActivity } from '@/features/courses/lib/courseProgressTracker';
@@ -58,10 +57,13 @@ import type { Assignment, Lesson, Submission } from '@/types';
 import type { GuidedLessonStep, SidebarLessonSummary } from '../types/guided';
 import './GuidedCourseWorkspace.css';
 
-const Editor = dynamic(() => import('@monaco-editor/react'), {
-  ssr: false,
-  loading: () => <div style={{ padding: '20px', color: 'var(--text-muted)', fontSize: '13px' }}>Loading Code Editor…</div>,
-});
+const Editor = dynamic(
+  () => import('@/lib/monacoInit').then(() => import('@monaco-editor/react')),
+  {
+    ssr: false,
+    loading: () => <div style={{ padding: '20px', color: 'var(--text-muted)', fontSize: '13px' }}>Loading Code Editor…</div>,
+  }
+);
 
 const TerminalWorkspace = dynamic(() => import('@/features/code-arena/components/TerminalWorkspace'), {
   ssr: false,
@@ -540,8 +542,30 @@ export default function GuidedCourseWorkspace({
   const [viewMode, setViewMode] = useState<'guided' | 'classic'>('guided');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
   const [mobilePane, setMobilePane] = useState<MobilePane>('lesson');
+  const [editorReady, setEditorReady] = useState<boolean>(false);
   const [showDoubtsDrawer, setShowDoubtsDrawer] = useState<boolean>(false);
   const [isDarkTheme, setIsDarkTheme] = useState<boolean>(true);
+
+  useEffect(() => {
+    if (editorReady) return;
+    const isCompactViewport = typeof window !== 'undefined' && window.matchMedia('(max-width: 1080px)').matches;
+    if (isCompactViewport) {
+      if (mobilePane === 'workspace') {
+        setEditorReady(true);
+      }
+      return;
+    }
+
+    let rafId = 0;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
+    rafId = window.requestAnimationFrame(() => {
+      timerId = setTimeout(() => setEditorReady(true), 0);
+    });
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId);
+      if (timerId) clearTimeout(timerId);
+    };
+  }, [editorReady, mobilePane]);
 
   useEffect(() => {
     if (courseId && lesson.id) {
@@ -1949,22 +1973,28 @@ export default function GuidedCourseWorkspace({
           </div>
 
           <div className="gcw-editor-wrap">
-            <Editor
-              height="100%"
-              language={editorLang === 'html' ? 'html' : isPythonOrFastApiMode ? 'python' : 'javascript'}
-              theme={isDarkTheme ? 'vs-dark' : 'vs'}
-              value={editorCode}
-              onChange={(val) => setCodeByStep(prev => ({ ...prev, [activeStep.id]: val ?? '' }))}
-              beforeMount={registerMonacoIntelliSense}
-              options={{
-                ...intelliSenseEditorOptions,
-                fontSize: 13,
-                minimap: { enabled: false },
-                scrollBeyondLastLine: false,
-                automaticLayout: true,
-                padding: { top: 10 },
-              }}
-            />
+            {editorReady ? (
+              <Editor
+                height="100%"
+                language={editorLang === 'html' ? 'html' : isPythonOrFastApiMode ? 'python' : 'javascript'}
+                theme={isDarkTheme ? 'vs-dark' : 'vs'}
+                value={editorCode}
+                onChange={(val) => setCodeByStep(prev => ({ ...prev, [activeStep.id]: val ?? '' }))}
+                beforeMount={registerMonacoIntelliSense}
+                options={{
+                  ...intelliSenseEditorOptions,
+                  fontSize: 13,
+                  minimap: { enabled: false },
+                  scrollBeyondLastLine: false,
+                  automaticLayout: true,
+                  padding: { top: 10 },
+                }}
+              />
+            ) : (
+              <div style={{ padding: '20px', color: 'var(--text-muted)', fontSize: '13px' }}>
+                Preparing Code Editor…
+              </div>
+            )}
           </div>
 
           {/* SLIDER 3: Horizontal Resizer (Up/Down) between Editor & Output / Swagger / Terminal / AI */}

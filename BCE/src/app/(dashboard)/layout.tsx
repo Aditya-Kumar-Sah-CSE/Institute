@@ -5,12 +5,9 @@ import Sidebar from '@/components/layout/Sidebar';
 import Navbar from '@/components/layout/Navbar';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import { signOut } from '@/features/auth/actions/auth';
-import { updateStreak } from '@/features/gamification/actions/gamification';
 import { getIstDateKey } from '@/lib/utils';
-import { 
-  DynamicPwaRegister as PwaRegister,
-  DynamicPwaUpdateToast as PwaUpdateToast,
-  DynamicPWAInstallPrompt as PWAInstallPrompt,
+import DailyStreakSync from '@/features/gamification/components/DailyStreakSync';
+import {
   DynamicFeedbackWidget as FeedbackWidget,
   DynamicXpCelebrator as XpCelebrator
 } from '@/components/DynamicWrappers';
@@ -55,20 +52,10 @@ export default async function DashboardLayout({
     );
   }
 
-  // Continuous IST daily streak check — runs only once per IST calendar day
+  // Defer daily IST streak sync post-paint so DashboardLayout streams immediately
   const todayIst = getIstDateKey(new Date());
   const lastActiveIst = profile.last_active_at ? getIstDateKey(profile.last_active_at) : null;
-  if (lastActiveIst !== todayIst || (profile.streak_days || 0) < 1) {
-    try {
-      const streakRes = await updateStreak(user.id);
-      if (streakRes.streakDays > 0) {
-        profile.streak_days = streakRes.streakDays;
-        profile.total_active_days = streakRes.totalActiveDays;
-      }
-    } catch (err) {
-      console.error('Streak update failed:', err);
-    }
-  }
+  const needsStreakSync = lastActiveIst !== todayIst || (profile.streak_days || 0) < 1;
 
   return (
     <div className="dashboard-shell">
@@ -94,9 +81,7 @@ export default async function DashboardLayout({
 
       <MobileBottomNav />
 
-      <PwaRegister />
-      <PwaUpdateToast />
-      <PWAInstallPrompt />
+      <DailyStreakSync needsSync={needsStreakSync} />
       <XpCelebrator />
       <FeedbackWidget />
       <Analytics />

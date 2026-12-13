@@ -1,12 +1,27 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import Link from 'next/link';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Card from '@/components/ui/Card';
-import { Clock3 } from 'lucide-react';
+import { ChevronLeft, ChevronRight, Clock3, ExternalLink } from 'lucide-react';
 import type { UnifiedContest } from '@/app/api/coding/contests/route';
+import { fetchContestsDeduped } from '@/features/coding/lib/contestClientCache';
+import './DashboardContestCard.css';
 
-const CONTEST_PLATFORMS = new Set(['CODECHEF', 'CODEFORCES', 'GEEKSFORGEEKS', 'CODE360']);
+const CONTEST_PLATFORMS = new Set(['CODECHEF', 'CODEFORCES', 'LEETCODE', 'GEEKSFORGEEKS', 'CODE360']);
+const PLATFORM_LOGOS: Record<UnifiedContest['platform'], string> = {
+  CODECHEF: 'https://cdn.simpleicons.org/codechef',
+  CODEFORCES: 'https://cdn.simpleicons.org/codeforces',
+  LEETCODE: 'https://cdn.simpleicons.org/leetcode',
+  GEEKSFORGEEKS: 'https://cdn.simpleicons.org/geeksforgeeks',
+  CODE360: 'https://cdn.simpleicons.org/codingninjas',
+};
+const PLATFORM_NAMES: Record<UnifiedContest['platform'], string> = {
+  CODECHEF: 'CodeChef',
+  CODEFORCES: 'Codeforces',
+  LEETCODE: 'LeetCode',
+  GEEKSFORGEEKS: 'GeeksforGeeks',
+  CODE360: 'Code360',
+};
 
 function formatTimeLeft(milliseconds: number) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
@@ -17,73 +32,118 @@ function formatTimeLeft(milliseconds: number) {
   return days > 0 ? `${days}d ${hours}h ${minutes}m` : `${hours}h ${minutes}m ${seconds}s`;
 }
 
-function getPlatformName(platform: UnifiedContest['platform']) {
-  if (platform === 'CODECHEF') return 'CC';
-  if (platform === 'CODEFORCES') return 'CF';
-  if (platform === 'GEEKSFORGEEKS') return 'GFG';
-  if (platform === 'CODE360') return 'Code 360';
-  return platform;
+function sortContests(items: UnifiedContest[], now: number) {
+  return items
+    .filter((item) => CONTEST_PLATFORMS.has(item.platform) && item.endTime > now && item.startTime > 0)
+    .filter((item, index, all) => all.findIndex((candidate) => candidate.id === item.id) === index)
+    .sort((a, b) => {
+      const aLive = a.startTime <= now && a.endTime > now;
+      const bLive = b.startTime <= now && b.endTime > now;
+      if (aLive !== bLive) return aLive ? -1 : 1;
+      if (aLive) return a.endTime - b.endTime;
+      return a.startTime - b.startTime;
+    });
 }
 
 export default function DashboardContestCard() {
-  const [contest, setContest] = useState<UnifiedContest | null>(null);
+  const [contests, setContests] = useState<UnifiedContest[]>([]);
   const [now, setNow] = useState(0);
+  const [index, setIndex] = useState(0);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    let active = true;
-    const loadContest = async () => {
-      try {
-        const response = await fetch('/api/coding/contests', { cache: 'no-store' });
-        if (!response.ok) throw new Error('Unable to load contests');
-        const json = await response.json();
-        const currentTime = Date.now();
-        const available = (Array.isArray(json.contests) ? json.contests : [])
-          .filter((item: UnifiedContest) => CONTEST_PLATFORMS.has(item.platform) && item.endTime > currentTime)
-          .sort((a: UnifiedContest, b: UnifiedContest) => a.startTime - b.startTime);
-        if (active) setContest(available.find((item: UnifiedContest) => item.startTime <= currentTime) || available[0] || null);
-      } catch {
-        if (active) setContest(null);
-      } finally {
-        if (active) setLoading(false);
+  const loadContests = useCallback(async (signal?: AbortSignal, force = false) => {
+    try {
+      const list = await fetchContestsDeduped({ signal, force });
+      const currentTime = Date.now();
+      const sorted = sortContests(list, currentTime);
+      if (!signal?.aborted) {
+        setContests(sorted);
+        setIndex((previous) => sorted.length ? previous % sorted.length : 0);
       }
-    };
-
-    void loadContest();
-    setNow(Date.now());
-    const timer = window.setInterval(() => setNow(Date.now()), 1000);
-    return () => {
-      active = false;
-      window.clearInterval(timer);
-    };
+    } catch {
+      // Keep the last useful list visible if an upstream contest provider is temporarily unavailable.
+    } finally {
+      if (!signal?.aborted) setLoading(false);
+    }
   }, []);
 
-  const isLive = !!contest && contest.startTime <= now;
+  useEffect(() => {
+    const controller = new AbortController();
+    void loadContests(controller.signal, false);
+    const refresh = window.setInterval(() => void loadContests(controller.signal, true), 5 * 60 * 1000);
+    const clock = window.setInterval(() => setNow(Date.now()), 1000);
+    setNow(Date.now());
+    return () => {
+      controller.abort();
+      window.clearInterval(refresh);
+      window.clearInterval(clock);
+    };
+  }, [loadContests]);
+
+  useEffect(() => {
+    if (contests.length < 2 || window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const rotate = window.setInterval(() => setIndex((current) => (current + 1) % contests.length), 8000);
+    return () => window.clearInterval(rotate);
+  }, [contests.length]);
+
+  const contest = contests[index] || null;
+  const contestTitleCharacters = Array.from(contest?.title || '');
+  const contestTitleLabel = contestTitleCharacters.length > 10 ? `${contestTitleCharacters.slice(0, 10).join('')}...` : contestTitleCharacters.join('');
+  const isLive = !!contest && contest.startTime <= now && contest.endTime > now;
   const timeLeft = contest ? (isLive ? contest.endTime - now : contest.startTime - now) : 0;
+  const timeLabel = useMemo(() => (value: number) => new Date(value).toLocaleString(undefined, {
+    month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+  }), []);
+  const move = (direction: number) => {
+    if (!contests.length) return;
+    setIndex((current) => (current + direction + contests.length) % contests.length);
+  };
 
   return (
-    <Link href="/code-arena" style={{ textDecoration: 'none' }} title="View coding contests">
-      <Card variant="glass" padding="lg" className="stat-card stat-card--centered hover-lift" style={{ height: '100%', boxSizing: 'border-box' }}>
-        <div className="stat-card-icon" style={{ background: 'transparent', borderRadius: 0 }}>
-          <img
-            src="https://api.iconify.design/fluent-color/trophy-24.svg"
-            alt="Contest"
-            width={44}
-            height={44}
-            style={{ objectFit: 'contain' }}
-          />
-        </div>
-        <div className="stat-card-content" style={{ minWidth: 0 }}>
-          <div className="stat-card-value" style={{ color: 'var(--neon-gold)', fontSize: '1.2rem', fontWeight: 800 }}>Contest</div>
-          <div className="text-secondary stat-card-label">{loading ? 'Loading contests…' : contest ? `${getPlatformName(contest.platform)} · ${contest.title}` : 'No upcoming CC / CF / GFG contest'}</div>
-          {contest && now > 0 && (
-            <div className="stat-card-meta" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 5, marginTop: 3, color: isLive ? 'var(--neon-lime)' : 'var(--neon-cyan)', fontSize: 'var(--text-xs)', fontWeight: 700 }}>
-              <Clock3 size={13} />
-              {isLive ? 'Ends in' : 'Starts in'} {formatTimeLeft(timeLeft)}
-            </div>
+    <Card variant="default" padding="md" className="dashboard-contest-card dashboard-primary-card stat-card stat-card--centered">
+      <div className="dashboard-primary-header contest-card-header">
+        <div className="stat-card-icon dashboard-primary-icon" style={{ background: 'transparent', borderRadius: 0 }}>
+          {contest ? (
+            <img src={PLATFORM_LOGOS[contest.platform]} alt={`${PLATFORM_NAMES[contest.platform]} logo`} width={38} height={38} style={{ objectFit: 'contain' }} />
+          ) : (
+            <Clock3 size={24} aria-label="Contest" />
           )}
         </div>
-      </Card>
-    </Link>
+        <div className="dashboard-primary-heading">
+          <div className="dashboard-primary-title-row">
+            <h2 className="dashboard-primary-title">Contests</h2>
+            {contest && <span className="dashboard-primary-category">{PLATFORM_NAMES[contest.platform]}</span>}
+          </div>
+          {contest && <p className="dashboard-primary-name contest-card-title" title={contest.title}>{contestTitleLabel}</p>}
+        </div>
+      </div>
+      <div className="stat-card-content contest-card-content">
+        {contest ? (
+          <>
+            <div className="stat-card-meta">
+              <span>Starts {timeLabel(contest.startTime)}</span>
+              <span>Ends {timeLabel(contest.endTime)}</span>
+              <span className="contest-card-countdown">
+                <Clock3 size={13} /> {isLive ? 'Ends in' : 'Starts in'} {formatTimeLeft(timeLeft)}
+              </span>
+            </div>
+            <div className="contest-card-footer">
+              {contest.registerUrl ? <a href={contest.registerUrl} target="_blank" rel="noopener noreferrer" className="contest-card-action">
+                Go <ExternalLink size={12} />
+              </a> : <span className="contest-card-no-link">Contest details</span>}
+              {contests.length > 1 && (
+                <div className="contest-card-controls" aria-label="Contest carousel controls">
+                  <button type="button" aria-label="Previous contest" onClick={() => move(-1)}><ChevronLeft size={16} /></button>
+                  <span aria-live="polite">{index + 1} / {contests.length}</span>
+                  <button type="button" aria-label="Next contest" onClick={() => move(1)}><ChevronRight size={16} /></button>
+                </div>
+              )}
+            </div>
+          </>
+        ) : (
+          <div className="text-secondary contest-card-empty">{loading ? 'Loading contests...' : 'No active or upcoming contests'}</div>
+        )}
+      </div>
+    </Card>
   );
 }

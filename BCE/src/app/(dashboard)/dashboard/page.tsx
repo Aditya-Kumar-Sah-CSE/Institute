@@ -5,11 +5,17 @@ import { getGlobalPolls } from '@/features/polls/actions';
 import { resolveBattleStatus } from '@/features/code-arena/utils/battleUtils';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import DashboardCompanionHub from './components/DashboardCompanionHub';
-import AddGoalDashboardCard from '@/features/goals/components/AddGoalDashboardCard';
 import DashboardContestCard from './components/DashboardContestCard';
-import DashboardSheetsCard from '@/features/code-arena/components/DashboardSheetsCard';
-import DashboardCourseCard, { type DashboardCourseSummary } from '@/features/courses/components/DashboardCourseCard';
+import DashboardAlertMarquee from './components/DashboardAlertMarquee';
+import type { DashboardSheetSummary } from '@/features/code-arena/components/DashboardSheetsCard';
+import type { DashboardCourseSummary } from '@/features/courses/components/DashboardCourseCard';
 import { Suspense } from 'react';
+import {
+  AsyncDashboardCourseCard,
+  AsyncDashboardSheetsCard,
+  DashboardCardSuspense,
+  DashboardGoalSection,
+} from './components/DashboardAsyncCards';
 
 export default async function DashboardPage(props: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const searchParams = await props.searchParams;
@@ -21,36 +27,24 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
   const { getOrCreateProfile } = await import('@/lib/profile');
   const profilePromise = getOrCreateProfile(user);
   
-  const activeGoalPromise = supabase
-    .from('student_goals')
-    .select('*')
-    .eq('user_id', user.id)
-    .eq('status', 'active')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-
   const enrollmentsPromise = supabase
     .from('enrollments')
-    .select('course_id, progress, courses(id, title, lesson_count)')
+    .select('course_id, progress, courses(id, title, lesson_count, difficulty, tags)')
     .eq('user_id', user.id)
     .eq('status', 'approved');
 
-  const [
-    profile,
-    { data: activeGoal },
-    { data: approvedEnrollments }
-  ] = await Promise.all([
+  const [profile, { data: approvedEnrollments }] = await Promise.all([
     profilePromise,
-    activeGoalPromise,
-    enrollmentsPromise
+    enrollmentsPromise,
   ]);
 
   if (!profile) return null;
 
-  let courseSummary: DashboardCourseSummary | null = null;
   const validEnrollments = (approvedEnrollments || []).filter((e: any) => e.courses);
   const enrolledCourseIds = validEnrollments.map((e: any) => e.course_id);
+
+  const courseSummaryPromise = (async (): Promise<DashboardCourseSummary | null> => {
+    let courseSummary: DashboardCourseSummary | null = null;
   if (validEnrollments.length > 0) {
     const [{ data: courseLessons }, { data: completedProgress }] = await Promise.all([
       supabase
@@ -58,11 +52,12 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
         .select('id, course_id, title, sort_order, week_number')
         .in('course_id', enrolledCourseIds)
         .order('sort_order', { ascending: true }),
-      supabase
+      (supabase as any)
         .from('lesson_progress')
-        .select('lesson_id, completed_at')
+        .select('lesson_id, completed_at, lessons!inner(course_id)')
         .eq('user_id', user.id)
         .eq('completed', true)
+        .in('lessons.course_id', enrolledCourseIds)
         .order('completed_at', { ascending: false }),
     ]);
 
@@ -92,18 +87,74 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
     const totalInCourse = Math.max(ls.length, Number(cObj?.lesson_count) || 0);
     const pct = totalInCourse > 0 ? Math.min(100, Math.round((doneInCourse / totalInCourse) * 100)) : Math.round((picked.progress || 0) * 100);
     const nextLesson = ls.find((l) => !completedSet.has(l.id)) || ls[ls.length - 1] || null;
+    const [courseMcqResult, courseAttemptResult] = await Promise.all([
+      supabase.from('course_mcqs').select('id, correct_option').eq('course_id', picked.course_id).eq('is_active', true),
+      supabase.from('course_mcq_attempts').select('answers').eq('course_id', picked.course_id).eq('user_id', user.id),
+    ]);
+    const courseMcqs = courseMcqResult.data;
+    const courseAttempts = courseAttemptResult.data;
+    const correctOptions = new Map((courseMcqs || []).map((question: any) => [
+      question.id,
+      String(question.correct_option || '').split(',').map((answer: string) => answer.trim().toUpperCase()).filter(Boolean).sort().join(','),
+    ]));
+    const solvedQuestionIds = new Set<string>();
+    for (const attempt of courseAttempts || []) {
+      const answers = attempt.answers && typeof attempt.answers === 'object' ? attempt.answers as Record<string, unknown> : {};
+      for (const [questionId, answer] of Object.entries(answers)) {
+        const normalized = String(answer || '').split(',').map((option) => option.trim().toUpperCase()).filter(Boolean).sort().join(',');
+        if (normalized && correctOptions.get(questionId) === normalized) solvedQuestionIds.add(questionId);
+      }
+    }
 
     courseSummary = {
       enrolledCount: validEnrollments.length,
       courseId: picked.course_id,
       courseTitle: cObj?.title || 'My Courses',
+      category: (Array.isArray(cObj?.tags) ? cObj.tags[0] : null) || cObj?.difficulty || 'Course',
       completedLessons: doneInCourse,
       totalLessons: totalInCourse,
       progressPct: pct,
+      currentModule: nextLesson?.week_number || null,
       nextLessonId: nextLesson?.id || null,
       nextLessonTitle: nextLesson?.title || null,
+      solvedQuestions: courseAttemptResult.error ? null : solvedQuestionIds.size,
+      totalQuestions: courseMcqResult.error ? null : correctOptions.size,
     };
+  } else {
+    const { data: recommendedCourse } = await supabase
+      .from('courses')
+      .select('id, title, lesson_count, difficulty, tags')
+      .eq('is_published', true)
+      .eq('is_deleted', false)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (recommendedCourse) {
+      const [{ data: startingLesson }, { count: totalQuestions }] = await Promise.all([
+        supabase.from('lessons').select('id, title, week_number').eq('course_id', recommendedCourse.id).order('sort_order', { ascending: true }).limit(1).maybeSingle(),
+        supabase.from('course_mcqs').select('id', { count: 'exact', head: true }).eq('course_id', recommendedCourse.id).eq('is_active', true),
+      ]);
+      courseSummary = {
+        enrolledCount: 0,
+        courseId: recommendedCourse.id,
+        courseTitle: recommendedCourse.title,
+        category: (Array.isArray(recommendedCourse.tags) ? recommendedCourse.tags[0] : null) || recommendedCourse.difficulty || 'Course',
+        completedLessons: 0,
+        totalLessons: Number(recommendedCourse.lesson_count) || 0,
+        progressPct: 0,
+        currentModule: startingLesson?.week_number || null,
+        nextLessonId: startingLesson?.id || null,
+        nextLessonTitle: startingLesson?.title || null,
+        solvedQuestions: 0,
+        totalQuestions: totalQuestions ?? null,
+      };
+    }
   }
+
+    return courseSummary;
+  })();
+
+  const sheetSummaryPromise = getDashboardSheetSummary(supabase, user.id);
 
   return (
     <div className="dashboard-main-container">
@@ -117,13 +168,19 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
       )}
 
       <div className="dashboard-stats-grid">
-        <DashboardCourseCard initialSummary={courseSummary} />
+        <DashboardCardSuspense>
+          <AsyncDashboardCourseCard summaryPromise={courseSummaryPromise} />
+        </DashboardCardSuspense>
 
-        <DashboardSheetsCard />
+        <DashboardCardSuspense>
+          <AsyncDashboardSheetsCard summaryPromise={sheetSummaryPromise} />
+        </DashboardCardSuspense>
 
         <DashboardContestCard />
 
-        <AddGoalDashboardCard initialGoal={activeGoal} />
+        <DashboardCardSuspense>
+          <DashboardGoalSection userId={user.id} />
+        </DashboardCardSuspense>
       </div>
 
       <Suspense fallback={<div className="skeleton-dash" style={{ height: '240px', borderRadius: '22px' }}></div>}>
@@ -140,6 +197,67 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
 }
 
 // ── DEFERRED ASYNC HUB FOR FAST FIRST-SCREEN LOADING ──
+
+async function getDashboardSheetSummary(supabase: any, userId: string): Promise<DashboardSheetSummary> {
+  const empty: DashboardSheetSummary = {
+    availableSheets: 0,
+    availableQuestions: 0,
+    sheetId: null,
+    sheetTitle: null,
+    totalQuestions: 0,
+    solvedQuestions: 0,
+    nextProblemId: null,
+    nextProblemTitle: null,
+  };
+
+  const { data: sheets, error } = await supabase
+    .from('coding_sheets')
+    .select('id, title, created_at, coding_sheet_problems(problem_id, coding_problems(id, title))')
+    .eq('is_public', true)
+    .not('published_at', 'is', null)
+    .or('sheet_type.eq.DSA,sheet_type.is.null')
+    .order('created_at', { ascending: false })
+    .limit(30);
+  if (error) return { ...empty, dataUnavailable: true };
+  if (!sheets?.length) return empty;
+
+  const getProblem = (link: any) => {
+    const problem = Array.isArray(link.coding_problems) ? link.coding_problems[0] : link.coding_problems;
+    return { id: String(link.problem_id || problem?.id || ''), title: String(problem?.title || 'Untitled problem') };
+  };
+  const allProblemIdSet = new Set(sheets.flatMap((sheet: any) =>
+    (sheet.coding_sheet_problems || []).map((link: any) => getProblem(link).id).filter(Boolean)
+  ));
+  const { data: solvedRows, error: solvedError } = allProblemIdSet.size
+    ? await supabase
+        .from('student_completed_problems')
+        .select('problem_id')
+        .eq('student_id', userId)
+        .eq('platform', 'SMART_LEARN')
+    : { data: [], error: null };
+  if (solvedError) return { ...empty, dataUnavailable: true };
+  const solvedIds = new Set(
+    (solvedRows || [])
+      .map((row: any) => String(row.problem_id))
+      .filter((problemId: string) => allProblemIdSet.has(problemId))
+  );
+  const featured = sheets.find((sheet: any) =>
+    (sheet.coding_sheet_problems || []).some((link: any) => !solvedIds.has(getProblem(link).id))
+  ) || sheets[0];
+  const featuredProblems = (featured.coding_sheet_problems || []).map(getProblem).filter((problem: any) => problem.id);
+  const nextProblem = featuredProblems.find((problem: any) => !solvedIds.has(problem.id));
+
+  return {
+    availableSheets: sheets.length,
+    availableQuestions: allProblemIdSet.size,
+    sheetId: featured.id,
+    sheetTitle: featured.title,
+    totalQuestions: featuredProblems.length,
+    solvedQuestions: featuredProblems.filter((problem: any) => solvedIds.has(problem.id)).length,
+    nextProblemId: nextProblem?.id || null,
+    nextProblemTitle: nextProblem?.title || null,
+  };
+}
 
 async function DeferredActivityHub({
   userId,
@@ -179,7 +297,7 @@ async function DeferredActivityHub({
       : Promise.resolve({ count: 0 }),
     supabase
       .from('coding_battles')
-      .select('id, status, start_time, end_time, duration_minutes')
+      .select('id, title, status, start_time, end_time, duration_minutes')
       .not('status', 'in', '("COMPLETED","CANCELLED")')
       .limit(50),
     supabase
@@ -227,15 +345,26 @@ async function DeferredActivityHub({
   const finalTotalDays = (freshProfileRes as any)?.data?.total_active_days ?? totalActiveDays;
 
   return (
-    <DashboardCompanionHub
-      activePollsCount={activeGlobalPollsCount + activeCoursePollsCount}
-      noticesCount={globalNoticesCount + courseNoticesCount}
-      leaderboardRank={leaderboardRank}
-      activeBattlesCount={activeBattlesCount}
-      streakDays={finalStreakDays}
-      totalActiveDays={finalTotalDays}
-      earnedBadges={badges}
-      totalBadgesCount={totalBadgesCount}
-    />
+    <>
+      <DashboardAlertMarquee
+        initialBattles={((battlesRes as any)?.data || [])
+          .filter((battle: any) => ['LIVE', 'UPCOMING'].includes(resolveBattleStatus(battle)))}
+        initialNotices={(Array.isArray(globalNotices) ? globalNotices : []).map((notice: any) => ({
+          id: notice.id,
+          title: notice.title,
+          content: notice.content,
+        }))}
+      />
+      <DashboardCompanionHub
+        activePollsCount={activeGlobalPollsCount + activeCoursePollsCount}
+        noticesCount={globalNoticesCount + courseNoticesCount}
+        leaderboardRank={leaderboardRank}
+        activeBattlesCount={activeBattlesCount}
+        streakDays={finalStreakDays}
+        totalActiveDays={finalTotalDays}
+        earnedBadges={badges}
+        totalBadgesCount={totalBadgesCount}
+      />
+    </>
   );
 }

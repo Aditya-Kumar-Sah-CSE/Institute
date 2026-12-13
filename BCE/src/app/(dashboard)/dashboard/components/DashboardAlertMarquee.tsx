@@ -1,0 +1,138 @@
+'use client';
+
+import { useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
+import { getNotices } from '@/features/notices/actions';
+import { BellRing, ChevronRight, Swords } from 'lucide-react';
+import type { UnifiedContest } from '@/app/api/coding/contests/route';
+import { fetchContestsDeduped } from '@/features/coding/lib/contestClientCache';
+import './DashboardAlertMarquee.css';
+
+interface Notice { id: string; title: string; content?: string | null }
+interface Battle { id: string; title: string; status: string; start_time: string | null; end_time: string | null }
+interface AlertItem { id: string; label: string; detail: string; href: string; external?: boolean; kind: 'contest' | 'battle' | 'notice' }
+
+const platforms: Record<string, string> = {
+  CODECHEF: 'CodeChef', CODEFORCES: 'Codeforces', LEETCODE: 'LeetCode',
+  GEEKSFORGEEKS: 'GeeksforGeeks', CODE360: 'Code360',
+};
+
+function makeItems(contests: UnifiedContest[], battles: Battle[], notices: Notice[], now: number): AlertItem[] {
+  const contestItems = contests
+    .filter((contest) => contest.endTime > now)
+    .sort((a, b) => {
+      const aLive = a.startTime <= now;
+      const bLive = b.startTime <= now;
+      return aLive !== bLive ? (aLive ? -1 : 1) : (aLive ? a.endTime - b.endTime : a.startTime - b.startTime);
+    })
+    .slice(0, 10)
+    .map((contest) => ({
+      id: `contest:${contest.id}`,
+      label: `${contest.startTime <= now ? 'Live contest' : 'Upcoming contest'} · ${platforms[contest.platform] || contest.platform}`,
+      detail: contest.title,
+      href: contest.registerUrl,
+      external: true,
+      kind: 'contest' as const,
+    }));
+
+  const battleItems = battles
+    .filter((battle) => ['LIVE', 'UPCOMING', 'LOBBY', 'SCHEDULED'].includes(battle.status))
+    .slice(0, 10)
+    .map((battle) => ({
+      id: `battle:${battle.id}`,
+      label: battle.status === 'LIVE' ? 'Live battle' : 'Upcoming battle',
+      detail: battle.title,
+      href: `/code-arena/battles/${battle.id}`,
+      kind: 'battle' as const,
+    }));
+
+  const noticeItems = notices.slice(0, 10).map((notice) => ({
+    id: `notice:${notice.id}`,
+    label: 'Platform announcement',
+    detail: notice.title,
+    href: '/notices',
+    kind: 'notice' as const,
+  }));
+  return [...contestItems, ...battleItems, ...noticeItems];
+}
+
+export default function DashboardAlertMarquee({
+  initialContests = [], initialBattles, initialNotices,
+}: {
+  initialContests?: UnifiedContest[];
+  initialBattles: Battle[];
+  initialNotices: Notice[];
+}) {
+  const [contests, setContests] = useState(initialContests);
+  const [battles, setBattles] = useState(initialBattles);
+  const [notices, setNotices] = useState(initialNotices);
+  const [now, setNow] = useState(Date.now());
+
+  useEffect(() => {
+    let active = true;
+    const controller = new AbortController();
+
+    if (initialContests.length === 0) {
+      fetchContestsDeduped({ signal: controller.signal })
+        .then((list) => {
+          if (active) {
+            setContests(list);
+            setNow(Date.now());
+          }
+        })
+        .catch(() => {});
+    }
+
+    const refresh = async () => {
+      const [contestResult, battleResult, noticeResult] = await Promise.allSettled([
+        fetchContestsDeduped({ force: true, signal: controller.signal }),
+        fetch('/api/coding/battles', { cache: 'no-store', signal: controller.signal }).then((response) => response.ok ? response.json() : Promise.reject()),
+        getNotices(20),
+      ]);
+      if (!active) return;
+      if (contestResult.status === 'fulfilled') setContests(contestResult.value);
+      if (battleResult.status === 'fulfilled') setBattles(Array.isArray(battleResult.value.data) ? battleResult.value.data : []);
+      if (noticeResult.status === 'fulfilled' && Array.isArray(noticeResult.value)) setNotices(noticeResult.value);
+      setNow(Date.now());
+    };
+
+    const poll = window.setInterval(() => void refresh(), 60_000);
+    const clock = window.setInterval(() => setNow(Date.now()), 30_000);
+    return () => {
+      active = false;
+      controller.abort();
+      window.clearInterval(poll);
+      window.clearInterval(clock);
+    };
+  }, [initialContests.length]);
+
+  const items = useMemo(() => makeItems(contests, battles, notices, now), [contests, battles, notices, now]);
+  if (items.length === 0) return (
+    <section className="dashboard-alert-marquee" aria-label="Live updates">
+      <div className="dashboard-alert-marquee-label"><BellRing size={15} /> Live updates</div>
+      <div className="dashboard-alert-marquee-window dashboard-alert-marquee-empty">You're all caught up.</div>
+    </section>
+  );
+  const repeated = [...items, ...items];
+
+  return (
+    <section className="dashboard-alert-marquee" aria-label="Live platform announcements">
+      <div className="dashboard-alert-marquee-label"><BellRing size={15} /> Live updates</div>
+      <div className="dashboard-alert-marquee-window">
+        <div className="dashboard-alert-marquee-track">
+          {repeated.map((item, index) => {
+            const content = <>
+              {item.kind === 'battle' ? <Swords size={14} /> : item.kind === 'notice' ? <BellRing size={14} /> : <span className="dashboard-alert-marquee-dot" />}
+              <strong>{item.label}</strong><span>{item.detail}</span><ChevronRight size={13} />
+            </>;
+            return item.external ? (
+              <a key={`${item.id}:${index}`} className="dashboard-alert-marquee-item" href={item.href} target="_blank" rel="noreferrer" aria-hidden={index >= items.length} tabIndex={index >= items.length ? -1 : undefined}>{content}</a>
+            ) : (
+              <Link key={`${item.id}:${index}`} className="dashboard-alert-marquee-item" href={item.href} aria-hidden={index >= items.length} tabIndex={index >= items.length ? -1 : undefined}>{content}</Link>
+            );
+          })}
+        </div>
+      </div>
+    </section>
+  );
+}

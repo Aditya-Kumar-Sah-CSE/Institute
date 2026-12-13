@@ -1,0 +1,254 @@
+.card.dashboard-contest-card {
+  --contest-accent: var(--primary);
+  --contest-action-bg: var(--primary);
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: flex-start;
+  gap: 12px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 248px;
+  height: 100%;
+  box-sizing: border-box;
+  color: var(--foreground);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  text-align: left;
+}
+
+.card.dashboard-contest-card .contest-card-header {
+  align-items: center;
+}
+
+.card.dashboard-contest-card .contest-card-content {
+  align-items: stretch;
+  width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+[data-theme='dark'] .card.dashboard-contest-card {
+  --contest-accent: var(--primary);
+  --contest-action-bg: var(--primary);
+  color: var(--foreground);
+  background: var(--card);
+  border-color: var(--border);
+}
+
+.card.dashboard-contest-card .stat-card-icon {
+  width: 40px;
+  height: 40px;
+  max-width: 100%;
+  margin: 0;
+  flex: 0 0 40px;
+  color: var(--text-secondary);
+}
+
+.card.dashboard-contest-card .stat-card-icon img {
+  display: block;
+  width: 36px;
+  height: 36px;
+  max-width: 100%;
+  object-fit: contain;
+}
+
+.card.dashboard-contest-card .stat-card-content {
+  display: flex;
+  align-items: stretch;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  flex: 1 1 auto;
+  text-align: left;
+}
+
+.card.dashboard-contest-card .contest-card-heading {
+  margin: 0;
+  color: var(--text-primary);
+  font-size: 1.05rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-align: left;
+}
+
+.card.dashboard-contest-card .contest-card-title {
+  display: block;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  color: var(--text-primary);
+  font-size: 0.94rem;
+  font-weight: 650;
+  line-height: 1.4;
+  letter-spacing: normal;
+  text-align: left;
+  text-transform: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  word-break: normal;
+  text-transform: none;
+}
+
+.card.dashboard-contest-card .stat-card-meta {
+  display: flex;
+  align-items: flex-start;
+  flex-direction: column;
+  gap: 5px;
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 0.76rem;
+  line-height: 1.4;
+  text-align: left;
+}
+
+.card.dashboard-contest-card .stat-card-meta > span {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card.dashboard-contest-card .contest-card-countdown {
+  color: var(--contest-accent);
+  flex-wrap: wrap;
+  max-width: 100%;
+  min-width: 0;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+
+.card.dashboard-contest-card .contest-card-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  width: fit-content;
+  max-width: 100%;
+  min-height: 30px;
+  margin-top: 0;
+  padding: 5px 12px;
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  color: var(--primary-foreground);
+  background: var(--primary);
+  font-size: 0.78rem;
+  font-weight: 700;
+  line-height: 1.25;
+  text-decoration: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  box-shadow: var(--shadow-sm);
+  transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.card.dashboard-contest-card .contest-card-action:hover,
+.card.dashboard-contest-card .contest-card-action:focus-visible {
+  border-color: var(--primary-hover);
+  background: var(--primary-hover);
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+}
+
+.card.dashboard-contest-card .contest-card-controls {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  max-width: 100%;
+  min-width: 0;
+  margin-top: 0;
+  color: var(--text-secondary);
+  font-size: 0.75rem;
+}
+
+.card.dashboard-contest-card .contest-card-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.card.dashboard-contest-card .contest-card-no-link {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.card.dashboard-contest-card .contest-card-empty {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.card.dashboard-contest-card .contest-card-controls button {
+  display: inline-grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  flex: 0 0 auto;
+  padding: 0;
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  background: transparent;
+  cursor: pointer;
+  transition: color 140ms ease, border-color 140ms ease, background-color 140ms ease;
+}
+
+.card.dashboard-contest-card .contest-card-controls button:hover,
+.card.dashboard-contest-card .contest-card-controls button:focus-visible {
+  color: var(--primary);
+  border-color: var(--subtle-green-border);
+  background: var(--subtle-green);
+  outline: none;
+}
+
+.card.dashboard-contest-card .contest-card-empty {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  color: var(--text-secondary);
+  font-size: 0.84rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+@media (max-width: 640px) {
+  .card.dashboard-contest-card {
+    min-height: 0;
+    padding: var(--space-md);
+    gap: 10px;
+  }
+
+  .card.dashboard-contest-card .contest-card-title {
+    font-size: 0.9rem;
+  }
+
+  .card.dashboard-contest-card .contest-card-action {
+    min-height: 28px;
+  }
+
+  .card.dashboard-contest-card .contest-card-footer {
+    align-items: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card.dashboard-contest-card .contest-card-action,
+  .card.dashboard-contest-card .contest-card-controls button {
+    transition: none;
+  }
+}

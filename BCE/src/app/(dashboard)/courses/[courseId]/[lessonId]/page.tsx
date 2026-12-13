@@ -6,6 +6,7 @@ import GuidedCourseWorkspace from '@/features/courses/components/GuidedCourseWor
 import { awardXP } from '@/features/auth/actions/auth';
 import { revalidatePath } from 'next/cache';
 import type { Submission } from '@/types';
+import { fetchProfilesMapByIds } from '@/features/courses/lib/pollProfiles';
 
 export default async function LessonPage({ params }: { params: Promise<{ courseId: string; lessonId: string }> }) {
   const { courseId, lessonId } = await params;
@@ -15,40 +16,47 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
 
   if (!user) redirect('/login');
 
-  const { data: profile } = await supabase.from('profiles').select('graduation_period, role').eq('id', user.id).single();
+  const [
+    profileResult,
+    enrollmentResult,
+    courseMetaResult,
+    courseLessonsResult,
+    completedProgressResult,
+    lessonResult,
+    doubtsResult,
+    assignmentsResult,
+    lessonProgressResult,
+  ] = await Promise.all([
+    supabase.from('profiles').select('graduation_period, role').eq('id', user.id).maybeSingle(),
+    supabase.from('enrollments').select('*').eq('course_id', courseId).eq('user_id', user.id).maybeSingle(),
+    supabase.from('courses').select('title').eq('id', courseId).maybeSingle(),
+    supabase.from('lessons').select('id, title, week_number, sort_order, xp_reward, created_at')
+      .eq('course_id', courseId).order('sort_order', { ascending: true }),
+    (supabase as any)
+      .from('lesson_progress')
+      .select('lesson_id, lessons!inner(course_id)')
+      .eq('user_id', user.id)
+      .eq('completed', true)
+      .eq('lessons.course_id', courseId),
+    supabase.from('lessons').select('*').eq('id', lessonId).maybeSingle(),
+    supabase.from('doubts')
+      .select('*, view_count:doubt_views(count), replies:doubt_replies(count)')
+      .eq('lesson_id', lessonId).order('created_at', { ascending: false }),
+    supabase.from('assignments').select('*').eq('lesson_id', lessonId),
+    supabase.from('lesson_progress').select('*').eq('lesson_id', lessonId).eq('user_id', user.id).maybeSingle(),
+  ]);
+  const profile = profileResult.data;
+  const enrollment = enrollmentResult.data;
+  const courseMeta = courseMetaResult.data;
+  const courseLessons = courseLessonsResult.data;
   const batch = profile?.graduation_period || null;
-
-  // Check enrollment
-  const { data: enrollment } = await supabase
-    .from('enrollments')
-    .select('*')
-    .eq('course_id', courseId)
-    .eq('user_id', user.id)
-    .single();
 
   const isStaffUser = ['admin', 'super_admin', 'superadmin', 'instructor', 'developer'].includes(
     (profile?.role || '').toLowerCase()
   );
 
   // Fetch course title and ordered course lessons for sidebar, progress bar & Prev/Next navigation
-  const [{ data: courseMeta }, { data: courseLessons }] = await Promise.all([
-    supabase.from('courses').select('title').eq('id', courseId).single(),
-    supabase
-      .from('lessons')
-      .select('id, title, week_number, sort_order, xp_reward, created_at')
-      .eq('course_id', courseId)
-      .order('sort_order', { ascending: true }),
-  ]);
-
-  const lessonIds = (courseLessons || []).map(l => l.id);
-  const { data: completedRows } = lessonIds.length > 0
-    ? await supabase
-        .from('lesson_progress')
-        .select('lesson_id')
-        .eq('user_id', user.id)
-        .eq('completed', true)
-        .in('lesson_id', lessonIds)
-    : { data: [] };
+  const completedRows = completedProgressResult.data;
   const completedLessonIds = (completedRows || []).map((r: any) => r.lesson_id);
 
   const isFirstLesson = courseLessons && courseLessons[0]?.id === lessonId;
@@ -63,61 +71,63 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
     redirect(`/courses/${courseId}`);
   }
 
-  // Fetch lesson
-  const { data: lesson } = await supabase
-    .from('lessons')
-    .select('*')
-    .eq('id', lessonId)
-    .single();
+  const lesson = lessonResult.data;
 
   if (!lesson) notFound();
 
-  // Fetch doubts for this lesson based on user's batch (or all if admin/instructor)
-  const doubtsQuery = supabase
-    .from('doubts')
-    .select('*, author:profiles(name, avatar_url, role), view_count:doubt_views(count), replies:doubt_replies(count)')
-    .eq('lesson_id', lessonId)
-    .order('created_at', { ascending: false });
-    
-  // The RLS policy should handle batch filtering automatically based on auth.uid()
-  const { data: doubtsData, error: doubtsError } = await doubtsQuery;
-  const doubts = doubtsData || [];
+  const rawDoubts = doubtsResult.data || [];
 
-  if (doubtsError && doubtsError.code !== 'PGRST205' && !doubtsError.message?.includes('public.doubts')) {
-    console.error('Error fetching lesson doubts:', doubtsError);
+  if (doubtsResult.error && doubtsResult.error.code !== 'PGRST205' && !doubtsResult.error.message?.includes('public.doubts')) {
+    console.error('Error fetching lesson doubts:', doubtsResult.error);
   }
 
-  // Fetch assignments
-  const { data: assignments } = await supabase
-    .from('assignments')
-    .select('*')
-    .eq('lesson_id', lessonId);
+  const assignments = assignmentsResult.data;
 
-  // Fetch all submissions for these assignments (for community view)
   let submissions: Submission[] = [];
-  // For the community view, we want to include the user profile data
-  let allSubmissions: any[] = [];
-  
+  let rawSubmissions: any[] = [];
+
   if (assignments && assignments.length > 0) {
     const assignmentIds = assignments.map(a => a.id);
     const { data: subs } = await supabase
       .from('submissions')
-      .select('*, profile:profiles(name, avatar_url, role)')
+      .select('*')
       .in('assignment_id', assignmentIds)
       .order('submitted_at', { ascending: false });
-      
-    allSubmissions = subs || [];
-    // The current user's submissions
-    submissions = allSubmissions.filter(s => s.user_id === user.id) as Submission[];
+
+    rawSubmissions = subs || [];
   }
 
+  const profileLookupIds = [
+    ...rawDoubts.map((d: any) => d.user_id),
+    ...rawSubmissions.map((s: any) => s.user_id),
+  ].filter(Boolean);
+  const lessonProfileMap = profileLookupIds.length > 0
+    ? await fetchProfilesMapByIds(supabase, profileLookupIds, { includeRole: true, includeAvatar: true })
+    : new Map();
+
+  const doubts = rawDoubts.map((d: any) => {
+    const author = d.user_id ? lessonProfileMap.get(d.user_id) : null;
+    return {
+      ...d,
+      author: author
+        ? { name: author.name, avatar_url: author.avatar_url ?? null, role: author.role ?? null }
+        : null,
+    };
+  });
+
+  const allSubmissions = rawSubmissions.map((s: any) => {
+    const submitter = s.user_id ? lessonProfileMap.get(s.user_id) : null;
+    return {
+      ...s,
+      profile: submitter
+        ? { name: submitter.name, avatar_url: submitter.avatar_url ?? null, role: submitter.role ?? null }
+        : null,
+    };
+  });
+  submissions = allSubmissions.filter(s => s.user_id === user.id) as Submission[];
+
   // Check lesson progress
-  const { data: lessonProgress } = await supabase
-    .from('lesson_progress')
-    .select('*')
-    .eq('lesson_id', lessonId)
-    .eq('user_id', user.id)
-    .single();
+  const lessonProgress = lessonProgressResult.data;
 
   const isCompleted = lessonProgress?.completed || false;
 
@@ -128,7 +138,7 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
     if (!currentUser) return;
 
     // Check if already completed
-    const { data: existing } = await sb.from('lesson_progress').select('*').eq('lesson_id', lessonId).eq('user_id', currentUser.id).single();
+    const { data: existing } = await sb.from('lesson_progress').select('*').eq('lesson_id', lessonId).eq('user_id', currentUser.id).maybeSingle();
     if (existing?.completed) return;
 
     // Mark as completed
@@ -141,17 +151,12 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
 
     // Update course progress (simplified)
     // Real progress = completed lessons / total lessons
-    const { data: courseLessons } = await sb.from('lessons').select('id').eq('course_id', courseId);
-    const lessonIds = courseLessons?.map(l => l.id) || [];
-    
-    let completedCount = 0;
-    if (lessonIds.length > 0) {
-      const { count } = await sb.from('lesson_progress').select('*', { count: 'exact', head: true })
-        .eq('user_id', currentUser.id).eq('completed', true).in('lesson_id', lessonIds);
-      completedCount = count || 0;
-    }
-    
-    const { data: course } = await sb.from('courses').select('lesson_count').eq('id', courseId).single();
+    const [{ count: completedCount }, { data: course }] = await Promise.all([
+      (sb as any).from('lesson_progress')
+        .select('lesson_id, lessons!inner(course_id)', { count: 'exact', head: true })
+        .eq('user_id', currentUser.id).eq('completed', true).eq('lessons.course_id', courseId),
+      sb.from('courses').select('lesson_count').eq('id', courseId).single(),
+    ]);
     
     if (course && course.lesson_count > 0 && completedCount) {
       const progress = Math.min(completedCount / course.lesson_count, 1.0);
@@ -190,7 +195,7 @@ export default async function LessonPage({ params }: { params: Promise<{ courseI
       .select('status')
       .eq('user_id', user.id)
       .eq('assignment_id', assignmentId)
-      .single();
+      .maybeSingle();
       
     if (existingSub?.status === 'approved') {
       throw new Error('You have already completed this assignment.');

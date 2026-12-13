@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { signUp } from '@/features/auth/actions/auth';
@@ -26,7 +26,9 @@ export default function SignupForm({ companyName, logoUrl, tenantId, baseUrl }: 
   const [error, setError] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const router = useRouter();
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
+  const submittingRef = useRef(false);
+  const submitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [formData, setFormData] = useState({
     name: '',
@@ -42,13 +44,19 @@ export default function SignupForm({ companyName, logoUrl, tenantId, baseUrl }: 
   }, [urlError]);
 
   useEffect(() => {
+    let cancelled = false;
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session) {
-        router.push(`${baseUrl || ''}/dashboard`);
-        router.refresh();
+      if (cancelled || !session) return;
+      router.replace(`${baseUrl || ''}/dashboard`);
+    }).catch(() => {});
+
+    return () => {
+      cancelled = true;
+      if (submitTimeoutRef.current) {
+        clearTimeout(submitTimeoutRef.current);
       }
-    });
-  }, [router, supabase.auth, baseUrl]);
+    };
+  }, [router, supabase, baseUrl]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -56,14 +64,23 @@ export default function SignupForm({ companyName, logoUrl, tenantId, baseUrl }: 
 
   async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setIsLoading(true);
-    setError('');
+    if (submittingRef.current || isLoading) return;
 
     if (formData.password !== formData.confirmPassword) {
       setError('Passwords do not match');
-      setIsLoading(false);
       return;
     }
+
+    submittingRef.current = true;
+    setIsLoading(true);
+    setError('');
+
+    if (submitTimeoutRef.current) clearTimeout(submitTimeoutRef.current);
+    submitTimeoutRef.current = setTimeout(() => {
+      submittingRef.current = false;
+      setIsLoading(false);
+      setError('Signup request timed out. Please try again.');
+    }, 15000);
 
     const form = new FormData();
     Object.entries(formData).forEach(([key, value]) => {
@@ -73,10 +90,30 @@ export default function SignupForm({ companyName, logoUrl, tenantId, baseUrl }: 
       form.append('baseUrl', baseUrl);
     }
 
-    const result = await signUp(form);
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await signUp(form);
+      if (result?.error) {
+        setError(result.error);
+        submittingRef.current = false;
+        setIsLoading(false);
+      }
+    } catch (err) {
+      if (
+        err &&
+        typeof err === 'object' &&
+        'digest' in err &&
+        String((err as { digest?: unknown }).digest).startsWith('NEXT_REDIRECT')
+      ) {
+        throw err;
+      }
+      setError('Unable to create account right now. Please try again.');
+      submittingRef.current = false;
       setIsLoading(false);
+    } finally {
+      if (submitTimeoutRef.current) {
+        clearTimeout(submitTimeoutRef.current);
+        submitTimeoutRef.current = null;
+      }
     }
   }
 
@@ -166,9 +203,23 @@ export default function SignupForm({ companyName, logoUrl, tenantId, baseUrl }: 
             required
           />
 
-          <Button type="submit" fullWidth isLoading={isLoading} size="lg">
+          <Button type="submit" fullWidth isLoading={isLoading} size="lg" data-no-global-loader="true">
             Create Account
           </Button>
+
+          <div className="auth-divider" aria-hidden="true">
+            <span>or</span>
+          </div>
+
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="auth-oauth-disabled"
+            title="Google Sign-In is currently disabled"
+          >
+            Google Sign-In — Coming Soon
+          </button>
         </form>
 
         <div className="auth-footer">

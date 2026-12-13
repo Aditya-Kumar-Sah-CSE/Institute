@@ -13,19 +13,25 @@ export interface UnifiedContest {
 
 // In-memory cache with 5-minute TTL
 let cachedContests: UnifiedContest[] = [];
+let cachedSourceStatus: Record<string, boolean> = {};
 let cacheTimestamp = 0;
 const CACHE_TTL_MS = 5 * 60 * 1000;
+const CONTEST_CACHE_HEADERS = {
+  'Cache-Control': 'public, max-age=30, stale-while-revalidate=60',
+  'Vercel-CDN-Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600',
+};
 
 export async function GET() {
   const now = Date.now();
   if (cachedContests.length > 0 && now - cacheTimestamp < CACHE_TTL_MS) {
     return NextResponse.json(
-      { contests: cachedContests, cached: true },
-      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } }
+      { contests: cachedContests, sources: cachedSourceStatus, cached: true },
+      { headers: CONTEST_CACHE_HEADERS }
     );
   }
 
   const contests: UnifiedContest[] = [];
+  const sourceStatus: Record<string, boolean> = { CODEFORCES: false, CODECHEF: false, LEETCODE: false, GEEKSFORGEEKS: false, CODE360: false };
   const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36';
 
   await Promise.allSettled([
@@ -39,6 +45,7 @@ export async function GET() {
         if (!cfRes.ok) return;
         const cfJson = await cfRes.json();
         if (cfJson.status === 'OK' && Array.isArray(cfJson.result)) {
+          sourceStatus.CODEFORCES = true;
           const cfContests = cfJson.result.filter((c: any) => c.phase === 'BEFORE' || c.phase === 'CODING');
           for (const c of cfContests) {
             const startTime = c.startTimeSeconds * 1000;
@@ -74,6 +81,7 @@ export async function GET() {
         });
         if (!ccRes.ok) return;
         const ccJson = await ccRes.json();
+        if (Array.isArray(ccJson.present_contests) && Array.isArray(ccJson.future_contests)) sourceStatus.CODECHEF = true;
         if (Array.isArray(ccJson.present_contests)) {
           for (const c of ccJson.present_contests) {
             const startTime = new Date(c.contest_start_date_iso || c.contest_start_date).getTime() || now;
@@ -126,6 +134,7 @@ export async function GET() {
         });
         if (!lcRes.ok) return;
         const lcJson = await lcRes.json();
+        if (Array.isArray(lcJson.data?.topTwoContests)) sourceStatus.LEETCODE = true;
         for (const c of lcJson.data?.topTwoContests || []) {
           const startTime = Number(c.startTime) * 1000;
           const duration = Number(c.duration) || 5400;
@@ -161,6 +170,7 @@ export async function GET() {
         const gfgJson = await gfgRes.json();
         const eventsList = gfgJson.results || gfgJson.data || gfgJson.events || [];
         if (Array.isArray(eventsList)) {
+          sourceStatus.GEEKSFORGEEKS = true;
           for (const ev of eventsList) {
             const startTimeStr = ev.start_time || ev.start_date || ev.startTime;
             const endTimeStr = ev.end_time || ev.end_date || ev.endTime;
@@ -209,6 +219,7 @@ export async function GET() {
         const cnJson = await cnRes.json();
         const eventsList = cnJson.data?.events || [];
         if (Array.isArray(eventsList)) {
+          sourceStatus.CODE360 = true;
           for (const ev of eventsList) {
             if (!ev.event_start_time || !ev.event_end_time) continue;
             const startTime = Number(ev.event_start_time) * 1000;
@@ -239,13 +250,19 @@ export async function GET() {
 
   contests.sort((a, b) => a.startTime - b.startTime);
 
-  if (contests.length > 0) {
-    cachedContests = contests;
+  const successfulPlatforms = new Set(Object.entries(sourceStatus).filter(([, successful]) => successful).map(([platform]) => platform));
+  if (successfulPlatforms.size > 0) {
+    cachedContests = [
+      ...cachedContests.filter((contest) => !successfulPlatforms.has(contest.platform)),
+      ...contests.filter((contest) => successfulPlatforms.has(contest.platform)),
+    ];
     cacheTimestamp = now;
   }
+  cachedSourceStatus = { ...cachedSourceStatus, ...sourceStatus };
 
-  return NextResponse.json(
-    { contests: cachedContests.length > 0 ? cachedContests : contests },
-    { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=600' } }
-  );
+  const result = cachedContests.length > 0 ? cachedContests : contests;
+  const headers = result.length > 0
+    ? CONTEST_CACHE_HEADERS
+    : { 'Cache-Control': 'public, max-age=0, s-maxage=10, stale-while-revalidate=20' };
+  return NextResponse.json({ contests: result, sources: cachedSourceStatus }, { headers });
 }

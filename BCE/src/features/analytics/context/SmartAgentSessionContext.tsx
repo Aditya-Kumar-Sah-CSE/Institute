@@ -228,6 +228,8 @@ export function SmartAgentSessionProvider({ children }: { children: React.ReactN
 
   const [activeProvider, setActiveProvider] = useState<'gemini' | 'grok' | 'groq' | null>(null);
   const [activeActionPlan, setActiveActionPlan] = useState<AgentActionPlan | null>(null);
+  const providerCheckedRef = useRef(false);
+  const memoryLoadedRef = useRef(false);
 
   const refreshProviderStatus = useCallback(async () => {
     try {
@@ -266,20 +268,15 @@ export function SmartAgentSessionProvider({ children }: { children: React.ReactN
     }
   }, []);
 
-  // Load provider status and previous rolling memory summary on session startup
-  // Defer provider auth check on public unauthenticated pages unless drawer is opened
+  // Defer provider status check until the AI drawer is opened, and load local memory once on mount
   useEffect(() => {
-    const isPublicPath =
-      pathname === '/' ||
-      pathname === '/login' ||
-      pathname === '/signup' ||
-      pathname?.startsWith('/share') ||
-      pathname?.startsWith('/sheets') ||
-      pathname?.startsWith('/verify');
-
-    if (!isPublicPath || isOpen) {
+    if (isOpen && !providerCheckedRef.current) {
+      providerCheckedRef.current = true;
       refreshProviderStatus();
     }
+
+    if (memoryLoadedRef.current) return;
+    memoryLoadedRef.current = true;
 
     const mem = loadAgentMemory();
     if (mem && mem.summary) {
@@ -296,7 +293,7 @@ export function SmartAgentSessionProvider({ children }: { children: React.ReactN
         }
       ]);
     }
-  }, [refreshProviderStatus, pathname, isOpen]);
+  }, [refreshProviderStatus, isOpen]);
 
   const [pendingVerification, setPendingVerification] = useState<PendingVerification | null>(null);
 

@@ -1,41 +1,34 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import Link from 'next/link';
-import { Play, ArrowRight, BookOpen } from 'lucide-react';
+import { ArrowRight, Play } from 'lucide-react';
 import Card from '@/components/ui/Card';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
-import { truncateText } from '@/lib/utils';
-import {
-  COURSE_UPDATED_EVENT,
-  readLastCourseActivity,
-  type LastCourseActivity,
-} from '@/features/courses/lib/courseProgressTracker';
+import { COURSE_UPDATED_EVENT, readLastCourseActivity, type LastCourseActivity } from '@/features/courses/lib/courseProgressTracker';
 
 export interface DashboardCourseSummary {
   enrolledCount: number;
   courseId: string;
   courseTitle: string;
+  category: string;
   completedLessons: number;
   totalLessons: number;
   progressPct: number;
+  currentModule: number | null;
   nextLessonId: string | null;
   nextLessonTitle: string | null;
+  solvedQuestions: number | null;
+  totalQuestions: number | null;
 }
 
-export default function DashboardCourseCard({
-  initialSummary,
-}: {
-  initialSummary: DashboardCourseSummary | null;
-}) {
+export default function DashboardCourseCard({ initialSummary }: { initialSummary: DashboardCourseSummary | null }) {
   const [lastLocal, setLastLocal] = useState<LastCourseActivity | null>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
     setMounted(true);
-    const syncLocal = () => {
-      setLastLocal(readLastCourseActivity());
-    };
+    const syncLocal = () => setLastLocal(readLastCourseActivity());
     syncLocal();
     window.addEventListener(COURSE_UPDATED_EVENT, syncLocal);
     window.addEventListener('storage', syncLocal);
@@ -45,186 +38,58 @@ export default function DashboardCourseCard({
     };
   }, []);
 
-  const hasEnrolledCourse = Boolean(initialSummary && initialSummary.enrolledCount > 0);
-  const activeCourseId = (mounted && lastLocal?.courseId) || initialSummary?.courseId || null;
-  const activeCourseTitle = (mounted && lastLocal?.courseTitle) || initialSummary?.courseTitle || 'My Courses';
-  const resumeLessonId =
-    (mounted && lastLocal?.courseId === activeCourseId && lastLocal?.lessonId) ||
-    (mounted && lastLocal?.lessonId) ||
-    initialSummary?.nextLessonId ||
-    null;
-  const resumeLessonTitle =
-    (mounted && lastLocal?.courseId === activeCourseId && lastLocal?.lessonTitle) ||
-    (mounted && lastLocal?.lessonTitle) ||
-    initialSummary?.nextLessonTitle ||
-    null;
-
+  const hasEnrolledCourse = Boolean(initialSummary?.enrolledCount);
+  const localActivity = mounted ? lastLocal : null;
+  const activeCourseId = localActivity?.courseId || initialSummary?.courseId;
+  const activeCourseTitle = localActivity?.courseTitle || initialSummary?.courseTitle || 'Available courses';
+  const resumeLessonId = (localActivity?.courseId === activeCourseId && localActivity?.lessonId) || initialSummary?.nextLessonId;
+  const resumeLessonTitle = (localActivity?.courseId === activeCourseId && localActivity?.lessonTitle) || initialSummary?.nextLessonTitle;
+  const totalLessons = initialSummary?.totalLessons || 0;
+  const progressPct = initialSummary?.progressPct || 0;
+  const questionCountLabel = !initialSummary || initialSummary.totalQuestions === null
+    ? '—'
+    : `${initialSummary?.solvedQuestions ?? 0}/${initialSummary?.totalQuestions ?? 0}`;
   const continueHref = activeCourseId
-    ? resumeLessonId
-      ? `/courses/${activeCourseId}/${resumeLessonId}`
-      : `/courses/${activeCourseId}`
+    ? resumeLessonId ? `/courses/${activeCourseId}/${resumeLessonId}` : `/courses/${activeCourseId}`
     : '/courses';
 
-  const progressPct = initialSummary?.progressPct ?? 0;
-  const completedLessons = initialSummary?.completedLessons ?? 0;
-  const totalLessons = initialSummary?.totalLessons ?? 0;
-  const isCompletedCourse = totalLessons > 0 && completedLessons >= totalLessons;
-  const courseLabelText = hasEnrolledCourse && initialSummary ? activeCourseTitle : 'MY COURSES';
-  const actionTitleText = resumeLessonTitle || activeCourseTitle;
-
   return (
-    <Card
-      variant="glass"
-      padding="lg"
-      className="stat-card hover-lift"
-      style={{
-        position: 'relative',
-        minHeight: '108px',
-        display: 'flex',
-        flexDirection: 'column',
-        justifyContent: 'space-between',
-        cursor: 'default',
-      }}
-    >
-      <div className="dashboard-card-top">
-        <Link href="/courses" style={{ textDecoration: 'none' }} title="Browse All Courses">
-          <div
-            className="stat-card-icon"
-            style={{ background: 'transparent', borderRadius: 0, cursor: 'pointer' }}
-          >
-            <img
-              src="https://api.iconify.design/fluent-emoji-flat/graduation-cap.svg"
-              alt="Courses"
-              width={44}
-              height={44}
-              style={{ objectFit: 'contain' }}
-            />
+    <Card variant="glass" padding="lg" className="stat-card dashboard-primary-card dashboard-course-card">
+      <div className="dashboard-primary-header">
+        <div className="stat-card-icon dashboard-primary-icon">
+          <img src="https://api.iconify.design/fluent-emoji-flat/graduation-cap.svg" alt="" width={38} height={38} />
+        </div>
+        <div className="dashboard-primary-heading">
+          <div className="dashboard-primary-title-row">
+            <h2 className="dashboard-primary-title">Course</h2>
+            <span className="dashboard-primary-category">{initialSummary?.category || 'Course overview'}</span>
           </div>
-        </Link>
-
-        <div className="stat-card-content" style={{ flex: 1, minWidth: 0 }}>
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', flexWrap: 'wrap', gap: '6px' }}>
-            <Link href="/courses" style={{ textDecoration: 'none' }}>
-              <div className="stat-card-value" style={{ color: 'var(--neon-cyan)', fontSize: '1.4rem', fontWeight: 800 }}>
-                Course <span style={{ fontSize: '0.8rem', fontWeight: 600, opacity: 0.85 }}>View</span>
-              </div>
-            </Link>
-
-            {totalLessons > 0 && (
-              <span
-                className="dashboard-card-stat-badge"
-                style={{
-                  fontSize: '10px',
-                  fontWeight: 700,
-                  color: isCompletedCourse ? '#10b981' : 'var(--neon-cyan)',
-                  background: isCompletedCourse ? 'rgba(16,185,129,0.12)' : 'rgba(6,182,212,0.12)',
-                  border: `1px solid ${isCompletedCourse ? 'rgba(16,185,129,0.35)' : 'rgba(6,182,212,0.3)'}`,
-                  padding: '2px 8px',
-                  borderRadius: '6px',
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                }}
-                title={`${completedLessons} of ${totalLessons} lessons completed in ${activeCourseTitle}`}
-              >
-                <BookOpen size={11} /> {completedLessons}/{totalLessons} · {progressPct}%
-              </span>
-            )}
-          </div>
-
-          <Link href="/courses" style={{ textDecoration: 'none', maxWidth: '100%', width: '100%' }}>
-            <div
-              className="text-secondary stat-card-label"
-              style={{
-                fontSize: '11px',
-                fontWeight: 700,
-                textTransform: 'uppercase',
-                letterSpacing: '0.5px',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-                whiteSpace: 'nowrap',
-              }}
-              title={activeCourseTitle}
-            >
-              <span className="dashboard-desktop-only">{courseLabelText}</span>
-              <span className="dashboard-mobile-only">{truncateText(courseLabelText, 12)}</span>
-            </div>
-          </Link>
+          <p className="dashboard-primary-name" title={activeCourseTitle}>{activeCourseTitle}</p>
         </div>
       </div>
 
-      {/* Subtle course progress hairline */}
-      {totalLessons > 0 && (
-        <div
-          style={{
-            position: 'relative',
-            width: '100%',
-            height: '3px',
-            background: 'rgba(255, 255, 255, 0.06)',
-            borderRadius: '999px',
-            overflow: 'visible',
-            marginTop: '14px',
-          }}
-        >
-          <div
-            style={{
-              width: `${Math.max(4, progressPct)}%`,
-              height: '100%',
-              background: isCompletedCourse
-                ? 'linear-gradient(90deg, #10b981, #34d399)'
-                : 'linear-gradient(90deg, #06b6d4, #3b82f6)',
-              borderRadius: '999px',
-              transition: 'width 0.35s ease',
-            }}
-          />
-          <ProgressBarMascot percent={Math.max(4, progressPct)} />
-        </div>
-      )}
+      <div className="dashboard-primary-metrics">
+        <div><strong>{initialSummary?.completedLessons || 0}/{totalLessons}</strong><span>Lessons</span></div>
+        <div><strong>{questionCountLabel}</strong><span>Questions solved</span></div>
+        <div><strong>{progressPct}%</strong><span>Complete</span></div>
+      </div>
 
-      {/* Continue Course Action Row */}
-      {activeCourseId ? (
-        <div className="dashboard-card-action-row">
-          <div
-            className="dashboard-card-action-label"
-            title={actionTitleText}
-          >
-            <span style={{ color: 'var(--text-secondary)', fontWeight: 600 }}>
-              {mounted && lastLocal?.lessonId ? 'Last:' : 'Next:'}
-            </span>{' '}
-            <span className="dashboard-desktop-only">{actionTitleText}</span>
-            <span className="dashboard-mobile-only">{truncateText(actionTitleText, 12)}</span>
-          </div>
+      <div className="dashboard-primary-progress" aria-label={`Course completion ${progressPct}%`}>
+        <div style={{ width: `${progressPct}%` }} />
+        {progressPct > 0 && <ProgressBarMascot percent={progressPct} />}
+      </div>
 
-          <Link
-            href={continueHref}
-            className="dashboard-continue-btn dashboard-continue-btn--course"
-            aria-label={`Continue Course: ${actionTitleText}`}
-          >
-            <span className="dashboard-continue-desktop">
-              <Play size={11} fill="currentColor" /> Continue Course →
-            </span>
-            <span className="dashboard-continue-mobile" aria-hidden="true">&gt;</span>
-          </Link>
-        </div>
-      ) : (
-        <div style={{ marginTop: '8px' }}>
-          <Link
-            href="/courses"
-            style={{
-              fontSize: '11px',
-              color: 'var(--neon-cyan)',
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '4px',
-              textDecoration: 'none',
-            }}
-          >
-            Explore Courses <ArrowRight size={12} />
-          </Link>
-        </div>
-      )}
+      <div className="dashboard-primary-detail">
+        {initialSummary?.currentModule ? <span>Module {initialSummary.currentModule}</span> : <span>{initialSummary?.totalLessons ? `${initialSummary.totalLessons} modules available` : 'Start with the first module'}</span>}
+        <p title={resumeLessonTitle || undefined}>{resumeLessonTitle ? `Next: ${resumeLessonTitle}` : 'Recommended: begin with the first lesson'}</p>
+      </div>
+
+      <div className="dashboard-primary-footer">
+        <span>{hasEnrolledCourse ? `${initialSummary?.enrolledCount} course${initialSummary?.enrolledCount === 1 ? '' : 's'} enrolled` : 'Recommended starting course'}</span>
+        <Link href={continueHref} className="dashboard-continue-btn dashboard-continue-btn--course" aria-label={hasEnrolledCourse ? `Continue: ${activeCourseTitle}` : `Start Course: ${activeCourseTitle}`}>
+          <Play size={13} fill="currentColor" /> {hasEnrolledCourse ? 'Continue' : 'Start Course'} <ArrowRight size={13} />
+        </Link>
+      </div>
     </Card>
   );
 }
-

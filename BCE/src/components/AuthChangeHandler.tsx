@@ -104,12 +104,12 @@ export default function AuthChangeHandler() {
   useEffect(() => {
     const supabase = createClient();
 
-    // Get current user initial state
-    supabase.auth.getUser().then(({ data }) => {
-      if (data?.user) {
-        lastUserRef.current = data.user.id;
+    // Seed lastUserRef from local session cookies without an extra blocking network round-trip
+    supabase.auth.getSession().then(({ data }) => {
+      if (data?.session?.user) {
+        lastUserRef.current = data.session.user.id;
       }
-    });
+    }).catch(() => {});
 
     const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
       console.log(`Auth event: ${event}`);

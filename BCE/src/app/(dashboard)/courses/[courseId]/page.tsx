@@ -31,21 +31,21 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
 
   if (!user) redirect('/login');
 
-  const { data: currentUserProfile } = await supabase.from('profiles').select('role').eq('id', user.id).maybeSingle();
+  const [profileResult, primaryCourseResult] = await Promise.all([
+    supabase.from('profiles').select('role').eq('id', user.id).maybeSingle(),
+    supabase
+      .from('courses')
+      .select('*, profiles!courses_created_by_fkey(name)')
+      .eq('id', courseId)
+      .maybeSingle(),
+  ]);
+  const currentUserProfile = profileResult.data;
   const isStaffUser = currentUserProfile && ['admin', 'instructor', 'developer'].includes(currentUserProfile.role);
 
   // Fetch course with explicit foreign key relationship and robust fallback to prevent false 404s
-  let course: any = null;
+  let course: any = primaryCourseResult.data;
 
-  const { data: primaryCourse } = await supabase
-    .from('courses')
-    .select('*, profiles!courses_created_by_fkey(name)')
-    .eq('id', courseId)
-    .maybeSingle();
-
-  if (primaryCourse) {
-    course = primaryCourse;
-  } else {
+  if (!course) {
     // Fallback 1: Query without join in case FK relationship cache error occurs
     const { data: rawCourse } = await supabase
       .from('courses')
@@ -82,51 +82,47 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
 
   if (!course) notFound();
 
-  const { data: courseFacultyAssignment } = await supabase
-    .from('course_instructors')
-    .select('instructor_id')
-    .eq('course_id', courseId)
-    .eq('instructor_id', user.id)
-    .maybeSingle();
-  const isAssignedCourseFaculty = !!courseFacultyAssignment;
-
-  // Fetch lessons
-  const { data: lessons } = await supabase
-    .from('lessons')
-    .select('*, assignments(xp_reward)')
-    .eq('course_id', courseId)
-    .order('sort_order', { ascending: true });
-
-  // Fetch enrollment & progress
-  const { data: enrollment } = await supabase
-    .from('enrollments')
-    .select('*')
-    .eq('course_id', courseId)
-    .eq('user_id', user.id)
-    .maybeSingle();
-
-  const { data: lessonProgress } = await supabase
-    .from('lesson_progress')
-    .select('lesson_id')
-    .eq('user_id', user.id)
-    .eq('completed', true);
-
-  const completedLessonIds = new Set(lessonProgress?.map(lp => lp.lesson_id) || []);
-
-  const { data: userCertificate } = await supabase
-    .from('certificates')
-    .select('id')
-    .eq('course_id', courseId)
-    .eq('user_id', user.id)
-    .maybeSingle();
-
   const adminClient = await createAdminClient();
   const [
+    { data: courseFacultyAssignment },
+    { data: lessons },
+    { data: enrollment },
+    { data: lessonProgress },
+    { data: userCertificate },
     { data: enrolledStudents },
     reviewsData,
     { count: doubtsCount },
-    { count: mcqsCount }
+    { count: mcqsCount },
   ] = await Promise.all([
+    supabase
+      .from('course_instructors')
+      .select('instructor_id')
+      .eq('course_id', courseId)
+      .eq('instructor_id', user.id)
+      .maybeSingle(),
+    supabase
+      .from('lessons')
+      .select('id, course_id, title, xp_reward, week_number, sort_order, youtube_url, created_at, assignments(xp_reward)')
+      .eq('course_id', courseId)
+      .order('sort_order', { ascending: true }),
+    supabase
+      .from('enrollments')
+      .select('*')
+      .eq('course_id', courseId)
+      .eq('user_id', user.id)
+      .maybeSingle(),
+    (supabase as any)
+      .from('lesson_progress')
+      .select('lesson_id, lessons!inner(course_id)')
+      .eq('user_id', user.id)
+      .eq('completed', true)
+      .eq('lessons.course_id', courseId),
+    supabase
+      .from('certificates')
+      .select('id')
+      .eq('course_id', courseId)
+      .eq('user_id', user.id)
+      .maybeSingle(),
     adminClient
       .from('enrollments')
       .select('id, user_id, status, profiles(id, name, email, avatar_url, institute_id)')
@@ -136,6 +132,8 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
     supabase.from('doubts').select('id', { count: 'exact', head: true }).eq('course_id', courseId),
     supabase.from('course_mcqs').select('id', { count: 'exact', head: true }).eq('course_id', courseId),
   ]);
+  const isAssignedCourseFaculty = !!courseFacultyAssignment;
+  const completedLessonIds = new Set<string>(lessonProgress?.map((lp: any) => lp.lesson_id) || []);
 
   const isEnrolled = !!(enrollment && enrollment.status === 'approved');
   const isCourseCompleted = !!userCertificate || (enrollment && (enrollment.progress || 0) >= 1.0);

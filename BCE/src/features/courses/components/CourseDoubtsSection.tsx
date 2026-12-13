@@ -1,6 +1,7 @@
 import React from 'react';
 import { createClient } from '@/lib/supabase/server';
 import CourseDoubtsClient from './CourseDoubtsClient';
+import { fetchProfilesMapByIds } from '../lib/pollProfiles';
 
 interface CourseDoubtsSectionProps {
   courseId: string;
@@ -14,14 +15,13 @@ export default async function CourseDoubtsSection({ courseId, isEnrolledOrFacult
   const { data: { user } } = await supabase.auth.getUser();
   const currentUserId = user?.id || '';
   
-  const { data: profile } = await supabase.from('profiles').select('role').eq('id', currentUserId).single();
+  const { data: profile } = await supabase.from('profiles').select('role').eq('id', currentUserId).maybeSingle();
   const isFaculty = profile?.role === 'admin' || profile?.role === 'instructor';
 
-  const { data: doubts, error } = await supabase
+  const { data: rawDoubts, error } = await supabase
     .from('doubts')
     .select(`
       *,
-      author:profiles(name, avatar_url, role),
       view_count:doubt_views(count),
       replies:doubt_replies(count),
       lesson:lessons(id, title)
@@ -32,6 +32,22 @@ export default async function CourseDoubtsSection({ courseId, isEnrolledOrFacult
   if (error) {
     console.error('Error fetching course doubts:', error);
   }
+
+  const authorProfiles = await fetchProfilesMapByIds(
+    supabase,
+    (rawDoubts || []).map((d: any) => d.user_id).filter(Boolean),
+    { includeRole: true, includeAvatar: true }
+  );
+
+  const doubts = (rawDoubts || []).map((d: any) => {
+    const author = d.user_id ? authorProfiles.get(d.user_id) : null;
+    return {
+      ...d,
+      author: author
+        ? { name: author.name, avatar_url: author.avatar_url ?? null, role: author.role ?? null }
+        : null,
+    };
+  });
 
   const userLikes = new Set<string>();
   if (doubts && doubts.length > 0 && currentUserId) {

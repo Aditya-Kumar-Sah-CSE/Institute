@@ -5,6 +5,7 @@ import { revalidatePath } from 'next/cache';
 import { checkRateLimit } from '@/lib/rate-limit';
 import { awardXP } from '@/features/auth/actions/auth';
 import { CourseReview } from '@/types/database';
+import { fetchProfilesMapByIds } from '../lib/pollProfiles';
 
 export interface CourseReviewStats {
   averageRating: number;
@@ -192,10 +193,10 @@ export async function moderateReviewStatusAction(
 export async function getCourseReviewsData(courseId: string, currentUserId?: string) {
   const adminSb = await createAdminClient();
 
-  // Fetch all reviews for this course with reviewer profile details
+  // Fetch all reviews for this course cleanly without failing view FK embeds
   const { data: reviewsData, error } = await adminSb
     .from('course_reviews')
-    .select('*, profile:profiles(id, name, avatar_url, role, institute_id)')
+    .select('*')
     .eq('course_id', courseId)
     .order('created_at', { ascending: false });
 
@@ -203,24 +204,34 @@ export async function getCourseReviewsData(courseId: string, currentUserId?: str
     console.error('Error fetching course reviews:', error);
   }
 
-  const allReviews: CourseReview[] = (reviewsData || []).map((r: any) => ({
-    id: r.id,
-    course_id: r.course_id,
-    user_id: r.user_id,
-    rating: r.rating,
-    review_text: r.review_text,
-    status: r.status,
-    is_public: r.is_public,
-    created_at: r.created_at,
-    updated_at: r.updated_at,
-    profile: r.profile ? {
-      id: r.profile.id,
-      name: r.profile.name,
-      avatar_url: r.profile.avatar_url,
-      role: r.profile.role,
-      institute_id: r.profile.institute_id
-    } : null
-  }));
+  const reviewerIds = (reviewsData || []).map((r: any) => r.user_id).filter(Boolean);
+  const reviewerProfiles = await fetchProfilesMapByIds(adminSb, reviewerIds, {
+    includeRole: true,
+    includeAvatar: true,
+  });
+
+  const allReviews: CourseReview[] = (reviewsData || []).map((r: any) => {
+    const reviewer = r.user_id ? reviewerProfiles.get(r.user_id) : null;
+    return {
+      id: r.id,
+      course_id: r.course_id,
+      user_id: r.user_id,
+      rating: r.rating,
+      review_text: r.review_text,
+      status: r.status,
+      is_public: r.is_public,
+      created_at: r.created_at,
+      updated_at: r.updated_at,
+      profile: reviewer
+        ? {
+            id: reviewer.id,
+            name: reviewer.name ?? 'Student',
+            avatar_url: reviewer.avatar_url ?? null,
+            role: reviewer.role ?? undefined,
+          }
+        : null,
+    };
+  });
 
   // Aggregate Stats
   const publishedReviews = allReviews.filter(r => r.status === 'published' && r.is_public);

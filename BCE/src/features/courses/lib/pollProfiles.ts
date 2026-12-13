@@ -1,7 +1,24 @@
 export interface SafeProfileSummary {
   id: string;
   name: string | null;
+  avatar_url?: string | null;
   role?: string | null;
+}
+
+const PUBLIC_PROFILES_MISSING_TTL_MS = 5 * 60_000;
+let publicProfilesMissingUntil = 0;
+
+function isMissingRelationOrEmbedError(error: any): boolean {
+  if (!error) return false;
+  const code = String(error.code || '');
+  const message = String(error.message || '');
+  return (
+    code === '42P01' ||
+    code === 'PGRST205' ||
+    code === 'PGRST200' ||
+    message.includes('public_profiles') ||
+    message.includes('does not exist')
+  );
 }
 
 /**
@@ -36,34 +53,51 @@ export function formatSupabaseError(error: any): string {
 export async function fetchProfilesMapByIds(
   supabase: any,
   userIds: string[],
-  options?: { includeRole?: boolean }
+  options?: { includeRole?: boolean; includeAvatar?: boolean }
 ): Promise<Map<string, SafeProfileSummary>> {
   const uniqueIds = Array.from(new Set(userIds.filter((id) => typeof id === 'string' && id.trim().length > 0)));
   const profileMap = new Map<string, SafeProfileSummary>();
   if (uniqueIds.length === 0) return profileMap;
 
   const includeRole = Boolean(options?.includeRole);
-  const viewSelect = includeRole ? 'id, name, role:public_profile_type' : 'id, name';
+  const includeAvatar = Boolean(options?.includeAvatar);
+  const viewSelect = [
+    'id',
+    'name',
+    includeAvatar ? 'avatar_url' : null,
+    includeRole ? 'role:public_profile_type' : null,
+  ]
+    .filter(Boolean)
+    .join(', ');
 
-  const viewRes = await supabase
-    .from('public_profiles')
-    .select(viewSelect)
-    .in('id', uniqueIds);
+  if (Date.now() >= publicProfilesMissingUntil) {
+    const viewRes = await supabase
+      .from('public_profiles')
+      .select(viewSelect)
+      .in('id', uniqueIds);
 
-  if (!viewRes.error && Array.isArray(viewRes.data)) {
-    for (const row of viewRes.data) {
-      if (row?.id) {
-        profileMap.set(row.id, {
-          id: row.id,
-          name: row.name ?? null,
-          ...(includeRole ? { role: row.role ?? null } : {}),
-        });
+    if (!viewRes.error && Array.isArray(viewRes.data)) {
+      for (const row of viewRes.data) {
+        if (row?.id) {
+          profileMap.set(row.id, {
+            id: row.id,
+            name: row.name ?? null,
+            ...(includeAvatar ? { avatar_url: row.avatar_url ?? null } : {}),
+            ...(includeRole ? { role: row.role ?? null } : {}),
+          });
+        }
       }
+      return profileMap;
     }
-    return profileMap;
+
+    if (isMissingRelationOrEmbedError(viewRes.error)) {
+      publicProfilesMissingUntil = Date.now() + PUBLIC_PROFILES_MISSING_TTL_MS;
+    }
   }
 
-  const baseSelect = includeRole ? 'id, name, role' : 'id, name';
+  const baseSelect = ['id', 'name', includeAvatar ? 'avatar_url' : null, includeRole ? 'role' : null]
+    .filter(Boolean)
+    .join(', ');
   const baseRes = await supabase
     .from('profiles')
     .select(baseSelect)
@@ -75,6 +109,7 @@ export async function fetchProfilesMapByIds(
         profileMap.set(row.id, {
           id: row.id,
           name: row.name ?? null,
+          ...(includeAvatar ? { avatar_url: row.avatar_url ?? null } : {}),
           ...(includeRole ? { role: row.role ?? null } : {}),
         });
       }

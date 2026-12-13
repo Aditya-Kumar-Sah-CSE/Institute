@@ -31,10 +31,12 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
   
   const router = useRouter();
   const pathname = usePathname();
-  const supabase = createClient();
+  const supabase = React.useMemo(() => createClient(), []);
 
   const [formData, setFormData] = useState({ email: '', password: '' });
   const redirectingRef = useRef(false);
+  const submittingRef = useRef(false);
+  const submitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (urlError) {
@@ -53,7 +55,8 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
   useEffect(() => {
     let cancelled = false;
 
-    supabase.auth.getUser().then(({ data: { user }, error: userError }) => {
+    supabase.auth.getSession().then(({ data: { session }, error: userError }) => {
+      const user = session?.user ?? null;
       if (cancelled) return;
       if (userError || !user) return;
 
@@ -69,8 +72,12 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
 
     return () => {
       cancelled = true;
+      if (submitTimeoutRef.current) {
+        clearTimeout(submitTimeoutRef.current);
+        submitTimeoutRef.current = null;
+      }
     };
-  }, [baseUrl, pathname, router, supabase.auth]);
+  }, [baseUrl, pathname, router, supabase]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
@@ -78,9 +85,19 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
 
   async function handleSubmit(e?: React.FormEvent | React.KeyboardEvent) {
     if (e) e.preventDefault();
+    if (submittingRef.current || isLoading || redirectingRef.current) return;
+    submittingRef.current = true;
     setIsLoading(true);
     setError('');
     setResendMessage(null);
+    if (submitTimeoutRef.current) clearTimeout(submitTimeoutRef.current);
+    submitTimeoutRef.current = setTimeout(() => {
+      if (!redirectingRef.current) {
+        submittingRef.current = false;
+        setIsLoading(false);
+        setError('Sign in is taking longer than expected. Please try again.');
+      }
+    }, 15000);
 
     const form = new FormData();
     form.append('email', formData.email);
@@ -89,10 +106,32 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
       form.append('baseUrl', baseUrl);
     }
 
-    const result = await signIn(form);
-    if (result?.error) {
-      setError(result.error);
+    try {
+      const result = await signIn(form);
+      if (result?.error) {
+        setError(result.error);
+        submittingRef.current = false;
+        setIsLoading(false);
+      } else if (result?.redirectTo) {
+        redirectingRef.current = true;
+        router.replace(result.redirectTo);
+        window.setTimeout(() => {
+          submittingRef.current = false;
+          setIsLoading(false);
+        }, 8000);
+      } else {
+        submittingRef.current = false;
+        setIsLoading(false);
+      }
+    } catch {
+      setError('Unable to sign in right now. Please try again.');
+      submittingRef.current = false;
       setIsLoading(false);
+    } finally {
+      if (submitTimeoutRef.current) {
+        clearTimeout(submitTimeoutRef.current);
+        submitTimeoutRef.current = null;
+      }
     }
   }
 
@@ -225,9 +264,23 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
             </div>
           </div>
 
-          <Button type="button" fullWidth isLoading={isLoading} size="lg" onClick={() => handleSubmit()}>
+          <Button type="button" fullWidth isLoading={isLoading} size="lg" data-no-global-loader="true" onClick={() => handleSubmit()}>
             Sign In
           </Button>
+
+          <div className="auth-divider" aria-hidden="true">
+            <span>or</span>
+          </div>
+
+          <button
+            type="button"
+            disabled
+            aria-disabled="true"
+            className="auth-oauth-disabled"
+            title="Google Sign-In is currently disabled"
+          >
+            Google Sign-In — Coming Soon
+          </button>
         </div>
 
         <div className="auth-footer">

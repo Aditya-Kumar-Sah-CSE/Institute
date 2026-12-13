@@ -1,15 +1,29 @@
 'use client';
 
-import React from 'react';
-import SmartAgentDrawer from './SmartAgentDrawer';
+import React, { useEffect, useState } from 'react';
+import dynamic from 'next/dynamic';
+import { useSmartAgentSession } from '../context/SmartAgentSessionContext';
+
+const DynamicSmartAgentDrawer = dynamic(() => import('./SmartAgentDrawer'), {
+  ssr: false,
+});
 
 /**
  * Smart Agent Provider component:
- * Mounts SmartAgentDrawer globally.
- * The floating UI button has been removed since Smart Agent is accessible directly from the Navbar.
+ * Lazily downloads and mounts SmartAgentDrawer only once opened.
  */
 export default function FloatingAgentButton() {
-  return <SmartAgentDrawer />;
+  const { isOpen } = useSmartAgentSession();
+  const [hasOpened, setHasOpened] = useState(false);
+
+  useEffect(() => {
+    if (isOpen && !hasOpened) {
+      setHasOpened(true);
+    }
+  }, [isOpen, hasOpened]);
+
+  if (!hasOpened) return null;
+  return <DynamicSmartAgentDrawer />;
 }
 
 

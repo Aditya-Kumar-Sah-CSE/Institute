@@ -42,8 +42,13 @@ function GlobalButtonLoadingHandlerInner() {
   };
 
   const triggerGlow = (element: HTMLElement) => {
-    // Avoid double animation or triggering on disabled elements
-    if (element.classList.contains('premium-loading-active') || (element as any).disabled) {
+    // Avoid double animation or triggering on disabled / opt-out elements
+    if (
+      element.classList.contains('premium-loading-active') ||
+      (element as any).disabled ||
+      element.hasAttribute('data-no-global-loader') ||
+      element.getAttribute('aria-busy') === 'true'
+    ) {
       return;
     }
 

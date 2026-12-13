@@ -124,3 +124,16 @@ export async function markBadgesSeen(userBadgeIds: string[]) {
     .in('id', userBadgeIds)
     .eq('user_id', user.id);
 }
+
+export async function syncDailyStreakAction(): Promise<{
+  streakDays: number;
+  totalActiveDays: number;
+  awardedToday: boolean;
+}> {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  if (!user) {
+    return { streakDays: 0, totalActiveDays: 0, awardedToday: false };
+  }
+  return updateStreak(user.id);
+}

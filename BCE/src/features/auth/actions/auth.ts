@@ -45,7 +45,7 @@ async function resolveSiteUrl(): Promise<string> {
 
 export async function signUp(formData: FormData) {
   const name = formData.get('name') as string;
-  const email = formData.get('email') as string;
+  const email = String(formData.get('email') || '').trim().toLowerCase();
   const password = formData.get('password') as string;
   const institute_id = (formData.get('institute_id') as string) || '';
   const graduation_period = (formData.get('graduation_period') as string) || '';
@@ -193,7 +193,7 @@ export async function resendVerificationEmail(email: string) {
 export async function signIn(formData: FormData) {
   const supabase = await createClient();
 
-  const email = formData.get('email') as string;
+  const email = String(formData.get('email') || '').trim().toLowerCase();
   const password = formData.get('password') as string;
 
   if (!email || !password) {
@@ -223,11 +223,15 @@ export async function signIn(formData: FormData) {
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
         const adminSupabase = await createAdminClient();
-        await adminSupabase.from('profiles').update({
-          is_verified: true,
-          last_login_at: new Date().toISOString()
-        }).eq('id', data.user.id);
-        const { data: profile } = await adminSupabase.from('profiles').select('role').eq('id', data.user.id).single();
+        const { data: profile } = await adminSupabase
+          .from('profiles')
+          .update({
+            is_verified: true,
+            last_login_at: new Date().toISOString()
+          })
+          .eq('id', data.user.id)
+          .select('role')
+          .maybeSingle();
         if (profile?.role) role = profile.role;
       } catch (err) {
         console.error('[signIn] Admin client error:', err);
@@ -236,11 +240,15 @@ export async function signIn(formData: FormData) {
 
     if (!role) {
       try {
-        await supabase.from('profiles').update({
-          is_verified: true,
-          last_login_at: new Date().toISOString()
-        }).eq('id', data.user.id);
-        const { data: profile } = await supabase.from('profiles').select('role').eq('id', data.user.id).single();
+        const { data: profile } = await supabase
+          .from('profiles')
+          .update({
+            is_verified: true,
+            last_login_at: new Date().toISOString()
+          })
+          .eq('id', data.user.id)
+          .select('role')
+          .maybeSingle();
         if (profile?.role) role = profile.role;
       } catch (err) {
         console.error('[signIn] User client error:', err);
@@ -255,8 +263,7 @@ export async function signIn(formData: FormData) {
     }
   }
 
-  revalidatePath('/', 'layout');
-  redirect(redirectUrl);
+  return { redirectTo: redirectUrl };
 }
 
 export async function signOut() {

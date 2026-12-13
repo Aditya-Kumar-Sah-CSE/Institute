@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect } from 'react';
 import Card from '@/components/ui/Card';
-import { Play, Plus, X, Check } from 'lucide-react';
+import { ArrowRight, Play } from 'lucide-react';
 import FocusModeWindow from './FocusModeWindow';
 import Modal from '@/components/ui/Modal';
 import { useRouter } from 'next/navigation';
@@ -11,21 +11,31 @@ import { usePremiumAlert } from '../hooks/usePremiumAlert';
 import {
   getActiveRoutine,
   getDueRoutineTask,
-  isRoutineOverdue,
   sortRoutinesByTime,
   formatTime12h,
   formatMinsToHm,
+  timeSlotToMinutes,
   type RoutineSlot,
   type CompletionRecord,
 } from '../utils/routineSelection';
 import { fetchDeduplicated } from '../utils/fetchDeduplicated';
 
-export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any }) {
+export default function AddGoalDashboardCard({
+  initialGoal,
+  initialActiveSession,
+  initialRoutines,
+  initialCompletions,
+}: {
+  initialGoal: any;
+  initialActiveSession?: any;
+  initialRoutines?: any[];
+  initialCompletions?: any[];
+}) {
   const { alert: premiumAlert, AlertComponent } = usePremiumAlert();
   const router = useRouter();
   const [goal, setGoal] = useState<any>(initialGoal);
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const [activeSession, setActiveSession] = useState<any>(null);
+  const [activeSession, setActiveSession] = useState<any>(initialActiveSession ?? null);
 
   // Form State
   const [goalText, setGoalText] = useState('');
@@ -36,9 +46,10 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
   const [isSaving, setIsSaving] = useState(false);
   const [autoStartFocus, setAutoStartFocus] = useState(false);
   const [timeLeftStr, setTimeLeftStr] = useState('');
-  const [routines, setRoutines] = useState<any[]>([]);
-  const [currentRoutineTask, setCurrentRoutineTask] = useState<any>(null);
-  const [completions, setCompletions] = useState<any[]>([]);
+  const [routines, setRoutines] = useState<any[]>(initialRoutines ?? []);
+  const [completions, setCompletions] = useState<any[]>(initialCompletions ?? []);
+  const [routineClock, setRoutineClock] = useState<Date | null>(null);
+  const [routinesLoaded, setRoutinesLoaded] = useState(initialRoutines !== undefined);
 
   // Sync / Prefill form fields when modal opens or goal updates
   useEffect(() => {
@@ -92,35 +103,55 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
   };
 
   useEffect(() => {
-    // Check if there's a cached running session on mount
-    fetchDeduplicated('/api/goals/sessions?active=true')
-      .then(data => {
-         if (data.sessions && data.sessions.length > 0) {
+    const controller = new AbortController();
+    const hasHydratedGoalData =
+      initialActiveSession !== undefined &&
+      initialRoutines !== undefined &&
+      initialCompletions !== undefined;
+
+    if (initialActiveSession !== undefined) {
+      setActiveSession(validateActiveSession(initialActiveSession));
+    }
+
+    if (hasHydratedGoalData) {
+      return () => controller.abort();
+    }
+
+    if (initialActiveSession === undefined) {
+      fetchDeduplicated('/api/goals/sessions?active=true', 5000, { signal: controller.signal })
+        .then(data => {
+          if (data.sessions && data.sessions.length > 0) {
             setActiveSession(validateActiveSession(data.sessions[0]));
-         } else {
+          } else {
             setActiveSession(null);
-         }
-      })
-      .catch(() => {});
+          }
+        })
+        .catch(() => {});
+    }
 
-    // Fetch routines to show current scheduled task
-    fetchDeduplicated('/api/goals/routines')
-      .then(data => {
-         if (data.routines) {
-           setRoutines(data.routines);
-         }
-      })
-      .catch(() => {});
+    if (initialRoutines === undefined) {
+      fetchDeduplicated('/api/goals/routines', 5000, { signal: controller.signal })
+        .then(data => {
+          if (data.routines) {
+            setRoutines(data.routines);
+          }
+        })
+        .catch(() => {})
+        .finally(() => setRoutinesLoaded(true));
+    }
 
-    // Fetch daily completions
-    fetchDeduplicated('/api/goals/routines/completions')
-      .then(data => {
-         if (data.completions) {
-           setCompletions(data.completions);
-         }
-      })
-      .catch(() => {});
-  }, []);
+    if (initialCompletions === undefined) {
+      fetchDeduplicated('/api/goals/routines/completions', 5000, { signal: controller.signal })
+        .then(data => {
+          if (data.completions) {
+            setCompletions(data.completions);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => controller.abort();
+  }, [initialActiveSession, initialRoutines, initialCompletions]);
 
   // Listen for custom event to open modal from outside (like PinnedGoalAlert)
   useEffect(() => {
@@ -155,24 +186,6 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
     return () => window.removeEventListener('goal-update', handleUpdate);
   }, []);
 
-  // Update active routine task based on clock time (shared logic)
-  useEffect(() => {
-    if (!routines.length) {
-      setCurrentRoutineTask(null);
-      return;
-    }
-
-    const updateActiveTask = () => {
-      const active = getActiveRoutine(routines as RoutineSlot[]);
-      setCurrentRoutineTask(active);
-    };
-
-    updateActiveTask();
-    const interval = setInterval(updateActiveTask, 15000); // check every 15 seconds
-    return () => clearInterval(interval);
-  }, [routines]);
-
-
   // Update countdown timer inline on dashboard card
   useEffect(() => {
     if (!activeSession) {
@@ -194,7 +207,7 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
             currentProgress = parsed.progress;
           }
         }
-      } catch (e) {}
+      } catch {}
       
       const remaining = Math.max(0, totalSeconds - currentProgress);
       const mins = Math.floor(remaining / 60).toString().padStart(2, '0');
@@ -206,6 +219,13 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
     const interval = setInterval(updateCountdown, 1000);
     return () => clearInterval(interval);
   }, [activeSession]);
+
+  useEffect(() => {
+    const updateClock = () => setRoutineClock(new Date());
+    updateClock();
+    const interval = window.setInterval(updateClock, 30_000);
+    return () => window.clearInterval(interval);
+  }, []);
 
   const handleSaveGoal = async () => {
     let finalMins = parseInt(durationInput) || durationMins || 30;
@@ -235,7 +255,7 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
             window.dispatchEvent(new CustomEvent('goal-update'));
          }
       }
-    } catch(e) {
+    } catch {
       premiumAlert('Failed to save new goal configuration.', 'Error', 'error');
     } finally {
       setIsSaving(false);
@@ -256,7 +276,7 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
       } else {
          window.dispatchEvent(new CustomEvent('goal-update'));
       }
-    } catch(e) {}
+    } catch {}
   };
 
   const handleStartRoutineFocus = async (task: any) => {
@@ -268,7 +288,7 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
            goal_id: goal?.id || null,
            task_id: task.id || task.time_slot,
            task_name: task.task_name,
-           duration_mins: 30
+           duration_mins: Number(task.duration_mins) || 30
          })
       });
       const data = await res.json();
@@ -282,7 +302,7 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
       } else {
          window.dispatchEvent(new CustomEvent('goal-update'));
       }
-    } catch(e) {}
+    } catch {}
   };
 
   const handleDurationChange = (val: string) => {
@@ -307,81 +327,81 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
     completions as CompletionRecord[]
   );
   const allRoutinesDone = routines.length > 0 && !dueTask;
-
-  let isOverdue = false;
-  let statusText = 'Pending';
-  if (dueTask) {
-    isOverdue = isRoutineOverdue(dueTask, routines as RoutineSlot[]);
-    statusText = isOverdue ? 'Overdue' : 'Scheduled';
-  }
-
-  const taskIdx = dueTask ? sortedRoutines.indexOf(dueTask) : -1;
-
-  const handleCardClick = () => {
-    router.push('/code-arena/goals');
-  };
+  const displayedRoutine = dueTask || (routineClock ? getActiveRoutine(routines as RoutineSlot[], routineClock) : sortedRoutines[0] || null);
+  const taskIdx = displayedRoutine ? sortedRoutines.indexOf(displayedRoutine) : -1;
+  const nextRoutine = displayedRoutine && taskIdx >= 0 ? sortedRoutines[(taskIdx + 1) % sortedRoutines.length] : null;
+  const routineStartMins = displayedRoutine ? timeSlotToMinutes(displayedRoutine.time_slot) : 0;
+  const routineEndMins = nextRoutine ? timeSlotToMinutes(nextRoutine.time_slot) : routineStartMins;
+  const routineEndComparable = routineEndMins <= routineStartMins ? routineEndMins + 1440 : routineEndMins;
+  const routineDurationMins = displayedRoutine ? routineEndComparable - routineStartMins : 0;
+  const nowMins = routineClock ? routineClock.getHours() * 60 + routineClock.getMinutes() : null;
+  const firstRoutineMins = sortedRoutines.length ? timeSlotToMinutes(sortedRoutines[0].time_slot) : 0;
+  const isOvernightActive = Boolean(displayedRoutine && taskIdx === sortedRoutines.length - 1 && nowMins !== null && nowMins < firstRoutineMins);
+  const comparableNowMins = nowMins === null ? null : isOvernightActive ? nowMins + 1440 : nowMins;
+  const routineStatus = allRoutinesDone
+    ? 'Completed'
+    : !dueTask || comparableNowMins === null || comparableNowMins < routineStartMins
+      ? 'Upcoming'
+      : comparableNowMins >= routineStartMins && comparableNowMins < routineEndComparable
+        ? 'Ongoing'
+        : 'Overdue';
 
   return (
     <>
-      <div 
-        onClick={handleCardClick}
-        style={{ textDecoration: 'none', cursor: 'pointer' }} 
-        title={activeSession ? "Resume Focus Session" : "Manage Daily Routine"}
-      >
-        <Card variant="glass" padding="lg" className="stat-card stat-card--centered hover-lift">
-          <div suppressHydrationWarning className="stat-card-icon" style={{ background: 'transparent', borderRadius: 0 }}>
-            <img
-              src="https://api.iconify.design/fluent-color/clock-24.svg"
-              alt="Daily Routine"
-              width={44}
-              height={44}
-              style={{ objectFit: 'contain' }}
-            />
+      <Card variant="glass" padding="lg" className="stat-card dashboard-primary-card dashboard-routine-card">
+        <div className="dashboard-primary-header">
+          <div className="stat-card-icon dashboard-primary-icon">
+            <img src="https://api.iconify.design/fluent-color/clock-24.svg" alt="" width={38} height={38} />
           </div>
-          <div className="stat-card-content">
-            <div className="stat-card-value" style={{ color: 'var(--neon-cyan)', fontSize: '1.15rem', fontWeight: 800, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
-              {activeSession ? (
-                <div style={{ width: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-                   <span style={{ fontSize: '13px', overflow: 'hidden', textOverflow: 'ellipsis', color: 'var(--text-main)' }}>{activeSession.task_name || 'Active Focus'}</span>
-                   <span style={{ fontSize: '10px', fontWeight: 800, color: 'var(--neon-cyan)', marginTop: '2px', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '3px' }}>
-                      ⏱️ {timeLeftStr || '00:00'} remaining
-                   </span>
-                </div>
-              ) : routines.length > 0 ? (
-                dueTask ? (
-                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'center', textAlign: 'center' }}>
-                    <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-                      <span style={{ fontSize: '13.5px', fontWeight: 700, color: 'var(--text-main)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '100%' }}>
-                        {dueTask.task_name}
-                      </span>
-                    </div>
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '2px', fontSize: '9.5px', color: 'var(--text-muted)', alignItems: 'center', textAlign: 'center' }}>
-                      <span>Task {taskIdx + 1} of {sortedRoutines.length}</span>
-                      <span style={{ color: isOverdue ? 'var(--neon-magenta)' : 'var(--neon-cyan)', fontWeight: 'bold' }}>
-                        {formatTime12h(dueTask.time_slot)} &bull; {statusText}
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '2px', alignItems: 'center', textAlign: 'center' }}>
-                    <span style={{ fontSize: '13px', color: 'var(--neon-lime)', fontWeight: 'bold', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '4px' }}>
-                      <Check size={14} /> Routine Completed
-                    </span>
-                    <span style={{ fontSize: '9px', color: 'var(--text-muted)' }}>All routines completed today!</span>
-                  </div>
-                )
-              ) : (
-                <div style={{ fontSize: '1.1rem', fontWeight: 800, color: 'var(--neon-cyan)', textAlign: 'center', width: '100%' }}>
-                  Set Routine
-                </div>
-              )}
+          <div className="dashboard-primary-heading">
+            <div className="dashboard-primary-title-row">
+              <h2 className="dashboard-primary-title"> Routine</h2>
+              <span className={`dashboard-routine-status dashboard-routine-status--${(activeSession ? 'Ongoing' : routineStatus).toLowerCase()}`}>
+                {activeSession ? 'Ongoing' : routineStatus}
+              </span>
             </div>
-            <div className="text-secondary stat-card-label" style={{ textAlign: 'center', width: '100%' }}>
-              {activeSession ? "Active Session" : routines.length > 0 ? (dueTask ? "Scheduled Routine" : "Daily Routine") : "Daily Routine"}
-            </div>
+            <p className="dashboard-primary-name" title={activeSession?.task_name || displayedRoutine?.task_name || undefined}>
+              {activeSession ? activeSession.task_name || 'Focus session' : displayedRoutine?.task_name || (routinesLoaded ? 'No routine scheduled' : 'Loading saved routine…')}
+            </p>
           </div>
-        </Card>
-      </div>
+        </div>
+
+        {activeSession ? (
+          <div className="dashboard-primary-detail">
+            <span>Active focus session</span>
+            <p>{timeLeftStr || '00:00'} remaining</p>
+          </div>
+        ) : displayedRoutine ? (
+          <>
+            <div className="dashboard-routine-task-count">Task {taskIdx >= 0 ? taskIdx + 1 : sortedRoutines.length} of {sortedRoutines.length}</div>
+            <div className="dashboard-routine-times">
+              <div><span>Start</span><strong>{formatTime12h(displayedRoutine.time_slot)}</strong></div>
+              <div><span>End</span><strong>{formatTime12h(nextRoutine?.time_slot || displayedRoutine.time_slot)}</strong></div>
+              <div><span>Duration</span><strong>{formatMinsToHm(routineDurationMins || 1440)}</strong></div>
+            </div>
+            <div className="dashboard-primary-detail">
+              <span>{routineStatus === 'Completed' ? "Today's routine" : ''}</span>
+              <p>{routineStatus === 'Completed' ? 'All scheduled tasks are complete for today.' : ''}</p>
+            </div>
+          </>
+        ) : (
+          <div className="dashboard-primary-detail">
+            <span>{routinesLoaded ? 'No saved schedule' : 'Loading saved schedule'}</span>
+            <p>{routinesLoaded ? 'Create a daily routine to see its next task and time window here.' : 'Checking your saved routine and scheduled times.'}</p>
+          </div>
+        )}
+
+        <div className="dashboard-primary-footer">
+          <span>{routines.length ? `${routines.length} scheduled tasks` : 'Build a daily schedule'}</span>
+          {activeSession ? (
+            <Link href="/code-arena/goals" className="dashboard-continue-btn dashboard-continue-btn--routine">Resume Focus <Play size={13} fill="currentColor" /></Link>
+          ) : dueTask && routineStatus !== 'Upcoming' ? (
+            <button type="button" className="dashboard-continue-btn dashboard-continue-btn--routine" onClick={() => void handleStartRoutineFocus({ ...dueTask, duration_mins: routineDurationMins })}>Start Task <Play size={13} fill="currentColor" /></button>
+          ) : (
+            <Link href="/code-arena/goals" className="dashboard-continue-btn dashboard-continue-btn--routine">{routines.length ? 'View Routine' : 'Set Routine'} <ArrowRight size={13} /></Link>
+          )}
+        </div>
+      </Card>
 
       <Modal isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} title="Create Learning Goal" size="md">
          <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
@@ -420,9 +440,9 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
                            style={{
                               padding: '4px 10px',
                               borderRadius: '12px',
-                              border: durationMins === v ? '1px solid var(--neon-cyan)' : '1px solid var(--glass-border)',
-                              background: durationMins === v ? 'rgba(6, 182, 212, 0.15)' : 'transparent',
-                              color: durationMins === v ? 'var(--neon-cyan)' : 'var(--text-muted)',
+                              border: durationMins === v ? '1px solid var(--primary)' : '1px solid var(--border)',
+                              background: durationMins === v ? 'var(--subtle-green)' : 'transparent',
+                              color: durationMins === v ? 'var(--primary)' : 'var(--muted-foreground)',
                               fontSize: '11px',
                               fontWeight: 600,
                               cursor: 'pointer',
@@ -457,13 +477,13 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
             </div>
 
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: '10px' }}>
-               <Link href="/code-arena/goals" style={{ fontSize: '12px', color: 'var(--neon-cyan)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 650 }}>
+               <Link href="/code-arena/goals" style={{ fontSize: '12px', color: 'var(--primary)', textDecoration: 'none', display: 'flex', alignItems: 'center', gap: '4px', fontWeight: 650 }}>
                   🕐 View All Goals →
                </Link>
                
                <div style={{ display: 'flex', gap: '12px' }}>
-                  <button onClick={() => setIsModalOpen(false)} style={{ padding: '10px 20px', borderRadius: '8px', background: 'rgba(255,255,255,0.1)', color: 'var(--text-main)', border: 'none', fontWeight: 'bold', cursor: 'pointer' }}>Cancel</button>
-                  <button onClick={handleSaveGoal} disabled={!goalText || isSaving} style={{ padding: '10px 20px', borderRadius: '8px', background: 'var(--neon-cyan)', color: '#000', border: 'none', fontWeight: 'bold', cursor: 'pointer', opacity: (!goalText || isSaving) ? 0.5 : 1 }}>
+                  <button onClick={() => setIsModalOpen(false)} style={{ padding: '10px 20px', borderRadius: '8px', background: 'var(--secondary)', color: 'var(--foreground)', border: '1px solid var(--border)', fontWeight: 'bold', cursor: 'pointer' }}>Cancel</button>
+                  <button onClick={handleSaveGoal} disabled={!goalText || isSaving} style={{ padding: '10px 20px', borderRadius: '8px', background: 'var(--primary)', color: 'var(--primary-foreground)', border: 'none', fontWeight: 'bold', cursor: 'pointer', opacity: (!goalText || isSaving) ? 0.5 : 1 }}>
                      {isSaving ? 'Saving...' : 'Set Goal'}
                   </button>
                </div>
@@ -495,5 +515,3 @@ export default function AddGoalDashboardCard({ initialGoal }: { initialGoal: any
     </>
   );
 }
-
-// formatTime12h and formatMinsToHm are now imported from '../utils/routineSelection'
