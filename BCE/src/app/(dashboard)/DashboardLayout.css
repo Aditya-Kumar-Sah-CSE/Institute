@@ -148,7 +148,7 @@ body.sidebar-is-collapsed:not(.agent-drawer-open):not(.mentor-drawer-open) .side
 
 /* Primary Student Dashboard: 4 cards in 1 row on desktop, 1 card per row on mobile, below Live Updates & Mascot Hub */
 .dashboard-main-container > .dashboard-stats-grid,
-.dashboard-stats-grid--cards {
+.dashboard-stats-grid.dashboard-stats-grid--cards {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--space-md);
@@ -226,7 +226,7 @@ body.sidebar-is-collapsed:not(.agent-drawer-open):not(.mentor-drawer-open) .side
   }
 
   .dashboard-main-container > .dashboard-stats-grid,
-  .dashboard-stats-grid--cards {
+  .dashboard-stats-grid.dashboard-stats-grid--cards {
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: var(--space-sm);
   }
@@ -796,7 +796,7 @@ body.sidebar-is-collapsed:not(.agent-drawer-open):not(.mentor-drawer-open) .side
   }
 
   .dashboard-main-container > .dashboard-stats-grid,
-  .dashboard-stats-grid--cards {
+  .dashboard-stats-grid.dashboard-stats-grid--cards {
     grid-template-columns: minmax(0, 1fr);
     grid-auto-rows: minmax(260px, auto);
     gap: 12px;
@@ -819,7 +819,7 @@ body.sidebar-is-collapsed:not(.agent-drawer-open):not(.mentor-drawer-open) .side
   }
 
   .dashboard-main-container > .dashboard-stats-grid,
-  .dashboard-stats-grid--cards {
+  .dashboard-stats-grid.dashboard-stats-grid--cards {
     display: grid;
     grid-template-columns: minmax(0, 1fr);
     gap: 12px;

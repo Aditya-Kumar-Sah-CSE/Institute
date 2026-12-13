@@ -116,7 +116,7 @@ export default function DashboardContestCard() {
   }, [contests.length]);
 
   const contest = contests[index] || null;
-  const maxContestTitleChars = 40;
+  const maxContestTitleChars = 50;
   const contestTitleCharacters = Array.from(contest?.title || '');
   const contestTitleLabel =
     contestTitleCharacters.length > maxContestTitleChars

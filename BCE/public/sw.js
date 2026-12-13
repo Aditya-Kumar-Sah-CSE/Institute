@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'debuggerzz-v3';
+const CACHE_VERSION = 'debuggerzz-v4';
 const CACHE_STATIC = `debuggerzz-static-${CACHE_VERSION}`;
 const CACHE_COURSE = `debuggerzz-course-${CACHE_VERSION}`;
 const CACHE_MEDIA = `debuggerzz-media-${CACHE_VERSION}`;
@@ -133,50 +133,24 @@ self.addEventListener('fetch', (event) => {
       return;
     }
 
-    // 4B. Other HTML Navigations -> Navigation Preload / Fast Network-First with Cache Fallback
+    // 4B. Other HTML Navigations -> Network-First (never return stale pre-deploy HTML when online)
     event.respondWith(
       (async () => {
         try {
-          // Check for preloaded response
           const preloadResponse = await event.preloadResponse;
-          if (preloadResponse) {
+          if (preloadResponse && preloadResponse.status === 200) {
             const cache = await caches.open(CACHE_STATIC);
             cache.put(event.request, preloadResponse.clone());
             return preloadResponse;
           }
 
-          // Race network fetch against a 400ms timeout for slow mobile connections
-          const controller = new AbortController();
-          const fetchPromise = fetch(event.request, { signal: controller.signal })
-            .then(async (networkRes) => {
-              if (networkRes && networkRes.status === 200) {
-                const cache = await caches.open(CACHE_STATIC);
-                cache.put(event.request, networkRes.clone());
-              }
-              return networkRes;
-            });
-
-          let timeoutId = null;
-          const timeoutPromise = new Promise((_, reject) => {
-            timeoutId = setTimeout(() => reject(new Error('SW_NAV_TIMEOUT')), 400);
-          });
-
-          try {
-            const networkRes = await Promise.race([fetchPromise, timeoutPromise]);
-            if (timeoutId) clearTimeout(timeoutId);
-            return networkRes;
-          } catch (err) {
-            if (timeoutId) clearTimeout(timeoutId);
-            // Network was slow or offline: try cache fallback
-            const cached = await caches.match(event.request);
-            if (cached) {
-              return cached;
-            }
-            // If not cached, await original fetch without timeout
-            return await fetchPromise;
+          const networkRes = await fetch(event.request);
+          if (networkRes && networkRes.status === 200) {
+            const cache = await caches.open(CACHE_STATIC);
+            cache.put(event.request, networkRes.clone());
           }
-        } catch (fetchErr) {
-          // Final fallback: check cache or return offline screen
+          return networkRes;
+        } catch {
           const cached = await caches.match(event.request);
           if (cached) return cached;
 
