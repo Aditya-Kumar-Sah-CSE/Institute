@@ -584,27 +584,28 @@ export default function DashboardCompanionHub({
         {/* RIGHT FLOATING WING */}
         <div className="companion-wing companion-wing--right">
           <Link
-            href="/notices"
-            className="companion-mini-pill companion-mini-pill--notices companion-float-pos-1"
-            title="View all global & course notices"
-            onMouseEnter={() => setHoveredTile('notices')}
-            onMouseLeave={() => setHoveredTile(null)}
-          >
-            <BellRing size={13} />
-            <span className="companion-mini-label">Notice</span>
-            <span className="companion-mini-count">{noticesCount}</span>
-            <ArrowUpRight size={12} className="companion-mini-arrow" />
-          </Link>
-
-          <Link
             href="/profile"
-            className="companion-mini-pill companion-mini-pill--rose companion-float-pos-2"
+            className="companion-mini-pill companion-mini-pill--profile companion-float-pos-1"
             title="View your student profile"
             onMouseEnter={() => setHoveredTile('profile')}
             onMouseLeave={() => setHoveredTile(null)}
           >
             <User size={13} />
             <span className="companion-mini-label">Profile</span>
+            <ArrowUpRight size={12} className="companion-mini-arrow" />
+          </Link>
+
+          <Link
+            href="/notices"
+            className="companion-mini-pill companion-mini-pill--notices companion-float-pos-2"
+            title="View all global & course notices"
+            onMouseEnter={() => setHoveredTile('notices')}
+            onMouseLeave={() => setHoveredTile(null)}
+          >
+            {noticesCount > 0 && <span className="companion-live-dot" aria-hidden="true" />}
+            <BellRing size={13} />
+            <span className="companion-mini-label">Notice</span>
+            <span className="companion-mini-count">{noticesCount}</span>
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
 
