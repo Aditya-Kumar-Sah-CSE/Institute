@@ -32,7 +32,7 @@ export default async function CodeArenaPage() {
   ] = await Promise.all([
     supabase
       .from('coding_battles')
-      .select('id, title, description, status, start_time, end_time, duration_minutes, creator_role, join_code, visibility, created_by, created_at, max_participants, organizer_name, organizer_logo, coding_battle_problems(count), coding_battle_participants(count)')
+      .select('id, title, description, status, start_time, end_time, duration_minutes, creator_role, join_code, visibility, created_by, created_at, max_participants, team_mode, min_team_size, max_team_size, host_mode, scoring_mode, organizer_name, organizer_logo, coding_battle_problems(count), coding_battle_participants(count)')
       .order('created_at', { ascending: false })
       .limit(50),
     supabase

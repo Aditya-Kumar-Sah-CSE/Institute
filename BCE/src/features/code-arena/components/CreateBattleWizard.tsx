@@ -34,6 +34,7 @@ import type {
   InternalSourceKind,
 } from '../lib/internalSources';
 import type { PlatformName } from '@/lib/coding-platforms/types';
+import { resolveBattleParticipationMode } from '@/features/code-arena/lib/battleConfig';
 
 type ImportedProblem = {
   id: string;
@@ -98,9 +99,10 @@ export default function CreateBattleWizard({
   const [visibility, setVisibility] = useState<'CODE' | 'BATCH' | 'PRIVATE'>(initialBattle?.visibility || 'CODE');
   const [selectedBatchId, setSelectedBatchId] = useState<string>(initialBattle?.batch_id || batches[0]?.id || '');
   const [maxParticipants, setMaxParticipants] = useState<number>(initialBattle?.max_participants || 25);
-  const [teamMode, setTeamMode] = useState<boolean>(initialBattle?.team_mode || false);
-  const [minTeamSize, setMinTeamSize] = useState<number>(initialBattle?.min_team_size || 1);
-  const [maxTeamSize, setMaxTeamSize] = useState<number>(initialBattle?.max_team_size || 1);
+  const initialParticipation = resolveBattleParticipationMode(initialBattle);
+  const [teamMode, setTeamMode] = useState<boolean>(initialParticipation.isTeamBattle);
+  const [minTeamSize, setMinTeamSize] = useState<number>(initialParticipation.minTeamSize);
+  const [maxTeamSize, setMaxTeamSize] = useState<number>(initialParticipation.maxTeamSize);
   const [isScheduled, setIsScheduled] = useState<boolean>(initialBattle?.status === 'SCHEDULED' || !!initialBattle?.start_time);
   const [scheduledStartTime, setScheduledStartTime] = useState<string>(formatDateTimeLocal(initialBattle?.start_time));
   const [organizerName, setOrganizerName] = useState<string>(initialBattle?.organizer_name || '');
@@ -650,8 +652,8 @@ export default function CreateBattleWizard({
           problems: addedProblems.map((p) => ({ id: p.id, points: p.points })),
           maxParticipants,
           teamMode,
-          minTeamSize,
-          maxTeamSize,
+          minTeamSize: teamMode ? Math.max(1, Math.min(minTeamSize, Math.max(2, maxTeamSize))) : 1,
+          maxTeamSize: teamMode ? Math.max(2, maxTeamSize) : 1,
           scheduledStartTime: scheduledStartTimeIso,
           organizerName: organizerName.trim() || null,
           organizerLogo: organizerLogo.trim() || null,
@@ -1000,8 +1002,18 @@ export default function CreateBattleWizard({
                     type="checkbox"
                     id="team-mode-checkbox"
                     checked={teamMode}
-                    onChange={(e) => setTeamMode(e.target.checked)}
-                    style={{ width: '16px', height: '16px', accentColor: 'var(--neon-cyan)', cursor: 'pointer' }}
+                    onChange={(e) => {
+                      const enabled = e.target.checked;
+                      setTeamMode(enabled);
+                      if (enabled) {
+                        setMaxTeamSize((prev) => Math.max(2, prev || 4));
+                        setMinTeamSize((prev) => Math.max(1, prev || 1));
+                      } else {
+                        setMinTeamSize(1);
+                        setMaxTeamSize(1);
+                      }
+                    }}
+                    style={{ width: '16px', height: '16px', accentColor: 'var(--primary)', cursor: 'pointer' }}
                   />
                   <label htmlFor="team-mode-checkbox" style={{ fontSize: 'var(--text-xs)', fontWeight: 600, cursor: 'pointer', userSelect: 'none' }}>
                     Enable Team Play Mode (Students join as teams)
@@ -1027,14 +1039,20 @@ export default function CreateBattleWizard({
                           outline: 'none',
                         }}
                         value={minTeamSize}
-                        onChange={(e) => setMinTeamSize(Number(e.target.value))}
+                        onChange={(e) => {
+                          const nextMin = Math.max(1, Number(e.target.value) || 1);
+                          setMinTeamSize(nextMin);
+                          if (nextMin > maxTeamSize) {
+                            setMaxTeamSize(Math.max(2, nextMin));
+                          }
+                        }}
                       />
                     </div>
                     <div style={{ flex: '1 1 160px', minWidth: 0 }}>
                       <label style={{ display: 'block', fontSize: 'var(--text-xs)', fontWeight: 600, marginBottom: '6px' }}>Max Team Members</label>
                       <input
                         type="number"
-                        min={minTeamSize}
+                        min={Math.max(2, minTeamSize)}
                         style={{
                           width: '100%',
                           minWidth: 0,
@@ -1047,7 +1065,13 @@ export default function CreateBattleWizard({
                           outline: 'none',
                         }}
                         value={maxTeamSize}
-                        onChange={(e) => setMaxTeamSize(Number(e.target.value))}
+                        onChange={(e) => {
+                          const nextMax = Math.max(2, Number(e.target.value) || 2);
+                          setMaxTeamSize(nextMax);
+                          if (minTeamSize > nextMax) {
+                            setMinTeamSize(nextMax);
+                          }
+                        }}
                       />
                     </div>
                   </div>

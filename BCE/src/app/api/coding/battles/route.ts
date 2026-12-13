@@ -14,6 +14,7 @@ import {
   encodeBattleConfigDescription,
   hydrateBattleConfig,
   normalizeBattleConfig,
+  resolveBattleParticipationMode,
 } from '@/features/code-arena/lib/battleConfig';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
@@ -101,6 +102,28 @@ export async function POST(request: Request) {
       antiCheatConfig,
     } = body;
     const duration = Number(durationMinutes || 30);
+    const normalizedParticipation = resolveBattleParticipationMode({
+      teamMode,
+      minTeamSize: minTeamSize ?? 1,
+      maxTeamSize: teamMode ? (maxTeamSize ?? 4) : 1,
+    });
+    if (
+      Boolean(teamMode) &&
+      maxTeamSize !== undefined &&
+      Number.isFinite(Number(maxTeamSize)) &&
+      Number(maxTeamSize) < 2
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'INVALID_TEAM_SIZE',
+            message: 'Team battles require a maximum team size of at least 2 participants.',
+          },
+        },
+        { status: 400 }
+      );
+    }
     const competitiveConfig = normalizeBattleConfig({
       host_mode: hostMode ?? body.host_mode,
       scoring_mode: scoringMode ?? body.scoring_mode,
@@ -151,9 +174,9 @@ export async function POST(request: Request) {
       end_time: endTimeVal,
       created_by: user.id,
       max_participants: Number(maxParticipants || 25),
-      team_mode: Boolean(teamMode),
-      min_team_size: Number(minTeamSize || 1),
-      max_team_size: Number(maxTeamSize || 1),
+      team_mode: normalizedParticipation.teamMode,
+      min_team_size: normalizedParticipation.minTeamSize,
+      max_team_size: normalizedParticipation.maxTeamSize,
       organizer_name: organizerName?.trim() || null,
       organizer_logo: organizerLogo?.trim() || null,
       instructor_name: instructorName?.trim() || null,

@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import Alert from '@/components/ui/Alert';
 import { Users, User, Trophy, Clock, X, AlertCircle, ShieldCheck } from 'lucide-react';
+import { resolveBattleParticipationMode } from '@/features/code-arena/lib/battleConfig';
 
 interface BattleRegistrationModalProps {
   battle: any;
@@ -19,13 +20,28 @@ export default function BattleRegistrationModal({
   onClose,
   onSuccess,
 }: BattleRegistrationModalProps) {
-  const isTeamBattle = Boolean(battle?.team_mode);
+  const participation = resolveBattleParticipationMode(battle);
+  const isTeamBattle = participation.isTeamBattle;
   const [mode, setMode] = useState<'INDIVIDUAL' | 'TEAM'>(isTeamBattle ? 'TEAM' : 'INDIVIDUAL');
   const [teamName, setTeamName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  useEffect(() => {
+    setMode(isTeamBattle ? 'TEAM' : 'INDIVIDUAL');
+    if (!isTeamBattle) {
+      setTeamName('');
+    }
+    setError(null);
+  }, [battle?.id, isTeamBattle]);
+
   const handleRegister = async () => {
+    if (!isTeamBattle && mode === 'TEAM') {
+      setMode('INDIVIDUAL');
+      setTeamName('');
+      setError('Team registration is disabled for single-player battles.');
+      return;
+    }
     if (mode === 'TEAM' && isTeamBattle && !teamName.trim()) {
       setError('Please enter a team name to register.');
       return;
@@ -40,7 +56,8 @@ export default function BattleRegistrationModal({
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           joinCode: battle.join_code || battle.id,
-          teamName: mode === 'TEAM' ? teamName.trim() : null,
+          mode: isTeamBattle ? mode : 'INDIVIDUAL',
+          teamName: isTeamBattle && mode === 'TEAM' ? teamName.trim() : null,
         }),
       });
 
@@ -192,28 +209,49 @@ export default function BattleRegistrationModal({
 
             <button
               type="button"
-              onClick={() => setMode('TEAM')}
+              disabled={!isTeamBattle || loading}
+              aria-disabled={!isTeamBattle}
+              onClick={() => {
+                if (!isTeamBattle) return;
+                setMode('TEAM');
+              }}
               style={{
                 padding: '14px',
                 borderRadius: 'var(--radius-md)',
-                border: mode === 'TEAM' ? '2px solid var(--primary)' : '1px solid var(--border)',
-                background: mode === 'TEAM' ? 'var(--subtle-green)' : 'var(--card)',
-                color: mode === 'TEAM' ? 'var(--foreground)' : 'var(--muted-foreground)',
-                cursor: 'pointer',
+                border: mode === 'TEAM' && isTeamBattle ? '2px solid var(--primary)' : '1px solid var(--border)',
+                background: !isTeamBattle
+                  ? 'var(--secondary)'
+                  : mode === 'TEAM'
+                  ? 'var(--subtle-green)'
+                  : 'var(--card)',
+                color: !isTeamBattle
+                  ? 'var(--muted-foreground)'
+                  : mode === 'TEAM'
+                  ? 'var(--foreground)'
+                  : 'var(--muted-foreground)',
+                opacity: !isTeamBattle ? 0.5 : 1,
+                cursor: !isTeamBattle ? 'not-allowed' : 'pointer',
                 textAlign: 'center',
                 transition: 'border-color 0.2s ease, background-color 0.2s ease',
               }}
             >
-              <Users size={20} style={{ margin: '0 auto 6px auto', color: mode === 'TEAM' ? 'var(--primary)' : 'inherit' }} />
+              <Users size={20} style={{ margin: '0 auto 6px auto', color: mode === 'TEAM' && isTeamBattle ? 'var(--primary)' : 'inherit' }} />
               <div style={{ fontSize: '13px', fontWeight: 700 }}>Team Mode</div>
               <div style={{ fontSize: '11px', color: 'var(--muted-foreground)' }}>
-                {isTeamBattle ? 'Team battle enabled' : 'Form a squad'}
+                {isTeamBattle
+                  ? `${participation.minTeamSize}–${participation.maxTeamSize} members`
+                  : 'Disabled (Solo battle)'}
               </div>
             </button>
           </div>
+          {!isTeamBattle && (
+            <p style={{ margin: '8px 0 0', fontSize: '11.5px', color: 'var(--muted-foreground)' }}>
+              Team registration is disabled for this single-player battle.
+            </p>
+          )}
         </div>
 
-        {mode === 'TEAM' && (
+        {isTeamBattle && mode === 'TEAM' && (
           <div style={{ marginBottom: '20px' }}>
             <label style={{ display: 'block', fontSize: '12px', fontWeight: 700, marginBottom: '6px', color: 'var(--foreground)' }}>
               TEAM NAME <span style={{ color: 'var(--destructive)' }}>*</span>

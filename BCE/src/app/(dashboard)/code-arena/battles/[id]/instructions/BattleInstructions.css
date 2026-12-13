@@ -1,0 +1,123 @@
+.battle-instructions-page {
+  width: min(100%, 900px);
+  min-width: 0;
+  box-sizing: border-box;
+  margin: 0 auto;
+  padding: var(--space-xl) var(--space-md);
+  overflow-x: clip;
+}
+
+.battle-instructions-card {
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-color: var(--border);
+}
+
+.battle-instructions-title,
+.battle-instructions-description,
+.battle-instructions-rules,
+.battle-instructions-rules li,
+.battle-instructions-rules span,
+.battle-instructions-rules strong {
+  max-width: 100%;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+}
+
+.battle-instructions-header-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--space-sm);
+}
+
+.battle-instructions-title {
+  margin: 12px 0 6px;
+  font-size: var(--text-2xl);
+  line-height: 1.25;
+  color: var(--foreground);
+}
+
+.battle-instructions-description {
+  margin: var(--space-sm) 0;
+  white-space: pre-wrap;
+  line-height: 1.65;
+  color: var(--text-secondary);
+}
+
+.battle-instructions-metadata,
+.battle-instructions-actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--space-sm) var(--space-lg);
+  min-width: 0;
+}
+
+.battle-instructions-metadata {
+  margin: var(--space-md) 0 var(--space-lg);
+  padding: var(--space-sm) var(--space-md);
+  border-radius: var(--radius-md);
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--text-secondary);
+  font-size: var(--text-sm);
+}
+
+.battle-instructions-metadata > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.battle-instructions-rules {
+  display: grid;
+  gap: var(--space-md);
+  margin: 0;
+  padding-left: 22px;
+  line-height: 1.65;
+  color: var(--foreground);
+}
+
+.battle-instructions-rules li strong {
+  color: var(--primary);
+}
+
+.battle-instructions-status-note {
+  margin-top: var(--space-lg);
+  padding: 12px 14px;
+  border-radius: var(--radius-md);
+  background: var(--subtle-green);
+  border: 1px solid var(--subtle-green-border);
+  color: var(--foreground);
+  font-size: var(--text-sm);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.battle-instructions-actions {
+  margin-top: var(--space-lg);
+}
+
+@media (max-width: 640px) {
+  .battle-instructions-page {
+    padding: var(--space-md) var(--space-sm);
+  }
+
+  .battle-instructions-card {
+    padding: var(--space-md);
+  }
+
+  .battle-instructions-metadata {
+    gap: var(--space-sm);
+  }
+}
+

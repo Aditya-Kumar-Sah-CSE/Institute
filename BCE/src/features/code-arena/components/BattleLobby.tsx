@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { EarlyStartConfirmModal, ScheduledBattleCountdown } from './ScheduledBattleCountdown';
 import { isScheduledBattleInFuture } from '../utils/battleUtils';
+import { resolveBattleParticipationMode } from '../lib/battleConfig';
 
 interface BattleLobbyProps {
   battle: any;
@@ -61,8 +62,11 @@ export default function BattleLobby({
   const [newTeamName, setNewTeamName] = useState('');
   const [teamError, setTeamError] = useState<string | null>(null);
 
+  const participation = resolveBattleParticipationMode(battle);
+  const isTeamBattle = participation.isTeamBattle;
+
   const fetchTeams = async () => {
-    if (!battle?.team_mode) return;
+    if (!isTeamBattle) return;
     setLoadingTeams(true);
     try {
       const res = await fetch(`/api/coding/battles/${battle.id}/teams`);
@@ -80,7 +84,7 @@ export default function BattleLobby({
 
   useEffect(() => {
     fetchTeams();
-  }, [battle.id, battle.team_mode, participants]);
+  }, [battle.id, isTeamBattle, participants]);
 
   const handleCreateTeam = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -451,10 +455,10 @@ export default function BattleLobby({
         </div>
 
         {/* Team Mode Play Panel */}
-        {battle.team_mode && (
+        {isTeamBattle && (
           <div style={{ width: '100%', textAlign: 'left', display: 'flex', flexDirection: 'column', gap: '12px' }}>
             <div style={{ fontSize: 'var(--text-sm)', fontWeight: 700, color: 'var(--text-main)', borderBottom: '1px solid var(--glass-border)', paddingBottom: '6px' }}>
-              👥 Team Roster & Ranks (Min: {battle.min_team_size}, Max: {battle.max_team_size} members)
+              👥 Team Roster &amp; Ranks (Min: {participation.minTeamSize}, Max: {participation.maxTeamSize} members)
             </div>
 
             {teamError && (
@@ -506,8 +510,8 @@ export default function BattleLobby({
               ) : (
                 teams.map((t) => {
                   const isMyTeam = t.id === myTeam?.id;
-                  const isFull = t.members.length >= (battle.max_team_size || 1);
-                  const isUnderSize = t.members.length < (battle.min_team_size || 1);
+                  const isFull = t.members.length >= participation.maxTeamSize;
+                  const isUnderSize = t.members.length < participation.minTeamSize;
                   return (
                     <div key={t.id} style={{ background: 'var(--secondary)', border: '1px solid var(--border)', borderRadius: 'var(--radius-md)', padding: '10px' }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
@@ -529,7 +533,7 @@ export default function BattleLobby({
                       </div>
                       {isUnderSize && (
                         <div style={{ color: 'var(--destructive)', fontSize: '10px', marginTop: '6px' }}>
-                          Needs at least {battle.min_team_size} members to compete (current: {t.members.length}).
+                          Needs at least {participation.minTeamSize} members to compete (current: {t.members.length}).
                         </div>
                       )}
                     </div>
@@ -541,9 +545,9 @@ export default function BattleLobby({
         )}
 
         {/* Solo / Unassigned Roster List */}
-        <div style={{ width: '100%', textAlign: 'left', marginTop: battle.team_mode ? '12px' : '0px' }}>
+        <div style={{ width: '100%', textAlign: 'left', marginTop: isTeamBattle ? '12px' : '0px' }}>
           <div style={{ fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--muted-foreground)', marginBottom: '8px', display: 'flex', justifyContent: 'space-between' }}>
-            <span>{battle.team_mode ? 'Solo / Unassigned Members' : 'Joined Roster'} ({battle.team_mode ? soloParticipants.length : participantCount})</span>
+            <span>{isTeamBattle ? 'Solo / Unassigned Members' : 'Joined Roster'} ({isTeamBattle ? soloParticipants.length : participantCount})</span>
             <span>Limit: {battle.max_participants || 25} Max</span>
           </div>
 
@@ -560,7 +564,7 @@ export default function BattleLobby({
               borderRadius: 'var(--radius-md)',
             }}
           >
-            {(battle.team_mode ? soloParticipants : participants).map((p, idx) => (
+            {(isTeamBattle ? soloParticipants : participants).map((p, idx) => (
               <div
                 key={p.student_id || idx}
                 style={{
@@ -580,7 +584,7 @@ export default function BattleLobby({
                 {p.student_id === currentUser?.id && <span style={{ color: 'var(--primary)' }}>(You)</span>}
               </div>
             ))}
-            {(battle.team_mode ? soloParticipants.length : participants.length) === 0 && (
+            {(isTeamBattle ? soloParticipants.length : participants.length) === 0 && (
               <div style={{ fontSize: 'var(--text-xs)', color: 'var(--muted-foreground)', fontStyle: 'italic' }}>
                 No participants joined yet.
               </div>

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
 import { invalidateBattleAiGuardCache } from '@/features/code-arena/lib/battleAiGuard';
-import { hydrateBattleConfig } from '@/features/code-arena/lib/battleConfig';
+import { hydrateBattleConfig, resolveBattleParticipationMode } from '@/features/code-arena/lib/battleConfig';
 import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
 
@@ -16,7 +16,7 @@ export async function POST(request: Request) {
 
   try {
     const body = await request.json();
-    const { joinCode, asParticipant } = body;
+    const { joinCode, asParticipant, mode, teamName, teamId } = body;
     if (!joinCode || typeof joinCode !== 'string') {
       return NextResponse.json(
         { success: false, error: { code: 'INVALID_CODE', message: 'Battle code is required.' } },
@@ -41,6 +41,43 @@ export async function POST(request: Request) {
     }
 
     const hydratedBattle = hydrateBattleConfig(battle);
+    const participationMode = resolveBattleParticipationMode(hydratedBattle);
+    const normalizedTeamName = typeof teamName === 'string' ? teamName.trim() : '';
+    const normalizedTeamId = typeof teamId === 'string' ? teamId.trim() : '';
+    const requestedTeamJoin =
+      mode === 'TEAM' || normalizedTeamName.length > 0 || normalizedTeamId.length > 0;
+
+    if (requestedTeamJoin && !participationMode.isTeamBattle) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'TEAM_MODE_DISABLED',
+            message: 'Team registration is disabled for single-player battles.',
+          },
+        },
+        { status: 400 }
+      );
+    }
+
+    if (
+      participationMode.isTeamBattle &&
+      mode === 'TEAM' &&
+      !normalizedTeamName &&
+      !normalizedTeamId
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'TEAM_NAME_REQUIRED',
+            message: 'Please enter a team name to create or join a team.',
+          },
+        },
+        { status: 400 }
+      );
+    }
+
     const now = new Date();
     const isExpired = Boolean(hydratedBattle.end_time && now >= new Date(hydratedBattle.end_time));
 
@@ -100,14 +137,129 @@ export async function POST(request: Request) {
       );
     }
 
-    // 4. Insert participant row cleanly (gracefully strip Migration 157 participation_role if absent)
+    // 4. Resolve optional team assignment (only when battle supports team mode)
     const adminClient = await getOptionalAdminClient();
+    const dbClient = adminClient || supabase;
+    let resolvedTeamId: string | null = null;
+    let newlyCreatedTeamId: string | null = null;
+
+    if (participationMode.isTeamBattle && (normalizedTeamId || normalizedTeamName)) {
+      if (normalizedTeamId) {
+        const { data: existingTeam } = await dbClient
+          .from('coding_battle_teams')
+          .select('id')
+          .eq('id', normalizedTeamId)
+          .eq('battle_id', hydratedBattle.id)
+          .maybeSingle();
+
+        if (!existingTeam) {
+          return NextResponse.json(
+            { success: false, error: { code: 'TEAM_NOT_FOUND', message: 'Selected team does not exist in this battle.' } },
+            { status: 404 }
+          );
+        }
+
+        const { count: memberCount } = await dbClient
+          .from('coding_battle_participants')
+          .select('student_id', { count: 'exact', head: true })
+          .eq('battle_id', hydratedBattle.id)
+          .eq('team_id', existingTeam.id);
+
+        if ((memberCount || 0) >= participationMode.maxTeamSize) {
+          return NextResponse.json(
+            {
+              success: false,
+              error: {
+                code: 'TEAM_FULL',
+                message: `That team already reached the maximum of ${participationMode.maxTeamSize} members.`,
+              },
+            },
+            { status: 409 }
+          );
+        }
+        resolvedTeamId = existingTeam.id;
+      } else if (normalizedTeamName) {
+        const { data: matchingTeam } = await dbClient
+          .from('coding_battle_teams')
+          .select('id, name')
+          .eq('battle_id', hydratedBattle.id)
+          .ilike('name', normalizedTeamName)
+          .maybeSingle();
+
+        if (matchingTeam) {
+          const { count: memberCount } = await dbClient
+            .from('coding_battle_participants')
+            .select('student_id', { count: 'exact', head: true })
+            .eq('battle_id', hydratedBattle.id)
+            .eq('team_id', matchingTeam.id);
+
+          if ((memberCount || 0) >= participationMode.maxTeamSize) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: {
+                  code: 'TEAM_FULL',
+                  message: `Team "${matchingTeam.name}" is already full (${participationMode.maxTeamSize}/${participationMode.maxTeamSize} members).`,
+                },
+              },
+              { status: 409 }
+            );
+          }
+          resolvedTeamId = matchingTeam.id;
+        } else {
+          const primaryTeam = await supabase
+            .from('coding_battle_teams')
+            .insert({
+              battle_id: hydratedBattle.id,
+              name: normalizedTeamName,
+              created_by: user.id,
+            })
+            .select('id')
+            .single();
+
+          let createdTeam = primaryTeam.data;
+          let teamErr = primaryTeam.error;
+
+          if (teamErr && adminClient && shouldRetryWithAdminClient(teamErr)) {
+            const adminTeam = await adminClient
+              .from('coding_battle_teams')
+              .insert({
+                battle_id: hydratedBattle.id,
+                name: normalizedTeamName,
+                created_by: user.id,
+              })
+              .select('id')
+              .single();
+            createdTeam = adminTeam.data;
+            teamErr = adminTeam.error;
+          }
+
+          if (teamErr || !createdTeam) {
+            return NextResponse.json(
+              {
+                success: false,
+                error: {
+                  code: 'TEAM_CREATE_FAILED',
+                  message: teamErr?.message || 'Unable to create team.',
+                },
+              },
+              { status: 400 }
+            );
+          }
+          resolvedTeamId = createdTeam.id;
+          newlyCreatedTeamId = createdTeam.id;
+        }
+      }
+    }
+
+    // 5. Insert participant row cleanly (gracefully strip Migration 157 participation_role if absent)
     const { result: insertRes } = await executeWithMissingColumnFallback({
       payload: {
         battle_id: hydratedBattle.id,
         student_id: user.id,
         score: 0,
         participation_role: isCreator ? 'CREATOR_PARTICIPANT' : 'PARTICIPANT',
+        ...(resolvedTeamId ? { team_id: resolvedTeamId } : {}),
       },
       optionalColumns: ['participation_role'],
       run: async (payload) => {
@@ -126,6 +278,9 @@ export async function POST(request: Request) {
     const joinError = insertRes.error;
 
     if (joinError) {
+      if (newlyCreatedTeamId) {
+        await dbClient.from('coding_battle_teams').delete().eq('id', newlyCreatedTeamId);
+      }
       if (joinError.code === '23505') {
         return NextResponse.json({ success: true, data: hydratedBattle, alreadyJoined: true });
       }

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor } from '@/features/code-arena/server';
+import { resolveBattleParticipationMode } from '@/features/code-arena/lib/battleConfig';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -63,11 +64,15 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       .single();
 
     if (battleError || !battle) {
-      return NextResponse.json({ error: 'Battle not found' }, { status: 444 });
+      return NextResponse.json({ error: 'Battle not found' }, { status: 404 });
     }
 
-    if (!battle.team_mode) {
+    const participation = resolveBattleParticipationMode(battle);
+    if (!participation.isTeamBattle) {
       return NextResponse.json({ error: 'Team mode is not enabled for this battle.' }, { status: 400 });
+    }
+    if (['COMPLETED', 'CANCELLED'].includes(battle.status)) {
+      return NextResponse.json({ error: 'Team changes are closed for ended battles.' }, { status: 403 });
     }
 
     // Ensure student is already in the battle
@@ -132,7 +137,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
         return NextResponse.json({ error: membersError.message }, { status: 400 });
       }
 
-      const maxTeamSize = battle.max_team_size || 1;
+      const maxTeamSize = participation.maxTeamSize;
       if (teamMembers.length >= maxTeamSize) {
         return NextResponse.json({ error: `Team is full. Max team size is ${maxTeamSize}.` }, { status: 400 });
       }

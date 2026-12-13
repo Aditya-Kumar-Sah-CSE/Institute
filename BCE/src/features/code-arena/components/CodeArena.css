@@ -6243,15 +6243,40 @@
     overflow: visible !important;
   }
 
-  .code-workspace-panel.show-editor .code-monaco-wrapper {
-    height: 420px !important;
-    min-height: 360px !important;
+  .code-workspace-body-split {
+    flex-direction: column !important;
+    height: auto !important;
+    overflow: visible !important;
+    gap: 10px !important;
   }
 
+  .code-workspace-panel.show-split .vertical-resizer-slider,
+  .code-workspace-body-split .console-testcase-resizer-slider {
+    display: none !important;
+  }
+
+  .code-workspace-panel.show-split .code-monaco-wrapper,
+  .code-workspace-panel.show-editor .code-monaco-wrapper {
+    width: 100% !important;
+    flex: none !important;
+    height: 380px !important;
+    min-height: 320px !important;
+  }
+
+  .code-workspace-panel.show-split .console-testcases-container,
   .code-workspace-panel.show-results .console-testcases-container {
-    min-height: 340px !important;
-    max-height: 60vh;
-    overflow-y: auto !important;
+    width: 100% !important;
+    flex: none !important;
+    height: auto !important;
+    min-height: 320px !important;
+    max-height: none !important;
+    overflow: visible !important;
+  }
+
+  .code-workspace-body-split .console-testcases-container .oj-console-wrapper,
+  .code-workspace-body-split .console-testcases-container .oj-input-card {
+    flex: none !important;
+    height: auto !important;
   }
 
   .code-arena-ide-layout .mcq-workspace-panel {

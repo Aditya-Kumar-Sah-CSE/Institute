@@ -83,39 +83,46 @@ export default function GlobalButtonLoadingHandler() {
     // Track last clicked button to associate with incoming fetches/requests
     lastClickedRef.current = { element, timestamp: Date.now() };
 
-    // Minimum animation duration: 500ms
+    // Brief visual pulse without blocking responsive UI transitions
     setTimeout(() => {
       btnObj.minTimePassed = true;
       checkAndStopButton(btnObj);
-      
-      // Fallback: Auto-stop navigation buttons after 4 seconds to prevent infinite locks
+
       if (btnObj.isNavigation) {
         setTimeout(() => {
           if (activeButtonsRef.current.has(btnObj)) {
             stopButtonAnimation(btnObj);
           }
-        }, 3500);
+        }, 1200);
       }
-    }, 500);
+    }, 120);
   };
 
   useEffect(() => {
-    // 1. Intercept document-level click events
+    // Only apply loading border flow to explicit form submits or opt-in buttons
+    // so tabs, IDE controls, modals, and links respond immediately with zero click stall.
     const handleClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      const interactiveEl = target.closest('button, a, [role="button"]') as HTMLElement;
+      const target = e.target as HTMLElement | null;
+      const interactiveEl = target?.closest('button, a, [role="button"]') as HTMLElement | null;
 
-      if (interactiveEl) {
-        // Prevent click if currently loading
-        if (interactiveEl.classList.contains('premium-loading-active')) {
-          e.preventDefault();
-          e.stopPropagation();
-          return;
-        }
+      if (!interactiveEl) return;
 
-        // Trigger loading border flow
-        triggerGlow(interactiveEl);
+      const isExplicitSubmit =
+        interactiveEl.tagName === 'BUTTON' &&
+        (interactiveEl as HTMLButtonElement).type === 'submit';
+      const wantsGlobalLoader = interactiveEl.getAttribute('data-global-loader') === 'true';
+
+      if (!isExplicitSubmit && !wantsGlobalLoader) {
+        return;
       }
+
+      if (interactiveEl.classList.contains('premium-loading-active')) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+
+      triggerGlow(interactiveEl);
     };
 
     // 2. Intercept form submits (e.g. Enter key submits)

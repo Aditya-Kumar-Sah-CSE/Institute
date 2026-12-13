@@ -34,9 +34,12 @@ const ITEM_GROUPS: Record<string, string> = {
   
   'Code Arena': 'Coding',
   'Coding Sheets': 'Coding',
-  'Compiler': 'Coding',
-  'SQL Editor': 'Coding',
-  'LaTeX Editor': 'Coding',
+
+  'Compiler': 'Compilers & Labs',
+  'Node & Python Hub': 'Compilers & Labs',
+  'SQL + LaTeX Lab': 'Compilers & Labs',
+  'SQL Editor': 'Compilers & Labs',
+  'LaTeX Editor': 'Compilers & Labs',
   
   'Mascot Sky Breaker': 'Games',
   'Multiplayer Games': 'Games',
@@ -48,7 +51,7 @@ const ITEM_GROUPS: Record<string, string> = {
   'Super Admin': 'General',
 };
 
-const GROUP_ORDER = ['Overview', 'Study', 'Coding', 'Games', 'General'];
+const GROUP_ORDER = ['Overview', 'Study', 'Coding', 'Compilers & Labs', 'Games', 'General'];
 
 interface NavbarProps {
   title?: string;
@@ -258,6 +261,8 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
     menuItems.push({ href: '/games', label: 'Multiplayer Games', icon: 'Game' });
     menuItems.push({ href: '/dashboard/sql-editor', label: 'SQL Editor', icon: 'Database' });
     menuItems.push({ href: '/code-arena/compiler', label: 'Compiler', icon: 'Code' });
+    menuItems.push({ href: '/node', label: 'Node & Python Hub', icon: 'Code' });
+    menuItems.push({ href: '/lab', label: 'SQL + LaTeX Lab', icon: 'Database' });
     menuItems.push({ href: '/latex-editor', label: 'LaTeX Editor', icon: 'LaTeX' });
     menuItems.push({ href: '/courses', label: 'Courses', icon: 'Courses' });
     menuItems.push({ href: '/profile', label: 'Profile', icon: 'Profile' });

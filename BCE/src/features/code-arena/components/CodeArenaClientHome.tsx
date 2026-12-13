@@ -58,7 +58,7 @@ export default function CodeArenaClientHome({
   const [joining, setJoining] = useState(false);
   const [joinError, setJoinError] = useState<string | null>(null);
   const [joinSuccess, setJoinSuccess] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<BattleFilterTab>('ALL');
+  const [activeTab, setActiveTab] = useState<BattleFilterTab>('UPCOMING');
 
   const [battles, setBattles] = useState<any[]>(initialBattles);
   const [editingBattle, setEditingBattle] = useState<any | null>(null);
@@ -114,10 +114,12 @@ export default function CodeArenaClientHome({
         throw new Error(json.error?.message || 'Battle not found or invitation code invalid.');
       }
 
-      setJoinSuccess('Battle verified. Redirecting into the arena...');
-      setTimeout(() => {
-        window.location.href = `/code-arena/battles/${json.data.id}`;
-      }, 900);
+      setJoinSuccess('Battle verified. Opening battle instructions...');
+      const dest =
+        json?.data?.status === 'COMPLETED'
+          ? `/code-arena/battles/${json.data.id}`
+          : `/code-arena/battles/${json.data.id}/instructions`;
+      router.push(dest);
     } catch (err: any) {
       setJoinError(err.message || 'Battle not found.');
     } finally {
@@ -479,12 +481,16 @@ export default function CodeArenaClientHome({
                       </button>
                     ) : (
                       <Link
-                        href={`/code-arena/battles/${b.id}`}
+                        href={
+                          isLive || isCompleted
+                            ? `/code-arena/battles/${b.id}`
+                            : `/code-arena/battles/${b.id}/instructions`
+                        }
                         className={`btn-battle-action ${
                           isLive ? 'action-live' : isCompleted ? 'action-completed' : 'action-upcoming'
                         }`}
                       >
-                        {isLive ? 'Enter Battle' : isCompleted ? 'View Results' : 'Enter Lobby'}
+                        {isLive ? 'Enter Battle' : isCompleted ? 'View Results' : 'Instructions & Lobby'}
                         <ArrowRight size={13} />
                       </Link>
                     )}
@@ -508,9 +514,15 @@ export default function CodeArenaClientHome({
           user={user}
           onClose={() => setRegistrationBattle(null)}
           onSuccess={(joinedBattle) => {
-            setJoinedBattleIds((prev) => [...prev, joinedBattle.id]);
+            setJoinedBattleIds((prev) =>
+              prev.includes(joinedBattle.id) ? prev : [...prev, joinedBattle.id]
+            );
             setRegistrationBattle(null);
-            router.push(`/code-arena/battles/${joinedBattle.id}`);
+            router.push(
+              joinedBattle?.status === 'COMPLETED'
+                ? `/code-arena/battles/${joinedBattle.id}`
+                : `/code-arena/battles/${joinedBattle.id}/instructions`
+            );
           }}
         />
       )}

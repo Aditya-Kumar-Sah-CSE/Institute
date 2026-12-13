@@ -62,6 +62,7 @@ import {
   ShieldAlert,
   LogOut,
   ShieldCheck,
+  Columns2,
 } from 'lucide-react';
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
 import { getMcqLanguageForMode, MCQ_OPTION_LABELS, parseMcqProblem } from '../lib/mcq';
@@ -156,7 +157,94 @@ export default function BattleArenaClient({
   const [code, setCode] = useState('');
   const [stdin, setStdin] = useState('');
   const [isFullscreen, setIsFullscreen] = useState(false); // Default fullscreen mode in battle off
-  const [activeRightTab, setActiveRightTab] = useState<'editor' | 'results'>('editor');
+  const [activeRightTab, setActiveRightTab] = useState<'split' | 'editor' | 'results'>('split');
+  const [editorWidthPct, setEditorWidthPct] = useState<number>(52);
+  const [isResizingVertical, setIsResizingVertical] = useState<boolean>(false);
+  const [consoleVsStdinSplit, setConsoleVsStdinSplit] = useState<number>(64);
+  const [isResizingConsoleVsStdin, setIsResizingConsoleVsStdin] = useState<boolean>(false);
+  const workspaceBodyRef = useRef<HTMLDivElement | null>(null);
+  const consoleParentContainerRef = useRef<HTMLDivElement | null>(null);
+  const editorRef = useRef<any>(null);
+  const editorWidthPctRef = useRef(editorWidthPct);
+  const consoleVsStdinSplitRef = useRef(consoleVsStdinSplit);
+  const draftMemoryCacheRef = useRef<Map<string, string>>(new Map());
+  const switchSeqRef = useRef<number>(0);
+
+  useEffect(() => {
+    editorWidthPctRef.current = editorWidthPct;
+  }, [editorWidthPct]);
+
+  useEffect(() => {
+    consoleVsStdinSplitRef.current = consoleVsStdinSplit;
+  }, [consoleVsStdinSplit]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const savedWidth = parseFloat(window.localStorage.getItem('bce:battle-editor-parallel-width') || '');
+    if (!Number.isNaN(savedWidth) && savedWidth >= 25 && savedWidth <= 75) {
+      setEditorWidthPct(savedWidth);
+    }
+    const savedConsoleSplit = parseFloat(window.localStorage.getItem('bce:battle-console-stdin-split') || '');
+    if (!Number.isNaN(savedConsoleSplit) && savedConsoleSplit >= 30 && savedConsoleSplit <= 80) {
+      setConsoleVsStdinSplit(savedConsoleSplit);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || (!isResizingVertical && !isResizingConsoleVsStdin)) return;
+    let rafId: number | null = null;
+    const onMove = (e: MouseEvent) => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        if (isResizingVertical && workspaceBodyRef.current) {
+          const rect = workspaceBodyRef.current.getBoundingClientRect();
+          if (rect.width > 0) {
+            const pct = ((e.clientX - rect.left) / rect.width) * 100;
+            if (pct >= 25 && pct <= 75) {
+              setEditorWidthPct(pct);
+              editorRef.current?.layout?.();
+            }
+          }
+        }
+        if (isResizingConsoleVsStdin && consoleParentContainerRef.current) {
+          const rect = consoleParentContainerRef.current.getBoundingClientRect();
+          if (rect.height > 0) {
+            const pct = ((e.clientY - rect.top) / rect.height) * 100;
+            if (pct >= 30 && pct <= 80) {
+              setConsoleVsStdinSplit(pct);
+            }
+          }
+        }
+      });
+    };
+    const onUp = () => {
+      if (isResizingVertical) {
+        setIsResizingVertical(false);
+        window.localStorage.setItem('bce:battle-editor-parallel-width', editorWidthPctRef.current.toFixed(2));
+        editorRef.current?.layout?.();
+      }
+      if (isResizingConsoleVsStdin) {
+        setIsResizingConsoleVsStdin(false);
+        window.localStorage.setItem('bce:battle-console-stdin-split', consoleVsStdinSplitRef.current.toFixed(2));
+      }
+    };
+    window.addEventListener('mousemove', onMove);
+    window.addEventListener('mouseup', onUp);
+    return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
+      window.removeEventListener('mousemove', onMove);
+      window.removeEventListener('mouseup', onUp);
+    };
+  }, [isResizingVertical, isResizingConsoleVsStdin]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const frame = window.requestAnimationFrame(() => {
+      editorRef.current?.layout?.();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [activeRightTab, isFullscreen, activeProblemIdx]);
 
   // Editor save states
   const [saveStatus, setSaveStatus] = useState<'Saved' | 'Saving...' | 'Unsaved changes' | 'Save failed'>('Saved');
@@ -830,7 +918,15 @@ export default function BattleArenaClient({
     async function initCode() {
       const targetProblem = problems?.[activeProblemIdx] || problems?.[0];
       if (targetProblem && !parseMcqProblem(targetProblem)) {
+        const cacheKey = `${targetProblem.id}:${language}`;
+        const optimisticStarter =
+          draftMemoryCacheRef.current.get(cacheKey) ||
+          targetProblem.starterCode?.[language] ||
+          targetProblem.starter_code?.[language] ||
+          starters[language];
+        setCode(optimisticStarter);
         const initialCode = await loadDraftOrStarter(targetProblem, language);
+        draftMemoryCacheRef.current.set(cacheKey, initialCode);
         setCode(initialCode);
         lastSavedCodeRef.current = initialCode;
         lastSavedProblemIdRef.current = targetProblem.id;
@@ -881,9 +977,9 @@ export default function BattleArenaClient({
     }
   };
 
-  // Initialize code when problem or language changes
+  // Initialize code when problem or language changes (instant optimistic UI switch)
   const handleSelectProblem = async (idx: number) => {
-    // Flush current pending changes before switching
+    if (idx === activeProblemIdx) return;
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = null;
@@ -894,18 +990,38 @@ export default function BattleArenaClient({
       !parseMcqProblem(currentProblem) &&
       (codeRef.current !== lastSavedCodeRef.current || currentProblem.id !== lastSavedProblemIdRef.current)
     ) {
-      await saveDraft(uid, `${battle.id}:${currentProblem.id}`, language, codeRef.current);
+      draftMemoryCacheRef.current.set(`${currentProblem.id}:${language}`, codeRef.current);
+      void saveDraft(uid, `${battle.id}:${currentProblem.id}`, language, codeRef.current);
       const backupKey = buildBackupKey(uid, `battle:${battle.id}`, currentProblem.id, language);
       clearLocalStorageBackup(backupKey);
     }
 
+    const seq = ++switchSeqRef.current;
     setRunResult(null);
     setLastSubmission(null);
     setActiveProblemIdx(idx);
     const prob = problems[idx];
     if (prob && !parseMcqProblem(prob)) {
+      const cacheKey = `${prob.id}:${language}`;
+      const optimisticCode =
+        draftMemoryCacheRef.current.get(cacheKey) ??
+        prob.starterCode?.[language] ??
+        prob.starter_code?.[language] ??
+        starters[language];
+      setCode(optimisticCode);
+      codeRef.current = optimisticCode;
+      lastSavedCodeRef.current = optimisticCode;
+      lastSavedProblemIdRef.current = prob.id;
+      lastSavedLangRef.current = language;
+      setSaveStatus('Saved');
+
       const loadedCode = await loadDraftOrStarter(prob, language);
-      setCode(loadedCode);
+      draftMemoryCacheRef.current.set(cacheKey, loadedCode);
+      if (switchSeqRef.current !== seq) return;
+      if (codeRef.current === optimisticCode) {
+        setCode(loadedCode);
+        codeRef.current = loadedCode;
+      }
       lastSavedCodeRef.current = loadedCode;
       lastSavedProblemIdRef.current = prob.id;
       lastSavedLangRef.current = language;
@@ -914,7 +1030,7 @@ export default function BattleArenaClient({
   };
 
   const handleSelectLanguage = async (lang: CodeLanguage) => {
-    // Flush current pending changes before switching
+    if (lang === language) return;
     if (saveTimeoutRef.current) {
       clearTimeout(saveTimeoutRef.current);
       saveTimeoutRef.current = null;
@@ -924,15 +1040,35 @@ export default function BattleArenaClient({
       currentProblem &&
       (codeRef.current !== lastSavedCodeRef.current || language !== lastSavedLangRef.current)
     ) {
-      await saveDraft(uid, `${battle.id}:${currentProblem.id}`, language, codeRef.current);
+      draftMemoryCacheRef.current.set(`${currentProblem.id}:${language}`, codeRef.current);
+      void saveDraft(uid, `${battle.id}:${currentProblem.id}`, language, codeRef.current);
       const backupKey = buildBackupKey(uid, `battle:${battle.id}`, currentProblem.id, language);
       clearLocalStorageBackup(backupKey);
     }
 
+    const seq = ++switchSeqRef.current;
     setLanguage(lang);
     if (currentProblem) {
+      const cacheKey = `${currentProblem.id}:${lang}`;
+      const optimisticCode =
+        draftMemoryCacheRef.current.get(cacheKey) ??
+        currentProblem.starterCode?.[lang] ??
+        currentProblem.starter_code?.[lang] ??
+        starters[lang];
+      setCode(optimisticCode);
+      codeRef.current = optimisticCode;
+      lastSavedCodeRef.current = optimisticCode;
+      lastSavedProblemIdRef.current = currentProblem.id;
+      lastSavedLangRef.current = lang;
+      setSaveStatus('Saved');
+
       const loadedCode = await loadDraftOrStarter(currentProblem, lang);
-      setCode(loadedCode);
+      draftMemoryCacheRef.current.set(cacheKey, loadedCode);
+      if (switchSeqRef.current !== seq) return;
+      if (codeRef.current === optimisticCode) {
+        setCode(loadedCode);
+        codeRef.current = loadedCode;
+      }
       lastSavedCodeRef.current = loadedCode;
       lastSavedProblemIdRef.current = currentProblem.id;
       lastSavedLangRef.current = lang;
@@ -941,6 +1077,9 @@ export default function BattleArenaClient({
   };
 
   const handleCodeChange = (newVal: string) => {
+    if (currentProblem) {
+      draftMemoryCacheRef.current.set(`${currentProblem.id}:${language}`, newVal);
+    }
     setCode(newVal);
     
     if (
@@ -1140,7 +1279,7 @@ export default function BattleArenaClient({
     setRunning(true);
     setRunResult(null);
     setLastSubmission(null);
-    setActiveRightTab('results');
+    setActiveRightTab((prev) => (prev === 'editor' ? 'split' : prev));
  
     try {
       const res = await fetch('/api/coding/execute', {
@@ -1182,7 +1321,7 @@ export default function BattleArenaClient({
     setSubmitting(true);
     setRunResult(null);
     setLastSubmission(null);
-    setActiveRightTab('results');
+    setActiveRightTab((prev) => (prev === 'editor' ? 'split' : prev));
 
     try {
       const res = await fetch('/api/coding/submissions', {
@@ -2196,27 +2335,62 @@ export default function BattleArenaClient({
                 </section>
               ) : (
                /* Right Coding IDE Panel */
-              <section className={`code-workspace-panel ${activeRightTab === 'editor' ? 'show-editor' : 'show-results'}`}>
+              <section
+                className={`code-workspace-panel ${
+                  activeRightTab === 'editor'
+                    ? 'show-editor'
+                    : activeRightTab === 'results'
+                    ? 'show-results'
+                    : 'show-split'
+                }`}
+              >
                 {/* Right panel view toggle */}
                 <div className="right-panel-view-toggle">
-                  <button 
+                  <button
+                    type="button"
+                    className={`view-toggle-btn ${activeRightTab === 'split' ? 'active' : ''}`}
+                    onClick={() => setActiveRightTab('split')}
+                  >
+                    <Columns2 size={14} /> Split
+                  </button>
+                  <button
                     type="button"
                     className={`view-toggle-btn ${activeRightTab === 'editor' ? 'active' : ''}`}
                     onClick={() => setActiveRightTab('editor')}
                   >
-                    Terminal
+                    <Terminal size={14} /> Terminal
                   </button>
-                  <button 
+                  <button
                     type="button"
                     className={`view-toggle-btn ${activeRightTab === 'results' ? 'active' : ''}`}
                     onClick={() => setActiveRightTab('results')}
                   >
-                    Submit
+                    <Play size={14} /> Result
                   </button>
                 </div>
+
+                {/* Split / Parallel Workspace Body */}
+                <div ref={workspaceBodyRef} className="code-workspace-body-split">
                 {/* Monaco Container with protections and captures */}
-                 <div 
+                 <div
                   className={`code-monaco-wrapper ${isFullscreen ? 'code-editor-fullscreen' : ''}`}
+                  style={{
+                    flex: isFullscreen
+                      ? '1 1 100%'
+                      : activeRightTab === 'split'
+                      ? `0 0 calc(${editorWidthPct}% - 4px)`
+                      : activeRightTab === 'editor'
+                      ? '1 1 100%'
+                      : '0 0 0',
+                    width: isFullscreen
+                      ? '100%'
+                      : activeRightTab === 'split'
+                      ? `calc(${editorWidthPct}% - 4px)`
+                      : activeRightTab === 'editor'
+                      ? '100%'
+                      : '0',
+                    display: !isFullscreen && activeRightTab === 'results' ? 'none' : 'flex',
+                  }}
                   {...createBattleClipboardProps({
                     blockExternalPaste: Boolean(
                       isParticipatingLive &&
@@ -2299,6 +2473,7 @@ export default function BattleArenaClient({
                     onChange={(v) => handleCodeChange(v || '')}
                     beforeMount={registerMonacoIntelliSense}
                     onMount={(editor) => {
+                      editorRef.current = editor;
                       // Record internal Monaco selections so in-editor copy/cut + paste works reliably
                       editor.onKeyDown((ev) => {
                         const isCopyOrCut = (ev.ctrlKey || ev.metaKey) && (ev.code === 'KeyC' || ev.code === 'KeyX');
@@ -2323,76 +2498,57 @@ export default function BattleArenaClient({
                   />
                 </div>
 
-                {/* Custom Input Terminal Card */}
-                <div className="oj-input-card">
-                  <div className="oj-input-header">
-                    <span className="oj-input-title">
-                      <Terminal size={14} style={{ color: 'var(--neon-cyan)' }} /> Custom Stdin Input
-                    </span>
-                    <div className="oj-icon-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                      {currentProblem?.examples && currentProblem.examples.length > 0 && (
-                        <select
-                          aria-label="Select sample input example"
-                          style={{
-                            background: 'var(--bg-elevated)',
-                            border: '1px solid var(--glass-border)',
-                            color: 'var(--neon-cyan)',
-                            fontSize: '11px',
-                            padding: '2px 6px',
-                            borderRadius: '4px',
-                            cursor: 'pointer',
-                          }}
-                          onChange={(e) => {
-                            const idx = parseInt(e.target.value, 10);
-                            if (!isNaN(idx) && currentProblem.examples && currentProblem.examples[idx]) {
-                              setStdin(currentProblem.examples[idx].input);
-                              setConsoleTab('input');
-                            }
-                          }}
-                          defaultValue=""
-                        >
-                          <option value="" disabled>
-                            Use Example...
-                          </option>
-                          {currentProblem.examples.map((s: any, idx: number) => (
-                            <option key={idx} value={idx}>
-                              {s.explanation || `Example ${idx + 1}`}
-                            </option>
-                          ))}
-                        </select>
-                      )}
-                      <button
-                        type="button"
-                        className="oj-icon-btn"
-                        aria-label="Clear custom input"
-                        title="Clear input"
-                        onClick={() => setStdin('')}
-                      >
-                        <Trash2 size={13} />
-                      </button>
-                      <button
-                        type="button"
-                        className="oj-icon-btn"
-                        aria-label="Copy input"
-                        title="Copy input"
-                        onClick={() => {
-                          if (stdin) navigator.clipboard.writeText(stdin);
-                        }}
-                      >
-                        <Copy size={13} />
-                      </button>
-                    </div>
+                {/* Draggable Vertical Splitter between Terminal Editor & Results */}
+                {!isFullscreen && activeRightTab === 'split' && (
+                  <div
+                    className={`vertical-resizer-slider ${isResizingVertical ? 'active' : ''}`}
+                    onMouseDown={(e) => {
+                      e.preventDefault();
+                      setIsResizingVertical(true);
+                    }}
+                    title="Drag left or right to resize Terminal & Result"
+                  >
+                    <div className="slider-handle-pill" />
                   </div>
-                  <textarea
-                    className="oj-input-textarea"
-                    placeholder="Enter custom stdin for Run Code..."
-                    value={stdin}
-                    onChange={(e) => setStdin(e.target.value)}
-                  />
-                </div>
+                )}
 
+                {/* Right Column: Console & Judge Results + Custom Stdin Input */}
+                <div
+                  ref={consoleParentContainerRef}
+                  className="console-testcases-container"
+                  style={{
+                    flex: isFullscreen
+                      ? '0 0 0'
+                      : activeRightTab === 'results'
+                      ? '1 1 100%'
+                      : activeRightTab === 'editor'
+                      ? '0 0 0'
+                      : `1 1 calc(${100 - editorWidthPct}% - 4px)`,
+                    width: isFullscreen
+                      ? '0'
+                      : activeRightTab === 'results'
+                      ? '100%'
+                      : activeRightTab === 'editor'
+                      ? '0'
+                      : `calc(${100 - editorWidthPct}% - 4px)`,
+                    height: '100%',
+                    minWidth: 0,
+                    display: isFullscreen || activeRightTab === 'editor' ? 'none' : 'flex',
+                    flexDirection: 'column',
+                    gap: 0,
+                    overflow: 'hidden',
+                  }}
+                >
                 {/* Console & Results Wrapper */}
-                <div className="oj-console-wrapper">
+                <div
+                  className="oj-console-wrapper"
+                  style={{
+                    flex: `0 0 calc(${consoleVsStdinSplit}% - 4px)`,
+                    height: `calc(${consoleVsStdinSplit}% - 4px)`,
+                    minHeight: '130px',
+                    overflowY: 'auto',
+                  }}
+                >
                   <div className="oj-output-header">
                     <span className="oj-output-title">Console & Evaluation</span>
                     <div className="oj-control-btns">
@@ -2596,6 +2752,96 @@ export default function BattleArenaClient({
                       )
                     )}
                   </div>
+                </div>
+
+                {/* Draggable Horizontal Resizer between Console Results & Custom Stdin */}
+                <div
+                  className={`console-testcase-resizer-slider ${isResizingConsoleVsStdin ? 'active' : ''}`}
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    setIsResizingConsoleVsStdin(true);
+                  }}
+                  title="Drag up or down to resize Console & Input"
+                >
+                  <div className="slider-handle-pill" />
+                </div>
+
+                {/* Custom Input Terminal Card */}
+                <div
+                  className="oj-input-card"
+                  style={{
+                    flex: `1 1 calc(${100 - consoleVsStdinSplit}% - 4px)`,
+                    height: `calc(${100 - consoleVsStdinSplit}% - 4px)`,
+                    minHeight: '100px',
+                    overflowY: 'auto',
+                  }}
+                >
+                  <div className="oj-input-header">
+                    <span className="oj-input-title">
+                      <Terminal size={14} style={{ color: 'var(--primary)' }} /> Custom Stdin Input
+                    </span>
+                    <div className="oj-icon-actions" style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      {currentProblem?.examples && currentProblem.examples.length > 0 && (
+                        <select
+                          aria-label="Select sample input example"
+                          style={{
+                            background: 'var(--bg-elevated)',
+                            border: '1px solid var(--glass-border)',
+                            color: 'var(--primary)',
+                            fontSize: '11px',
+                            padding: '2px 6px',
+                            borderRadius: '4px',
+                            cursor: 'pointer',
+                          }}
+                          onChange={(e) => {
+                            const idx = parseInt(e.target.value, 10);
+                            if (!isNaN(idx) && currentProblem.examples && currentProblem.examples[idx]) {
+                              setStdin(currentProblem.examples[idx].input);
+                              setConsoleTab('input');
+                            }
+                          }}
+                          defaultValue=""
+                        >
+                          <option value="" disabled>
+                            Use Example...
+                          </option>
+                          {currentProblem.examples.map((s: any, idx: number) => (
+                            <option key={idx} value={idx}>
+                              {s.explanation || `Example ${idx + 1}`}
+                            </option>
+                          ))}
+                        </select>
+                      )}
+                      <button
+                        type="button"
+                        className="oj-icon-btn"
+                        aria-label="Clear custom input"
+                        title="Clear input"
+                        onClick={() => setStdin('')}
+                      >
+                        <Trash2 size={13} />
+                      </button>
+                      <button
+                        type="button"
+                        className="oj-icon-btn"
+                        aria-label="Copy input"
+                        title="Copy input"
+                        onClick={() => {
+                          if (stdin) navigator.clipboard.writeText(stdin);
+                        }}
+                      >
+                        <Copy size={13} />
+                      </button>
+                    </div>
+                  </div>
+                  <textarea
+                    className="oj-input-textarea"
+                    placeholder="Enter custom stdin for Run Code..."
+                    value={stdin}
+                    onChange={(e) => setStdin(e.target.value)}
+                  />
+                </div>
+                </div>
                 </div>
               </section>
               )}

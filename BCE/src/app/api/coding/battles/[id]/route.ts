@@ -17,6 +17,7 @@ import {
   encodeBattleConfigDescription,
   hydrateBattleConfig,
   normalizeBattleConfig,
+  resolveBattleParticipationMode,
 } from '@/features/code-arena/lib/battleConfig';
 import { finalizeBattleIfEligible } from '@/features/code-arena/lib/battleFinalizer';
 import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
@@ -142,7 +143,7 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     // 1. Fetch existing battle
     const { data: existing, error: fetchErr } = await supabase
       .from('coding_battles')
-      .select('id, created_by, status, duration_minutes, description, organizer_name, organizer_logo')
+      .select('id, created_by, status, duration_minutes, description, organizer_name, organizer_logo, team_mode, min_team_size, max_team_size')
       .eq('id', id)
       .single();
 
@@ -245,9 +246,34 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
     if (visibility) updates.visibility = visibility;
     if (batchId !== undefined) updates.batch_id = batchId || null;
     if (maxParticipants !== undefined) updates.max_participants = Number(maxParticipants);
-    if (teamMode !== undefined) updates.team_mode = Boolean(teamMode);
-    if (minTeamSize !== undefined) updates.min_team_size = Number(minTeamSize);
-    if (maxTeamSize !== undefined) updates.max_team_size = Number(maxTeamSize);
+    if (teamMode !== undefined || minTeamSize !== undefined || maxTeamSize !== undefined) {
+      const nextTeamMode = teamMode !== undefined ? Boolean(teamMode) : Boolean((existing as any).team_mode);
+      if (
+        nextTeamMode &&
+        maxTeamSize !== undefined &&
+        Number.isFinite(Number(maxTeamSize)) &&
+        Number(maxTeamSize) < 2
+      ) {
+        return NextResponse.json(
+          {
+            success: false,
+            error: {
+              code: 'INVALID_TEAM_SIZE',
+              message: 'Team battles require a maximum team size of at least 2 participants.',
+            },
+          },
+          { status: 400 }
+        );
+      }
+      const normalizedParticipation = resolveBattleParticipationMode({
+        teamMode: nextTeamMode,
+        minTeamSize: minTeamSize ?? (existing as any).min_team_size ?? 1,
+        maxTeamSize: maxTeamSize ?? (existing as any).max_team_size ?? (nextTeamMode ? 4 : 1),
+      });
+      updates.team_mode = normalizedParticipation.teamMode;
+      updates.min_team_size = normalizedParticipation.minTeamSize;
+      updates.max_team_size = normalizedParticipation.maxTeamSize;
+    }
 
     // Handle scheduling
     if (scheduledStartTime !== undefined) {

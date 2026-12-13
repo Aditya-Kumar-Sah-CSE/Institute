@@ -270,3 +270,52 @@ export function evaluateActiveBattleAiBlock(args: {
   };
 }
 
+export interface BattleParticipationMode {
+  teamMode: boolean;
+  minTeamSize: number;
+  maxTeamSize: number;
+  isTeamBattle: boolean;
+}
+
+/**
+ * Normalizes Solo vs Team battle configuration across client and server.
+ * A battle only supports team mode when `team_mode` is true and `max_team_size > 1`.
+ */
+export function resolveBattleParticipationMode(
+  battle: Record<string, any> | null | undefined
+): BattleParticipationMode {
+  const rawTeamMode = Boolean(battle?.team_mode ?? battle?.teamMode);
+  const rawMax = battle?.max_team_size ?? battle?.maxTeamSize;
+  const parsedMax =
+    rawMax !== undefined && rawMax !== null && Number.isFinite(Number(rawMax))
+      ? Math.trunc(Number(rawMax))
+      : rawTeamMode
+      ? 4
+      : 1;
+
+  if (!rawTeamMode || parsedMax <= 1) {
+    return {
+      teamMode: false,
+      minTeamSize: 1,
+      maxTeamSize: 1,
+      isTeamBattle: false,
+    };
+  }
+
+  const maxTeamSize = Math.max(2, parsedMax);
+  const rawMin = battle?.min_team_size ?? battle?.minTeamSize;
+  const parsedMin =
+    rawMin !== undefined && rawMin !== null && Number.isFinite(Number(rawMin))
+      ? Math.trunc(Number(rawMin))
+      : 1;
+  const minTeamSize = Math.max(1, Math.min(parsedMin, maxTeamSize));
+
+  return {
+    teamMode: true,
+    minTeamSize,
+    maxTeamSize,
+    isTeamBattle: true,
+  };
+}
+
+
