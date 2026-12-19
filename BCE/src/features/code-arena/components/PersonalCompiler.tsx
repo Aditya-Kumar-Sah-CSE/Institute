@@ -1,58 +1,51 @@
 'use client';
 
-import '@/lib/monacoInit';
 import dynamic from 'next/dynamic';
-import { useEffect, useRef, useState } from 'react';
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Virtuoso } from 'react-virtuoso';
 import Button from '@/components/ui/Button';
 import {
-  Play,
-  Eraser,
-  Trash2,
-  Copy,
-  Maximize2,
-  Minimize2,
-  Terminal,
+  AlertTriangle,
+  BarChart2,
+  Check,
   CheckCircle2,
-  Share2,
+  ChevronDown,
+  Copy,
+  Download,
+  Edit3,
+  Eraser,
+  FileCode,
+  FileText,
   Folder,
   FolderOpen,
   FolderPlus,
-  FileCode,
-  Plus,
-  Edit3,
-  Save,
-  RefreshCw,
-  AlertTriangle,
-  ChevronDown,
-  RotateCcw,
-  FileText,
-  BarChart2,
   Globe,
   Loader2,
-  Check,
-  Settings,
+  Maximize2,
+  Minimize2,
   MoreVertical,
+  Play,
+  Plus,
+  RefreshCw,
+  RotateCcw,
+  Save,
+  Share2,
+  Terminal,
+  Trash2,
   X,
-  Download
 } from 'lucide-react';
-import ImportProblemModal from './ImportProblemModal';
-import { createClient } from '@/lib/supabase/client';
-import Modal from '@/components/ui/Modal';
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
-type SaveStatus = 'Saved' | 'Saving...' | 'Local save unavailable' | 'Saved locally' | 'Unsaved changes';
-import './CodeArena.css';
-import { registerMonacoIntelliSense, intelliSenseEditorOptions } from '../lib/monacoIntelliSense';
 import {
-  saveLocalStorageBackup,
   buildBackupKey,
   clearLocalStorageBackup,
   restoreBackupIfNewer,
+  saveLocalStorageBackup,
   VersionTracker,
 } from '../lib/saveManager';
 import { highlightErrorInMonaco } from '../lib/errorHighlighter';
+import './PersonalCompiler.css';
 
-
-const Editor = dynamic(() => import('@monaco-editor/react'), {
+const CompilerMonacoEditor = dynamic(() => import('./CompilerMonacoEditor'), {
   ssr: false,
   loading: () => <div className="code-editor-loading">Loading personal workspace…</div>,
 });
@@ -62,86 +55,12 @@ const TerminalWorkspace = dynamic(() => import('./TerminalWorkspace'), {
   loading: () => <div className="code-editor-loading">Loading Terminal Engine…</div>,
 });
 
-const starters: Record<CodeLanguage, string> = {
-  cpp17: '#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, BCE Code Arena!" << endl;\n    return 0;\n}',
-  c: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, BCE Code Arena!\\n");\n    return 0;\n}',
-  java: 'class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, BCE Code Arena!");\n    }\n}',
-  python: 'def solve():\n    print("Hello, BCE Code Arena!")\n\nsolve()\n',
-  javascript: "'use strict';\n\nfunction solve(input) {\n    console.log('Hello, BCE Code Arena!');\n}\n\nsolve();\n",
-  html: `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <title>React & HTML Sandbox</title>
-  <!-- Load React, ReactDOM and Babel for JSX parsing -->
-  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
-  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
-  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
-  <style>
-    body {
-      font-family: system-ui, -apple-system, sans-serif;
-      background: #090909;
-      color: #f4f4f5;
-      padding: 20px;
-      display: grid;
-      place-items: center;
-      min-height: 80vh;
-    }
-    .card {
-      background: #151515;
-      border: 1px solid #292929;
-      padding: 24px;
-      border-radius: 12px;
-      text-align: center;
-    }
-    button {
-      background: #22c55e;
-      color: #052e16;
-      border: none;
-      padding: 8px 16px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-weight: bold;
-      margin-top: 12px;
-      transition: opacity 0.2s;
-    }
-    button:hover {
-      opacity: 0.9;
-    }
-  </style>
-</head>
-<body>
-  <div id="root"></div>
+const ImportProblemModal = dynamic(() => import('./ImportProblemModal'), { ssr: false });
+const ShareSnippetModal = dynamic(() => import('./ShareSnippetModal'), { ssr: false });
+const Modal = dynamic(() => import('@/components/ui/Modal'), { ssr: false });
 
-  <script type="text/babel">
-    function App() {
-      const [count, setCount] = React.useState(0);
-      return (
-        <div className="card">
-          <h1>Hello, React & HTML Sandbox!</h1>
-          <p>This is compiled locally in your browser.</p>
-          <button onClick={() => setCount(count + 1)}>
-            Count: {count}
-          </button>
-        </div>
-      );
-    }
-
-    const root = ReactDOM.createRoot(document.getElementById('root'));
-    root.render(<App />);
-  </script>
-</body>
-</html>`,
-};
-
-const monaco: Record<CodeLanguage, string> = {
-  cpp17: 'cpp',
-  c: 'c',
-  java: 'java',
-  python: 'python',
-  javascript: 'javascript',
-  html: 'html',
-};
+type SaveStatus = 'Saved' | 'Saving...' | 'Local save unavailable' | 'Saved locally' | 'Unsaved changes';
+type TabType = 'output' | 'error' | 'input' | 'details' | 'preview' | 'terminal';
 
 export interface FileItem {
   name: string;
@@ -162,26 +81,105 @@ type Snippet = {
   updated_at: string;
 };
 
-type TabType = 'output' | 'error' | 'input' | 'details' | 'preview' | 'terminal';
+interface Testcase {
+  id: number;
+  stdin: string;
+  expectedOutput: string;
+}
 
-const EXCLUDED_FOLDERS = ['.git', 'node_modules', '.next', 'dist', 'build', 'out'];
+interface FlatTreeRow {
+  item: FileItem;
+  depth: number;
+}
 
-// ── sessionStorage keys for UI state persistence (scoped per tab) ──
+const starters: Record<CodeLanguage, string> = {
+  cpp17: '#include <iostream>\nusing namespace std;\n\nint main() {\n    cout << "Hello, BCE Code Arena!" << endl;\n    return 0;\n}',
+  c: '#include <stdio.h>\n\nint main(void) {\n    printf("Hello, BCE Code Arena!\\n");\n    return 0;\n}',
+  java: 'class Main {\n    public static void main(String[] args) {\n        System.out.println("Hello, BCE Code Arena!");\n    }\n}',
+  python: 'def solve():\n    print("Hello, BCE Code Arena!")\n\nsolve()\n',
+  javascript: "'use strict';\n\nfunction solve(input) {\n    console.log('Hello, BCE Code Arena!');\n}\n\nsolve();\n",
+  html: `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>React & HTML Sandbox</title>
+  <script src="https://unpkg.com/react@18/umd/react.development.js" crossorigin></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js" crossorigin></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <style>
+    body { font-family: system-ui, -apple-system, sans-serif; background: #090909; color: #f4f4f5; padding: 20px; display: grid; place-items: center; min-height: 80vh; }
+    .card { background: #151515; border: 1px solid #292929; padding: 24px; border-radius: 12px; text-align: center; }
+    button { background: #22c55e; color: #052e16; border: none; padding: 8px 16px; border-radius: 6px; cursor: pointer; font-weight: bold; margin-top: 12px; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel">
+    function App() {
+      const [count, setCount] = React.useState(0);
+      return (
+        <div className="card">
+          <h1>Hello, React & HTML Sandbox!</h1>
+          <p>This is compiled locally in your browser.</p>
+          <button onClick={() => setCount(count + 1)}>Count: {count}</button>
+        </div>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+  </script>
+</body>
+</html>`,
+};
+
+const monacoLangMap: Record<CodeLanguage, string> = {
+  cpp17: 'cpp',
+  c: 'c',
+  java: 'java',
+  python: 'python',
+  javascript: 'javascript',
+  html: 'html',
+};
+
+const EXCLUDED_FOLDERS = new Set(['.git', 'node_modules', '.next', 'dist', 'build', 'out']);
+const IMAGE_EXTENSIONS = new Set(['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico', 'bmp', 'avif']);
+
 const SS_ACTIVE_FILE = 'bce:arena:activeFilePath';
 const SS_DIRTY_CONTENT = 'bce:arena:dirtyContent';
 const SS_EXPANDED = 'bce:arena:expandedPaths';
 
 function ssGet(key: string): string | null {
-  try { return sessionStorage.getItem(key); } catch { return null; }
+  try {
+    return sessionStorage.getItem(key);
+  } catch {
+    return null;
+  }
 }
 function ssSet(key: string, value: string) {
-  try { sessionStorage.setItem(key, value); } catch { /* noop */ }
+  try {
+    sessionStorage.setItem(key, value);
+  } catch {
+    /* noop */
+  }
 }
 function ssRemove(key: string) {
-  try { sessionStorage.removeItem(key); } catch { /* noop */ }
+  try {
+    sessionStorage.removeItem(key);
+  } catch {
+    /* noop */
+  }
 }
 
-// ── IndexedDB helpers for local directory handle persistence (Chromium-only) ──
+function detectLanguageFromName(name: string): CodeLanguage {
+  const ext = name.split('.').pop()?.toLowerCase() || '';
+  if (ext === 'cpp' || ext === 'cc' || ext === 'cxx' || ext === 'h' || ext === 'hpp') return 'cpp17';
+  if (ext === 'c') return 'c';
+  if (ext === 'java') return 'java';
+  if (ext === 'py' || ext === 'py3') return 'python';
+  if (ext === 'js' || ext === 'mjs' || ext === 'cjs') return 'javascript';
+  if (ext === 'html' || ext === 'htm') return 'html';
+  return 'cpp17';
+}
+
 function openLocalDB(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (typeof window === 'undefined') return reject(new Error('Window undefined'));
@@ -202,8 +200,7 @@ async function saveLocalDirectoryHandle(handle: FileSystemDirectoryHandle): Prom
     const db = await openLocalDB();
     await new Promise<void>((resolve, reject) => {
       const tx = db.transaction('handles', 'readwrite');
-      const store = tx.objectStore('handles');
-      const req = store.put(handle, 'root');
+      const req = tx.objectStore('handles').put(handle, 'root');
       req.onsuccess = () => resolve();
       req.onerror = () => reject(req.error);
     });
@@ -217,8 +214,7 @@ async function loadLocalDirectoryHandle(): Promise<FileSystemDirectoryHandle | n
     const db = await openLocalDB();
     return await new Promise<FileSystemDirectoryHandle | null>((resolve, reject) => {
       const tx = db.transaction('handles', 'readonly');
-      const store = tx.objectStore('handles');
-      const req = store.get('root');
+      const req = tx.objectStore('handles').get('root');
       req.onsuccess = () => resolve(req.result || null);
       req.onerror = () => reject(req.error);
     });
@@ -228,23 +224,70 @@ async function loadLocalDirectoryHandle(): Promise<FileSystemDirectoryHandle | n
   }
 }
 
-function findFileInTree(nodes: FileItem[], path: string): FileItem | null {
+function findFileInTree(nodes: FileItem[], targetPath: string): FileItem | null {
   for (const n of nodes) {
-    if (n.path === path && n.kind === 'file') return n;
+    if (n.path === targetPath && n.kind === 'file') return n;
     if (n.children) {
-      const found = findFileInTree(n.children, path);
+      const found = findFileInTree(n.children, targetPath);
       if (found) return found;
     }
   }
   return null;
 }
 
-function ExplorerActionsMenu({
+function findFirstFile(tree: FileItem[]): FileItem | null {
+  for (const item of tree) {
+    if (item.kind === 'file') return item;
+    if (item.children) {
+      const found = findFirstFile(item.children);
+      if (found) return found;
+    }
+  }
+  return null;
+}
+
+function flattenVisibleTree(nodes: FileItem[], expandedPaths: Set<string>, depth = 0, out: FlatTreeRow[] = []): FlatTreeRow[] {
+  for (const item of nodes) {
+    out.push({ item, depth });
+    if (item.kind === 'directory' && expandedPaths.has(item.path) && item.children?.length) {
+      flattenVisibleTree(item.children, expandedPaths, depth + 1, out);
+    }
+  }
+  return out;
+}
+
+async function buildLocalFileTree(dirHandle: FileSystemDirectoryHandle, relativePath = ''): Promise<FileItem[]> {
+  const items: FileItem[] = [];
+  for await (const entry of (dirHandle as any).values()) {
+    const entryPath = relativePath ? `${relativePath}/${entry.name}` : entry.name;
+    if (entry.kind === 'file') {
+      items.push({ name: entry.name, path: entryPath, kind: 'file', handle: entry });
+    } else if (entry.kind === 'directory' && !EXCLUDED_FOLDERS.has(entry.name)) {
+      const children = await buildLocalFileTree(entry, entryPath);
+      items.push({ name: entry.name, path: entryPath, kind: 'directory', handle: entry, children });
+    }
+  }
+  return items.sort((a, b) => {
+    if (a.kind !== b.kind) return a.kind === 'directory' ? -1 : 1;
+    return a.name.localeCompare(b.name);
+  });
+}
+
+async function findLocalDirectoryHandle(root: FileSystemDirectoryHandle, targetPath: string): Promise<FileSystemDirectoryHandle | null> {
+  if (!targetPath) return root;
+  let current = root;
+  for (const part of targetPath.split('/')) {
+    current = await current.getDirectoryHandle(part);
+  }
+  return current;
+}
+
+const ExplorerActionsMenu = memo(function ExplorerActionsMenu({
   onNewFile,
   onNewFolder,
   onOpenFolder,
   onCloseFolder,
-  isLocalMode
+  isLocalMode,
 }: {
   onNewFile: () => void;
   onNewFolder: () => void;
@@ -256,179 +299,286 @@ function ExplorerActionsMenu({
   const menuRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (!open) return;
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
         setOpen(false);
       }
     };
-    if (open) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
+    document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [open]);
 
-  const handleAction = (e: React.MouseEvent, action: () => void) => {
+  const runAction = (e: React.MouseEvent, fn: () => void) => {
     e.stopPropagation();
-    action();
+    fn();
     setOpen(false);
   };
 
   return (
     <div ref={menuRef} style={{ position: 'relative' }}>
       <button
-        onClick={() => setOpen(!open)}
-        title="More Actions"
-        style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px' }}
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        title="More Explorer Actions"
+        aria-label="More Explorer Actions"
+        aria-expanded={open}
+        className="oj-icon-btn"
+        style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px', background: 'transparent', borderColor: 'transparent' }}
       >
-        <MoreVertical size={14} />
+        <MoreVertical size={14} aria-hidden="true" />
       </button>
       {open && (
-        <div style={{
-          position: 'absolute',
-          top: '100%',
-          right: 0,
-          marginTop: '4px',
-          background: 'var(--bg-secondary, #1e293b)',
-          border: '1px solid var(--glass-border)',
-          borderRadius: '6px',
-          padding: '4px',
-          zIndex: 50,
-          minWidth: '160px',
-          boxShadow: '0 4px 12px rgba(0,0,0,0.5)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '2px'
-        }}>
+        <div
+          role="menu"
+          style={{
+            position: 'absolute',
+            top: '100%',
+            right: 0,
+            marginTop: '4px',
+            background: 'var(--card)',
+            border: '1px solid var(--border)',
+            borderRadius: '6px',
+            padding: '4px',
+            zIndex: 50,
+            minWidth: '170px',
+            boxShadow: 'var(--shadow-md)',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '2px',
+          }}
+        >
           {isLocalMode && (
             <button
-              onClick={(e) => handleAction(e, onOpenFolder)}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'none', border: 'none', color: 'var(--text-main)', cursor: 'pointer', textAlign: 'left', borderRadius: '4px', fontSize: '12px' }}
-              onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
-              onMouseOut={e => e.currentTarget.style.background = 'none'}
+              type="button"
+              role="menuitem"
+              onClick={(e) => runAction(e, onOpenFolder)}
+              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 8px', background: 'none', border: 'none', color: 'var(--foreground)', cursor: 'pointer', textAlign: 'left', borderRadius: '4px', fontSize: '12px' }}
             >
-              <Folder size={14} /> Open New Folder
+              <Folder size={14} aria-hidden="true" /> Open Local Folder
             </button>
           )}
           <button
-            onClick={(e) => handleAction(e, onNewFile)}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'none', border: 'none', color: 'var(--text-main)', cursor: 'pointer', textAlign: 'left', borderRadius: '4px', fontSize: '12px' }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
-            onMouseOut={e => e.currentTarget.style.background = 'none'}
+            type="button"
+            role="menuitem"
+            onClick={(e) => runAction(e, onNewFile)}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 8px', background: 'none', border: 'none', color: 'var(--foreground)', cursor: 'pointer', textAlign: 'left', borderRadius: '4px', fontSize: '12px' }}
           >
-            <FileCode size={14} /> Create New File
+            <FileCode size={14} aria-hidden="true" /> Create New File
           </button>
           <button
-            onClick={(e) => handleAction(e, onNewFolder)}
-            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'none', border: 'none', color: 'var(--text-main)', cursor: 'pointer', textAlign: 'left', borderRadius: '4px', fontSize: '12px' }}
-            onMouseOver={e => e.currentTarget.style.background = 'rgba(255,255,255,0.05)'}
-            onMouseOut={e => e.currentTarget.style.background = 'none'}
+            type="button"
+            role="menuitem"
+            onClick={(e) => runAction(e, onNewFolder)}
+            style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 8px', background: 'none', border: 'none', color: 'var(--foreground)', cursor: 'pointer', textAlign: 'left', borderRadius: '4px', fontSize: '12px' }}
           >
-            <FolderPlus size={14} /> Create New Folder
+            <FolderPlus size={14} aria-hidden="true" /> Create New Folder
           </button>
           {isLocalMode && (
             <button
-              onClick={(e) => handleAction(e, onCloseFolder)}
-              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '6px 8px', background: 'none', borderBottom: 'none', borderLeft: 'none', borderRight: 'none', borderTop: '1px solid var(--glass-border)', color: 'var(--text-main)', cursor: 'pointer', textAlign: 'left', borderRadius: '4px', fontSize: '12px', marginTop: '2px', paddingTop: '6px' }}
-              onMouseOver={e => e.currentTarget.style.background = 'rgba(239,68,68,0.1)'}
-              onMouseOut={e => e.currentTarget.style.background = 'none'}
+              type="button"
+              role="menuitem"
+              onClick={(e) => runAction(e, onCloseFolder)}
+              style={{ display: 'flex', alignItems: 'center', gap: '8px', padding: '7px 8px', background: 'none', border: 'none', borderTop: '1px solid var(--border)', color: 'var(--destructive)', cursor: 'pointer', textAlign: 'left', borderRadius: '0 0 4px 4px', fontSize: '12px', marginTop: '2px' }}
             >
-              <X size={14} color="#ef4444" /> <span style={{ color: '#ef4444' }}>Close Folder</span>
+              <X size={14} aria-hidden="true" /> Close Folder
             </button>
           )}
         </div>
       )}
     </div>
   );
+});
+
+const FileExplorerRow = memo(function FileExplorerRow({
+  item,
+  depth,
+  isActive,
+  isExpanded,
+  isDirty,
+  onSelect,
+  onToggle,
+  onCreateFile,
+  onCreateFolder,
+  onRename,
+  onDelete,
+}: {
+  item: FileItem;
+  depth: number;
+  isActive: boolean;
+  isExpanded: boolean;
+  isDirty: boolean;
+  onSelect: (item: FileItem) => void;
+  onToggle: (path: string) => void;
+  onCreateFile: (parentPath: string) => void;
+  onCreateFolder: (parentPath: string) => void;
+  onRename: (item: FileItem) => void;
+  onDelete: (item: FileItem) => void;
+}) {
+  const iconColor = item.name.endsWith('.html')
+    ? '#fb923c'
+    : item.name.endsWith('.java')
+    ? '#f59e0b'
+    : item.name.endsWith('.py')
+    ? '#3b82f6'
+    : item.name.endsWith('.js')
+    ? '#eab308'
+    : 'var(--primary)';
+
+  return (
+    <div
+      className={`compiler-tree-row ${isActive ? 'is-active' : ''}`}
+      style={{ paddingLeft: `${depth * 12 + 8}px` }}
+      role="treeitem"
+      aria-selected={isActive}
+      aria-expanded={item.kind === 'directory' ? isExpanded : undefined}
+      tabIndex={0}
+      onClick={() => (item.kind === 'directory' ? onToggle(item.path) : onSelect(item))}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          if (item.kind === 'directory') onToggle(item.path);
+          else onSelect(item);
+        }
+      }}
+    >
+      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0, flex: 1 }}>
+        {item.kind === 'directory' ? (
+          <span style={{ color: 'var(--primary)', display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+            {isExpanded ? <FolderOpen size={14} aria-hidden="true" /> : <Folder size={14} aria-hidden="true" />}
+          </span>
+        ) : (
+          <span style={{ display: 'flex', alignItems: 'center', flexShrink: 0 }}>
+            <FileCode size={14} style={{ color: iconColor }} aria-hidden="true" />
+          </span>
+        )}
+        <span
+          style={{
+            fontSize: '12.5px',
+            color: isActive ? 'var(--foreground)' : 'var(--muted-foreground)',
+            fontWeight: isActive ? 700 : 500,
+            overflow: 'hidden',
+            textOverflow: 'ellipsis',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          {item.name}
+          {isDirty && (
+            <span style={{ marginLeft: '4px', color: 'var(--warning)', fontSize: '10px' }} aria-label="unsaved">
+              ●
+            </span>
+          )}
+        </span>
+      </div>
+
+      <div className="compiler-tree-row-actions" onClick={(e) => e.stopPropagation()}>
+        {item.kind === 'directory' && (
+          <>
+            <button
+              type="button"
+              onClick={() => onCreateFile(item.path)}
+              title="Create File"
+              aria-label={`Create file inside ${item.name}`}
+              style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', display: 'flex', padding: '4px' }}
+            >
+              <Plus size={12} aria-hidden="true" />
+            </button>
+            <button
+              type="button"
+              onClick={() => onCreateFolder(item.path)}
+              title="Create Folder"
+              aria-label={`Create folder inside ${item.name}`}
+              style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', display: 'flex', padding: '4px' }}
+            >
+              <FolderPlus size={12} aria-hidden="true" />
+            </button>
+          </>
+        )}
+        <button
+          type="button"
+          onClick={() => onRename(item)}
+          title="Rename"
+          aria-label={`Rename ${item.name}`}
+          style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', display: 'flex', padding: '4px' }}
+        >
+          <Edit3 size={12} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          onClick={() => onDelete(item)}
+          title="Delete"
+          aria-label={`Delete ${item.name}`}
+          style={{ background: 'none', border: 'none', color: 'var(--destructive)', cursor: 'pointer', display: 'flex', padding: '4px' }}
+        >
+          <Trash2 size={12} aria-hidden="true" />
+        </button>
+      </div>
+    </div>
+  );
+});
+
+export interface PersonalCompilerProps {
+  initialSnippets?: Snippet[];
+  currentUserId?: string;
+  initialCloudFiles?: FileItem[];
+  initialActiveFile?: FileItem | null;
+  initialActiveContent?: string | null;
 }
 
-export default function PersonalCompiler({ initialSnippets }: { initialSnippets: Snippet[] }) {
+export default function PersonalCompiler({
+  currentUserId: initialUserId,
+  initialCloudFiles,
+  initialActiveFile = null,
+  initialActiveContent = null,
+}: PersonalCompilerProps) {
+  const hasServerCloudData = Array.isArray(initialCloudFiles) && initialCloudFiles.length > 0;
+  const initialLang = initialActiveFile ? detectLanguageFromName(initialActiveFile.name) : 'cpp17';
+  const initialCodeValue =
+    initialActiveFile && typeof initialActiveContent === 'string'
+      ? initialActiveContent
+      : starters[initialLang];
+
   const [explorerWidth, setExplorerWidth] = useState(20);
   const [isResizing, setIsResizing] = useState(false);
   const workspaceContainerRef = useRef<HTMLDivElement>(null);
-  const initCalledRef = useRef(false); // guard against double init
+  const explorerWidthRef = useRef(20);
+  const initCalledRef = useRef(false);
 
-  // File explorer states
-  const [files, setFiles] = useState<FileItem[]>([]);
-  const [activeFile, setActiveFile] = useState<FileItem | null>(null);
+  const [files, setFiles] = useState<FileItem[]>(() => initialCloudFiles || []);
+  const [activeFile, setActiveFile] = useState<FileItem | null>(() =>
+    initialActiveFile ? { ...initialActiveFile, content: initialCodeValue } : null
+  );
+  const [dirtyPaths, setDirtyPaths] = useState<Set<string>>(() => new Set());
+  const dirtyPathsRef = useRef<Set<string>>(new Set());
   const [activeFileImageUrl, setActiveFileImageUrl] = useState<string | null>(null);
+  const activeBlobUrlRef = useRef<string | null>(null);
   const [rootDirectoryHandle, setRootDirectoryHandle] = useState<FileSystemDirectoryHandle | null>(null);
-  const [workspaceMode, setWorkspaceMode] = useState<'cloud' | 'local'>(() => {
-    if (typeof window !== 'undefined') {
-      return (localStorage.getItem('bce:arena:workspaceMode') as 'cloud' | 'local') || 'cloud';
-    }
-    return 'cloud';
-  });
+  const [workspaceMode, setWorkspaceMode] = useState<'cloud' | 'local'>('cloud');
   const [localPermissionNeeded, setLocalPermissionNeeded] = useState(false);
 
-  // Restore expanded paths from sessionStorage
-  const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => {
-    const raw = ssGet(SS_EXPANDED);
-    if (raw) { try { return new Set(JSON.parse(raw)); } catch { /* noop */ } }
-    return new Set<string>();
-  });
-
-  const [title, setTitle] = useState('Untitled snippet');
-  const [language, setLanguage] = useState<CodeLanguage>('cpp17');
-  const [code, setCode] = useState(starters.cpp17);
-  const [stdin, setStdin] = useState('');
-  const [state, setState] = useState('Saved');
-  const [saving, setSaving] = useState(false);
+  const [expandedPaths, setExpandedPaths] = useState<Set<string>>(() => new Set());
+  const [title, setTitle] = useState(() => initialActiveFile?.name || 'Untitled snippet');
+  const [language, setLanguage] = useState<CodeLanguage>(initialLang);
+  const [code, setCode] = useState(initialCodeValue);
   const [running, setRunning] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
   const [isImportOpen, setIsImportOpen] = useState(false);
 
-  // Health and screen modes
-  const [engineHealth, setEngineHealth] = useState<'Ready' | 'Offline'>('Ready');
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [isConsoleFullscreen, setIsConsoleFullscreen] = useState(false);
   const [activeTab, setActiveTab] = useState<TabType>('input');
   const [isConsoleCollapsed, setIsConsoleCollapsed] = useState(true);
-  const [expectedOutput, setExpectedOutput] = useState('');
 
-  // Multiple testcases support
-  interface Testcase {
-    id: number;
-    stdin: string;
-    expectedOutput: string;
-  }
-  const [testcases, setTestcases] = useState<Testcase[]>([
-    { id: 1, stdin: '', expectedOutput: '' }
-  ]);
+  const [testcases, setTestcases] = useState<Testcase[]>([{ id: 1, stdin: '', expectedOutput: '' }]);
   const [activeTestcaseIdx, setActiveTestcaseIdx] = useState(0);
   const [testcaseResults, setTestcaseResults] = useState<Record<number, NormalizedExecutionResult | null>>({});
 
-  const handleAddTestcase = () => {
-    const nextId = testcases.length > 0 ? Math.max(...testcases.map(tc => tc.id)) + 1 : 1;
-    setTestcases(prev => [...prev, { id: nextId, stdin: '', expectedOutput: '' }]);
-    setActiveTestcaseIdx(testcases.length);
-  };
-
-  const handleDeleteTestcase = (idxToDelete: number, e: React.MouseEvent) => {
-    e.stopPropagation();
-    if (testcases.length <= 1) return;
-    setTestcases(prev => prev.filter((_, idx) => idx !== idxToDelete));
-    if (activeTestcaseIdx >= testcases.length - 1) {
-      setActiveTestcaseIdx(Math.max(0, testcases.length - 2));
-    }
-  };
-
-  const handleStdinChange = (val: string) => {
-    setTestcases(prev => prev.map((tc, idx) => idx === activeTestcaseIdx ? { ...tc, stdin: val } : tc));
-  };
-
-  const handleExpectedChange = (val: string) => {
-    setTestcases(prev => prev.map((tc, idx) => idx === activeTestcaseIdx ? { ...tc, expectedOutput: val } : tc));
-  };
-
-  // Execution outputs
   const [result, setResult] = useState<NormalizedExecutionResult | null>(null);
   const [iframeKey, setIframeKey] = useState(0);
 
-  // Local-First state management
-  const [isWorkspaceLoading, setIsWorkspaceLoading] = useState(true);
+  const [isWorkspaceLoading, setIsWorkspaceLoading] = useState(!hasServerCloudData);
   const [saveStatus, setSaveStatus] = useState<SaveStatus>('Saved locally');
   const [resetModalOpen, setResetModalOpen] = useState(false);
-  const [clearModalOpen, setClearModalOpen] = useState(false);
   const [promptDialog, setPromptDialog] = useState<{
     isOpen: boolean;
     title: string;
@@ -444,97 +594,244 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
     placeholder: '',
     onConfirm: () => {},
   });
-  const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const backupTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-  const lastSavedCodeRef = useRef<string>('');
-  const lastSavedPathRef = useRef<string>('');
-  const codeRef = useRef<string>('');
+
+  const saveTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const backupTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastSavedCodeRef = useRef<string>(initialCodeValue);
+  const lastSavedPathRef = useRef<string>(initialActiveFile?.path || '');
+  const codeRef = useRef<string>(initialCodeValue);
+  const activeFileRef = useRef<FileItem | null>(activeFile);
+  const filesRef = useRef<FileItem[]>(files);
   const versionTrackerRef = useRef(new VersionTracker());
-  const [currentUserId, setCurrentUserId] = useState<string>('guest');
-  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
-  const isInitialMountRef = useRef(true);
+  const userIdRef = useRef<string>(initialUserId || 'guest');
+  const workspaceModeRef = useRef<'cloud' | 'local'>('cloud');
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
   const decorationsRef = useRef<string[]>([]);
+  const hasErrorMarkersRef = useRef(false);
 
+  useEffect(() => {
+    activeFileRef.current = activeFile;
+  }, [activeFile]);
 
+  useEffect(() => {
+    filesRef.current = files;
+  }, [files]);
+
+  useEffect(() => {
+    codeRef.current = code;
+  }, [code]);
+
+  useEffect(() => {
+    workspaceModeRef.current = workspaceMode;
+  }, [workspaceMode]);
+
+  useEffect(() => {
+    return () => {
+      if (activeBlobUrlRef.current) {
+        URL.revokeObjectURL(activeBlobUrlRef.current);
+        activeBlobUrlRef.current = null;
+      }
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      if (backupTimeoutRef.current) clearTimeout(backupTimeoutRef.current);
+    };
+  }, []);
+
+  const markPathDirty = useCallback((path: string, dirty: boolean) => {
+    const has = dirtyPathsRef.current.has(path);
+    if (has === dirty) return;
+    const next = new Set(dirtyPathsRef.current);
+    if (dirty) next.add(path);
+    else next.delete(path);
+    dirtyPathsRef.current = next;
+    setDirtyPaths(next);
+  }, []);
+
+  // Update Monaco error markers only when execution result changes
   useEffect(() => {
     if (!editorRef.current || !monacoRef.current) return;
     let errText: string | null = null;
     if (result && (result.status === 'COMPILATION_ERROR' || result.status === 'RUNTIME_ERROR' || result.status === 'SYSTEM_ERROR')) {
       errText = result.compileStderr || result.stderr || result.message || null;
     }
-    highlightErrorInMonaco(editorRef.current, monacoRef.current, errText, code, decorationsRef);
-  }, [result, code]);
-
-  useEffect(() => {
-    codeRef.current = code;
-  }, [code]);
-
-
-  useEffect(() => {
-    async function fetchUser() {
-      try {
-        const supabaseClient = createClient();
-        const { data } = await supabaseClient.auth.getUser();
-        if (data.user?.id) setCurrentUserId(data.user.id);
-      } catch (err) {}
+    if (errText || hasErrorMarkersRef.current) {
+      highlightErrorInMonaco(editorRef.current, monacoRef.current, errText, codeRef.current, decorationsRef);
+      hasErrorMarkersRef.current = Boolean(errText);
     }
-    fetchUser();
+  }, [result]);
+
+  const setImagePreviewUrl = useCallback((nextUrl: string | null, isBlob: boolean) => {
+    if (activeBlobUrlRef.current && activeBlobUrlRef.current !== nextUrl) {
+      URL.revokeObjectURL(activeBlobUrlRef.current);
+      activeBlobUrlRef.current = null;
+    }
+    if (isBlob && nextUrl) {
+      activeBlobUrlRef.current = nextUrl;
+    }
+    setActiveFileImageUrl(nextUrl);
   }, []);
 
-  const handleResetWorkspace = async () => {
-    try {
-      setIsWorkspaceLoading(true);
-      const res = await fetch('/api/code-arena/files/reset', { method: 'POST' });
-      if (!res.ok) {
-        throw new Error((await res.json()).error || 'Failed to reset workspace');
+  const saveFileContent = useCallback(
+    async (targetPath: string, contentToSave: string, targetItem?: FileItem) => {
+      if (!targetPath) return;
+      if (contentToSave === lastSavedCodeRef.current && targetPath === lastSavedPathRef.current) {
+        markPathDirty(targetPath, false);
+        setSaveStatus('Saved locally');
+        return;
       }
-      await refreshExplorer();
-      
-      const filesRes = await fetch('/api/code-arena/files/tree');
-      if (filesRes.ok) {
-        const filesData = await filesRes.json();
-        const mainFile = filesData.files?.find((f: any) => f.path === 'main.cpp') || filesData.files?.[0];
-        if (mainFile) {
-          await selectFile(mainFile);
-        }
-      }
-    } catch (e: any) {
-      alert('Reset failed: ' + e.message);
-    } finally {
-      setIsWorkspaceLoading(false);
-      setResetModalOpen(false);
-    }
-  };
 
-  // 1. Introspect compiler execution service health dynamically
-  useEffect(() => {
-    async function checkHealth() {
+      const version = versionTrackerRef.current.next();
+      setSaveStatus('Saving...');
+
       try {
-        const res = await fetch('https://ce.judge0.com/about');
-        if (res.ok) {
-          setEngineHealth('Ready');
+        const item = targetItem || findFileInTree(filesRef.current, targetPath);
+        if (item?.handle && item.handle.kind === 'file') {
+          const writable = await (item.handle as any).createWritable();
+          await writable.write(contentToSave);
+          await writable.close();
         } else {
-          setEngineHealth('Ready');
+          const res = await fetch('/api/code-arena/files/write', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ path: targetPath, content: contentToSave }),
+          });
+          if (!res.ok) {
+            throw new Error((await res.json()).error || 'Failed to save file');
+          }
         }
-      } catch (_e) {
-        setEngineHealth('Ready');
-      }
-    }
-    checkHealth();
-  }, []);
 
-  // 2. Database/Local Workspace Restoration on Mount
+        if (!versionTrackerRef.current.isLatest(version)) return;
+
+        lastSavedCodeRef.current = contentToSave;
+        lastSavedPathRef.current = targetPath;
+        markPathDirty(targetPath, false);
+
+        const backupKey = buildBackupKey(userIdRef.current, workspaceModeRef.current, targetPath);
+        clearLocalStorageBackup(backupKey);
+        ssRemove(SS_DIRTY_CONTENT);
+        setSaveStatus('Saved locally');
+      } catch (err: any) {
+        console.error('Failed to save file content:', err);
+        if (versionTrackerRef.current.isLatest(version)) {
+          setSaveStatus('Local save unavailable');
+        }
+      }
+    },
+    [markPathDirty]
+  );
+
+  const selectFile = useCallback(
+    async (item: FileItem) => {
+      if (item.kind !== 'file') return;
+
+      if (saveTimeoutRef.current) {
+        clearTimeout(saveTimeoutRef.current);
+        saveTimeoutRef.current = null;
+      }
+
+      const prevActive = activeFileRef.current;
+      if (
+        prevActive &&
+        prevActive.path !== item.path &&
+        (dirtyPathsRef.current.has(prevActive.path) || codeRef.current !== lastSavedCodeRef.current)
+      ) {
+        await saveFileContent(prevActive.path, codeRef.current, prevActive);
+      }
+
+      try {
+        const ext = item.name.split('.').pop()?.toLowerCase() || '';
+        const isImg = IMAGE_EXTENSIONS.has(ext);
+        let content = '';
+        let lastMod = Date.now();
+        let imgUrl: string | null = null;
+        let isBlob = false;
+
+        if (item.handle && item.handle.kind === 'file') {
+          const file = await (item.handle as FileSystemFileHandle).getFile();
+          lastMod = file.lastModified || Date.now();
+          if (isImg) {
+            imgUrl = URL.createObjectURL(file);
+            isBlob = true;
+            content = `[Image file: ${item.name}]`;
+          } else {
+            content = await file.text();
+          }
+        } else {
+          const res = await fetch(`/api/code-arena/files/read?path=${encodeURIComponent(item.path)}`);
+          if (!res.ok) {
+            throw new Error((await res.json()).error || 'Failed to read file');
+          }
+          const data = await res.json();
+          const rawContent = data.content || '';
+          if (isImg) {
+            if (ext === 'svg') {
+              imgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rawContent)}`;
+            } else if (rawContent.startsWith('data:image/')) {
+              imgUrl = rawContent;
+            } else {
+              imgUrl = `data:image/${ext === 'jpg' ? 'jpeg' : ext};base64,${btoa(rawContent)}`;
+            }
+            content = `[Image file: ${item.name}]`;
+          } else {
+            content = rawContent;
+          }
+        }
+
+        const detectedLang = detectLanguageFromName(item.name);
+        const backupKey = buildBackupKey(userIdRef.current, workspaceModeRef.current, item.path);
+        const restored = restoreBackupIfNewer(userIdRef.current, workspaceModeRef.current, item.path, undefined, lastMod, backupKey);
+
+        const finalContent = restored && !isImg ? restored : content;
+        const isDirty = Boolean(restored && !isImg);
+
+        setActiveFile({ ...item, content: finalContent, isDirty });
+        setImagePreviewUrl(imgUrl, isBlob);
+        setCode(finalContent);
+        codeRef.current = finalContent;
+        lastSavedCodeRef.current = content;
+        lastSavedPathRef.current = item.path;
+        markPathDirty(item.path, isDirty);
+        setLanguage(detectedLang);
+        setTitle(item.name);
+        setSaveStatus(isDirty ? 'Unsaved changes' : 'Saved locally');
+
+        ssSet(SS_ACTIVE_FILE, item.path);
+        if (!isDirty) ssRemove(SS_DIRTY_CONTENT);
+      } catch (e: any) {
+        alert('Error reading file contents: ' + e.message);
+      }
+    },
+    [markPathDirty, saveFileContent, setImagePreviewUrl]
+  );
+
+  // Restore persisted UI preferences + local/cloud workspace without redundant waterfall when SSR hydrated
   useEffect(() => {
-    if (initCalledRef.current) return; // prevent double-init in StrictMode
+    if (initCalledRef.current) return;
     initCalledRef.current = true;
 
-    async function initWorkspace() {
-      setIsWorkspaceLoading(true);
+    const savedExpandedRaw = ssGet(SS_EXPANDED);
+    if (savedExpandedRaw) {
       try {
-        if (workspaceMode === 'local') {
+        setExpandedPaths(new Set(JSON.parse(savedExpandedRaw)));
+      } catch {
+        /* noop */
+      }
+    }
+
+    const storedMode = (typeof window !== 'undefined' ? localStorage.getItem('bce:arena:workspaceMode') : null) as
+      | 'cloud'
+      | 'local'
+      | null;
+    const savedPath = ssGet(SS_ACTIVE_FILE);
+    const savedDirtyRaw = ssGet(SS_DIRTY_CONTENT);
+
+    async function initWorkspace() {
+      try {
+        if (storedMode === 'local') {
+          setWorkspaceMode('local');
+          workspaceModeRef.current = 'local';
+          setIsWorkspaceLoading(true);
           const handle = await loadLocalDirectoryHandle();
           if (handle) {
             setRootDirectoryHandle(handle);
@@ -542,51 +839,65 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
             if (permission === 'granted') {
               const tree = await buildLocalFileTree(handle);
               setFiles(tree);
-              
-              // Restore active file path
-              const savedPath = ssGet(SS_ACTIVE_FILE);
-              const savedDirty = ssGet(SS_DIRTY_CONTENT);
-              
-              function findFileInTree(nodes: FileItem[], path: string): FileItem | null {
-                for (const n of nodes) {
-                  if (n.path === path && n.kind === 'file') return n;
-                  if (n.children) {
-                    const found = findFileInTree(n.children, path);
-                    if (found) return found;
+              const target = (savedPath && findFileInTree(tree, savedPath)) || findFileInTree(tree, 'main.cpp') || findFirstFile(tree);
+              if (target) {
+                await selectFile(target);
+                if (savedDirtyRaw && savedPath === target.path) {
+                  try {
+                    const parsed = JSON.parse(savedDirtyRaw);
+                    if (parsed.path === target.path && typeof parsed.content === 'string') {
+                      setCode(parsed.content);
+                      codeRef.current = parsed.content;
+                      markPathDirty(target.path, true);
+                      setSaveStatus('Unsaved changes');
+                    }
+                  } catch {
+                    /* ignore */
                   }
                 }
-                return null;
               }
-              
-              let targetFile = savedPath ? findFileInTree(tree, savedPath) : null;
-              if (!targetFile && tree.length > 0) {
-                targetFile = findFileInTree(tree, 'main.cpp') || tree.find(f => f.kind === 'file') || tree[0];
-              }
-              
-              if (targetFile) {
-                await selectFile(targetFile);
-                if (savedDirty && savedPath === targetFile.path) {
-                  try {
-                    const parsed = JSON.parse(savedDirty);
-                    if (parsed.path === targetFile.path && typeof parsed.content === 'string') {
-                      setCode(parsed.content);
-                      setActiveFile(prev => prev ? { ...prev, content: parsed.content, isDirty: true } : null);
-                      setState('Unsaved changes (restored)');
-                    }
-                  } catch { /* ignore */ }
-                }
-              }
-            } else {
-              setLocalPermissionNeeded(true);
+              return;
             }
-          } else {
-            // No local handle found, fallback to cloud mode
-            setWorkspaceMode('cloud');
-            localStorage.setItem('bce:arena:workspaceMode', 'cloud');
-            await initCloudWorkspace();
+            setLocalPermissionNeeded(true);
+            return;
           }
-        } else {
-          await initCloudWorkspace();
+          // Fallback cleanly to cloud mode when no local folder handle exists
+          setWorkspaceMode('cloud');
+          workspaceModeRef.current = 'cloud';
+          localStorage.setItem('bce:arena:workspaceMode', 'cloud');
+        }
+
+        // Cloud mode: already SSR-hydrated if initialCloudFiles was supplied!
+        if (hasServerCloudData) {
+          if (savedPath && initialActiveFile && savedPath !== initialActiveFile.path) {
+            const target = findFileInTree(initialCloudFiles!, savedPath);
+            if (target) await selectFile(target);
+          } else if (savedDirtyRaw && initialActiveFile) {
+            try {
+              const parsed = JSON.parse(savedDirtyRaw);
+              if (parsed.path === initialActiveFile.path && typeof parsed.content === 'string' && parsed.content !== initialCodeValue) {
+                setCode(parsed.content);
+                codeRef.current = parsed.content;
+                markPathDirty(initialActiveFile.path, true);
+                setSaveStatus('Unsaved changes');
+              }
+            } catch {
+              /* ignore */
+            }
+          }
+          setIsWorkspaceLoading(false);
+          return;
+        }
+
+        setIsWorkspaceLoading(true);
+        const res = await fetch('/api/code-arena/files/tree?meta=1');
+        if (!res.ok) throw new Error('Failed to load workspace files');
+        const data = await res.json();
+        const treeFiles: FileItem[] = data.files || [];
+        setFiles(treeFiles);
+        const target = (savedPath && findFileInTree(treeFiles, savedPath)) || findFileInTree(treeFiles, 'main.cpp') || findFirstFile(treeFiles);
+        if (target) {
+          await selectFile(target);
         }
       } catch (e) {
         console.warn('Workspace initialization error:', e);
@@ -595,261 +906,181 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
       }
     }
 
-    async function initCloudWorkspace() {
-      const res = await fetch('/api/code-arena/files/tree');
-      if (!res.ok) {
-        throw new Error('Failed to load workspace files');
+    void initWorkspace();
+  }, [hasServerCloudData, initialActiveFile, initialCloudFiles, initialCodeValue, markPathDirty, selectFile]);
+
+  const handleCodeChange = useCallback(
+    (newCode: string) => {
+      setCode(newCode);
+      codeRef.current = newCode;
+
+      if (hasErrorMarkersRef.current && editorRef.current && monacoRef.current) {
+        highlightErrorInMonaco(editorRef.current, monacoRef.current, null, newCode, decorationsRef);
+        hasErrorMarkersRef.current = false;
       }
-      const data = await res.json();
-      const treeFiles: FileItem[] = data.files || [];
-      setFiles(treeFiles);
 
-      const savedPath = ssGet(SS_ACTIVE_FILE);
-      const savedDirty = ssGet(SS_DIRTY_CONTENT);
+      const currentActive = activeFileRef.current;
+      if (!currentActive) return;
 
-      function findFileInTree(nodes: FileItem[], path: string): FileItem | null {
-        for (const n of nodes) {
-          if (n.path === path && n.kind === 'file') return n;
-          if (n.children) {
-            const found = findFileInTree(n.children, path);
-            if (found) return found;
-          }
+      if (newCode === lastSavedCodeRef.current && currentActive.path === lastSavedPathRef.current) {
+        markPathDirty(currentActive.path, false);
+        setSaveStatus('Saved locally');
+        if (saveTimeoutRef.current) {
+          clearTimeout(saveTimeoutRef.current);
+          saveTimeoutRef.current = null;
         }
-        return null;
+        if (backupTimeoutRef.current) {
+          clearTimeout(backupTimeoutRef.current);
+          backupTimeoutRef.current = null;
+        }
+        clearLocalStorageBackup(buildBackupKey(userIdRef.current, workspaceModeRef.current, currentActive.path));
+        ssRemove(SS_DIRTY_CONTENT);
+        return;
       }
 
-      let targetFile = savedPath ? findFileInTree(treeFiles, savedPath) : null;
-      if (!targetFile) {
-        targetFile = findFileInTree(treeFiles, 'main.cpp');
-        if (!targetFile && treeFiles.length > 0) {
-          targetFile = treeFiles.find(f => f.kind === 'file') || treeFiles[0];
-        }
-      }
+      markPathDirty(currentActive.path, true);
+      setSaveStatus('Unsaved changes');
 
-      if (targetFile) {
-        await selectFile(targetFile);
-        if (savedDirty && savedPath === targetFile.path) {
-          try {
-            const parsed = JSON.parse(savedDirty);
-            if (parsed.path === targetFile.path && typeof parsed.content === 'string') {
-              setCode(parsed.content);
-              setActiveFile(prev => prev ? { ...prev, content: parsed.content, isDirty: true } : null);
-              setState('Unsaved changes (restored)');
-            }
-          } catch { /* ignore */ }
-        }
-      }
+      // Debounced 120ms lightweight backup (localStorage + sessionStorage)
+      if (backupTimeoutRef.current) clearTimeout(backupTimeoutRef.current);
+      backupTimeoutRef.current = setTimeout(() => {
+        const active = activeFileRef.current;
+        if (!active) return;
+        ssSet(SS_DIRTY_CONTENT, JSON.stringify({ path: active.path, content: newCode }));
+        saveLocalStorageBackup(buildBackupKey(userIdRef.current, workspaceModeRef.current, active.path), {
+          userId: userIdRef.current,
+          workspaceId: workspaceModeRef.current,
+          targetId: active.path,
+          language,
+          content: newCode,
+          timestamp: Date.now(),
+        });
+      }, 120);
+
+      // Debounced 1500ms auto-save
+      if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = setTimeout(() => {
+        const active = activeFileRef.current;
+        if (active) void saveFileContent(active.path, newCode, active);
+      }, 1500);
+    },
+    [language, markPathDirty, saveFileContent]
+  );
+
+  const handleSaveActiveFile = useCallback(async () => {
+    if (saveTimeoutRef.current) {
+      clearTimeout(saveTimeoutRef.current);
+      saveTimeoutRef.current = null;
     }
-
-    initWorkspace();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // Production-Safe Versioned Save File Content Helper
-  const saveFileContent = async (targetPath: string, contentToSave: string, targetItem?: FileItem) => {
-    if (!targetPath) return;
-    if (contentToSave === lastSavedCodeRef.current && targetPath === lastSavedPathRef.current) {
-      setSaveStatus('Saved locally');
-      setState('Saved');
-      return;
+    if (activeFileRef.current) {
+      await saveFileContent(activeFileRef.current.path, codeRef.current, activeFileRef.current);
     }
+  }, [saveFileContent]);
 
-    const version = versionTrackerRef.current.next();
-    setSaveStatus('Saving...');
-    setState('Saving…');
-
+  const handleProjectSave = useCallback(async () => {
     try {
-      const item = targetItem || findFileInTree(files, targetPath);
-      if (item?.handle && item.handle.kind === 'file') {
-        const writable = await (item.handle as any).createWritable();
-        await writable.write(contentToSave);
-        await writable.close();
+      const res = await fetch('/api/coding/snippets', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          title: title || activeFileRef.current?.name || 'Untitled project',
+          language,
+          sourceCode: codeRef.current,
+          stdin: testcases[activeTestcaseIdx]?.stdin || '',
+        }),
+      });
+      if (!res.ok) throw new Error((await res.json()).error || 'Request failed');
+      setSaveStatus('Saved');
+    } catch (e: any) {
+      alert('Could not persist project on server: ' + e.message);
+    }
+  }, [activeTestcaseIdx, language, testcases, title]);
+
+  const refreshExplorer = useCallback(async () => {
+    try {
+      if (workspaceModeRef.current === 'local' && rootDirectoryHandle) {
+        setFiles(await buildLocalFileTree(rootDirectoryHandle));
       } else {
-        const res = await fetch('/api/code-arena/files/write', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ path: targetPath, content: contentToSave }),
-        });
-        if (!res.ok) {
-          throw new Error((await res.json()).error || 'Failed to save file');
-        }
-      }
-
-      // Stale Save Protection: Ignore out-of-order response if newer edit occurred
-      if (!versionTrackerRef.current.isLatest(version)) return;
-
-      lastSavedCodeRef.current = contentToSave;
-      lastSavedPathRef.current = targetPath;
-      
-      setFiles(prev => updateFileInTree(prev, targetPath, { content: contentToSave, isDirty: false }));
-      setActiveFile(prev => (prev?.path === targetPath ? { ...prev, content: contentToSave, isDirty: false } : prev));
-
-      const backupKey = buildBackupKey(currentUserId || 'guest', workspaceMode, targetPath);
-      clearLocalStorageBackup(backupKey);
-      ssRemove(SS_DIRTY_CONTENT);
-      setSaveStatus('Saved locally');
-      setState('Saved');
-    } catch (err: any) {
-      console.error('Failed to save file content:', err);
-      if (versionTrackerRef.current.isLatest(version)) {
-        setSaveStatus('Local save unavailable');
-        setState('Unsaved changes');
-      }
-    }
-  };
-
-  // 4. Keyboard shortcuts listener
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const isMac = navigator.platform.toUpperCase().indexOf('MAC') >= 0;
-      const cmdKey = isMac ? e.metaKey : e.ctrlKey;
-
-      if (cmdKey && e.key.toLowerCase() === 's') {
-        e.preventDefault();
-        if (e.shiftKey) {
-          handleProjectSave();
-        } else {
-          handleSaveActiveFile();
-        }
-      } else if (cmdKey && e.key === 'Enter') {
-        e.preventDefault();
-        runCode();
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeFile, code, language, stdin, files]);
-
-  // 5. Beforeunload — persist dirty state + warn user
-  useEffect(() => {
-    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
-      // Flush current dirty content to sessionStorage so it survives reload
-      if (activeFile && code) {
-        ssSet(SS_ACTIVE_FILE, activeFile.path);
-        if (activeFile.isDirty) {
-          ssSet(SS_DIRTY_CONTENT, JSON.stringify({ path: activeFile.path, content: code }));
-        }
-      }
-      // Persist expanded paths
-      ssSet(SS_EXPANDED, JSON.stringify([...expandedPaths]));
-
-      const hasUnsaved = activeFile?.isDirty || files.some(f => hasUnsavedChanges(f));
-      if (hasUnsaved) {
-        e.preventDefault();
-        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
-        return e.returnValue;
-      }
-    };
-    window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeFile, files, code, expandedPaths]);
-
-  // Helper utility functions
-  function hasUnsavedChanges(node: FileItem): boolean {
-    if (node.isDirty) return true;
-    if (node.children) {
-      return node.children.some(child => hasUnsavedChanges(child));
-    }
-    return false;
-  }
-
-  // Helper methods for Local Filesystem
-  async function buildLocalFileTree(dirHandle: FileSystemDirectoryHandle, relativePath = ''): Promise<FileItem[]> {
-    const items: FileItem[] = [];
-    for await (const entry of (dirHandle as any).values()) {
-      const entryPath = relativePath ? `${relativePath}/${entry.name}` : entry.name;
-      if (entry.kind === 'file') {
-        items.push({
-          name: entry.name,
-          path: entryPath,
-          kind: 'file',
-          handle: entry,
-        });
-      } else if (entry.kind === 'directory') {
-        if (EXCLUDED_FOLDERS.includes(entry.name)) continue;
-        const children = await buildLocalFileTree(entry, entryPath);
-        items.push({
-          name: entry.name,
-          path: entryPath,
-          kind: 'directory',
-          handle: entry,
-          children,
-        });
-      }
-    }
-    return items.sort((a, b) => {
-      if (a.kind !== b.kind) return a.kind === 'directory' ? -1 : 1;
-      return a.name.localeCompare(b.name);
-    });
-  }
-
-  async function findLocalDirectoryHandle(root: FileSystemDirectoryHandle, targetPath: string): Promise<FileSystemDirectoryHandle | null> {
-    if (!targetPath) return root;
-    const parts = targetPath.split('/');
-    let current = root;
-    for (const part of parts) {
-      current = await current.getDirectoryHandle(part);
-    }
-    return current;
-  }
-
-  const switchWorkspaceMode = async (mode: 'cloud' | 'local') => {
-    if (mode === workspaceMode) return;
-    
-    await closeWorkspaceFolder();
-    
-    localStorage.setItem('bce:arena:workspaceMode', mode);
-    setWorkspaceMode(mode);
-    setLocalPermissionNeeded(false);
-
-    if (mode === 'cloud') {
-      setRootDirectoryHandle(null);
-      setIsWorkspaceLoading(true);
-      try {
-        const res = await fetch('/api/code-arena/files/tree');
+        const res = await fetch('/api/code-arena/files/tree?meta=1');
         if (res.ok) {
           const data = await res.json();
           setFiles(data.files || []);
-          const defaultFile = data.files?.find((f: any) => f.path === 'main.cpp') || data.files?.[0];
-          if (defaultFile) {
-            await selectFile(defaultFile);
-          }
         }
-      } catch (e) {
-        console.error('Error loading cloud files:', e);
-      } finally {
-        setIsWorkspaceLoading(false);
       }
-    } else {
-      setIsWorkspaceLoading(true);
-      try {
-        const handle = await loadLocalDirectoryHandle();
-        if (handle) {
-          setRootDirectoryHandle(handle);
-          const permission = await (handle as any).queryPermission({ mode: 'readwrite' });
-          if (permission === 'granted') {
-            const tree = await buildLocalFileTree(handle);
-            setFiles(tree);
-            const first = findFirstFile(tree);
-            if (first) {
-              await selectFile(first);
-            }
-          } else {
-            setLocalPermissionNeeded(true);
-          }
-        }
-      } catch (e) {
-        console.error('Error loading local handle:', e);
-      } finally {
-        setIsWorkspaceLoading(false);
+    } catch (e) {
+      console.error('Failed to refresh explorer:', e);
+    }
+  }, [rootDirectoryHandle]);
+
+  const closeWorkspaceFolder = useCallback(async (): Promise<boolean> => {
+    if (dirtyPathsRef.current.size > 0) {
+      const choice = confirm('Workspace has unsaved changes. Save before closing folder?\n\nOK = Save changes & Close\nCancel = Discard changes & Close');
+      if (choice && activeFileRef.current) {
+        await saveFileContent(activeFileRef.current.path, codeRef.current, activeFileRef.current);
       }
     }
-  };
 
-  const requestLocalPermission = async () => {
+    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
+    if (backupTimeoutRef.current) clearTimeout(backupTimeoutRef.current);
+
+    setActiveFile(null);
+    setImagePreviewUrl(null, false);
+    setCode('');
+    codeRef.current = '';
+    setFiles([]);
+    dirtyPathsRef.current = new Set();
+    setDirtyPaths(new Set());
+    setRootDirectoryHandle(null);
+    ssRemove(SS_ACTIVE_FILE);
+    ssRemove(SS_DIRTY_CONTENT);
+    return true;
+  }, [saveFileContent, setImagePreviewUrl]);
+
+  const switchWorkspaceMode = useCallback(
+    async (mode: 'cloud' | 'local') => {
+      if (mode === workspaceModeRef.current) return;
+      await closeWorkspaceFolder();
+      localStorage.setItem('bce:arena:workspaceMode', mode);
+      setWorkspaceMode(mode);
+      workspaceModeRef.current = mode;
+      setLocalPermissionNeeded(false);
+      setIsWorkspaceLoading(true);
+
+      try {
+        if (mode === 'cloud') {
+          const res = await fetch('/api/code-arena/files/tree?meta=1');
+          if (res.ok) {
+            const data = await res.json();
+            const treeFiles: FileItem[] = data.files || [];
+            setFiles(treeFiles);
+            const target = findFileInTree(treeFiles, 'main.cpp') || findFirstFile(treeFiles);
+            if (target) await selectFile(target);
+          }
+        } else {
+          const handle = await loadLocalDirectoryHandle();
+          if (handle) {
+            setRootDirectoryHandle(handle);
+            const permission = await (handle as any).queryPermission({ mode: 'readwrite' });
+            if (permission === 'granted') {
+              const tree = await buildLocalFileTree(handle);
+              setFiles(tree);
+              const first = findFirstFile(tree);
+              if (first) await selectFile(first);
+            } else {
+              setLocalPermissionNeeded(true);
+            }
+          }
+        }
+      } catch (e) {
+        console.error('Error switching workspace mode:', e);
+      } finally {
+        setIsWorkspaceLoading(false);
+      }
+    },
+    [closeWorkspaceFolder, selectFile]
+  );
+
+  const requestLocalPermission = useCallback(async () => {
     if (!rootDirectoryHandle) return;
     try {
       const permission = await (rootDirectoryHandle as any).requestPermission({ mode: 'readwrite' });
@@ -858,40 +1089,35 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
         const tree = await buildLocalFileTree(rootDirectoryHandle);
         setFiles(tree);
         const first = findFirstFile(tree);
-        if (first) {
-          await selectFile(first);
-        }
+        if (first) await selectFile(first);
       }
     } catch (err: any) {
       alert('Permission denied or failed: ' + err.message);
     }
-  };
+  }, [rootDirectoryHandle, selectFile]);
 
-  const openLocalFolderPicker = async () => {
+  const openLocalFolderPicker = useCallback(async () => {
     if (typeof window === 'undefined' || !('showDirectoryPicker' in window)) {
       alert('Local Folder access is only supported on Chromium-based desktop browsers like Google Chrome, Microsoft Edge, and Brave.');
       return;
     }
-    
+
     try {
-      if (activeFile?.isDirty) {
-        if (confirm(`You have unsaved changes in "${activeFile.name}". Save now?`)) {
+      if (activeFileRef.current && dirtyPathsRef.current.has(activeFileRef.current.path)) {
+        if (confirm(`You have unsaved changes in "${activeFileRef.current.name}". Save now?`)) {
           await handleSaveActiveFile();
         }
       }
-      
       const dirHandle = await (window as any).showDirectoryPicker();
       setRootDirectoryHandle(dirHandle);
       await saveLocalDirectoryHandle(dirHandle);
       setLocalPermissionNeeded(false);
-      
       setIsWorkspaceLoading(true);
       const tree = await buildLocalFileTree(dirHandle);
       setFiles(tree);
       const first = findFirstFile(tree);
-      if (first) {
-        await selectFile(first);
-      } else {
+      if (first) await selectFile(first);
+      else {
         setActiveFile(null);
         setCode('');
       }
@@ -902,463 +1128,217 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
     } finally {
       setIsWorkspaceLoading(false);
     }
-  };
+  }, [handleSaveActiveFile, selectFile]);
 
-  const findFirstFile = (tree: FileItem[]): FileItem | null => {
-    for (const item of tree) {
-      if (item.kind === 'file') return item;
-      if (item.children) {
-        const found = findFirstFile(item.children);
-        if (found) return found;
-      }
-    }
-    return null;
-  };
-
-  const closeWorkspaceFolder = async (): Promise<boolean> => {
-    const hasDirty = activeFile?.isDirty || files.some((f) => hasUnsavedChanges(f));
-    if (hasDirty) {
-      const choice = confirm(`Workspace has unsaved changes. Save before closing folder?\n\nOK = Save changes & Close\nCancel = Discard changes & Close`);
-      if (choice && activeFile) {
-        await saveFileContent(activeFile.path, codeRef.current, activeFile);
-      }
-    }
-
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    if (backupTimeoutRef.current) clearTimeout(backupTimeoutRef.current);
-
-    setActiveFile(null);
-    setActiveFileImageUrl(null);
-    setCode('');
-    setFiles([]);
-    setRootDirectoryHandle(null);
-    ssRemove(SS_ACTIVE_FILE);
-    ssRemove(SS_DIRTY_CONTENT);
-    return true;
-  };
-
-  const selectFile = async (item: FileItem) => {
-    if (item.kind !== 'file') return;
-
-    // 1. BEFORE switching, flush & save previous file if dirty
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-      saveTimeoutRef.current = null;
-    }
-
-    if (
-      activeFile &&
-      activeFile.path !== item.path &&
-      (activeFile.isDirty || codeRef.current !== lastSavedCodeRef.current)
-    ) {
-      await saveFileContent(activeFile.path, codeRef.current, activeFile);
-    }
-
+  const handleResetWorkspace = useCallback(async () => {
     try {
-      const parts = item.name.split('.');
-      const ext = parts[parts.length - 1]?.toLowerCase() || '';
-      const isImg = ['png', 'jpg', 'jpeg', 'gif', 'svg', 'webp', 'ico', 'bmp', 'avif'].includes(ext);
-
-      let content = '';
-      let lastMod = Date.now();
-      let imgUrl: string | null = null;
-
-      if (item.handle && item.handle.kind === 'file') {
-        const file = await (item.handle as FileSystemFileHandle).getFile();
-        lastMod = file.lastModified || Date.now();
-        if (isImg) {
-          imgUrl = URL.createObjectURL(file);
-          content = `[Image file: ${item.name}]`;
-        } else {
-          content = await file.text();
-        }
-      } else {
-        const res = await fetch(`/api/code-arena/files/read?path=${encodeURIComponent(item.path)}`);
-        if (!res.ok) {
-          throw new Error((await res.json()).error || 'Failed to read file');
-        }
-        const data = await res.json();
-        const rawContent = data.content || '';
-        if (isImg) {
-          if (ext === 'svg') {
-            imgUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(rawContent)}`;
-          } else if (rawContent.startsWith('data:image/')) {
-            imgUrl = rawContent;
-          } else {
-            imgUrl = `data:image/${ext === 'jpg' ? 'jpeg' : ext};base64,${btoa(rawContent)}`;
-          }
-          content = `[Image file: ${item.name}]`;
-        } else {
-          content = rawContent;
-        }
+      setIsWorkspaceLoading(true);
+      const res = await fetch('/api/code-arena/files/reset', { method: 'POST' });
+      if (!res.ok) throw new Error((await res.json()).error || 'Failed to reset workspace');
+      const filesRes = await fetch('/api/code-arena/files/tree?meta=1');
+      if (filesRes.ok) {
+        const filesData = await filesRes.json();
+        const treeFiles: FileItem[] = filesData.files || [];
+        setFiles(treeFiles);
+        const mainFile = findFileInTree(treeFiles, 'main.cpp') || findFirstFile(treeFiles);
+        if (mainFile) await selectFile(mainFile);
       }
-
-      let detectedLang: CodeLanguage = 'cpp17';
-      if (['cpp', 'cc', 'cxx', 'h', 'hpp'].includes(ext)) detectedLang = 'cpp17';
-      else if (ext === 'c') detectedLang = 'c';
-      else if (ext === 'java') detectedLang = 'java';
-      else if (['py', 'py3'].includes(ext)) detectedLang = 'python';
-      else if (['js', 'mjs', 'cjs'].includes(ext)) detectedLang = 'javascript';
-      else if (['html', 'htm'].includes(ext)) detectedLang = 'html';
-
-      // 2. Deterministic Backup Recovery check
-      const backupKey = buildBackupKey(currentUserId || 'guest', workspaceMode, item.path);
-      const restored = restoreBackupIfNewer(currentUserId || 'guest', workspaceMode, item.path, undefined, lastMod, backupKey);
-
-      let finalContent = content;
-      let isDirty = false;
-      if (restored && !isImg) {
-        finalContent = restored;
-        isDirty = true;
-      }
-
-      setActiveFile({ ...item, content: finalContent, isDirty });
-      setActiveFileImageUrl(imgUrl);
-      setCode(finalContent);
-      lastSavedCodeRef.current = content;
-      lastSavedPathRef.current = item.path;
-      setLanguage(detectedLang);
-      setTitle(item.name);
-      setSaveStatus(isDirty ? 'Unsaved changes' : 'Saved locally');
-      setState(isDirty ? 'Unsaved changes (restored)' : 'Saved');
-
-      ssSet(SS_ACTIVE_FILE, item.path);
-      if (!isDirty) ssRemove(SS_DIRTY_CONTENT);
-      setMobileDrawerOpen(false); // Auto-close mobile file drawer on file selection
     } catch (e: any) {
-      alert('Error reading file contents: ' + e.message);
-    }
-  };
-
-  const handleCodeChange = (newCode: string) => {
-    setCode(newCode);
-    codeRef.current = newCode;
-    if (editorRef.current && monacoRef.current) {
-      highlightErrorInMonaco(editorRef.current, monacoRef.current, null, newCode, decorationsRef);
-    }
-    if (!activeFile) return;
-
-
-    if (newCode === lastSavedCodeRef.current && activeFile.path === lastSavedPathRef.current) {
-      setSaveStatus('Saved locally');
-      setState('Saved');
-      if (saveTimeoutRef.current) {
-        clearTimeout(saveTimeoutRef.current);
-        saveTimeoutRef.current = null;
-      }
-      const backupKey = buildBackupKey(currentUserId || 'guest', workspaceMode, activeFile.path);
-      clearLocalStorageBackup(backupKey);
-      ssRemove(SS_DIRTY_CONTENT);
-      return;
-    }
-
-    setActiveFile((prev) => (prev ? { ...prev, content: newCode, isDirty: true } : null));
-    setFiles((prev) => updateFileInTree(prev, activeFile.path, { content: newCode, isDirty: true }));
-    setSaveStatus('Unsaved changes');
-    setState('Unsaved changes');
-    ssSet(SS_DIRTY_CONTENT, JSON.stringify({ path: activeFile.path, content: newCode }));
-
-    // Debounced 100ms lightweight backup
-    if (backupTimeoutRef.current) clearTimeout(backupTimeoutRef.current);
-    backupTimeoutRef.current = setTimeout(() => {
-      if (activeFile) {
-        const backupKey = buildBackupKey(currentUserId || 'guest', workspaceMode, activeFile.path);
-        saveLocalStorageBackup(backupKey, {
-          userId: currentUserId || 'guest',
-          workspaceId: workspaceMode,
-          targetId: activeFile.path,
-          language,
-          content: newCode,
-          timestamp: Date.now(),
-        });
-      }
-    }, 100);
-
-    // Debounced 1500ms auto-save
-    if (saveTimeoutRef.current) clearTimeout(saveTimeoutRef.current);
-    saveTimeoutRef.current = setTimeout(() => {
-      if (activeFile) {
-        saveFileContent(activeFile.path, newCode, activeFile);
-      }
-    }, 1500);
-  };
-
-  function updateFileInTree(nodes: FileItem[], path: string, updates: Partial<FileItem>): FileItem[] {
-    return nodes.map((node) => {
-      if (node.path === path) {
-        return { ...node, ...updates };
-      }
-      if (node.children) {
-        return { ...node, children: updateFileInTree(node.children, path, updates) };
-      }
-      return node;
-    });
-  }
-
-  // Save actions
-  const handleSaveActiveFile = async () => {
-    if (saveTimeoutRef.current) {
-      clearTimeout(saveTimeoutRef.current);
-      saveTimeoutRef.current = null;
-    }
-    if (activeFile) {
-      await saveFileContent(activeFile.path, codeRef.current, activeFile);
-    }
-  };
-
-  const handleProjectSave = async () => {
-    setSaving(true);
-    setState('Saving Project…');
-    try {
-      const res = await fetch('/api/coding/snippets', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title: title || activeFile?.name || 'Untitled project',
-          language,
-          sourceCode: code,
-          stdin,
-        }),
-      });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.error || 'Request failed');
-      setState('Project Saved on Server');
-    } catch (e: any) {
-      alert('Could not persist project on server: ' + e.message);
-      setState('Unsaved changes');
+      alert('Reset failed: ' + e.message);
     } finally {
-      setSaving(false);
+      setIsWorkspaceLoading(false);
+      setResetModalOpen(false);
     }
-  };
+  }, [selectFile]);
 
-  // Node creations / operations
-  const triggerCreateFile = (parentPath: string) => {
-    setPromptDialog({
-      isOpen: true,
-      title: 'Create New File',
-      description: 'Enter new filename (e.g. hello.cpp):',
-      defaultValue: '',
-      placeholder: 'hello.cpp',
-      onConfirm: async (filename) => {
-        if (!filename) return;
-
-        if (workspaceMode === 'local' && rootDirectoryHandle) {
-          try {
-            const parentHandle = await findLocalDirectoryHandle(rootDirectoryHandle, parentPath);
-            if (parentHandle) {
-              await parentHandle.getFileHandle(filename, { create: true });
-              await refreshExplorer();
+  const triggerCreateFile = useCallback(
+    (parentPath: string) => {
+      setPromptDialog({
+        isOpen: true,
+        title: 'Create New File',
+        description: 'Enter new filename (e.g. hello.cpp):',
+        defaultValue: '',
+        placeholder: 'hello.cpp',
+        onConfirm: async (filename) => {
+          if (!filename) return;
+          if (workspaceModeRef.current === 'local' && rootDirectoryHandle) {
+            try {
+              const parentHandle = await findLocalDirectoryHandle(rootDirectoryHandle, parentPath);
+              if (parentHandle) {
+                await parentHandle.getFileHandle(filename, { create: true });
+                await refreshExplorer();
+              }
+            } catch (e: any) {
+              alert('Failed to create local file: ' + e.message);
             }
-          } catch (e: any) {
-            alert('Failed to create local file: ' + e.message);
+            return;
           }
-          return;
-        }
-
-        const fullPath = parentPath ? `${parentPath}/${filename}` : filename;
-        try {
-          const res = await fetch('/api/code-arena/files/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: fullPath, kind: 'file' }),
-          });
-          if (!res.ok) {
-            throw new Error((await res.json()).error || 'Failed to create file');
-          }
-          await refreshExplorer();
-        } catch (e: any) {
-          alert('Create failed: ' + e.message);
-        }
-      }
-    });
-  };
-
-  const triggerCreateFolder = (parentPath: string) => {
-    setPromptDialog({
-      isOpen: true,
-      title: 'Create New Folder',
-      description: 'Enter new folder name:',
-      defaultValue: '',
-      placeholder: 'New Folder',
-      onConfirm: async (foldername) => {
-        if (!foldername) return;
-
-        if (workspaceMode === 'local' && rootDirectoryHandle) {
+          const fullPath = parentPath ? `${parentPath}/${filename}` : filename;
           try {
-            const parentHandle = await findLocalDirectoryHandle(rootDirectoryHandle, parentPath);
-            if (parentHandle) {
-              await parentHandle.getDirectoryHandle(foldername, { create: true });
-              await refreshExplorer();
+            const res = await fetch('/api/code-arena/files/create', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: fullPath, kind: 'file' }),
+            });
+            if (!res.ok) throw new Error((await res.json()).error || 'Failed to create file');
+            await refreshExplorer();
+          } catch (e: any) {
+            alert('Create failed: ' + e.message);
+          }
+        },
+      });
+    },
+    [refreshExplorer, rootDirectoryHandle]
+  );
+
+  const triggerCreateFolder = useCallback(
+    (parentPath: string) => {
+      setPromptDialog({
+        isOpen: true,
+        title: 'Create New Folder',
+        description: 'Enter new folder name:',
+        defaultValue: '',
+        placeholder: 'New Folder',
+        onConfirm: async (foldername) => {
+          if (!foldername) return;
+          if (workspaceModeRef.current === 'local' && rootDirectoryHandle) {
+            try {
+              const parentHandle = await findLocalDirectoryHandle(rootDirectoryHandle, parentPath);
+              if (parentHandle) {
+                await parentHandle.getDirectoryHandle(foldername, { create: true });
+                await refreshExplorer();
+              }
+            } catch (e: any) {
+              alert('Failed to create local folder: ' + e.message);
             }
-          } catch (e: any) {
-            alert('Failed to create local folder: ' + e.message);
+            return;
           }
-          return;
-        }
-
-        const fullPath = parentPath ? `${parentPath}/${foldername}` : foldername;
-        try {
-          const res = await fetch('/api/code-arena/files/create', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ path: fullPath, kind: 'directory' }),
-          });
-          if (!res.ok) {
-            throw new Error((await res.json()).error || 'Failed to create folder');
-          }
-          await refreshExplorer();
-        } catch (e: any) {
-          alert('Create failed: ' + e.message);
-        }
-      }
-    });
-  };
-
-  const triggerRename = (item: FileItem) => {
-    setPromptDialog({
-      isOpen: true,
-      title: 'Rename File/Folder',
-      description: `Enter new name for "${item.name}":`,
-      defaultValue: item.name,
-      placeholder: item.name,
-      onConfirm: async (newName) => {
-        if (!newName || newName === item.name) return;
-
-        if (workspaceMode === 'local' && rootDirectoryHandle) {
+          const fullPath = parentPath ? `${parentPath}/${foldername}` : foldername;
           try {
-            if (item.handle) {
+            const res = await fetch('/api/code-arena/files/create', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ path: fullPath, kind: 'directory' }),
+            });
+            if (!res.ok) throw new Error((await res.json()).error || 'Failed to create folder');
+            await refreshExplorer();
+          } catch (e: any) {
+            alert('Create failed: ' + e.message);
+          }
+        },
+      });
+    },
+    [refreshExplorer, rootDirectoryHandle]
+  );
+
+  const triggerRename = useCallback(
+    (item: FileItem) => {
+      setPromptDialog({
+        isOpen: true,
+        title: 'Rename File/Folder',
+        description: `Enter new name for "${item.name}":`,
+        defaultValue: item.name,
+        placeholder: item.name,
+        onConfirm: async (newName) => {
+          if (!newName || newName === item.name) return;
+          if (workspaceModeRef.current === 'local' && rootDirectoryHandle && item.handle) {
+            try {
               if (typeof (item.handle as any).move === 'function') {
                 await (item.handle as any).move(newName);
-              } else {
-                if (item.kind === 'file') {
-                  const file = await (item.handle as FileSystemFileHandle).getFile();
-                  const text = await file.text();
-                  const parentPath = item.path.split('/').slice(0, -1).join('/');
-                  const parentHandle = await findLocalDirectoryHandle(rootDirectoryHandle, parentPath);
-                  if (parentHandle) {
-                    const newHandle = await parentHandle.getFileHandle(newName, { create: true });
-                    const wr = await newHandle.createWritable();
-                    await wr.write(text);
-                    await wr.close();
-                    await parentHandle.removeEntry(item.name);
-                  }
-                } else {
-                  throw new Error('Rename folders is not supported natively in this browser fallback.');
+              } else if (item.kind === 'file') {
+                const text = await (await (item.handle as FileSystemFileHandle).getFile()).text();
+                const parentPath = item.path.split('/').slice(0, -1).join('/');
+                const parentHandle = await findLocalDirectoryHandle(rootDirectoryHandle, parentPath);
+                if (parentHandle) {
+                  const newHandle = await parentHandle.getFileHandle(newName, { create: true });
+                  const wr = await newHandle.createWritable();
+                  await wr.write(text);
+                  await wr.close();
+                  await parentHandle.removeEntry(item.name);
                 }
+              } else {
+                throw new Error('Renaming folders is not supported natively in this browser fallback.');
               }
               await refreshExplorer();
-              if (activeFile?.path === item.path) {
+              if (activeFileRef.current?.path === item.path) {
                 const parts = item.path.split('/');
                 parts[parts.length - 1] = newName;
                 const newPath = parts.join('/');
-                setActiveFile(prev => prev ? { ...prev, name: newName, path: newPath } : null);
+                setActiveFile((prev) => (prev ? { ...prev, name: newName, path: newPath } : null));
                 setTitle(newName);
               }
+            } catch (e: any) {
+              alert('Rename failed: ' + e.message);
+            }
+            return;
+          }
+          const parts = item.path.split('/');
+          parts[parts.length - 1] = newName;
+          const newPath = parts.join('/');
+          try {
+            const res = await fetch('/api/code-arena/files/rename', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ oldPath: item.path, newPath }),
+            });
+            if (!res.ok) throw new Error((await res.json()).error || 'Failed to rename');
+            await refreshExplorer();
+            if (activeFileRef.current?.path === item.path) {
+              setActiveFile((prev) => (prev ? { ...prev, name: newName, path: newPath } : null));
+              setTitle(newName);
             }
           } catch (e: any) {
             alert('Rename failed: ' + e.message);
           }
-          return;
-        }
+        },
+      });
+    },
+    [refreshExplorer, rootDirectoryHandle]
+  );
 
-        const parts = item.path.split('/');
-        parts[parts.length - 1] = newName;
-        const newPath = parts.join('/');
-
+  const triggerDelete = useCallback(
+    async (item: FileItem) => {
+      if (!confirm(`Are you sure you want to delete "${item.name}"?`)) return;
+      if (workspaceModeRef.current === 'local' && rootDirectoryHandle) {
         try {
-          const res = await fetch('/api/code-arena/files/rename', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ oldPath: item.path, newPath }),
-          });
-          if (!res.ok) {
-            throw new Error((await res.json()).error || 'Failed to rename');
-          }
-          await refreshExplorer();
-          if (activeFile?.path === item.path) {
-            setActiveFile(prev => prev ? { ...prev, name: newName, path: newPath } : null);
-            setTitle(newName);
+          const parentPath = item.path.split('/').slice(0, -1).join('/');
+          const parentHandle = await findLocalDirectoryHandle(rootDirectoryHandle, parentPath);
+          if (parentHandle) {
+            await parentHandle.removeEntry(item.name, { recursive: true });
+            await refreshExplorer();
+            if (activeFileRef.current?.path === item.path) {
+              setActiveFile(null);
+              setCode('');
+            }
           }
         } catch (e: any) {
-          alert('Rename failed: ' + e.message);
+          alert('Deletion failed: ' + e.message);
         }
+        return;
       }
-    });
-  };
-
-  const triggerDelete = async (item: FileItem) => {
-    if (!confirm(`Are you sure you want to delete "${item.name}"?`)) return;
-
-    if (workspaceMode === 'local' && rootDirectoryHandle) {
       try {
-        const parentPath = item.path.split('/').slice(0, -1).join('/');
-        const parentHandle = await findLocalDirectoryHandle(rootDirectoryHandle, parentPath);
-        if (parentHandle) {
-          await parentHandle.removeEntry(item.name, { recursive: true });
-          await refreshExplorer();
-          if (activeFile?.path === item.path) {
-            setActiveFile(null);
-            setCode('');
-          }
+        const res = await fetch('/api/code-arena/files/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ path: item.path }),
+        });
+        if (!res.ok) throw new Error((await res.json()).error || 'Failed to delete');
+        await refreshExplorer();
+        if (activeFileRef.current?.path === item.path) {
+          setActiveFile(null);
+          setCode('');
         }
       } catch (e: any) {
         alert('Deletion failed: ' + e.message);
       }
-      return;
-    }
+    },
+    [refreshExplorer, rootDirectoryHandle]
+  );
 
-    try {
-      const res = await fetch('/api/code-arena/files/delete', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ path: item.path }),
-      });
-      if (!res.ok) {
-        throw new Error((await res.json()).error || 'Failed to delete');
-      }
-      await refreshExplorer();
-      if (activeFile?.path === item.path) {
-        setActiveFile(null);
-        setCode('');
-      }
-    } catch (e: any) {
-      alert('Deletion failed: ' + e.message);
-    }
-  };
-
-  const refreshExplorer = async () => {
-    try {
-      if (workspaceMode === 'local' && rootDirectoryHandle) {
-        const tree = await buildLocalFileTree(rootDirectoryHandle);
-        setFiles(tree);
-      } else {
-        const res = await fetch('/api/code-arena/files/tree');
-        if (res.ok) {
-          const data = await res.json();
-          setFiles(data.files || []);
-        }
-      }
-    } catch (e) {
-      console.error('Failed to refresh explorer:', e);
-    }
-  };
-
-  function getFileLanguage(filename: string): CodeLanguage {
-    const ext = filename.split('.').pop()?.toLowerCase();
-    if (ext === 'cpp' || ext === 'cc') return 'cpp17';
-    if (ext === 'c') return 'c';
-    if (ext === 'java') return 'java';
-    if (ext === 'py') return 'python';
-    if (ext === 'js') return 'javascript';
-    if (ext === 'html') return 'html';
-    return 'cpp17';
-  }
-
-  // Compiler logic
-  const runCode = async () => {
+  const runCode = useCallback(async () => {
     setIsConsoleCollapsed(false);
     if (language === 'html') {
-      setIframeKey(k => k + 1);
+      setIframeKey((k) => k + 1);
       setActiveTab('preview');
       return;
     }
@@ -1368,173 +1348,233 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
     setTestcaseResults({});
 
     try {
-      const executePromises = testcases.map(async (tc) => {
-        try {
-          const res = await fetch('/api/coding/execute', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ code, language, stdin: tc.stdin }),
-          });
-          const data: NormalizedExecutionResult = await res.json();
-          return { id: tc.id, result: data };
-        } catch {
-          return {
-            id: tc.id,
-            result: {
-              status: 'SYSTEM_ERROR',
-              stdout: '',
-              stderr: '',
-              compileStdout: '',
-              compileStderr: '',
-              exitCode: null,
-              signal: null,
-              executionTimeMs: null,
-              memoryUsedMb: null,
-              message: 'Unable to reach execution server. Please try again.',
-            } as NormalizedExecutionResult
-          };
-        }
-      });
+      const resolved = await Promise.all(
+        testcases.map(async (tc) => {
+          try {
+            const res = await fetch('/api/coding/execute', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ code: codeRef.current, language, stdin: tc.stdin }),
+            });
+            const data: NormalizedExecutionResult = await res.json();
+            return { id: tc.id, result: data };
+          } catch {
+            return {
+              id: tc.id,
+              result: {
+                status: 'SYSTEM_ERROR',
+                stdout: '',
+                stderr: '',
+                compileStdout: '',
+                compileStderr: '',
+                exitCode: null,
+                signal: null,
+                executionTimeMs: null,
+                memoryUsedMb: null,
+                message: 'Unable to reach execution server. Please try again.',
+              } as NormalizedExecutionResult,
+            };
+          }
+        })
+      );
 
-      const resolved = await Promise.all(executePromises);
-      
       const newResults: Record<number, NormalizedExecutionResult> = {};
-      resolved.forEach((item) => {
-        newResults[item.id] = item.result;
-      });
-      
+      for (const item of resolved) newResults[item.id] = item.result;
       setTestcaseResults(newResults);
 
-      const firstTc = testcases[0];
-      const mainRes = newResults[firstTc.id];
+      const mainRes = newResults[testcases[0].id];
       setResult(mainRes);
-
-      const hasCompileErr = Object.values(newResults).some(
-        r => r?.status === 'COMPILATION_ERROR'
-      );
-      if (hasCompileErr) {
-        setActiveTab('error');
-      } else {
-        setActiveTab('output');
-      }
+      const hasCompileErr = Object.values(newResults).some((r) => r?.status === 'COMPILATION_ERROR');
+      setActiveTab(hasCompileErr ? 'error' : 'output');
     } catch (e) {
       console.error(e);
       setActiveTab('error');
     } finally {
       setRunning(false);
     }
-  };
+  }, [language, testcases]);
 
-  const clearConsole = () => {
-    setResult(null);
-    setActiveTab('output');
-  };
-
-
-
-  // Drag resizing between explorer and editor
-  const handleMouseDown = (e: React.MouseEvent) => {
-    e.preventDefault();
-    setIsResizing(true);
-  };
-
+  // Keyboard shortcuts
   useEffect(() => {
-    const handleMouseMove = (e: MouseEvent) => {
-      if (!isResizing || !workspaceContainerRef.current) return;
-      const rect = workspaceContainerRef.current.getBoundingClientRect();
-      const pct = ((e.clientX - rect.left) / rect.width) * 100;
-      if (pct >= 10 && pct <= 50) {
-        setExplorerWidth(pct);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      const cmdKey = navigator.platform.toUpperCase().includes('MAC') ? e.metaKey : e.ctrlKey;
+      if (cmdKey && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        if (e.shiftKey) void handleProjectSave();
+        else void handleSaveActiveFile();
+      } else if (cmdKey && e.key === 'Enter') {
+        e.preventDefault();
+        void runCode();
       }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [handleProjectSave, handleSaveActiveFile, runCode]);
+
+  // Persist dirty UI state & warn before unload
+  useEffect(() => {
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      const active = activeFileRef.current;
+      if (active && codeRef.current) {
+        ssSet(SS_ACTIVE_FILE, active.path);
+        if (dirtyPathsRef.current.has(active.path)) {
+          ssSet(SS_DIRTY_CONTENT, JSON.stringify({ path: active.path, content: codeRef.current }));
+        }
+      }
+      ssSet(SS_EXPANDED, JSON.stringify([...expandedPaths]));
+      if (dirtyPathsRef.current.size > 0) {
+        e.preventDefault();
+        e.returnValue = 'You have unsaved changes. Are you sure you want to leave?';
+        return e.returnValue;
+      }
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [expandedPaths]);
+
+  // rAF-throttled explorer resize drag (updates CSS vars directly without React re-renders)
+  useEffect(() => {
+    if (!isResizing) return;
+    let rafId: number | null = null;
+    const handleMouseMove = (e: MouseEvent) => {
+      if (rafId !== null) return;
+      rafId = window.requestAnimationFrame(() => {
+        rafId = null;
+        if (!workspaceContainerRef.current) return;
+        const rect = workspaceContainerRef.current.getBoundingClientRect();
+        if (rect.width <= 0) return;
+        const pct = ((e.clientX - rect.left) / rect.width) * 100;
+        if (pct >= 12 && pct <= 48) {
+          explorerWidthRef.current = pct;
+          workspaceContainerRef.current.style.setProperty('--compiler-explorer-width', `${pct}%`);
+          workspaceContainerRef.current.style.setProperty('--compiler-main-width', `${100 - pct}%`);
+        }
+      });
     };
     const handleMouseUp = () => {
       setIsResizing(false);
+      setExplorerWidth(explorerWidthRef.current);
     };
-
-    if (isResizing) {
-      window.addEventListener('mousemove', handleMouseMove);
-      window.addEventListener('mouseup', handleMouseUp);
-    }
+    window.addEventListener('mousemove', handleMouseMove);
+    window.addEventListener('mouseup', handleMouseUp);
     return () => {
+      if (rafId !== null) window.cancelAnimationFrame(rafId);
       window.removeEventListener('mousemove', handleMouseMove);
       window.removeEventListener('mouseup', handleMouseUp);
     };
   }, [isResizing]);
 
-  const errorCount = result && (result.compileStderr || result.stderr || result.status === 'COMPILATION_ERROR' || result.status === 'RUNTIME_ERROR') ? 1 : 0;
+  const handleToggleFolder = useCallback((path: string) => {
+    setExpandedPaths((prev) => {
+      const next = new Set(prev);
+      if (next.has(path)) next.delete(path);
+      else next.add(path);
+      ssSet(SS_EXPANDED, JSON.stringify([...next]));
+      return next;
+    });
+  }, []);
+
+  const flatRows = useMemo(() => flattenVisibleTree(files, expandedPaths), [files, expandedPaths]);
+  const isActiveDirty = Boolean(activeFile && dirtyPaths.has(activeFile.path));
+  const errorCount =
+    result && (result.compileStderr || result.stderr || result.status === 'COMPILATION_ERROR' || result.status === 'RUNTIME_ERROR')
+      ? 1
+      : 0;
+
+  const toggleTab = (tab: TabType) => {
+    if (activeTab === tab && !isConsoleCollapsed) {
+      setIsConsoleCollapsed(true);
+    } else {
+      setActiveTab(tab);
+      setIsConsoleCollapsed(false);
+    }
+  };
+
+  const handleAddTestcase = () => {
+    const nextId = testcases.length > 0 ? Math.max(...testcases.map((tc) => tc.id)) + 1 : 1;
+    setTestcases((prev) => [...prev, { id: nextId, stdin: '', expectedOutput: '' }]);
+    setActiveTestcaseIdx(testcases.length);
+  };
+
+  const handleDeleteTestcase = (idxToDelete: number, e: React.MouseEvent) => {
+    e.stopPropagation();
+    if (testcases.length <= 1) return;
+    setTestcases((prev) => prev.filter((_, idx) => idx !== idxToDelete));
+    if (activeTestcaseIdx >= testcases.length - 1) {
+      setActiveTestcaseIdx(Math.max(0, testcases.length - 2));
+    }
+  };
 
   return (
     <div
       ref={workspaceContainerRef}
-      className="compiler-layout"
+      className={`compiler-layout ${isFullscreen ? 'compiler-layout--fullscreen' : ''}`}
       style={{
         ['--compiler-explorer-width' as any]: `${explorerWidth}%`,
         ['--compiler-main-width' as any]: `${100 - explorerWidth}%`,
-        ...(isFullscreen ? {
-          position: 'fixed',
-          inset: 0,
-          zIndex: 9999,
-          background: 'var(--background)',
-          display: 'flex',
-          width: '100vw',
-          height: '100vh',
-          padding: '16px',
-          minHeight: 0,
-        } : {
-          display: 'flex',
-          width: '100%',
-          height: '100%',
-          flex: 1,
-          minHeight: 0,
-          position: 'relative',
-          background: 'var(--background)',
-          borderRadius: 'var(--radius-md)',
-          border: '1px solid var(--border)',
-          overflow: 'hidden'
-        }),
       }}
     >
-      {/* 20% Panel: Local Explorer / Fallback tree */}
-      <aside
-        className="snippet-panel compiler-explorer-aside"
-        style={{
-          padding: 'var(--space-md)',
-          borderRight: '1px solid var(--border)',
-          overflowY: 'auto',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '12px',
-        }}
-      >
+      {/* Explorer Sidebar (single deduplicated header) */}
+      <aside className="snippet-panel compiler-explorer-aside" aria-label="Workspace Explorer">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong style={{ fontSize: 'var(--text-sm)' }}>Explorer</strong>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <button
-              onClick={refreshExplorer}
-              title="Refresh"
-              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px' }}
-            >
-              <RefreshCw size={12} />
-            </button>
-            <ExplorerActionsMenu
-              onNewFile={() => triggerCreateFile('')}
-              onNewFolder={() => triggerCreateFolder('')}
-              onOpenFolder={workspaceMode === 'local' ? openLocalFolderPicker : () => { switchWorkspaceMode('local'); setTimeout(openLocalFolderPicker, 100); }}
-              onCloseFolder={closeWorkspaceFolder}
-              isLocalMode={true}
-            />
-          </div>
+          <strong style={{ fontSize: 'var(--text-sm)', color: 'var(--foreground)' }}>
+            {workspaceMode === 'local' ? 'PC Filesystem' : 'Cloud Workspace'}
+          </strong>
+          {!localPermissionNeeded && (workspaceMode === 'cloud' || rootDirectoryHandle) && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <button
+                type="button"
+                onClick={() => void refreshExplorer()}
+                title="Refresh Explorer"
+                aria-label="Refresh Explorer"
+                className="oj-icon-btn"
+                style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px', background: 'transparent', borderColor: 'transparent' }}
+              >
+                <RefreshCw size={13} aria-hidden="true" />
+              </button>
+              <ExplorerActionsMenu
+                onNewFile={() => triggerCreateFile('')}
+                onNewFolder={() => triggerCreateFolder('')}
+                onOpenFolder={
+                  workspaceMode === 'local'
+                    ? openLocalFolderPicker
+                    : () => {
+                        void switchWorkspaceMode('local');
+                        setTimeout(() => void openLocalFolderPicker(), 100);
+                      }
+                }
+                onCloseFolder={() => void closeWorkspaceFolder()}
+                isLocalMode={workspaceMode === 'local'}
+              />
+            </div>
+          )}
         </div>
 
-        {/* Workspace mode switcher tabs */}
-        <div style={{ display: 'flex', gap: '4px', background: 'rgba(255, 255, 255, 0.02)', padding: '2px', borderRadius: '6px', border: '1px solid var(--glass-border)', flexShrink: 0 }}>
+        {/* Workspace Mode Switcher */}
+        <div
+          role="tablist"
+          aria-label="Workspace Mode"
+          style={{
+            display: 'flex',
+            gap: '4px',
+            background: 'var(--secondary)',
+            padding: '3px',
+            borderRadius: '6px',
+            border: '1px solid var(--border)',
+            flexShrink: 0,
+          }}
+        >
           <button
-            onClick={() => switchWorkspaceMode('cloud')}
+            type="button"
+            role="tab"
+            aria-selected={workspaceMode === 'cloud'}
+            onClick={() => void switchWorkspaceMode('cloud')}
             style={{
               flex: 1,
               padding: '6px',
+              minHeight: '30px',
               fontSize: '11px',
-              fontWeight: 'bold',
+              fontWeight: 700,
               borderRadius: '4px',
               border: 'none',
               cursor: 'pointer',
@@ -1543,19 +1583,22 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               justifyContent: 'center',
               gap: '4px',
               background: workspaceMode === 'cloud' ? 'var(--subtle-green)' : 'transparent',
-              color: workspaceMode === 'cloud' ? 'var(--primary)' : 'var(--text-secondary)',
-              transition: 'all 0.2s'
+              color: workspaceMode === 'cloud' ? 'var(--primary)' : 'var(--muted-foreground)',
             }}
           >
-            <Globe size={12} /> Cloud Sandbox
+            <Globe size={12} aria-hidden="true" /> Cloud Sandbox
           </button>
           <button
-            onClick={() => switchWorkspaceMode('local')}
+            type="button"
+            role="tab"
+            aria-selected={workspaceMode === 'local'}
+            onClick={() => void switchWorkspaceMode('local')}
             style={{
               flex: 1,
               padding: '6px',
+              minHeight: '30px',
               fontSize: '11px',
-              fontWeight: 'bold',
+              fontWeight: 700,
               borderRadius: '4px',
               border: 'none',
               cursor: 'pointer',
@@ -1564,44 +1607,20 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               justifyContent: 'center',
               gap: '4px',
               background: workspaceMode === 'local' ? 'var(--subtle-green)' : 'transparent',
-              color: workspaceMode === 'local' ? 'var(--primary)' : 'var(--text-secondary)',
-              transition: 'all 0.2s'
+              color: workspaceMode === 'local' ? 'var(--primary)' : 'var(--muted-foreground)',
             }}
           >
-            <FolderOpen size={12} /> Local PC Folder
+            <FolderOpen size={12} aria-hidden="true" /> Local PC Folder
           </button>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <strong style={{ fontSize: 'var(--text-sm)' }}>
-            {workspaceMode === 'local' ? 'PC Filesystem' : 'Cloud Workspace'}
-          </strong>
-          {(!localPermissionNeeded && (workspaceMode === 'cloud' || rootDirectoryHandle)) && (
-            <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <button
-                onClick={refreshExplorer}
-                title="Refresh"
-                style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '4px' }}
-              >
-                <RefreshCw size={12} />
-              </button>
-              <ExplorerActionsMenu
-                onNewFile={() => triggerCreateFile('')}
-                onNewFolder={() => triggerCreateFolder('')}
-                onOpenFolder={workspaceMode === 'local' ? openLocalFolderPicker : () => { switchWorkspaceMode('local'); setTimeout(openLocalFolderPicker, 100); }}
-                onCloseFolder={closeWorkspaceFolder}
-                isLocalMode={workspaceMode === 'local'}
-              />
-            </div>
-          )}
-        </div>
-
+        {/* Workspace Root Badge */}
         {workspaceMode === 'cloud' ? (
           <div
             style={{
               width: '100%',
-              height: '2.2rem',
-              fontSize: '12.5px',
+              height: '2.1rem',
+              fontSize: '12px',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'center',
@@ -1611,16 +1630,16 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               background: 'var(--subtle-green)',
               color: 'var(--primary)',
               fontWeight: 600,
-              flexShrink: 0
+              flexShrink: 0,
             }}
           >
-            <Globe size={13} /> ~/workspace
+            <Globe size={13} aria-hidden="true" /> ~/workspace
           </div>
         ) : rootDirectoryHandle ? (
           <div
             style={{
               width: '100%',
-              height: '2.2rem',
+              height: '2.1rem',
               fontSize: '12px',
               display: 'flex',
               alignItems: 'center',
@@ -1632,180 +1651,130 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               color: 'var(--primary)',
               fontWeight: 600,
               flexShrink: 0,
-              padding: '0 8px'
+              padding: '0 8px',
             }}
             title={`Local Folder: ${rootDirectoryHandle.name}`}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px', overflow: 'hidden' }}>
-              <FolderOpen size={13} style={{ flexShrink: 0 }} />
+              <FolderOpen size={13} style={{ flexShrink: 0 }} aria-hidden="true" />
               <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                Local Folder: {rootDirectoryHandle.name}
+                {rootDirectoryHandle.name}
               </span>
             </div>
             <button
-              onClick={closeWorkspaceFolder}
+              type="button"
+              onClick={() => void closeWorkspaceFolder()}
               title="Close Folder"
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--neon-cyan)',
-                cursor: 'pointer',
-                display: 'flex',
-                padding: '4px',
-                opacity: 0.8,
-                transition: 'opacity 0.2s'
-              }}
-              onMouseOver={e => e.currentTarget.style.opacity = '1'}
-              onMouseOut={e => e.currentTarget.style.opacity = '0.8'}
+              aria-label="Close local folder"
+              style={{ background: 'none', border: 'none', color: 'var(--primary)', cursor: 'pointer', display: 'flex', padding: '4px' }}
             >
-              <div style={{ fontSize: '14px', lineHeight: 1 }}>✕</div>
+              <X size={14} aria-hidden="true" />
             </button>
           </div>
         ) : null}
 
         {workspaceMode === 'local' && !rootDirectoryHandle && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', justifyContent: 'center', padding: '24px 8px', border: '1px dashed var(--glass-border)', borderRadius: '6px' }}>
-            <strong style={{ fontSize: '12px', color: 'var(--text-main)', textAlign: 'center' }}>
-              No folder opened
-            </strong>
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)', textAlign: 'center', marginBottom: '4px' }}>
-              Open a folder on your PC to edit local files directly in the browser sandbox.
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', justifyContent: 'center', padding: '20px 8px', border: '1px dashed var(--border)', borderRadius: '6px' }}>
+            <strong style={{ fontSize: '12px', color: 'var(--foreground)', textAlign: 'center' }}>No folder opened</strong>
+            <span style={{ fontSize: '11px', color: 'var(--muted-foreground)', textAlign: 'center' }}>
+              Open a folder on your PC to edit local files directly in the browser.
             </span>
-            <button
-              onClick={openLocalFolderPicker}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                fontSize: '12px',
-                fontWeight: 600,
-                color: 'white',
-                background: 'var(--neon-cyan)',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                transition: 'opacity 0.2s'
-              }}
-              onMouseOver={e => e.currentTarget.style.opacity = '0.8'}
-              onMouseOut={e => e.currentTarget.style.opacity = '1'}
-            >
-              <FolderOpen size={13} /> Open Folder
-            </button>
+            <Button type="button" size="sm" variant="primary" onClick={() => void openLocalFolderPicker()}>
+              <FolderOpen size={13} aria-hidden="true" /> Open Folder
+            </Button>
           </div>
         )}
 
         {workspaceMode === 'local' && rootDirectoryHandle && localPermissionNeeded && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', justifyContent: 'center', padding: '24px 8px', border: '1px dashed var(--neon-cyan)', borderRadius: '6px', background: 'rgba(6, 182, 212, 0.02)' }}>
-            <span style={{ fontSize: '11px', color: 'var(--text-secondary)', textAlign: 'center', lineHeight: 1.4 }}>
-              BCE needs permission to read and write files in:
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', alignItems: 'center', justifyContent: 'center', padding: '20px 8px', border: '1px dashed var(--primary)', borderRadius: '6px', background: 'var(--subtle-green)' }}>
+            <span style={{ fontSize: '11px', color: 'var(--foreground)', textAlign: 'center', lineHeight: 1.4 }}>
+              Permission needed for:
               <br />
-              <strong style={{ color: 'var(--neon-cyan)' }}>{rootDirectoryHandle.name}</strong>
+              <strong style={{ color: 'var(--primary)' }}>{rootDirectoryHandle.name}</strong>
             </span>
+            <Button type="button" size="sm" variant="primary" onClick={() => void requestLocalPermission()}>
+              <Check size={13} aria-hidden="true" /> Grant Access
+            </Button>
             <button
-              onClick={requestLocalPermission}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '6px',
-                padding: '6px 12px',
-                fontSize: '12px',
-                fontWeight: 600,
-                color: 'white',
-                background: '#10b981',
-                border: 'none',
-                borderRadius: '4px',
-                cursor: 'pointer',
-                transition: 'opacity 0.2s'
-              }}
-              onMouseOver={e => e.currentTarget.style.opacity = '0.8'}
-              onMouseOut={e => e.currentTarget.style.opacity = '1'}
-            >
-              <Check size={13} /> Grant Access
-            </button>
-            <button
-              onClick={openLocalFolderPicker}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '4px',
-                padding: '4px 8px',
-                fontSize: '11px',
-                color: 'var(--text-muted)',
-                background: 'none',
-                border: 'none',
-                cursor: 'pointer'
-              }}
+              type="button"
+              onClick={() => void openLocalFolderPicker()}
+              style={{ fontSize: '11px', color: 'var(--muted-foreground)', background: 'none', border: 'none', cursor: 'pointer' }}
             >
               Select different folder
             </button>
           </div>
         )}
 
-        {(!localPermissionNeeded && (workspaceMode === 'cloud' || rootDirectoryHandle)) && (
-          <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: '2px' }}>
-            {files.map((file, idx) => (
-              <FileExplorerItem
-                key={idx}
-                item={file}
-                depth={0}
-                activePath={activeFile?.path}
-                expandedPaths={expandedPaths}
-                onSelect={selectFile}
-                onToggle={(p) => setExpandedPaths(prev => {
-                  const next = new Set(prev);
-                  if (next.has(p)) next.delete(p);
-                  else next.add(p);
-                  ssSet(SS_EXPANDED, JSON.stringify([...next]));
-                  return next;
-                })}
-                onCreateFile={triggerCreateFile}
-                onCreateFolder={triggerCreateFolder}
-                onRename={triggerRename}
-                onDelete={triggerDelete}
+        {/* File Tree (auto-virtualized for large workspaces > 60 visible entries) */}
+        {!localPermissionNeeded && (workspaceMode === 'cloud' || rootDirectoryHandle) && (
+          <div role="tree" aria-label="Workspace files" style={{ flex: 1, minHeight: 0, overflowY: flatRows.length > 60 ? 'hidden' : 'auto' }}>
+            {isWorkspaceLoading ? (
+              <div style={{ padding: '12px', fontSize: '12px', color: 'var(--muted-foreground)' }}>Loading workspace…</div>
+            ) : flatRows.length > 60 ? (
+              <Virtuoso
+                style={{ height: '100%' }}
+                data={flatRows}
+                itemContent={(_, row) => (
+                  <FileExplorerRow
+                    key={row.item.path}
+                    item={row.item}
+                    depth={row.depth}
+                    isActive={activeFile?.path === row.item.path}
+                    isExpanded={expandedPaths.has(row.item.path)}
+                    isDirty={dirtyPaths.has(row.item.path)}
+                    onSelect={(it) => void selectFile(it)}
+                    onToggle={handleToggleFolder}
+                    onCreateFile={triggerCreateFile}
+                    onCreateFolder={triggerCreateFolder}
+                    onRename={triggerRename}
+                    onDelete={(it) => void triggerDelete(it)}
+                  />
+                )}
               />
-            ))}
+            ) : (
+              flatRows.map((row) => (
+                <FileExplorerRow
+                  key={row.item.path}
+                  item={row.item}
+                  depth={row.depth}
+                  isActive={activeFile?.path === row.item.path}
+                  isExpanded={expandedPaths.has(row.item.path)}
+                  isDirty={dirtyPaths.has(row.item.path)}
+                  onSelect={(it) => void selectFile(it)}
+                  onToggle={handleToggleFolder}
+                  onCreateFile={triggerCreateFile}
+                  onCreateFolder={triggerCreateFolder}
+                  onRename={triggerRename}
+                  onDelete={(it) => void triggerDelete(it)}
+                />
+              ))
+            )}
           </div>
         )}
       </aside>
 
-      {/* Resize bar handler */}
+      {/* Resize bar */}
       <div
-        onMouseDown={handleMouseDown}
-        style={{
-          width: '8px',
-          cursor: 'col-resize',
-          background: isResizing ? 'var(--neon-cyan)' : 'transparent',
-          borderLeft: '1px solid var(--glass-border)',
-          borderRight: '1px solid var(--glass-border)',
-          flexShrink: 0,
-          zIndex: 10,
-          userSelect: 'none',
+        role="separator"
+        aria-orientation="vertical"
+        aria-label="Resize Explorer Panel"
+        className={`compiler-resize-handle ${isResizing ? 'is-resizing' : ''}`}
+        onMouseDown={(e) => {
+          e.preventDefault();
+          setIsResizing(true);
         }}
       />
 
-      {/* 80% Panel: Editor + Console */}
-      <section
-        className="compiler-main compiler-main-section"
-        style={{
-          flexShrink: 0,
-          flexGrow: 1,
-          minWidth: 0,
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
+      {/* Main Editor + Console Area */}
+      <section className="compiler-main compiler-main-section">
         <header className="code-editor-toolbar">
-          {/* Left part: filename + Import & Solve */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flex: 1, minWidth: 0, flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: '1 1 auto', minWidth: 0, flexWrap: 'wrap' }}>
             <span style={{ fontSize: '13px', fontWeight: 700, color: 'var(--foreground)', whiteSpace: 'nowrap' }}>
               {activeFile?.name || 'No file selected'}
             </span>
-            {activeFile?.isDirty && (
+            {isActiveDirty && (
               <span style={{ color: 'var(--warning)', fontSize: '10px', whiteSpace: 'nowrap' }}>● Unsaved</span>
             )}
-
-            {/* Import & Solve Button */}
             <button
               type="button"
               onClick={() => setIsImportOpen(true)}
@@ -1815,6 +1784,7 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                 alignItems: 'center',
                 gap: '5px',
                 padding: '5px 10px',
+                minHeight: '30px',
                 borderRadius: 'var(--radius-sm)',
                 fontSize: '11px',
                 fontWeight: 600,
@@ -1823,444 +1793,209 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                 border: '1px solid var(--primary)',
                 cursor: 'pointer',
                 whiteSpace: 'nowrap',
-                transition: 'background-color 0.15s ease',
               }}
             >
-              <Download size={12} />
+              <Download size={12} aria-hidden="true" />
               <span>Import &amp; Solve &rarr;</span>
             </button>
           </div>
 
-          {/* Center part: Toggle tabs (Testcase, Output, Error) */}
-          <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', flex: 1 }}>
-            <button
-              type="button"
-              className={`oj-tab ${activeTab === 'input' && !isConsoleCollapsed ? 'active' : ''}`}
-              onClick={() => {
-                if (activeTab === 'input' && !isConsoleCollapsed) {
-                  setIsConsoleCollapsed(true);
-                } else {
-                  setActiveTab('input');
-                  setIsConsoleCollapsed(false);
-                }
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '4px 10px',
-                fontSize: '11px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                borderRadius: '4px',
-                border: '1px solid var(--border)',
-                background: activeTab === 'input' && !isConsoleCollapsed ? 'var(--subtle-green)' : 'transparent',
-                color: activeTab === 'input' && !isConsoleCollapsed ? 'var(--primary)' : 'var(--text-secondary)'
-              }}
-            >
-              <FileText size={13} /> Testcase
+          <div style={{ display: 'flex', gap: '6px', justifyContent: 'center', flexWrap: 'wrap' }} role="tablist" aria-label="Compiler Output Panels">
+            <button type="button" role="tab" aria-selected={activeTab === 'input' && !isConsoleCollapsed} className={`oj-tab ${activeTab === 'input' && !isConsoleCollapsed ? 'active' : ''}`} onClick={() => toggleTab('input')}>
+              <FileText size={13} aria-hidden="true" /> Testcase
             </button>
-            <button
-              type="button"
-              className={`oj-tab ${activeTab === 'output' && !isConsoleCollapsed ? 'active' : ''}`}
-              onClick={() => {
-                if (activeTab === 'output' && !isConsoleCollapsed) {
-                  setIsConsoleCollapsed(true);
-                } else {
-                  setActiveTab('output');
-                  setIsConsoleCollapsed(false);
-                }
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '4px 10px',
-                fontSize: '11px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                borderRadius: '4px',
-                border: '1px solid var(--border)',
-                background: activeTab === 'output' && !isConsoleCollapsed ? 'var(--subtle-green)' : 'transparent',
-                color: activeTab === 'output' && !isConsoleCollapsed ? 'var(--primary)' : 'var(--text-secondary)'
-              }}
-            >
-              <BarChart2 size={13} /> Output
+            <button type="button" role="tab" aria-selected={activeTab === 'output' && !isConsoleCollapsed} className={`oj-tab ${activeTab === 'output' && !isConsoleCollapsed ? 'active' : ''}`} onClick={() => toggleTab('output')}>
+              <BarChart2 size={13} aria-hidden="true" /> Output
             </button>
-            <button
-              type="button"
-              className={`oj-tab ${activeTab === 'error' && !isConsoleCollapsed ? 'active' : ''}`}
-              onClick={() => {
-                if (activeTab === 'error' && !isConsoleCollapsed) {
-                  setIsConsoleCollapsed(true);
-                } else {
-                  setActiveTab('error');
-                  setIsConsoleCollapsed(false);
-                }
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '4px 10px',
-                fontSize: '11px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                borderRadius: '4px',
-                border: '1px solid var(--border)',
-                background: activeTab === 'error' && !isConsoleCollapsed ? 'rgba(239, 68, 68, 0.12)' : 'transparent',
-                color: activeTab === 'error' && !isConsoleCollapsed ? '#ef4444' : 'var(--text-secondary)'
-              }}
-            >
-              <AlertTriangle size={13} /> Error {errorCount > 0 && <span className="oj-err-badge" style={{ padding: '1px 5px', fontSize: '9px', marginLeft: '4px' }}>{errorCount}</span>}
+            <button type="button" role="tab" aria-selected={activeTab === 'error' && !isConsoleCollapsed} className={`oj-tab oj-tab--error ${activeTab === 'error' && !isConsoleCollapsed ? 'active' : ''}`} onClick={() => toggleTab('error')}>
+              <AlertTriangle size={13} aria-hidden="true" /> Error {errorCount > 0 && <span className="oj-err-badge">{errorCount}</span>}
             </button>
-            <button
-              type="button"
-              className={`oj-tab ${activeTab === 'terminal' && !isConsoleCollapsed ? 'active' : ''}`}
-              onClick={() => {
-                if (activeTab === 'terminal' && !isConsoleCollapsed) {
-                  setIsConsoleCollapsed(true);
-                } else {
-                  setActiveTab('terminal');
-                  setIsConsoleCollapsed(false);
-                }
-              }}
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-                padding: '4px 10px',
-                fontSize: '11px',
-                fontWeight: 'bold',
-                cursor: 'pointer',
-                borderRadius: '4px',
-                border: '1px solid var(--border)',
-                background: activeTab === 'terminal' && !isConsoleCollapsed ? 'var(--subtle-green)' : 'transparent',
-                color: activeTab === 'terminal' && !isConsoleCollapsed ? 'var(--primary)' : 'var(--text-secondary)'
-              }}
-            >
-              <Terminal size={13} /> Browser Shell
+            <button type="button" role="tab" aria-selected={activeTab === 'terminal' && !isConsoleCollapsed} className={`oj-tab ${activeTab === 'terminal' && !isConsoleCollapsed ? 'active' : ''}`} onClick={() => toggleTab('terminal')}>
+              <Terminal size={13} aria-hidden="true" /> Browser Shell
             </button>
             {language === 'html' && (
-              <button
-                type="button"
-                className={`oj-tab ${activeTab === 'preview' && !isConsoleCollapsed ? 'active' : ''}`}
-                onClick={() => {
-                  if (activeTab === 'preview' && !isConsoleCollapsed) {
-                    setIsConsoleCollapsed(true);
-                  } else {
-                    setActiveTab('preview');
-                    setIsConsoleCollapsed(false);
-                  }
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  padding: '4px 10px',
-                  fontSize: '11px',
-                  fontWeight: 'bold',
-                  cursor: 'pointer',
-                  borderRadius: '4px',
-                  border: '1px solid var(--border)',
-                  background: activeTab === 'preview' && !isConsoleCollapsed ? 'var(--subtle-green)' : 'transparent',
-                  color: activeTab === 'preview' && !isConsoleCollapsed ? 'var(--primary)' : 'var(--text-secondary)'
-                }}
-              >
-                <Globe size={13} /> UI Preview
+              <button type="button" role="tab" aria-selected={activeTab === 'preview' && !isConsoleCollapsed} className={`oj-tab ${activeTab === 'preview' && !isConsoleCollapsed ? 'active' : ''}`} onClick={() => toggleTab('preview')}>
+                <Globe size={13} aria-hidden="true" /> UI Preview
               </button>
             )}
           </div>
 
-          {/* Right part: Actions */}
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flex: 1, justifyContent: 'flex-end' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
             <select
               value={language}
               aria-label="Language Mode"
-              style={{ padding: '4px 8px', fontSize: '12px' }}
               onChange={(e) => {
                 const l = e.target.value as CodeLanguage;
                 setLanguage(l);
                 setCode(starters[l]);
-                if (activeFile) {
-                  setFiles(prev => updateFileInTree(prev, activeFile.path, { content: starters[l], isDirty: true }));
-                  setActiveFile(prev => prev ? { ...prev, content: starters[l], isDirty: true } : null);
+                codeRef.current = starters[l];
+                if (activeFileRef.current) {
+                  markPathDirty(activeFileRef.current.path, true);
+                  setSaveStatus('Unsaved changes');
                 }
               }}
             >
-              {Object.keys(starters).map((l) => (
+              {(Object.keys(starters) as CodeLanguage[]).map((l) => (
                 <option key={l} value={l}>
                   {l === 'cpp17' ? 'C++17' : l.toUpperCase()}
                 </option>
               ))}
             </select>
 
-            {/* Local Save Status Indicator */}
             <span
               style={{
                 fontSize: '11px',
-                display: 'flex',
+                display: 'inline-flex',
                 alignItems: 'center',
                 gap: '4px',
-                color: saveStatus === 'Saved locally' ? '#10b981' : saveStatus === 'Saving...' ? 'var(--neon-cyan)' : '#f59e0b',
+                color: saveStatus === 'Saved locally' || saveStatus === 'Saved' ? 'var(--primary)' : 'var(--warning)',
                 fontWeight: 600,
-                padding: '2px 8px',
+                padding: '4px 8px',
                 borderRadius: '4px',
-                background: 'rgba(255, 255, 255, 0.03)',
-                border: '1px solid var(--glass-border)'
+                background: 'var(--secondary)',
+                border: '1px solid var(--border)',
               }}
-              title="Local IndexedDB Persistence Status"
+              title="Local Persistence Status"
             >
               {saveStatus === 'Saving...' ? (
-                <Loader2 size={12} className="animate-spin" />
-              ) : saveStatus === 'Saved locally' ? (
-                <CheckCircle2 size={12} />
+                <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+              ) : saveStatus === 'Saved locally' || saveStatus === 'Saved' ? (
+                <CheckCircle2 size={12} aria-hidden="true" />
               ) : (
-                <AlertTriangle size={12} />
+                <AlertTriangle size={12} aria-hidden="true" />
               )}
-              {saveStatus}
+              <span>{saveStatus}</span>
             </span>
 
-            {/* Reset Workspace button */}
-            <button
-              onClick={() => setResetModalOpen(true)}
-              title="Reset Local Workspace"
-              className="oj-icon-btn"
-              style={{ color: 'var(--text-muted)', border: '1px solid var(--glass-border)', padding: '6px' }}
-            >
-              <RotateCcw size={14} />
+            <button type="button" onClick={() => setResetModalOpen(true)} title="Reset Local Workspace" aria-label="Reset Local Workspace" className="oj-icon-btn">
+              <RotateCcw size={14} aria-hidden="true" />
             </button>
-
-            {/* Run Code icon button */}
             <button
-              onClick={runCode}
+              type="button"
+              onClick={() => void runCode()}
               disabled={running}
               title="Run Code (Ctrl+Enter)"
+              aria-label={running ? 'Running code' : 'Run code'}
               className="oj-icon-btn"
-              style={{ color: 'var(--primary)', border: '1px solid var(--border)', background: 'var(--subtle-green)', padding: '6px 10px', display: 'flex', alignItems: 'center', gap: '4px' }}
+              style={{ color: 'var(--primary)', borderColor: 'var(--primary)', background: 'var(--subtle-green)', padding: '4px 10px', gap: '4px' }}
             >
-              <Play size={14} fill="currentColor" />
+              {running ? <Loader2 size={14} className="animate-spin" aria-hidden="true" /> : <Play size={14} fill="currentColor" aria-hidden="true" />}
             </button>
-
-            {/* Save Active File icon button */}
-            <button
-              onClick={handleSaveActiveFile}
-              title="Save File (Ctrl+S)"
-              className="oj-icon-btn"
-              style={{ color: '#10b981', border: '1px solid rgba(16, 185, 129, 0.25)', padding: '6px' }}
-            >
-              <Save size={14} />
+            <button type="button" onClick={() => void handleSaveActiveFile()} title="Save File (Ctrl+S)" aria-label="Save active file" className="oj-icon-btn" style={{ color: 'var(--primary)' }}>
+              <Save size={14} aria-hidden="true" />
             </button>
-
-            {/* Share snapshot icon button */}
-            <button
-              onClick={() => setShareOpen(true)}
-              title="Share Workspace link"
-              className="oj-icon-btn"
-              style={{ color: '#fb923c', border: '1px solid rgba(251, 146, 60, 0.25)', padding: '6px' }}
-            >
-              <Share2 size={14} />
+            <button type="button" onClick={() => setShareOpen(true)} title="Share Workspace" aria-label="Share workspace" className="oj-icon-btn">
+              <Share2 size={14} aria-hidden="true" />
             </button>
-
-            {/* Delete active file button */}
             {activeFile && (
-              <button
-                onClick={() => triggerDelete(activeFile)}
-                title="Delete Active File"
-                className="oj-icon-btn"
-                style={{ color: '#ef4444', border: '1px solid rgba(239, 68, 68, 0.25)', padding: '6px' }}
-              >
-                <Trash2 size={14} />
+              <button type="button" onClick={() => void triggerDelete(activeFile)} title="Delete Active File" aria-label="Delete active file" className="oj-icon-btn" style={{ color: 'var(--destructive)' }}>
+                <Trash2 size={14} aria-hidden="true" />
               </button>
             )}
-
-            {/* Fullscreen icon button */}
-            <button
-              onClick={() => setIsFullscreen(!isFullscreen)}
-              title="Toggle Fullscreen"
-              className="oj-icon-btn"
-              style={{ padding: '6px' }}
-            >
-              <Maximize2 size={14} />
+            <button type="button" onClick={() => setIsFullscreen((v) => !v)} title="Toggle Fullscreen" aria-label={isFullscreen ? 'Exit fullscreen' : 'Enter fullscreen'} className="oj-icon-btn">
+              {isFullscreen ? <Minimize2 size={14} aria-hidden="true" /> : <Maximize2 size={14} aria-hidden="true" />}
             </button>
           </div>
         </header>
 
-        <div style={{ flex: 1, minHeight: '260px', position: 'relative', overflow: 'hidden' }}>
+        {/* Editor Stage */}
+        <div className="compiler-editor-stage" style={{ flex: 1, minHeight: '260px', position: 'relative', overflow: 'hidden' }}>
           {activeFileImageUrl ? (
-            <div style={{
-              width: '100%',
-              height: '100%',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-              background: 'var(--secondary)',
-              padding: '24px',
-              gap: '16px',
-              position: 'relative'
-            }}>
-              {/* Background checkerboard for transparent PNGs */}
-              <div style={{
-                position: 'relative',
-                maxWidth: '100%',
-                maxHeight: 'calc(100% - 40px)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                borderRadius: '8px',
-                border: '1px solid var(--glass-border)',
-                padding: '16px',
-                background: 'rgba(0,0,0,0.3)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.5)'
-              }}>
-                <img
-                  src={activeFileImageUrl}
-                  alt={activeFile?.name || 'Image preview'}
-                  style={{
-                    maxWidth: '100%',
-                    maxHeight: '65vh',
-                    objectFit: 'contain',
-                    borderRadius: '4px'
-                  }}
-                  onError={() => {
-                    console.error('Failed to load image preview');
-                  }}
-                />
+            <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', background: 'var(--secondary)', padding: '24px', gap: '16px' }}>
+              <div style={{ maxWidth: '100%', maxHeight: 'calc(100% - 40px)', display: 'flex', alignItems: 'center', justifyContent: 'center', borderRadius: '8px', border: '1px solid var(--border)', padding: '16px', background: 'var(--card)' }}>
+                <img src={activeFileImageUrl} alt={activeFile?.name || 'Image preview'} style={{ maxWidth: '100%', maxHeight: '65vh', objectFit: 'contain', borderRadius: '4px' }} />
               </div>
-
-              {/* Image Info Footer */}
-              <div style={{
-                display: 'flex',
-                alignItems: 'center',
-                gap: '12px',
-                fontSize: '12px',
-                color: 'var(--text-secondary)',
-                background: 'rgba(0,0,0,0.4)',
-                padding: '6px 16px',
-                borderRadius: '20px',
-                border: '1px solid var(--glass-border)'
-              }}>
-                <FileText size={14} className="text-neon-cyan" />
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px', fontSize: '12px', color: 'var(--muted-foreground)', background: 'var(--card)', padding: '6px 16px', borderRadius: '20px', border: '1px solid var(--border)' }}>
+                <FileText size={14} aria-hidden="true" />
                 <span>{activeFile?.name}</span>
-                <span style={{ opacity: 0.5 }}>|</span>
-                <a
-                  href={activeFileImageUrl}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  style={{ color: 'var(--neon-cyan)', textDecoration: 'none', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '4px' }}
-                >
+                <span>|</span>
+                <a href={activeFileImageUrl} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', fontWeight: 600 }}>
                   Open Image In New Tab
                 </a>
               </div>
             </div>
           ) : (
-            <Editor
-              height="100%"
-              theme="vs-dark"
-              language={monaco[language]}
+            <CompilerMonacoEditor
+              language={monacoLangMap[language]}
               value={code}
-              onChange={(v) => handleCodeChange(v || '')}
-              beforeMount={registerMonacoIntelliSense}
-              onMount={(editor, monaco) => {
+              onChange={handleCodeChange}
+              onEditorReady={(editor, monaco) => {
                 editorRef.current = editor;
                 monacoRef.current = monaco;
-              }}
-              options={{
-                automaticLayout: true,
-                minimap: { enabled: false },
-                fontSize: 14,
-                glyphMargin: true,
-                ...intelliSenseEditorOptions,
               }}
             />
           )}
         </div>
-         {/* Bottom Console Panel */}
-        {isConsoleCollapsed ? null : (
-          /* Expanded bottom console */
+
+        {/* Bottom Console Panel */}
+        {!isConsoleCollapsed && (
           <section
-            className={`oj-console-wrapper ${isConsoleFullscreen ? 'console-fullscreen' : ''}`}
+            className="oj-console-wrapper"
+            aria-label="Compiler Console Output"
             style={{
-              height: isConsoleFullscreen ? '100%' : '350px',
+              height: isConsoleFullscreen ? '100%' : '320px',
               minHeight: '220px',
-              display: 'flex',
-              flexDirection: 'column',
               position: isConsoleFullscreen ? 'fixed' : 'relative',
               inset: isConsoleFullscreen ? 0 : 'auto',
               zIndex: isConsoleFullscreen ? 9999 : 'auto',
-              marginTop: '8px'
             }}
           >
-            {/* Console Header */}
-            <div className="oj-top-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-              <div className="oj-title-group" style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <h3 style={{ margin: 0, fontSize: '13px' }}>Console & Output</h3>
-                <span className={`oj-pill ${engineHealth === 'Ready' ? 'oj-pill-ready' : 'oj-err-badge'}`} style={{ fontSize: '9px', padding: '1px 6px' }}>
-                  <span className="oj-dot" /> {engineHealth === 'Ready' ? 'Connected' : 'Offline'}
+            <div className="oj-top-header">
+              <div className="oj-title-group">
+                <h3>Console &amp; Output</h3>
+                <span className="oj-pill oj-pill-ready">
+                  <span className="oj-dot" aria-hidden="true" /> Ready
                 </span>
               </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <button
-                  type="button"
-                  onClick={() => setIsConsoleCollapsed(true)}
-                  title="Collapse Console"
-                  style={{
-                    background: 'none',
-                    border: 'none',
-                    color: 'var(--text-muted)',
-                    cursor: 'pointer',
-                    display: 'flex',
-                    alignItems: 'center',
-                    padding: '4px'
-                  }}
-                >
-                  <ChevronDown size={14} />
-                </button>
-              </div>
+              <button
+                type="button"
+                onClick={() => setIsConsoleCollapsed(true)}
+                title="Collapse Console"
+                aria-label="Collapse Console"
+                className="oj-icon-btn"
+                style={{ width: '28px', height: '28px', minWidth: '28px', minHeight: '28px' }}
+              >
+                <ChevronDown size={14} aria-hidden="true" />
+              </button>
             </div>
 
-            {/* Console Output Body */}
-            <div className="oj-console-body" style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
+            <div style={{ flex: 1, minHeight: 0, overflowY: 'auto' }}>
               {activeTab === 'preview' && language === 'html' && (
-                <div style={{ width: '100%', height: '100%', minHeight: '220px', background: '#ffffff', borderRadius: '4px', border: '1px solid var(--glass-border)', overflow: 'hidden' }}>
-                  <iframe
-                    key={iframeKey}
-                    srcDoc={code}
-                    sandbox="allow-scripts"
-                    style={{ width: '100%', height: '100%', border: 'none' }}
-                    title="UI Preview"
-                  />
+                <div style={{ width: '100%', height: '100%', minHeight: '200px', background: '#ffffff', borderRadius: '4px', border: '1px solid var(--border)', overflow: 'hidden' }}>
+                  <iframe key={iframeKey} srcDoc={code} sandbox="allow-scripts" style={{ width: '100%', height: '100%', border: 'none' }} title="UI Preview" />
                 </div>
               )}
 
               {activeTab === 'terminal' && (
-                <div style={{ width: '100%', height: '100%', minHeight: '220px', borderRadius: '4px', overflow: 'hidden' }}>
-                    <TerminalWorkspace onCommandComplete={refreshExplorer} />
+                <div style={{ width: '100%', height: '100%', minHeight: '200px', borderRadius: '4px', overflow: 'hidden' }}>
+                  <TerminalWorkspace onCommandComplete={() => void refreshExplorer()} />
                 </div>
               )}
 
               {activeTab === 'input' && (
                 <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
-                  {/* Case tabs row */}
-                  <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '4px', width: '100%' }}>
+                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                     {testcases.map((tc, idx) => (
                       <div
                         key={tc.id}
+                        role="button"
+                        tabIndex={0}
                         onClick={() => setActiveTestcaseIdx(idx)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') setActiveTestcaseIdx(idx);
+                        }}
                         style={{
-                          display: 'flex',
+                          display: 'inline-flex',
                           alignItems: 'center',
                           gap: '6px',
-                          padding: '6px 12px',
+                          padding: '5px 10px',
                           borderRadius: '6px',
-                          border: '1px solid var(--border)',
+                          border: idx === activeTestcaseIdx ? '1px solid var(--primary)' : '1px solid var(--border)',
                           background: idx === activeTestcaseIdx ? 'var(--subtle-green)' : 'var(--secondary)',
-                          color: idx === activeTestcaseIdx ? 'var(--primary)' : 'var(--text-secondary)',
+                          color: idx === activeTestcaseIdx ? 'var(--primary)' : 'var(--foreground)',
                           cursor: 'pointer',
                           fontSize: '11px',
-                          fontWeight: 'bold',
-                          transition: 'all 0.2s'
+                          fontWeight: 700,
                         }}
                       >
                         <span>Case {idx + 1}</span>
@@ -2268,19 +2003,10 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                           <button
                             type="button"
                             onClick={(e) => handleDeleteTestcase(idx, e)}
-                            style={{
-                              background: 'none',
-                              border: 'none',
-                              color: 'var(--text-muted)',
-                              cursor: 'pointer',
-                              padding: 0,
-                              fontSize: '10px',
-                              marginLeft: '2px',
-                              display: 'flex',
-                              alignItems: 'center'
-                            }}
+                            aria-label={`Delete testcase ${idx + 1}`}
+                            style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
                           >
-                            ×
+                            <X size={11} aria-hidden="true" />
                           </button>
                         )}
                       </div>
@@ -2288,211 +2014,148 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                     <button
                       type="button"
                       onClick={handleAddTestcase}
-                      style={{
-                        padding: '6px 12px',
-                        borderRadius: '6px',
-                        border: '1px dashed var(--glass-border)',
-                        background: 'transparent',
-                        color: 'var(--text-muted)',
-                        cursor: 'pointer',
-                        fontSize: '11px',
-                        fontWeight: 'bold'
-                      }}
+                      style={{ padding: '5px 10px', borderRadius: '6px', border: '1px dashed var(--border)', background: 'transparent', color: 'var(--muted-foreground)', cursor: 'pointer', fontSize: '11px', fontWeight: 700 }}
                     >
                       + Add Case
                     </button>
                   </div>
 
-                  <div 
-                    className="oj-input-card" 
-                    style={{ 
-                      display: 'flex', 
-                      gap: '16px', 
-                      flexDirection: 'row', 
-                      flexWrap: 'wrap',
-                      width: '100%' 
-                    }}
-                  >
-                    <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '280px', height: '20rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  <div className="oj-input-card">
+                    <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--text-secondary)' }}>Custom Stdin Input</span>
+                        <label htmlFor="compiler-stdin-input" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted-foreground)' }}>
+                          Custom Stdin Input
+                        </label>
                         <button
                           type="button"
-                          onClick={() => handleStdinChange('')}
-                          style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '10px' }}
+                          onClick={() =>
+                            setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, stdin: '' } : tc)))
+                          }
+                          style={{ fontSize: '11px', color: 'var(--muted-foreground)', cursor: 'pointer' }}
                         >
                           Clear
                         </button>
                       </div>
                       <textarea
+                        id="compiler-stdin-input"
+                        className="oj-input-textarea"
                         value={testcases[activeTestcaseIdx]?.stdin || ''}
-                        onChange={(e) => handleStdinChange(e.target.value)}
-                        placeholder="Enter standard input (stdin) for code execution..."
-                        style={{
-                          flex: 1,
-                          background: 'rgba(0,0,0,0.15)',
-                          border: '1px solid var(--glass-border)',
-                          borderRadius: '4px',
-                          padding: '6px 8px',
-                          color: 'white',
-                          fontFamily: 'monospace',
-                          fontSize: '11px',
-                          resize: 'none',
-                          outline: 'none'
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, stdin: val } : tc)));
                         }}
+                        placeholder="Enter standard input (stdin) for code execution..."
                       />
                     </div>
-                    <div style={{ flex: '1 1 calc(50% - 8px)', minWidth: '280px', height: '20rem', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                    <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                        <span style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--text-secondary)' }}>Expected Output (Optional)</span>
+                        <label htmlFor="compiler-expected-output" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted-foreground)' }}>
+                          Expected Output (Optional)
+                        </label>
                         <button
                           type="button"
-                          onClick={() => handleExpectedChange('')}
-                          style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', fontSize: '10px' }}
+                          onClick={() =>
+                            setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, expectedOutput: '' } : tc)))
+                          }
+                          style={{ fontSize: '11px', color: 'var(--muted-foreground)', cursor: 'pointer' }}
                         >
                           Clear
                         </button>
                       </div>
                       <textarea
+                        id="compiler-expected-output"
+                        className="oj-input-textarea"
                         value={testcases[activeTestcaseIdx]?.expectedOutput || ''}
-                        onChange={(e) => handleExpectedChange(e.target.value)}
-                        placeholder="Enter expected output to verify testcase correctness..."
-                        style={{
-                          flex: 1,
-                          background: 'rgba(0,0,0,0.15)',
-                          border: '1px solid var(--glass-border)',
-                          borderRadius: '4px',
-                          padding: '6px 8px',
-                          color: 'white',
-                          fontFamily: 'monospace',
-                          fontSize: '11px',
-                          resize: 'none',
-                          outline: 'none'
+                        onChange={(e) => {
+                          const val = e.target.value;
+                          setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, expectedOutput: val } : tc)));
                         }}
+                        placeholder="Enter expected output to verify testcase correctness..."
                       />
                     </div>
                   </div>
                 </div>
               )}
 
-              {activeTab === 'output' && (
-                !result ? (
+              {activeTab === 'output' &&
+                (!result ? (
                   <div className="oj-empty-state">
-                    <Play size={24} style={{ color: 'var(--text-muted)' }} />
-                    <p style={{ margin: '8px 0 0 0' }}>Click "Run Code ▶" to execute code and see stdout outputs here.</p>
+                    <Play size={22} aria-hidden="true" />
+                    <p style={{ margin: 0 }}>Click Run (Ctrl+Enter) to execute code and inspect stdout here.</p>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%', height: '100%' }}>
-                    {/* Case tabs row for output */}
-                    <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '8px', borderBottom: '1px solid var(--glass-border)', paddingBottom: '8px' }}>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', borderBottom: '1px solid var(--border)', paddingBottom: '6px' }}>
                       {testcases.map((tc, idx) => {
                         const tcRes = testcaseResults[tc.id];
-                        const hasOutcome = tcRes && tc.expectedOutput.trim() && tcRes.stdout;
-                        const matched = hasOutcome && tcRes.stdout.trim() === tc.expectedOutput.trim();
-                        
+                        const hasOutcome = Boolean(tcRes && tc.expectedOutput.trim() && tcRes.stdout);
+                        const matched = hasOutcome && tcRes!.stdout.trim() === tc.expectedOutput.trim();
                         return (
-                          <div
+                          <button
                             key={tc.id}
+                            type="button"
                             onClick={() => setActiveTestcaseIdx(idx)}
                             style={{
-                              display: 'flex',
-                              alignItems: 'center',
-                              gap: '6px',
-                              padding: '6px 12px',
+                              padding: '5px 10px',
                               borderRadius: '6px',
-                              border: '1px solid var(--border)',
+                              border: idx === activeTestcaseIdx ? '1px solid var(--primary)' : '1px solid var(--border)',
                               background: idx === activeTestcaseIdx ? 'var(--subtle-green)' : 'var(--secondary)',
-                              color: idx === activeTestcaseIdx 
-                                ? 'var(--primary)' 
-                                : hasOutcome 
-                                  ? (matched ? '#10b981' : '#ef4444')
-                                  : 'var(--text-secondary)',
+                              color:
+                                idx === activeTestcaseIdx
+                                  ? 'var(--primary)'
+                                  : hasOutcome
+                                  ? matched
+                                    ? 'var(--primary)'
+                                    : 'var(--destructive)'
+                                  : 'var(--foreground)',
                               cursor: 'pointer',
                               fontSize: '11px',
-                              fontWeight: 'bold',
-                              transition: 'all 0.2s'
+                              fontWeight: 700,
                             }}
                           >
-                            <span>Case {idx + 1}</span>
-                            {hasOutcome && (
-                              <span style={{ fontSize: '9px', marginLeft: '4px', color: matched ? '#10b981' : '#ef4444' }}>
-                                {matched ? '✓' : '✗'}
-                              </span>
-                            )}
-                          </div>
+                            Case {idx + 1} {hasOutcome ? (matched ? '✓' : '✗') : ''}
+                          </button>
                         );
                       })}
                     </div>
 
-                    {/* Display result for active testcase */}
                     {(() => {
                       const activeTc = testcases[activeTestcaseIdx];
-                      const activeTcRes = testcaseResults[activeTc.id];
-                      
+                      const activeTcRes = activeTc ? testcaseResults[activeTc.id] : null;
                       if (!activeTcRes) {
-                        return (
-                          <div className="oj-empty-state" style={{ minHeight: '120px' }}>
-                            <p>No result for this testcase. Press Run Code to execute.</p>
-                          </div>
-                        );
+                        return <div className="oj-empty-state">No result for this testcase. Press Run Code to execute.</div>;
                       }
-                      
+                      const hasExpected = Boolean(activeTc.expectedOutput.trim() && activeTcRes.stdout);
+                      const matched = hasExpected && activeTcRes.stdout.trim() === activeTc.expectedOutput.trim();
                       return (
                         <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          {activeTc.expectedOutput.trim() && activeTcRes.stdout && (
-                            (() => {
-                              const matched = activeTcRes.stdout.trim() === activeTc.expectedOutput.trim();
-                              return matched ? (
-                                <div style={{
-                                  background: 'rgba(16, 185, 129, 0.1)',
-                                  border: '1px solid rgba(16, 185, 129, 0.3)',
-                                  borderRadius: '6px',
-                                  padding: '8px 12px',
-                                  marginBottom: '12px',
-                                  display: 'flex',
-                                  alignItems: 'center',
-                                  gap: '8px',
-                                  color: '#10b981'
-                                }}>
-                                  <CheckCircle2 size={16} />
-                                  <div>
-                                    <strong style={{ fontSize: '12px' }}>✓ Testcase {activeTestcaseIdx + 1} Passed</strong>
-                                    <div style={{ fontSize: '10px', color: 'var(--text-secondary)', marginTop: '2px' }}>Your stdout matches expected output.</div>
-                                  </div>
-                                </div>
+                          {hasExpected && (
+                            <div
+                              style={{
+                                background: matched ? 'var(--subtle-green)' : 'rgba(239, 68, 68, 0.08)',
+                                border: matched ? '1px solid var(--primary)' : '1px solid rgba(239, 68, 68, 0.3)',
+                                borderRadius: '6px',
+                                padding: '8px 12px',
+                                color: matched ? 'var(--primary)' : 'var(--destructive)',
+                                fontSize: '12px',
+                              }}
+                            >
+                              {matched ? (
+                                <strong>✓ Testcase {activeTestcaseIdx + 1} Passed</strong>
                               ) : (
-                                <div style={{
-                                  background: 'rgba(239, 68, 68, 0.08)',
-                                  border: '1px solid rgba(239, 68, 68, 0.25)',
-                                  borderRadius: '6px',
-                                  padding: '8px 12px',
-                                  marginBottom: '12px',
-                                  display: 'flex',
-                                  flexDirection: 'column',
-                                  gap: '6px',
-                                  color: '#ef4444'
-                                }}>
-                                  <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                                    <AlertTriangle size={16} />
-                                    <strong style={{ fontSize: '12px' }}>✗ Testcase {activeTestcaseIdx + 1} Failed (Output Mismatch)</strong>
+                                <>
+                                  <strong>✗ Testcase {activeTestcaseIdx + 1} Failed (Output Mismatch)</strong>
+                                  <div style={{ display: 'flex', gap: '12px', marginTop: '6px', flexWrap: 'wrap' }}>
+                                    <pre className="oj-code-block" style={{ flex: 1 }}>
+                                      Expected: {activeTc.expectedOutput.trim()}
+                                    </pre>
+                                    <pre className="oj-code-block oj-code-error" style={{ flex: 1 }}>
+                                      Actual: {activeTcRes.stdout.trim() || '(empty)'}
+                                    </pre>
                                   </div>
-                                  <div style={{ display: 'flex', gap: '12px', marginTop: '2px' }}>
-                                    <div style={{ flex: 1 }}>
-                                      <span style={{ fontSize: '9px', color: 'var(--text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>Expected</span>
-                                      <pre style={{ margin: '2px 0 0 0', padding: '4px 6px', background: 'rgba(0,0,0,0.25)', borderRadius: '4px', fontSize: '11px', color: '#10b981', overflowX: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
-                                        {activeTc.expectedOutput.trim()}
-                                      </pre>
-                                    </div>
-                                    <div style={{ flex: 1 }}>
-                                      <span style={{ fontSize: '9px', color: 'var(--text-muted)', fontWeight: 'bold', textTransform: 'uppercase' }}>Actual Output</span>
-                                      <pre style={{ margin: '2px 0 0 0', padding: '4px 6px', background: 'rgba(0,0,0,0.25)', borderRadius: '4px', fontSize: '11px', color: '#ef4444', overflowX: 'auto', whiteSpace: 'pre-wrap', fontFamily: 'monospace' }}>
-                                        {activeTcRes.stdout.trim() || '(empty)'}
-                                      </pre>
-                                    </div>
-                                  </div>
-                                </div>
-                              );
-                            })()
+                                </>
+                              )}
+                            </div>
                           )}
                           <pre className="oj-code-block" style={{ maxHeight: '180px', overflowY: 'auto' }}>
                             {activeTcRes.stdout || 'Program executed successfully with no stdout output.'}
@@ -2501,35 +2164,24 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                       );
                     })()}
                   </div>
-                )
-              )}
+                ))}
 
-              {activeTab === 'error' && (
-                !result ? (
-                  <div className="oj-empty-state">
-                    <Play size={24} style={{ color: 'var(--text-muted)' }} />
-                    <p style={{ margin: '8px 0 0 0' }}>Compiler stderr errors and diagnostics will be shown here.</p>
-                  </div>
-                ) : (result.compileStderr || result.stderr || (result.status !== 'SUCCESS')) ? (
+              {activeTab === 'error' &&
+                (!result ? (
+                  <div className="oj-empty-state">Compiler stderr errors and diagnostics will appear here.</div>
+                ) : result.compileStderr || result.stderr || result.status !== 'SUCCESS' ? (
                   <div>
-                    <div className="oj-status-banner oj-status-COMPILATION_ERROR">
-                      ● Error Diagnostics
-                    </div>
+                    <div className="oj-status-banner oj-status-COMPILATION_ERROR">● Error Diagnostics</div>
                     <pre className="oj-code-block oj-code-error">
                       {result.compileStderr || result.stderr || result.message || 'Execution error occurred.'}
                     </pre>
                   </div>
                 ) : (
                   <div>
-                    <div className="oj-status-banner oj-status-SUCCESS">
-                      ✓ Clean Build — No Errors
-                    </div>
-                    <pre className="oj-code-block" style={{ color: '#34d399', background: 'rgba(16, 185, 129, 0.08)', border: '1px solid rgba(16, 185, 129, 0.25)' }}>
-                      ✓ No compilation or runtime errors detected.
-                    </pre>
+                    <div className="oj-status-banner oj-status-SUCCESS">✓ Clean Build — No Errors</div>
+                    <pre className="oj-code-block">✓ No compilation or runtime errors detected.</pre>
                   </div>
-                )
-              )}
+                ))}
 
               {activeTab === 'details' && (
                 <div className="oj-details-grid">
@@ -2543,7 +2195,7 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
                   </div>
                   <div className="oj-detail-item">
                     <span className="oj-detail-label">Exit Code</span>
-                    <span className="oj-detail-val">{result?.exitCode !== null ? result?.exitCode : '—'}</span>
+                    <span className="oj-detail-val">{result?.exitCode !== null && result?.exitCode !== undefined ? result.exitCode : '—'}</span>
                   </div>
                   <div className="oj-detail-item">
                     <span className="oj-detail-label">Signal</span>
@@ -2553,90 +2205,55 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
               )}
             </div>
 
-            {/* Bottom actions bar */}
-            <div className="oj-bottom-meta-bar" style={{ marginTop: '8px', borderTop: '1px solid var(--glass-border)', paddingTop: '6px' }}>
-              <div className="oj-meta-left" style={{ fontSize: '11px' }}>
+            <div className="oj-bottom-meta-bar">
+              <div className="oj-meta-left">
                 <span>Time Limit: <strong>1.0s</strong></span>
                 <span>Memory Limit: <strong>256MB</strong></span>
               </div>
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <button
-                  type="button"
-                  className="oj-btn-clear"
-                  onClick={clearConsole}
-                  title="Clear console output"
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 10px' }}
-                >
-                  <Eraser size={12} /> Clear
+              <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
+                <button type="button" className="oj-btn-clear" onClick={() => { setResult(null); setActiveTab('output'); }}>
+                  <Eraser size={12} aria-hidden="true" /> Clear
                 </button>
                 <button
                   type="button"
                   className="oj-btn-clear"
                   onClick={() => {
-                    if (result?.stdout) {
-                      navigator.clipboard.writeText(result.stdout);
-                    }
+                    if (result?.stdout) void navigator.clipboard.writeText(result.stdout);
                   }}
-                  title="Copy output"
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 10px' }}
                 >
-                  <Copy size={12} /> Copy
+                  <Copy size={12} aria-hidden="true" /> Copy
                 </button>
-                <button
-                  type="button"
-                  className="oj-btn-clear"
-                  onClick={() => setIsConsoleFullscreen(!isConsoleFullscreen)}
-                  style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 10px' }}
-                >
-                  {isConsoleFullscreen ? <Minimize2 size={12} /> : <Maximize2 size={12} />} Expand
+                <button type="button" className="oj-btn-clear" onClick={() => setIsConsoleFullscreen((v) => !v)}>
+                  {isConsoleFullscreen ? <Minimize2 size={12} aria-hidden="true" /> : <Maximize2 size={12} aria-hidden="true" />}
+                  {isConsoleFullscreen ? 'Collapse' : 'Expand'}
                 </button>
-                {activeFile && (
-                  <button
-                    type="button"
-                    className="oj-btn-clear"
-                    onClick={() => triggerDelete(activeFile)}
-                    title="Delete active file"
-                    style={{ display: 'flex', alignItems: 'center', gap: '4px', padding: '4px 10px', color: '#ef4444', borderColor: 'rgba(239, 68, 68, 0.2)' }}
-                  >
-                    <Trash2 size={12} /> Delete
-                  </button>
-                )}
               </div>
             </div>
           </section>
         )}
       </section>
 
-      <ImportProblemModal
-        isOpen={isImportOpen}
-        onClose={() => setIsImportOpen(false)}
-      />
+      {isImportOpen && <ImportProblemModal isOpen={isImportOpen} onClose={() => setIsImportOpen(false)} />}
+      {shareOpen && <ShareSnippetModal isOpen={shareOpen} onClose={() => setShareOpen(false)} code={code} language={language} title={title} />}
 
-      <ShareSnippetModal
-        isOpen={shareOpen}
-        onClose={() => setShareOpen(false)}
-        code={code}
-        language={language}
-        title={title}
-      />
-
-      <Modal isOpen={resetModalOpen} onClose={() => setResetModalOpen(false)} title="Reset Local Workspace">
-        <div style={{ padding: '16px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <p style={{ margin: 0, fontSize: '13px', color: 'var(--text-secondary)', lineHeight: '1.5' }}>
-            Are you sure you want to reset your local Code Arena workspace?
-            <br />
-            This will restore the default template files (<code>main.cpp</code>, <code>Main.java</code>, <code>solve.py</code>, <code>index.html</code>, <code>script.js</code>) and reset testcases locally.
-          </p>
-          <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px', marginTop: '8px' }}>
-            <Button variant="ghost" size="sm" onClick={() => setResetModalOpen(false)}>
-              Cancel
-            </Button>
-            <Button variant="danger" size="sm" onClick={handleResetWorkspace}>
-              Reset Workspace
-            </Button>
+      {resetModalOpen && (
+        <Modal isOpen={resetModalOpen} onClose={() => setResetModalOpen(false)} title="Reset Local Workspace">
+          <div style={{ padding: '12px', display: 'flex', flexDirection: 'column', gap: '12px' }}>
+            <p style={{ margin: 0, fontSize: '13px', color: 'var(--muted-foreground)', lineHeight: 1.5 }}>
+              Are you sure you want to reset your Code Arena workspace? This restores the default template files (
+              <code>main.cpp</code>, <code>Main.java</code>, <code>solve.py</code>, <code>index.html</code>, <code>script.js</code>).
+            </p>
+            <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
+              <Button variant="ghost" size="sm" onClick={() => setResetModalOpen(false)}>
+                Cancel
+              </Button>
+              <Button variant="danger" size="sm" onClick={() => void handleResetWorkspace()}>
+                Reset Workspace
+              </Button>
+            </div>
           </div>
-        </div>
-      </Modal>
+        </Modal>
+      )}
 
       {promptDialog.isOpen && (
         <PromptModal
@@ -2644,338 +2261,14 @@ export default function PersonalCompiler({ initialSnippets }: { initialSnippets:
           description={promptDialog.description}
           defaultValue={promptDialog.defaultValue}
           placeholder={promptDialog.placeholder}
-          onClose={() => setPromptDialog(prev => ({ ...prev, isOpen: false }))}
+          onClose={() => setPromptDialog((prev) => ({ ...prev, isOpen: false }))}
           onConfirm={(val) => {
             promptDialog.onConfirm(val);
-            setPromptDialog(prev => ({ ...prev, isOpen: false }));
+            setPromptDialog((prev) => ({ ...prev, isOpen: false }));
           }}
         />
       )}
     </div>
-  );
-}
-
-function FileExplorerItem({
-  item,
-  depth,
-  activePath,
-  expandedPaths,
-  onSelect,
-  onToggle,
-  onCreateFile,
-  onCreateFolder,
-  onRename,
-  onDelete,
-}: {
-  item: FileItem;
-  depth: number;
-  activePath?: string;
-  expandedPaths: Set<string>;
-  onSelect: (item: FileItem) => void;
-  onToggle: (path: string) => void;
-  onCreateFile: (parentPath: string) => void;
-  onCreateFolder: (parentPath: string) => void;
-  onRename: (item: FileItem) => void;
-  onDelete: (item: FileItem) => void;
-}) {
-  const isExpanded = expandedPaths.has(item.path);
-  const isActive = activePath === item.path;
-  const [hovered, setHovered] = useState(false);
-
-  return (
-    <div
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      style={{ display: 'flex', flexDirection: 'column' }}
-    >
-      <div
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '6px 8px',
-          paddingLeft: `${depth * 12 + 8}px`,
-          background: isActive ? 'var(--subtle-green)' : 'transparent',
-          borderLeft: isActive ? '2px solid var(--primary)' : '2px solid transparent',
-          cursor: 'pointer',
-          borderRadius: '4px',
-          transition: 'all 0.15s',
-        }}
-        onClick={() => {
-          if (item.kind === 'directory') {
-            onToggle(item.path);
-          } else {
-            onSelect(item);
-          }
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-          {item.kind === 'directory' ? (
-            <span style={{ color: 'var(--neon-cyan)', display: 'flex', alignItems: 'center' }}>
-              {isExpanded ? <FolderOpen size={14} /> : <Folder size={14} />}
-            </span>
-          ) : (
-            <span style={{ color: 'var(--text-muted)', display: 'flex', alignItems: 'center' }}>
-              {item.name.endsWith('.html') ? <FileCode size={14} style={{ color: '#fb923c' }} /> :
-               item.name.endsWith('.java') ? <FileCode size={14} style={{ color: '#ee7700' }} /> :
-               item.name.endsWith('.py') ? <FileCode size={14} style={{ color: '#3b82f6' }} /> :
-               item.name.endsWith('.js') ? <FileCode size={14} style={{ color: '#facc15' }} /> :
-               <FileCode size={14} style={{ color: 'var(--neon-cyan)' }} />}
-            </span>
-          )}
-          <span
-            style={{
-              fontSize: '12.5px',
-              color: isActive ? 'var(--text-main)' : 'var(--text-secondary)',
-              fontWeight: isActive ? 700 : 500,
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-          >
-            {item.name}
-            {item.isDirty && (
-              <span style={{ marginLeft: '4px', color: 'var(--neon-gold)', fontSize: '10px' }}>●</span>
-            )}
-          </span>
-        </div>
-
-        {/* Action icons shown on hover */}
-        {hovered && (
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }} onClick={e => e.stopPropagation()}>
-            {item.kind === 'directory' && (
-              <>
-                <button
-                  onClick={() => onCreateFile(item.path)}
-                  title="Create File"
-                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '2px' }}
-                >
-                  <Plus size={12} />
-                </button>
-                <button
-                  onClick={() => onCreateFolder(item.path)}
-                  title="Create Folder"
-                  style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '2px' }}
-                >
-                  <FolderPlus size={12} />
-                </button>
-              </>
-            )}
-            <button
-              onClick={() => onRename(item)}
-              title="Rename"
-              style={{ background: 'none', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', display: 'flex', padding: '2px' }}
-            >
-              <Edit3 size={11} />
-            </button>
-            <button
-              onClick={() => onDelete(item)}
-              title="Delete"
-              style={{ background: 'none', border: 'none', color: '#ef4444', cursor: 'pointer', display: 'flex', padding: '2px' }}
-            >
-              <Trash2 size={11} />
-            </button>
-          </div>
-        )}
-      </div>
-
-      {item.kind === 'directory' && isExpanded && item.children && (
-        <div style={{ display: 'flex', flexDirection: 'column' }}>
-          {item.children.map((child, idx) => (
-            <FileExplorerItem
-              key={idx}
-              item={child}
-              depth={depth + 1}
-              activePath={activePath}
-              expandedPaths={expandedPaths}
-              onSelect={onSelect}
-              onToggle={onToggle}
-              onCreateFile={onCreateFile}
-              onCreateFolder={onCreateFolder}
-              onRename={onRename}
-              onDelete={onDelete}
-            />
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
-function ShareSnippetModal({
-  isOpen,
-  onClose,
-  code,
-  language,
-  title,
-}: {
-  isOpen: boolean;
-  onClose: () => void;
-  code: string;
-  language: string;
-  title: string;
-}) {
-  const [courses, setCourses] = useState<any[]>([]);
-  const [selectedCourse, setSelectedCourse] = useState('');
-  const [lessons, setLessons] = useState<any[]>([]);
-  const [selectedLesson, setSelectedLesson] = useState('');
-  const [loadingCourses, setLoadingCourses] = useState(false);
-  const [loadingLessons, setLoadingLessons] = useState(false);
-  const [copiedLink, setCopiedLink] = useState(false);
-  const supabase = createClient();
-
-  useEffect(() => {
-    if (!isOpen) return;
-
-    async function fetchEnrolledCourses() {
-      setLoadingCourses(true);
-      try {
-        const { data: { user } } = await supabase.auth.getUser();
-        if (!user) return;
-
-        const { data: enrollments } = await supabase
-          .from('enrollments')
-          .select('course_id, courses(*)')
-          .eq('user_id', user.id);
-
-        const enrolled = enrollments
-          ? enrollments.map((e: any) => e.courses).filter(Boolean)
-          : [];
-        setCourses(enrolled);
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoadingCourses(false);
-      }
-    }
-    fetchEnrolledCourses();
-  }, [isOpen, supabase]);
-
-  useEffect(() => {
-    if (!selectedCourse) {
-      setLessons([]);
-      setSelectedLesson('');
-      return;
-    }
-
-    async function fetchLessons() {
-      setLoadingLessons(true);
-      try {
-        const { data } = await supabase
-          .from('lessons')
-          .select('id, title, sort_order')
-          .eq('course_id', selectedCourse)
-          .order('sort_order', { ascending: true });
-        if (data) {
-          setLessons(data);
-        }
-      } catch (e) {
-        console.error(e);
-      } finally {
-        setLoadingLessons(false);
-      }
-    }
-    fetchLessons();
-  }, [selectedCourse, supabase]);
-
-  const handleCopyLink = () => {
-    const baseUrl = window.location.origin + window.location.pathname;
-    const shareUrl = `${baseUrl}?code=${encodeURIComponent(code)}&lang=${encodeURIComponent(language)}&title=${encodeURIComponent(title)}`;
-    navigator.clipboard.writeText(shareUrl);
-    setCopiedLink(true);
-    setTimeout(() => setCopiedLink(false), 2000);
-  };
-
-  const handleShareToDoubt = () => {
-    if (!selectedCourse || !selectedLesson) return alert('Select course and lesson first');
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('bce:shared-code', code);
-      localStorage.setItem('bce:shared-language', language);
-    }
-    const targetUrl = new URL(`/courses/${selectedCourse}/${selectedLesson}`, window.location.origin);
-    targetUrl.searchParams.set('askDoubt', 'true');
-    window.open(targetUrl.toString(), '_blank');
-  };
-
-  const handleShareToAssignment = () => {
-    if (!selectedCourse || !selectedLesson) return alert('Select course and lesson first');
-    if (typeof window !== 'undefined') {
-      localStorage.setItem('bce:shared-code', code);
-      localStorage.setItem('bce:shared-language', language);
-    }
-    const targetUrl = new URL(`/courses/${selectedCourse}/${selectedLesson}`, window.location.origin);
-    targetUrl.searchParams.set('fromCompiler', 'true');
-    window.open(targetUrl.toString(), '_blank');
-  };
-
-  return (
-    <Modal isOpen={isOpen} onClose={onClose} title="Share Snippet Workspace">
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', margin: 0 }}>
-          Generate a shareable playground link or attach your code directly to your course materials:
-        </p>
-
-
-
-        {/* Share inside courses */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-sm)', background: 'var(--bg-secondary)', padding: 'var(--space-sm)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--glass-border)' }}>
-          <div style={{ fontWeight: 'bold', fontSize: 'var(--text-xs)', textTransform: 'uppercase', color: 'var(--text-secondary)' }}>Share to Enrolled Course / Lesson</div>
-          
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
-            <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>Course</label>
-            <select
-              style={{ padding: '8px', background: 'var(--bg-input)', border: '1px solid var(--glass-border)', color: 'white', borderRadius: '4px', outline: 'none' }}
-              value={selectedCourse}
-              onChange={(e) => setSelectedCourse(e.target.value)}
-              disabled={loadingCourses}
-            >
-              <option value="">{loadingCourses ? 'Loading courses...' : '-- Choose Course --'}</option>
-              {courses.map((course: any) => (
-                <option key={course.id} value={course.id}>{course.title}</option>
-              ))}
-            </select>
-          </div>
-
-          {selectedCourse && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xs)' }}>
-              <label style={{ fontSize: 'var(--text-xs)', color: 'var(--text-secondary)' }}>Lesson</label>
-              <select
-                style={{ padding: '8px', background: 'var(--bg-input)', border: '1px solid var(--glass-border)', color: 'white', borderRadius: '4px', outline: 'none' }}
-                value={selectedLesson}
-                onChange={(e) => setSelectedLesson(e.target.value)}
-                disabled={loadingLessons}
-              >
-                <option value="">{loadingLessons ? 'Loading lessons...' : '-- Choose Lesson --'}</option>
-                {lessons.map((lesson: any) => (
-                  <option key={lesson.id} value={lesson.id}>{lesson.title}</option>
-                ))}
-              </select>
-            </div>
-          )}
-
-          <div style={{ display: 'flex', gap: 'var(--space-sm)', marginTop: 'var(--space-xs)' }}>
-            <Button
-              size="sm"
-              variant="primary"
-              onClick={handleShareToDoubt}
-              disabled={!selectedCourse || !selectedLesson}
-              style={{ cursor: (!selectedCourse || !selectedLesson) ? 'not-allowed' : 'pointer' }}
-            >
-              Ask Doubt with Code
-            </Button>
-            <Button
-              size="sm"
-              variant="secondary"
-              onClick={handleShareToAssignment}
-              disabled={!selectedCourse || !selectedLesson}
-              style={{ cursor: (!selectedCourse || !selectedLesson) ? 'not-allowed' : 'pointer' }}
-            >
-              Submit to Assignment
-            </Button>
-          </div>
-        </div>
-      </div>
-    </Modal>
   );
 }
 
@@ -2998,25 +2291,23 @@ function PromptModal({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    // Auto-focus input when mount
-    setTimeout(() => {
+    const timer = setTimeout(() => {
       inputRef.current?.focus();
       inputRef.current?.select();
-    }, 100);
+    }, 60);
+    return () => clearTimeout(timer);
   }, []);
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    onConfirm(value.trim());
-  };
 
   return (
     <Modal isOpen={true} onClose={onClose} title={title} size="sm">
-      <form onSubmit={handleSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)', padding: 'var(--space-xs)' }}>
-        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--text-secondary)', margin: 0 }}>
-          {description}
-        </p>
-
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          onConfirm(value.trim());
+        }}
+        style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}
+      >
+        <p style={{ fontSize: 'var(--text-sm)', color: 'var(--muted-foreground)', margin: 0 }}>{description}</p>
         <input
           ref={inputRef}
           type="text"
@@ -3026,20 +2317,16 @@ function PromptModal({
           style={{
             width: '100%',
             padding: '10px 14px',
-            background: 'var(--secondary)',
+            background: 'var(--input)',
             border: '1px solid var(--border)',
             borderRadius: '6px',
             color: 'var(--foreground)',
             fontSize: 'var(--text-sm)',
             outline: 'none',
-            transition: 'border-color 0.2s',
-            boxSizing: 'border-box'
+            boxSizing: 'border-box',
           }}
-          onFocus={(e) => e.target.style.borderColor = 'var(--neon-cyan)'}
-          onBlur={(e) => e.target.style.borderColor = 'var(--glass-border)'}
         />
-
-        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-sm)', marginTop: 'var(--space-xs)' }}>
+        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 'var(--space-sm)' }}>
           <Button type="button" variant="secondary" size="sm" onClick={onClose}>
             Cancel
           </Button>

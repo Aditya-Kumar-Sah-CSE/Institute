@@ -1,8 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
-import { createClient } from '@/lib/supabase/client';
-import { clearOfflineCache } from '@/lib/cache/offlineDb';
+import { usePathname } from 'next/navigation';
 
 if (typeof window !== 'undefined') {
   const originalError = console.error;
@@ -31,7 +30,7 @@ if (typeof window !== 'undefined') {
       fullText.includes('hydration mismatch') ||
       fullText.includes('data-agent-runtime-id') ||
       fullText.includes('A tree hydrated') ||
-      fullText.includes('didn\'t match') ||
+      fullText.includes("didn't match") ||
       fullText.includes('Hydration failed') ||
       fullText.includes('Text content does not match') ||
       fullText.includes('ERR Canceled') ||
@@ -98,64 +97,115 @@ if (typeof window !== 'undefined') {
   });
 }
 
+function hasSupabaseAuthCookie(): boolean {
+  if (typeof document === 'undefined') return false;
+  return /(?:^|;\s*)(?:sb-|supabase-)/.test(document.cookie || '');
+}
+
+/**
+ * Dynamically imports @/lib/supabase/client and @/lib/cache/offlineDb (Dexie)
+ * ONLY when an authenticated session cookie exists or on sign-out.
+ * Keeps ~315 KB raw (~86 KB gzip) of unused SDK + Dexie out of public routes
+ * and off the initial critical path of dashboard & compiler pages.
+ */
 export default function AuthChangeHandler() {
+  const pathname = usePathname();
   const lastUserRef = useRef<string | null>(null);
+  const subscribedRef = useRef(false);
 
   useEffect(() => {
-    const supabase = createClient();
+    if (subscribedRef.current || !hasSupabaseAuthCookie()) return;
 
-    // Seed lastUserRef from local session cookies without an extra blocking network round-trip
-    supabase.auth.getSession().then(({ data }) => {
-      if (data?.session?.user) {
-        lastUserRef.current = data.session.user.id;
-      }
-    }).catch(() => {});
+    let cancelled = false;
+    let unsubscribe: (() => void) | null = null;
+    let idleId: number | null = null;
+    let timerId: ReturnType<typeof setTimeout> | null = null;
 
-    const { data: { subscription } } = supabase.auth.onAuthStateChange(async (event, session) => {
-      console.log(`Auth event: ${event}`);
+    const startAuthListener = async () => {
+      if (cancelled || subscribedRef.current) return;
+      subscribedRef.current = true;
 
-      if (session?.user) {
-        lastUserRef.current = session.user.id;
-      }
+      try {
+        const { createClient } = await import('@/lib/supabase/client');
+        if (cancelled) return;
+        const supabase = createClient();
 
-      if (event === 'SIGNED_OUT') {
-        const userId = lastUserRef.current;
-        if (userId) {
-          console.log(`User ${userId} logged out, purging private client-side databases...`);
-          
-          // 1. Wipe IndexedDB cache (user-specific offline data)
-          await clearOfflineCache(userId);
-          lastUserRef.current = null;
-        }
-
-        // 2. Clear ONLY auth-related localStorage keys.
-        //    DO NOT call localStorage.clear() — it nukes SW reload guards,
-        //    theme prefs, and the sw_reloaded_for key that prevents reload loops.
-        try {
-          const authKeyPrefixes = ['sb-', 'supabase.auth.', 'supabase-'];
-          Object.keys(localStorage).forEach((key) => {
-            if (authKeyPrefixes.some((p) => key.startsWith(p))) {
-              localStorage.removeItem(key);
+        supabase.auth
+          .getSession()
+          .then(({ data }) => {
+            if (data?.session?.user) {
+              lastUserRef.current = data.session.user.id;
             }
-          });
-          // Only clear auth-related sessionStorage keys too
-          Object.keys(sessionStorage).forEach((key) => {
-            if (authKeyPrefixes.some((p) => key.startsWith(p))) {
-              sessionStorage.removeItem(key);
-            }
-          });
-        } catch (_) {}
+          })
+          .catch(() => {});
 
-        // 3. Navigate to /login for a clean start
-        //    (No full location.reload — the normal navigation is enough)
-        window.location.href = '/login';
+        const {
+          data: { subscription },
+        } = supabase.auth.onAuthStateChange(async (event, session) => {
+          if (session?.user) {
+            lastUserRef.current = session.user.id;
+          }
+
+          if (event === 'SIGNED_OUT') {
+            const userId = lastUserRef.current;
+            if (userId) {
+              try {
+                const { clearOfflineCache } = await import('@/lib/cache/offlineDb');
+                await clearOfflineCache(userId);
+              } catch {
+                // Non-critical offline cache cleanup failure
+              }
+              lastUserRef.current = null;
+            }
+
+            try {
+              const authKeyPrefixes = ['sb-', 'supabase.auth.', 'supabase-'];
+              Object.keys(localStorage).forEach((key) => {
+                if (authKeyPrefixes.some((p) => key.startsWith(p))) {
+                  localStorage.removeItem(key);
+                }
+              });
+              Object.keys(sessionStorage).forEach((key) => {
+                if (authKeyPrefixes.some((p) => key.startsWith(p))) {
+                  sessionStorage.removeItem(key);
+                }
+              });
+            } catch {
+              // Ignore storage restrictions
+            }
+
+            window.location.href = '/login';
+          }
+        });
+
+        unsubscribe = () => subscription.unsubscribe();
+      } catch {
+        subscribedRef.current = false;
       }
-    });
+    };
+
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(() => void startAuthListener(), { timeout: 2000 });
+    } else {
+      timerId = setTimeout(() => void startAuthListener(), 800);
+    }
 
     return () => {
-      subscription.unsubscribe();
+      cancelled = true;
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (timerId !== null) clearTimeout(timerId);
+      if (unsubscribe) {
+        unsubscribe();
+        subscribedRef.current = false;
+      }
     };
-  }, []);
+  }, [pathname]);
 
   return null;
 }

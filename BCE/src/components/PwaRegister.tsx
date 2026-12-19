@@ -75,8 +75,18 @@ export default function PwaRegister() {
         });
     };
 
-    // Register immediately so SW is active and precaches app shell for <300ms launch
-    registerSw();
+    // Defer SW registration until idle so it never competes with LCP/TBT hydration
+    let idleId: number | null = null;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    if (typeof win.requestIdleCallback === 'function') {
+      idleId = win.requestIdleCallback(registerSw, { timeout: 3000 });
+    } else {
+      fallbackTimer = setTimeout(registerSw, 1500);
+    }
 
     const onControllerChange = () => {
       if (isSafeToReloadForSwChange()) {
@@ -91,7 +101,10 @@ export default function PwaRegister() {
 
     return () => {
       navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
-      window.removeEventListener('load', registerSw);
+      if (idleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(idleId);
+      }
+      if (fallbackTimer !== null) clearTimeout(fallbackTimer);
     };
   }, []);
 

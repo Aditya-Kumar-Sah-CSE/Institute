@@ -17,12 +17,16 @@ import {
   FolderGit2,
 } from 'lucide-react';
 import { ModuleErrorBoundary } from '@/components/shared/ModuleErrorBoundary';
-import FastApiDocsStudio from '@/features/courses/components/FastApiDocsStudio';
 import {
   fastApiRuntime,
   type FastApiStartResult,
   type PyodideBootStatus,
 } from '@/features/courses/lib/pyodideFastApiRuntime';
+
+const FastApiDocsStudio = dynamic(() => import('@/features/courses/components/FastApiDocsStudio'), {
+  ssr: false,
+  loading: () => <div style={{ padding: '20px', color: 'var(--muted-foreground)' }}>Loading FastAPI Docs Studio...</div>,
+});
 
 const Editor = dynamic(() => import('@monaco-editor/react'), {
   ssr: false,

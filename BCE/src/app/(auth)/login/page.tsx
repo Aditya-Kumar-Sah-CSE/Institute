@@ -19,8 +19,10 @@ export default async function LoginPage() {
   const logoUrl = tenant?.logo || settings?.logo_url;
 
   return (
-    <Suspense fallback={<div className="auth-container"><div className="auth-card" style={{ padding: 'var(--space-2xl)', textAlign: 'center' }}>Loading...</div></div>}>
-      <LoginForm companyName={companyName} logoUrl={logoUrl} />
-    </Suspense>
+    <main>
+      <Suspense fallback={<div className="auth-container"><div className="auth-card" style={{ padding: 'var(--space-2xl)', textAlign: 'center' }}>Loading...</div></div>}>
+        <LoginForm companyName={companyName} logoUrl={logoUrl} />
+      </Suspense>
+    </main>
   );
 }

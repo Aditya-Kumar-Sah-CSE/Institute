@@ -33,9 +33,9 @@ export default function UserAvatar({ url, name, size = 40, className, style }: U
         borderRadius: '50%',
         overflow: 'hidden',
         flexShrink: 0,
-        background: 'rgba(15, 23, 42, 0.8)',
-        border: '1px solid rgba(255, 255, 255, 0.15)',
-        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.3)',
+        background: 'var(--secondary)',
+        border: '1px solid var(--border)',
+        boxShadow: '0 2px 8px rgba(0, 0, 0, 0.16)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -54,7 +54,7 @@ export default function UserAvatar({ url, name, size = 40, className, style }: U
           unoptimized={true}
         />
       ) : (
-        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--neon-cyan)', fontWeight: 'bold', fontSize: `${size * 0.4}px` }}>
+        <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', fontWeight: 'bold', fontSize: `${size * 0.4}px` }}>
           {initial ? initial : <User size={size / 2} opacity={0.6} />}
         </div>
       )}

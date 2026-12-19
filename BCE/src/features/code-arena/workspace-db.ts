@@ -102,19 +102,31 @@ export async function initWorkspaceIfNeeded(supabase: SupabaseClient, studentId:
 }
 
 // Get tree representation of workspace files
-export async function getWorkspaceTree(supabase: SupabaseClient, studentId: string): Promise<ClientFileItem[]> {
+export async function getWorkspaceTree(
+  supabase: SupabaseClient,
+  studentId: string,
+  options?: { includeContent?: boolean }
+): Promise<ClientFileItem[]> {
+  const includeContent = options?.includeContent !== false;
   await initWorkspaceIfNeeded(supabase, studentId);
   
-  const { data, error } = await supabase
-    .from('student_workspace_files')
-    .select('path, kind, content')
-    .eq('student_id', studentId);
+  const baseQuery = includeContent
+    ? supabase
+        .from('student_workspace_files')
+        .select('path, kind, content')
+        .eq('student_id', studentId)
+    : supabase
+        .from('student_workspace_files')
+        .select('path, kind')
+        .eq('student_id', studentId);
+
+  const { data, error } = await baseQuery;
     
   if (error) {
     throw new Error(`Failed to load workspace files: ${error.message}`);
   }
   
-  const files = (data || []) as DBFileItem[];
+  const files = (data || []) as Array<Pick<DBFileItem, 'path' | 'kind'> & Partial<Pick<DBFileItem, 'content'>>>;
   
   // Build a tree of files and directories
   const rootItems: ClientFileItem[] = [];
@@ -135,7 +147,9 @@ export async function getWorkspaceTree(supabase: SupabaseClient, studentId: stri
     };
     
     if (file.kind === 'file') {
-      item.content = file.content;
+      if (includeContent) {
+        item.content = file.content;
+      }
     } else {
       item.children = [];
     }

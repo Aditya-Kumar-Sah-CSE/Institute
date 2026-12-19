@@ -182,9 +182,20 @@ const WANDBOX_COMPILERS: Record<string, string> = {
   js: 'nodejs-20.17.0',
 };
 
-// ─── HIGH-SPEED IN-MEMORY RESULT CACHE (0ms response for repeat runs) ───
+// ─── HIGH-SPEED IN-MEMORY RESULT CACHE (bounded LRU, 0ms response for repeat runs) ───
 const executionCache = new Map<string, { result: ExecutionResult; timestamp: number }>();
 const CACHE_TTL_MS = 90 * 1000; // 90 seconds TTL
+const CACHE_MAX_ENTRIES = 200;
+
+function setCachedExecution(key: string, result: ExecutionResult): void {
+  if (executionCache.has(key)) {
+    executionCache.delete(key);
+  } else if (executionCache.size >= CACHE_MAX_ENTRIES) {
+    const oldestKey = executionCache.keys().next().value;
+    if (oldestKey !== undefined) executionCache.delete(oldestKey);
+  }
+  executionCache.set(key, { result, timestamp: Date.now() });
+}
 
 function getCacheKey(language: string, code: string, stdin: string): string {
   return `${language.toLowerCase()}:${code.trim()}:${stdin.trim()}`;
@@ -218,7 +229,7 @@ export async function executeCodeResiliently(req: ExecutionRequest): Promise<Exe
   if (langKey === 'javascript' || langKey === 'js') {
     const res = runSandboxedJs(codeToSend, stdinToSend, startMs);
     if (res.status === 'SUCCESS') {
-      executionCache.set(cacheKey, { result: res, timestamp: Date.now() });
+      setCachedExecution(cacheKey, res);
     }
     return res;
   }
@@ -294,7 +305,7 @@ export async function executeCodeResiliently(req: ExecutionRequest): Promise<Exe
         };
 
         if (status === 'SUCCESS') {
-          executionCache.set(cacheKey, { result: executionRes, timestamp: Date.now() });
+          setCachedExecution(cacheKey, executionRes);
         }
 
         return executionRes;

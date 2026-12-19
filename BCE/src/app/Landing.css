@@ -345,8 +345,14 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   margin-bottom: 0.5rem;
   padding: 4px 12px;
   border-radius: 9999px;
-  background: color-mix(in srgb, var(--human-primary) 10%, transparent);
-  border: 1px solid color-mix(in srgb, var(--human-primary) 22%, transparent);
+  color: var(--primary-hover);
+  background: var(--subtle-green);
+  border: 1px solid color-mix(in srgb, var(--human-primary) 26%, transparent);
+}
+
+[data-theme='dark'] .landing-eyebrow,
+[data-theme='dark'] .event-type-pill {
+  color: var(--primary);
 }
 
 .hero-badge-highlight {
@@ -2285,8 +2291,8 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   font-weight: 700;
   letter-spacing: 0.03em;
   text-transform: uppercase;
-  color: var(--human-primary);
-  background: color-mix(in srgb, var(--human-primary) 13%, var(--bg-secondary));
+  color: var(--primary-hover);
+  background: var(--subtle-green);
   border: 1px solid color-mix(in srgb, var(--human-primary) 34%, transparent);
 }
 
@@ -2298,7 +2304,7 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   border-radius: 999px;
   font-size: 0.76rem;
   font-weight: 600;
-  color: var(--text-secondary);
+  color: var(--foreground);
   background: var(--bg-secondary);
   border: 1px solid var(--border-default);
 }
