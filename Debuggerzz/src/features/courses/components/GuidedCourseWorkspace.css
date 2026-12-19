@@ -3,14 +3,29 @@
    Supports Light & Dark Themes via variables.css
    ═══════════════════════════════════════════════════ */
 
-/* Remove top dashboard padding & footer top margin so workspace sits flush */
+/* Remove top dashboard padding, footer, and outer scrollbars in 4-panel IDE workspace */
+html:has(.gcw-shell),
+body:has(.gcw-shell),
+.content-wrapper:has(.gcw-shell),
+.dashboard-content:has(.gcw-shell) {
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+html:has(.gcw-shell)::-webkit-scrollbar,
+body:has(.gcw-shell)::-webkit-scrollbar,
+.content-wrapper:has(.gcw-shell)::-webkit-scrollbar,
+.dashboard-content:has(.gcw-shell)::-webkit-scrollbar {
+  display: none;
+}
+
 .content-wrapper:has(.gcw-shell) .dashboard-content {
   padding: 0 !important;
   margin: 0 !important;
 }
 
 .content-wrapper:has(.gcw-shell) .app-global-footer {
-  margin-top: 0 !important;
+  display: none !important;
 }
 
 .gcw-shell {
@@ -554,6 +569,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  margin-right: 0.2rem;
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
@@ -899,12 +915,17 @@
   flex-direction: column;
   background: var(--bg-surface);
   overflow: hidden;
+  box-sizing: border-box;
 }
 
 .gcw-output-body {
   flex: 1;
   min-height: 0;
+  min-width: 0;
+  width: 100%;
+  box-sizing: border-box;
   overflow-y: auto;
+  overflow-x: hidden;
   padding: 12px;
   display: flex;
   flex-direction: column;
