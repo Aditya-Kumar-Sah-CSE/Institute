@@ -6,6 +6,7 @@ import {
   ArrowUpRight,
   Award,
   BarChart3,
+  Bell,
   BellRing,
   Code2,
   Flame,
@@ -249,11 +250,21 @@ export default function DashboardCompanionHub({
   return (
     <section className="companion-hub-wrapper" aria-label="Activity Hub, Mascot, Streak & Badges">
       <div className="companion-spread-grid">
-        {/* TOP ROW: Dedicated Speech Pill (Zero overlap with left/right wings) */}
+        {/* TOP ROW: Dedicated Speech Pill (Desktop: text, Mobile: Bell icon + count) */}
         <div className="companion-speech-row">
-          <div className="companion-speech-pill">
-            <Sparkles size={11} />
-            <span>{moodLine}</span>
+          <div
+            className="companion-speech-pill"
+            title={moodLine}
+            aria-label={moodLine}
+          >
+            <Sparkles size={11} className="companion-speech-sparkle" />
+            <span className="companion-speech-text">{moodLine}</span>
+            <Bell size={14} className="companion-speech-bell" />
+            {(activePollsCount + noticesCount + activeBattlesCount) > 0 && (
+              <span className="companion-speech-count">
+                {activePollsCount + noticesCount + activeBattlesCount}
+              </span>
+            )}
           </div>
         </div>
         {/* LEFT FLOATING WING */}
@@ -506,7 +517,9 @@ export default function DashboardCompanionHub({
             onMouseLeave={() => setHoveredTile(null)}
           >
             <Flame size={13} />
-            <span>{streakDays}d Streak</span>
+            <span>
+              {streakDays}d<span className="companion-chip-word"> Streak</span>
+            </span>
           </Link>
 
           {/* Badge marquee — all earned badges in cyclic scroll */}
@@ -564,7 +577,8 @@ export default function DashboardCompanionHub({
           >
             <Award size={13} />
             <span>
-              {earnedBadges.length}/{totalBadgesCount} Badges
+              {earnedBadges.length}/{totalBadgesCount}
+              <span className="companion-chip-word"> Badges</span>
             </span>
           </Link>
         </div>
