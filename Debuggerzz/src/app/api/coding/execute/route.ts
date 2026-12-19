@@ -6,8 +6,19 @@ import { getCachedProblemSignature, setCachedProblemSignature } from '@/features
 export async function POST(request: Request) {
   const reqStart = Date.now();
   try {
-    const { isFeatureAllowed } = await import('@/lib/feature-flags');
-    if (!(await isFeatureAllowed('coding_arena')) || !(await isFeatureAllowed('compiler'))) {
+    const [{ isFeatureAllowed }, { createClient }] = await Promise.all([
+      import('@/lib/feature-flags'),
+      import('@/lib/supabase/server'),
+    ]);
+
+    const supabase = await createClient();
+    const [arenaAllowed, compilerAllowed, { data: { user } }] = await Promise.all([
+      isFeatureAllowed('coding_arena'),
+      isFeatureAllowed('compiler'),
+      supabase.auth.getUser(),
+    ]);
+
+    if (!arenaAllowed || !compilerAllowed) {
       return NextResponse.json(
         {
           status: 'SYSTEM_ERROR',
@@ -25,9 +36,6 @@ export async function POST(request: Request) {
       );
     }
 
-    const { createClient } = await import('@/lib/supabase/server');
-    const supabase = await createClient();
-    const { data: { user } } = await supabase.auth.getUser();
     if (!user) {
       return NextResponse.json(
         {

@@ -61,7 +61,7 @@ export default function NotificationBell({ userId }: { userId: string }) {
     const fetchNotifications = async () => {
       const { data } = await sb
         .from('notifications')
-        .select('*')
+        .select('id, user_id, type, message, link, is_read, created_at')
         .eq('user_id', userId)
         .order('created_at', { ascending: false })
         .limit(20);
@@ -69,8 +69,17 @@ export default function NotificationBell({ userId }: { userId: string }) {
       if (active && data) setNotifications(data);
     };
 
-    void fetchNotifications();
-    deferredTimer = window.setTimeout(subscribeNotifications, 600);
+    const win = window as Window & {
+      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
+      cancelIdleCallback?: (id: number) => void;
+    };
+    let fetchIdleId: number | null = null;
+    if (typeof win.requestIdleCallback === 'function') {
+      fetchIdleId = win.requestIdleCallback(() => void fetchNotifications(), { timeout: 1500 });
+    } else {
+      void fetchNotifications();
+    }
+    deferredTimer = window.setTimeout(subscribeNotifications, 900);
 
     const handlePageHide = () => cleanupChannel();
     const handlePageShow = (event: PageTransitionEvent) => {
@@ -86,6 +95,9 @@ export default function NotificationBell({ userId }: { userId: string }) {
       active = false;
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('pageshow', handlePageShow);
+      if (fetchIdleId !== null && typeof win.cancelIdleCallback === 'function') {
+        win.cancelIdleCallback(fetchIdleId);
+      }
       if (deferredTimer !== null) window.clearTimeout(deferredTimer);
       cleanupChannel();
     };
@@ -108,10 +120,10 @@ export default function NotificationBell({ userId }: { userId: string }) {
   useEffect(() => {
     if (typeof window !== 'undefined' && 'setAppBadge' in navigator && typeof navigator.setAppBadge === 'function') {
       if (unreadCount > 0) {
-        navigator.setAppBadge(unreadCount).catch(console.error);
+        navigator.setAppBadge(unreadCount).catch(() => {});
       } else {
         if ('clearAppBadge' in navigator && typeof navigator.clearAppBadge === 'function') {
-          navigator.clearAppBadge().catch(console.error);
+          navigator.clearAppBadge().catch(() => {});
         }
       }
     }

@@ -114,10 +114,10 @@ export default function TerminalWorkspace({
         lineHeight: 1.2,
         theme: {
           background: '#0a0a0a',
-          foreground: '#f8fafc',
-          cursor: '#06b6d4',
+          foreground: '#f4f4f5',
+          cursor: '#22c55e',
           cursorAccent: '#0a0a0a',
-          selectionBackground: 'rgba(6, 182, 212, 0.3)',
+          selectionBackground: 'rgba(34, 197, 94, 0.28)',
         },
         cursorBlink: true,
       });
@@ -404,16 +404,36 @@ export default function TerminalWorkspace({
 
     initXterm();
 
-    const handleResize = () => {
-      if (fitAddon) fitAddon.fit();
+    let resizeRaf: number | null = null;
+    const scheduleFit = () => {
+      if (resizeRaf !== null) return;
+      resizeRaf = window.requestAnimationFrame(() => {
+        resizeRaf = null;
+        if (!isDisposed && fitAddon) {
+          try {
+            fitAddon.fit();
+          } catch {
+            // Terminal container may temporarily be hidden
+          }
+        }
+      });
     };
-    
-    window.addEventListener('resize', handleResize);
+
+    const resizeObserver =
+      typeof ResizeObserver !== 'undefined' && terminalRef.current
+        ? new ResizeObserver(scheduleFit)
+        : null;
+    if (resizeObserver && terminalRef.current) {
+      resizeObserver.observe(terminalRef.current);
+    }
+    window.addEventListener('resize', scheduleFit);
 
     return () => {
       isDisposed = true;
       externalRunnerRef.current = null;
-      window.removeEventListener('resize', handleResize);
+      if (resizeRaf !== null) window.cancelAnimationFrame(resizeRaf);
+      resizeObserver?.disconnect();
+      window.removeEventListener('resize', scheduleFit);
       term?.dispose();
       initRef.current = false;
     };
@@ -422,7 +442,7 @@ export default function TerminalWorkspace({
   return (
     <div style={{ width: '100%', height: '100%', position: 'relative', background: '#0a0a0a', padding: '8px' }}>
       {booting && (
-        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)', color: 'var(--neon-cyan)', zIndex: 10, fontSize: '12px' }}>
+        <div style={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', background: 'rgba(0,0,0,0.5)', color: 'var(--primary)', zIndex: 10, fontSize: '12px' }}>
           Initializing terminal...
         </div>
       )}

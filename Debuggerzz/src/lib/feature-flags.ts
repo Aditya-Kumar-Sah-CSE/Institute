@@ -10,16 +10,50 @@ export type GlobalFeatureFlags = Record<keyof typeof DEFAULT_GLOBAL_FEATURE_FLAG
 export type EmergencyKillSwitches = { disable_all_chat: boolean; disable_video_calls: boolean; disable_coding_arena: boolean; disable_external_integrations: boolean; disable_contest_alerts: boolean; enable_maintenance_mode: boolean };
 export const DEFAULT_EMERGENCY_KILL_SWITCHES: EmergencyKillSwitches = { disable_all_chat: false, disable_video_calls: false, disable_coding_arena: false, disable_external_integrations: false, disable_contest_alerts: false, enable_maintenance_mode: false };
 
+const FLAGS_CACHE_TTL_MS = 30_000;
+const gFlags = globalThis as unknown as {
+  __smartLearnFeatureFlags?: { value: GlobalFeatureFlags; expiresAt: number } | null;
+  __smartLearnFeatureFlagsFlight?: Promise<GlobalFeatureFlags> | null;
+};
+
+export function invalidateFeatureFlagsCache(): void {
+  gFlags.__smartLearnFeatureFlags = null;
+}
+
 export async function getGlobalFeatureFlags(): Promise<GlobalFeatureFlags> {
-  const db = await createAdminClient(); const { data } = await db.from('global_feature_flags').select('key,enabled');
-  const flags: Record<string, boolean> = { ...DEFAULT_GLOBAL_FEATURE_FLAGS };
-  for (const row of data || []) if (row.key in flags) flags[row.key] = row.enabled;
-  return flags as GlobalFeatureFlags;
+  const now = Date.now();
+  const cached = gFlags.__smartLearnFeatureFlags;
+  if (cached && now < cached.expiresAt) {
+    return cached.value;
+  }
+  if (gFlags.__smartLearnFeatureFlagsFlight) {
+    return gFlags.__smartLearnFeatureFlagsFlight;
+  }
+
+  const pending = (async () => {
+    try {
+      const db = await createAdminClient();
+      const { data } = await db.from('global_feature_flags').select('key,enabled');
+      const flags: Record<string, boolean> = { ...DEFAULT_GLOBAL_FEATURE_FLAGS };
+      for (const row of data || []) {
+        if (row.key in flags) flags[row.key] = row.enabled;
+      }
+      const typed = flags as GlobalFeatureFlags;
+      gFlags.__smartLearnFeatureFlags = { value: typed, expiresAt: Date.now() + FLAGS_CACHE_TTL_MS };
+      return typed;
+    } finally {
+      gFlags.__smartLearnFeatureFlagsFlight = null;
+    }
+  })();
+
+  gFlags.__smartLearnFeatureFlagsFlight = pending;
+  return pending;
 }
 export async function getEmergencyKillSwitches(): Promise<EmergencyKillSwitches> { return DEFAULT_EMERGENCY_KILL_SWITCHES; }
 export async function updateGlobalFeatureFlags(updates: Partial<GlobalFeatureFlags>, updatedBy?: string): Promise<GlobalFeatureFlags> {
   const db = await createAdminClient(); const entries = Object.entries(updates).filter(([key, value]) => key in DEFAULT_GLOBAL_FEATURE_FLAGS && typeof value === 'boolean').map(([key, enabled]) => ({ key, enabled, updated_by: updatedBy, updated_at: new Date().toISOString() }));
   if (entries.length) { const { error } = await db.from('global_feature_flags').upsert(entries, { onConflict: 'key' }); if (error) throw new Error(`Could not persist feature flags: ${error.message}`); }
+  invalidateFeatureFlagsCache();
   return getGlobalFeatureFlags();
 }
 export async function updateEmergencyKillSwitches(updates: Partial<EmergencyKillSwitches>): Promise<EmergencyKillSwitches> {
