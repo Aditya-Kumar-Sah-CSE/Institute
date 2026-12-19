@@ -24,6 +24,8 @@ import { useLivePageContext } from '@/features/analytics/context/LivePageContext
 import './CodeArena.css';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
 import SheetLeaderboardList from './SheetLeaderboardList';
+import PlatformLinkIcons from './PlatformLinkIcons';
+import { getProblemExternalLinks } from '../utils/externalLinks';
 
 type Problem = {
   id: string;
@@ -37,6 +39,7 @@ type Problem = {
   order_index: number;
   youtube_url?: string | null;
   text_solution?: string | null;
+  metadata?: Record<string, any> | null;
 };
 
 type Sheet = {
@@ -1149,7 +1152,7 @@ export default function SheetDetailClient({
                       <div className="row-problem-meta" style={{ marginLeft: '4px' }}>
                         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
                           <span className="row-problem-title" style={{ fontWeight: 700, fontSize: '13px' }}>
-                            {overallIndex}. {problem.title}
+                            {/^\d+\.\s/.test(problem.title || '') ? problem.title : `${overallIndex}. ${problem.title}`}
                           </span>
 
                           {/* Solved Platform Badges */}
@@ -1179,13 +1182,14 @@ export default function SheetDetailClient({
                           )}
                         </div>
 
-                        <div className="row-tags-group">
+                        <div className="row-tags-group" style={{ flexWrap: 'wrap', gap: '5px', alignItems: 'center' }}>
                           <span className="source-label" style={{ fontSize: '9px', padding: '1px 6px' }}>
                             {problem.source_type}
                           </span>
                           {problem.tags?.slice(0, 3).map((tag: string) => (
                             <span key={tag} className="tag-pill" style={{ fontSize: '9px' }}>#{tag}</span>
                           ))}
+                          <PlatformLinkIcons links={getProblemExternalLinks(problem)} size="sm" />
                         </div>
                       </div>
                     </div>
@@ -1272,9 +1276,9 @@ export default function SheetDetailClient({
                           </button>
                         )}
 
-                        {/* Official External Link if present */}
-                        {problem.external_url && (
-                          <a 
+                        {/* Fallback single official link only if no external_links array */}
+                        {getProblemExternalLinks(problem).length === 0 && problem.external_url && (
+                          <a
                             href={problem.external_url}
                             target="_blank"
                             rel="noreferrer"

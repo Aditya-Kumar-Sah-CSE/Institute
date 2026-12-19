@@ -28,6 +28,7 @@ export default function GoalsClient() {
   const [completions, setCompletions] = useState<any[]>([]);
   const [historyDays, setHistoryDays] = useState<{ date: string; count: number }[]>([]);
   const [reportRange, setReportRange] = useState<'7d' | '30d'>('7d');
+  const [selectedBar, setSelectedBar] = useState<{ date: string; count: number } | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -340,6 +341,7 @@ export default function GoalsClient() {
 
           <div
             aria-label={`${reportRange === '7d' ? 'Weekly' : 'Monthly'} task completion bar chart`}
+            onMouseLeave={() => setSelectedBar(null)}
             style={{
               display: 'flex',
               alignItems: 'flex-end',
@@ -356,14 +358,23 @@ export default function GoalsClient() {
             ) : (
               analytics.bars.map((pt, idx) => {
                 const isToday = idx === analytics.bars.length - 1;
+                const isSelected = selectedBar?.date === pt.date;
                 const heightPct = pt.count > 0 ? Math.max(12, Math.round((pt.count / analytics.maxCount) * 100)) : 5;
                 return (
-                  <div
+                  <button
                     key={pt.date}
+                    type="button"
+                    onMouseEnter={() => setSelectedBar(pt)}
+                    onClick={() => setSelectedBar(curr => (curr?.date === pt.date ? null : pt))}
                     title={`${pt.date}: ${pt.count} task${pt.count === 1 ? '' : 's'} completed`}
+                    aria-label={`${pt.date}: ${pt.count} tasks completed`}
                     style={{
                       flex: 1,
                       height: '100%',
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      cursor: 'pointer',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'flex-end',
@@ -373,7 +384,7 @@ export default function GoalsClient() {
                     }}
                   >
                     {reportRange === '7d' && (
-                      <span style={{ fontSize: '10px', fontWeight: 700, color: pt.count > 0 ? 'var(--text-main)' : 'var(--text-muted)' }}>
+                      <span style={{ fontSize: '10px', fontWeight: 700, color: pt.count > 0 || isSelected ? 'var(--text-main)' : 'var(--text-muted)' }}>
                         {pt.count}
                       </span>
                     )}
@@ -383,29 +394,40 @@ export default function GoalsClient() {
                         height: `${heightPct}%`,
                         borderRadius: '4px',
                         background:
-                          pt.count > 0
+                          isSelected
+                            ? '#4ade80'
+                            : pt.count > 0
                             ? isToday
                               ? '#22c55e'
                               : 'rgba(34,197,94,0.55)'
                             : 'rgba(255,255,255,0.08)',
-                        transition: 'height 0.2s ease',
+                        transition: 'height 0.2s ease, background 0.15s ease',
                       }}
                     />
                     {(reportRange === '7d' || idx % 5 === 0 || isToday) && (
-                      <span style={{ fontSize: '9.5px', color: isToday ? '#22c55e' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '9.5px', color: isToday || isSelected ? '#22c55e' : 'var(--text-muted)', whiteSpace: 'nowrap' }}>
                         {isToday ? 'Today' : pt.date.slice(5)}
                       </span>
                     )}
-                  </div>
+                  </button>
                 );
               })
             )}
           </div>
-          {analytics.bestDay.count > 0 && (
-            <div style={{ marginTop: '8px', fontSize: '11.5px', color: 'var(--text-muted)' }}>
-              Best day in last 30 days: <strong style={{ color: 'var(--text-main)' }}>{analytics.bestDay.date}</strong> ({analytics.bestDay.count} tasks)
-            </div>
-          )}
+          <div style={{ marginTop: '8px', display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', fontSize: '11.5px', color: 'var(--text-muted)' }}>
+            <span>
+              {selectedBar ? (
+                <>Selected: <strong style={{ color: '#22c55e' }}>{selectedBar.date}</strong> ({selectedBar.count} tasks)</>
+              ) : (
+                <>Tap or hover any bar for daily breakdown</>
+              )}
+            </span>
+            {analytics.bestDay.count > 0 && (
+              <span>
+                Best day (30D): <strong style={{ color: 'var(--text-main)' }}>{analytics.bestDay.date}</strong> ({analytics.bestDay.count} tasks)
+              </span>
+            )}
+          </div>
         </Card>
 
         <Card variant="glass" padding="lg" style={{ overflow: 'hidden' }}>

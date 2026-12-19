@@ -32,6 +32,8 @@ import type { CodeLanguage, NormalizedExecutionResult } from '../types';
 import { useRouter } from 'next/navigation';
 import type { ProblemData } from './ProblemStatementRenderer';
 import { saveDraft, getDraft } from '../storage/problemStorage';
+import PlatformLinkIcons from './PlatformLinkIcons';
+import { getProblemExternalLinks } from '../utils/externalLinks';
 import './CodeArena.css';
 import { registerMonacoIntelliSense, intelliSenseEditorOptions } from '../lib/monacoIntelliSense';
 import {
@@ -3268,55 +3270,63 @@ export default function CodeEditor({
                 </div>
               )}
               footerSlot={(
-                <div style={{ display: 'flex', gap: '10px' }}>
-                  {problem.navigation?.nextProblemId && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                  <PlatformLinkIcons
+                    links={getProblemExternalLinks(problem)}
+                    size="md"
+                    showProblemId
+                    prefixLabel="Practice on:"
+                  />
+                  <div style={{ display: 'flex', gap: '10px' }}>
+                    {problem.navigation?.nextProblemId && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setShowSuccessModal(false);
+                          const sheetParam = problem.navigation?.sheetId ? `?sheet=${problem.navigation.sheetId}` : '';
+                          router.push(`/code-arena/problems/${problem.navigation?.nextProblemId}${sheetParam}`);
+                        }}
+                        style={{
+                          flex: 1,
+                          display: 'inline-flex',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          gap: '6px',
+                          padding: '10px 16px',
+                          borderRadius: '10px',
+                          background: 'var(--primary)',
+                          color: 'var(--primary-foreground)',
+                          fontSize: '12.5px',
+                          fontWeight: 800,
+                          border: 'none',
+                          cursor: 'pointer',
+                          boxShadow: 'var(--shadow-sm)',
+                          transition: 'all 0.2s ease',
+                        }}
+                      >
+                        Next Problem <ArrowRight size={14} />
+                      </button>
+                    )}
+
                     <button
                       type="button"
-                      onClick={() => {
-                        setShowSuccessModal(false);
-                        const sheetParam = problem.navigation?.sheetId ? `?sheet=${problem.navigation.sheetId}` : '';
-                        router.push(`/code-arena/problems/${problem.navigation?.nextProblemId}${sheetParam}`);
-                      }}
+                      onClick={() => setShowSuccessModal(false)}
                       style={{
-                        flex: 1,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
+                        flex: problem.navigation?.nextProblemId ? '0 0 auto' : '1',
                         padding: '10px 16px',
                         borderRadius: '10px',
-                        background: 'var(--primary)',
-                        color: 'var(--primary-foreground)',
+                        background: 'var(--secondary)',
+                        border: '1px solid var(--border)',
+                        color: 'var(--foreground)',
                         fontSize: '12.5px',
-                        fontWeight: 800,
-                        border: 'none',
+                        fontWeight: 700,
                         cursor: 'pointer',
-                        boxShadow: 'var(--shadow-sm)',
                         transition: 'all 0.2s ease',
                       }}
                     >
-                      Next Problem <ArrowRight size={14} />
+                      Close &amp; Continue
                     </button>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={() => setShowSuccessModal(false)}
-                    style={{
-                      flex: problem.navigation?.nextProblemId ? '0 0 auto' : '1',
-                      padding: '10px 16px',
-                      borderRadius: '10px',
-                      background: 'var(--secondary)',
-                      border: '1px solid var(--border)',
-                      color: 'var(--foreground)',
-                      fontSize: '12.5px',
-                      fontWeight: 700,
-                      cursor: 'pointer',
-                      transition: 'all 0.2s ease',
-                    }}
-                  >
-                    Close &amp; Continue
-                  </button>
+                  </div>
                 </div>
               )}
               onCrossQuestionAgent={(typedQ, analysis) => {

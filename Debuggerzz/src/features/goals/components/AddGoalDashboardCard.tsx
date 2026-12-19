@@ -27,11 +27,13 @@ interface DailyCompletionPoint {
 export default function AddGoalDashboardCard({
   initialRoutines,
   initialCompletions,
+  initialHistoryDays,
 }: {
   initialGoal?: any;
   initialActiveSession?: any;
   initialRoutines?: any[];
   initialCompletions?: any[];
+  initialHistoryDays?: DailyCompletionPoint[];
 }) {
   const { alert: premiumAlert, AlertComponent } = usePremiumAlert();
   const router = useRouter();
@@ -48,13 +50,15 @@ export default function AddGoalDashboardCard({
 
   // Daily Analytics (Weekly 7D / Monthly 30D)
   const [reportRange, setReportRange] = useState<'7d' | '30d'>('7d');
-  const [historyDays, setHistoryDays] = useState<DailyCompletionPoint[]>([]);
+  const [historyDays, setHistoryDays] = useState<DailyCompletionPoint[]>(initialHistoryDays ?? []);
+  const [selectedBar, setSelectedBar] = useState<DailyCompletionPoint | null>(null);
 
   useEffect(() => {
     const controller = new AbortController();
     const hasHydrated =
       initialRoutines !== undefined &&
-      initialCompletions !== undefined;
+      initialCompletions !== undefined &&
+      initialHistoryDays !== undefined;
 
     if (initialRoutines === undefined) {
       fetchDeduplicated('/api/goals/routines', 5000, { signal: controller.signal })
@@ -73,19 +77,20 @@ export default function AddGoalDashboardCard({
         .catch(() => {});
     }
 
-    // Fetch 30-day completion history for Weekly/Monthly bar chart
-    fetchDeduplicated('/api/goals/routines/completions?days=30', 10_000, { signal: controller.signal })
-      .then(data => {
-        if (Array.isArray(data.days)) setHistoryDays(data.days);
-      })
-      .catch(() => {});
+    if (initialHistoryDays === undefined) {
+      fetchDeduplicated('/api/goals/routines/completions?days=30', 10_000, { signal: controller.signal })
+        .then(data => {
+          if (Array.isArray(data.days)) setHistoryDays(data.days);
+        })
+        .catch(() => {});
+    }
 
     if (hasHydrated) {
       return () => controller.abort();
     }
 
     return () => controller.abort();
-  }, [initialRoutines, initialCompletions]);
+  }, [initialRoutines, initialCompletions, initialHistoryDays]);
 
   useEffect(() => {
     const handleOpenModal = () => setIsModalOpen(true);
@@ -94,7 +99,9 @@ export default function AddGoalDashboardCard({
   }, []);
 
   useEffect(() => {
-    const handleUpdate = () => {
+    const handleUpdate = (e: Event) => {
+      const detail = (e as CustomEvent<{ source?: string }>)?.detail;
+      if (detail?.source === 'dashboard-card') return;
       fetchDeduplicated('/api/goals/routines', 0)
         .then(data => {
           if (data.routines) setRoutines(data.routines);
@@ -208,12 +215,13 @@ export default function AddGoalDashboardCard({
         body: JSON.stringify({
           task_id: slotId,
           task_name: task.task_name,
+          date: todayKey,
           action: isCurrentlyDone ? 'delete' : 'create',
           status: 'completed',
         }),
       });
       if (res.ok) {
-        window.dispatchEvent(new CustomEvent('goal-update'));
+        window.dispatchEvent(new CustomEvent('goal-update', { detail: { source: 'dashboard-card' } }));
       } else {
         setCompletions(prevCompletions);
         setHistoryDays(prevHistory);
@@ -356,12 +364,20 @@ export default function AddGoalDashboardCard({
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
             <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '11.5px', fontWeight: 700, color: 'var(--text-secondary)' }}>
               <BarChart3 size={13} style={{ color: '#22c55e' }} />
-              {reportRange === '7d' ? 'Weekly' : 'Monthly'}: <strong style={{ color: 'var(--text-primary)' }}>{chartData.totalDone}</strong> done
+              {selectedBar ? (
+                <>
+                  {selectedBar.date.slice(5)}: <strong style={{ color: '#22c55e' }}>{selectedBar.count}</strong> done
+                </>
+              ) : (
+                <>
+                  {reportRange === '7d' ? 'Weekly' : 'Monthly'}: <strong style={{ color: 'var(--text-primary)' }}>{chartData.totalDone}</strong> done
+                </>
+              )}
             </span>
             <div style={{ display: 'inline-flex', gap: '4px' }}>
               <button
                 type="button"
-                onClick={() => setReportRange('7d')}
+                onClick={() => { setReportRange('7d'); setSelectedBar(null); }}
                 style={{
                   padding: '2px 7px',
                   borderRadius: '6px',
@@ -377,7 +393,7 @@ export default function AddGoalDashboardCard({
               </button>
               <button
                 type="button"
-                onClick={() => setReportRange('30d')}
+                onClick={() => { setReportRange('30d'); setSelectedBar(null); }}
                 style={{
                   padding: '2px 7px',
                   borderRadius: '6px',
@@ -396,6 +412,7 @@ export default function AddGoalDashboardCard({
 
           <div
             aria-label={`${reportRange === '7d' ? '7-day' : '30-day'} completed tasks bar chart`}
+            onMouseLeave={() => setSelectedBar(null)}
             style={{
               display: 'flex',
               alignItems: 'flex-end',
@@ -405,19 +422,28 @@ export default function AddGoalDashboardCard({
             }}
           >
             {chartData.bars.length === 0 ? (
-              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Loading chart...</span>
+              <span style={{ fontSize: '11px', color: 'var(--text-muted)' }}>No data</span>
             ) : (
               chartData.bars.map((pt, idx) => {
-                const heightPct = pt.count > 0 ? Math.max(16, Math.round((pt.count / chartData.maxCount) * 100)) : 8;
+                const heightPct = pt.count > 0 ? Math.max(18, Math.round((pt.count / chartData.maxCount) * 100)) : 8;
                 const isToday = idx === chartData.bars.length - 1;
+                const isSelected = selectedBar?.date === pt.date;
                 const shortLabel = pt.date.slice(5);
                 return (
-                  <div
+                  <button
                     key={pt.date}
+                    type="button"
+                    onMouseEnter={() => setSelectedBar(pt)}
+                    onClick={() => setSelectedBar(curr => (curr?.date === pt.date ? null : pt))}
                     title={`${pt.date}: ${pt.count} task${pt.count === 1 ? '' : 's'} done`}
+                    aria-label={`${pt.date}: ${pt.count} tasks done`}
                     style={{
                       flex: 1,
                       height: '100%',
+                      padding: 0,
+                      border: 'none',
+                      background: 'transparent',
+                      cursor: 'pointer',
                       display: 'flex',
                       flexDirection: 'column',
                       justifyContent: 'flex-end',
@@ -432,20 +458,22 @@ export default function AddGoalDashboardCard({
                         height: `${heightPct}%`,
                         borderRadius: '3px',
                         background:
-                          pt.count > 0
+                          isSelected
+                            ? '#4ade80'
+                            : pt.count > 0
                             ? isToday
                               ? '#22c55e'
                               : 'rgba(34, 197, 94, 0.55)'
                             : 'rgba(255, 255, 255, 0.08)',
-                        transition: 'height 0.2s ease',
+                        transition: 'height 0.2s ease, background 0.15s ease',
                       }}
                     />
                     {reportRange === '7d' && (
-                      <span style={{ fontSize: '9px', color: isToday ? '#22c55e' : 'var(--text-muted)', lineHeight: 1 }}>
+                      <span style={{ fontSize: '9px', color: isToday || isSelected ? '#22c55e' : 'var(--text-muted)', lineHeight: 1 }}>
                         {isToday ? 'Today' : shortLabel}
                       </span>
                     )}
-                  </div>
+                  </button>
                 );
               })
             )}

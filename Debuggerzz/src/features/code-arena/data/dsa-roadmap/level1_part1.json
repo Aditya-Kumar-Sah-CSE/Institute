@@ -158,6 +158,26 @@
         "Single element",
         "All negatives",
         "Duplicates of max"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/largest-element-in-array4009/1",
+          "title": "Largest in Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/largest-element-in-the-array-largest-element-in-the-array_5026279",
+          "title": "Largest Element in the Array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/largest-element",
+          "title": "largest element"
+        }
       ]
     },
     {
@@ -213,6 +233,20 @@
         "All same",
         "n = 1",
         "Contains INT_MIN"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/second-largest3735/1",
+          "title": "Second Largest"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/second-largest-element",
+          "title": "second largest element"
+        }
       ]
     },
     {
@@ -267,6 +301,20 @@
         "n = 1",
         "Equal elements",
         "Strictly decreasing"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/check-if-an-array-is-sorted0701/1",
+          "title": "Check Sorted Array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/check-if-the-array-is-sorted-i",
+          "title": "check if the array is sorted i"
+        }
       ]
     },
     {
@@ -323,6 +371,40 @@
         "Empty array",
         "All same",
         "No duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-array/",
+          "problem_id": "LC 26",
+          "title": "Remove Duplicates from Sorted Array"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/remove-duplicate-elements-from-sorted-array/1",
+          "title": "Remove Duplicates Sorted Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/remove-duplicates-from-sorted-array_1102307",
+          "title": "Remove Duplicates from Sorted Array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/remove-duplicates-from-sorted-array",
+          "title": "remove duplicates from sorted array"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/REMOVEDUPLIC",
+          "problem_id": "REMOVEDUPLIC",
+          "title": "Remove Duplicates from Sorted Array"
+        }
       ]
     },
     {
@@ -378,6 +460,33 @@
         "All zeros",
         "No zeros",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/move-zeroes/",
+          "problem_id": "LC 283",
+          "title": "Move Zeroes"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/move-all-zeroes-to-end-of-array0751/1",
+          "title": "Move All Zeroes to End"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/move-zeroes-to-end_2094816",
+          "title": "Move Zeroes to End"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/move-zeros-to-end",
+          "title": "move zeros to end"
+        }
       ]
     },
     {
@@ -433,6 +542,21 @@
         "k = 0",
         "k multiple of n",
         "n = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/rotate-array/",
+          "problem_id": "LC 189",
+          "title": "Rotate Array"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/rotate-array-clockwise/1",
+          "title": "Rotate Array Clockwise"
+        }
       ]
     },
     {
@@ -489,6 +613,27 @@
         "Missing 0",
         "Missing n",
         "n = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/missing-number/",
+          "problem_id": "LC 268",
+          "title": "Missing Number"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/missing-number-in-array1416/1",
+          "title": "Missing in Array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/find-missing-number",
+          "title": "find missing number"
+        }
       ]
     },
     {
@@ -543,6 +688,33 @@
         "All ones",
         "All zeros",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/max-consecutive-ones/",
+          "problem_id": "LC 485",
+          "title": "Max Consecutive Ones"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/max-consecutive-one/1",
+          "title": "Max Same Consecutive"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/maximum-consecutive-ones_3843993",
+          "title": "Maximum Consecutive Ones"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/maximum-consecutive-ones",
+          "title": "maximum consecutive ones"
+        }
       ]
     },
     {
@@ -597,6 +769,27 @@
       "edge_cases": [
         "n = 1",
         "Negative numbers"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/single-number/",
+          "problem_id": "LC 136",
+          "title": "Single Number"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/occurs-once_1214969",
+          "title": "Single Number"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/single-number---i",
+          "title": "single number   i"
+        }
       ]
     },
     {
@@ -655,6 +848,33 @@
         "Duplicate values",
         "Negative numbers",
         "Target 0"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/two-sum/",
+          "problem_id": "LC 1",
+          "title": "Two Sum"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/key-pair5616/1",
+          "title": "Two Sum - Pair with Given Sum"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/two-sum_839653",
+          "title": "Two Sum"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/two-sum",
+          "title": "two sum"
+        }
       ]
     },
     {
@@ -709,6 +929,21 @@
       "edge_cases": [
         "n = 1",
         "All same"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/contains-duplicate/",
+          "problem_id": "LC 217",
+          "title": "Contains Duplicate"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/check-if-array-contains-duplicates/1",
+          "title": "Check if array contains duplicates"
+        }
       ]
     },
     {
@@ -764,6 +999,33 @@
         "Different lengths",
         "Empty strings",
         "Same string"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/valid-anagram/",
+          "problem_id": "LC 242",
+          "title": "Valid Anagram"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/anagram-1587115620/1",
+          "title": "Anagram"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/check-permutation_1172164",
+          "title": "Check Permutation"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/valid-anagram",
+          "title": "valid anagram"
+        }
       ]
     },
     {
@@ -818,6 +1080,27 @@
       "edge_cases": [
         "All repeating",
         "n = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/first-unique-character-in-a-string/",
+          "problem_id": "LC 387",
+          "title": "First Unique Character in a String"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/non-repeating-character-1587115620/1",
+          "title": "Non Repeating Character"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/first-non-repeating-character_920324",
+          "title": "First non repeating character"
+        }
       ]
     },
     {
@@ -872,6 +1155,40 @@
       "edge_cases": [
         "n = 1",
         "Majority at the end"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/majority-element/",
+          "problem_id": "LC 169",
+          "title": "Majority Element"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/majority-element-1587115620/1",
+          "title": "Majority Element"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/majority-element_842495",
+          "title": "Majority element"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/majority-element-i",
+          "title": "majority element i"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/CYHITS22_2",
+          "problem_id": "CYHITS22_2",
+          "title": "Majority Element"
+        }
       ]
     },
     {
@@ -927,6 +1244,21 @@
         "One array empty",
         "No common",
         "All common"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/intersection-of-two-arrays/",
+          "problem_id": "LC 349",
+          "title": "Intersection of Two Arrays"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/intersection-of-two-arrays2404/1",
+          "title": "Intersection of Arrays with Distinct"
+        }
       ]
     },
     {
@@ -981,6 +1313,40 @@
       "edge_cases": [
         "Empty string",
         "Odd/even length"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reverse-string/",
+          "problem_id": "LC 344",
+          "title": "Reverse String"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/reverse-a-string/1",
+          "title": "Reverse String"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/reverse-the-string_799927",
+          "title": "Reverse the String"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/reverse-a-string",
+          "title": "reverse a string"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/AODLS002",
+          "problem_id": "AODLS002",
+          "title": "Reverse a string"
+        }
       ]
     },
     {
@@ -1036,6 +1402,21 @@
         "Only symbols",
         "Single char",
         "Mixed case"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/valid-palindrome/",
+          "problem_id": "LC 125",
+          "title": "Valid Palindrome"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/check-if-the-string-is-a-palindrome_1062633",
+          "title": "Check If The String Is A Palindrome"
+        }
       ]
     },
     {
@@ -1092,6 +1473,40 @@
         "Empty string in list",
         "One string",
         "Identical strings"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-common-prefix/",
+          "problem_id": "LC 14",
+          "title": "Longest Common Prefix"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/longest-common-prefix-in-an-array5129/1",
+          "title": "Longest Common Prefix of Strings"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/longest-common-prefix_2090383",
+          "title": "Longest Common Prefix"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/longest-common-prefix",
+          "title": "longest common prefix"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/CYHITS22_1",
+          "problem_id": "CYHITS22_1",
+          "title": "Longest Common Prefix"
+        }
       ]
     },
     {
@@ -1147,6 +1562,40 @@
         "Only spaces between",
         "Single word",
         "Leading/trailing spaces"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reverse-words-in-a-string/",
+          "problem_id": "LC 151",
+          "title": "Reverse Words in a String"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/reverse-words-in-a-given-string5459/1",
+          "title": "Reverse Words"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/reverse-words_696444",
+          "title": "Reverse Words In A String"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/reverse-words-in-a-given-string",
+          "title": "reverse words in a given string"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/CYHITS22_3",
+          "problem_id": "CYHITS22_3",
+          "title": "Reverse Words in a String"
+        }
       ]
     },
     {
@@ -1203,6 +1652,27 @@
         "Different length",
         "Same string",
         "Single char"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/isomorphic-strings/",
+          "problem_id": "LC 205",
+          "title": "Isomorphic Strings"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/isomorphic-strings-1587115620/1",
+          "title": "Isomorphic Strings"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/check-if-two-given-strings-are-isomorphic-to-each-other_1117636",
+          "title": "Isomorphic Strings"
+        }
       ]
     },
     {
@@ -1257,6 +1727,27 @@
         "a == b",
         "One divides other",
         "1e9 values (a*b overflow in LCM)"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/gcd-of-two-numbers3459/1",
+          "title": "GCD of Two"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/gcd-of-two-numbers",
+          "title": "gcd of two numbers"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/SOLVEGCD",
+          "problem_id": "SOLVEGCD",
+          "title": "GCD OF TWO NUMBERS"
+        }
       ]
     },
     {
@@ -1311,6 +1802,15 @@
         "n = 0, 1, 2",
         "Large n memory",
         "Perfect squares"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/count-primes/",
+          "problem_id": "LC 204",
+          "title": "Count Primes"
+        }
       ]
     },
     {
@@ -1365,6 +1865,21 @@
         "x = 0",
         "Trailing zeros",
         "INT_MIN / INT_MAX"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reverse-integer/",
+          "problem_id": "LC 7",
+          "title": "Reverse Integer"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/reverse-integer_1263846",
+          "title": "Reverse Integer"
+        }
       ]
     },
     {
@@ -1419,6 +1934,33 @@
       "edge_cases": [
         "n = 0 and 1",
         "Overflow for large n"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/fibonacci-number/",
+          "problem_id": "LC 509",
+          "title": "Fibonacci Number"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/nth-fibonacci-number1335/1",
+          "title": "Nth Fibonacci Number"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/nth-fibonacci-number_74156",
+          "title": "Nth Fibonacci Number"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/fibonacci-number",
+          "title": "fibonacci number"
+        }
       ]
     },
     {
@@ -1475,6 +2017,21 @@
         "Negative n",
         "n = INT_MIN",
         "x = 0"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/powx-n/",
+          "problem_id": "LC 50",
+          "title": "Pow(x, n)"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/powx-n/1",
+          "title": "Implement Pow"
+        }
       ]
     }
   ]

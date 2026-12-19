@@ -159,6 +159,27 @@
         "Strictly decreasing prices",
         "n = 1",
         "All equal"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",
+          "problem_id": "LC 121",
+          "title": "Best Time to Buy and Sell Stock"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/stocks-are-profitable_893405",
+          "title": "Best Time to Buy and Sell Stock"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/best-time-to-buy-and-sell-stock",
+          "title": "best time to buy and sell stock"
+        }
       ]
     },
     {
@@ -215,6 +236,15 @@
         "m = 0",
         "n = 0",
         "All of b smaller than a"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/merge-sorted-array/",
+          "problem_id": "LC 88",
+          "title": "Merge Sorted Array"
+        }
       ]
     },
     {
@@ -271,6 +301,22 @@
         "All nines",
         "[0]",
         "Single digit"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/plus-one/",
+          "problem_id": "LC 66",
+          "title": "Plus One"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/ARRCHEF1",
+          "problem_id": "ARRCHEF1",
+          "title": "Plus One"
+        }
       ]
     },
     {
@@ -324,6 +370,33 @@
       "edge_cases": [
         "numRows = 1",
         "numRows = 2"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/pascals-triangle/",
+          "problem_id": "LC 118",
+          "title": "Pascal's Triangle"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/pascal-triangle0652/1",
+          "title": "Pascal Triangle"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/pascal-s-triangle_1089580",
+          "title": "Pascal's Triangle"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/pascals-triangle-i",
+          "title": "pascals triangle i"
+        }
       ]
     },
     {
@@ -378,6 +451,33 @@
       "edge_cases": [
         "n = 1",
         "Symmetric matrix"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/transpose-matrix/",
+          "problem_id": "LC 867",
+          "title": "Transpose Matrix"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/transpose-of-matrix-1587115621/1",
+          "title": "Transpose of Matrix"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/transpose-of-a-matrix_2824817",
+          "title": "Transpose of a Matrix"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/transpose-of-matrix",
+          "title": "transpose of matrix"
+        }
       ]
     },
     {
@@ -432,6 +532,21 @@
       "edge_cases": [
         "n = 1",
         "Even and odd n"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/rotate-image/",
+          "problem_id": "LC 48",
+          "title": "Rotate Image"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/rotate-matrix-by-90-degrees",
+          "title": "rotate matrix by 90 degrees"
+        }
       ]
     },
     {
@@ -488,6 +603,40 @@
         "Single row",
         "Single column",
         "1x1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/spiral-matrix/",
+          "problem_id": "LC 54",
+          "title": "Spiral Matrix"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/spirally-traversing-a-matrix-1587115621/1",
+          "title": "Spirally Traversing Matrix"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/spiral-matrix_840698",
+          "title": "Spiral Matrix"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/print-the-matrix-in-spiral-manner",
+          "title": "print the matrix in spiral manner"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/SPMAT",
+          "problem_id": "SPMAT",
+          "title": "Spiral Matrix"
+        }
       ]
     },
     {
@@ -543,6 +692,15 @@
         "No missing",
         "All same",
         "n = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/",
+          "problem_id": "LC 448",
+          "title": "Find All Numbers Disappeared in an Array"
+        }
       ]
     },
     {
@@ -599,6 +757,40 @@
         "Single symbol",
         "Largest value 3999",
         "Consecutive repeats"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/roman-to-integer/",
+          "problem_id": "LC 13",
+          "title": "Roman to Integer"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/roman-number-to-integer3201/1",
+          "title": "Roman to Integer"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/roman-number-to-integer_981308",
+          "title": "Roman Numeral To Integer"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/roman-to-integer",
+          "title": "roman to integer"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/COF2MED1",
+          "problem_id": "COF2MED1",
+          "title": "Roman To Integer"
+        }
       ]
     },
     {
@@ -654,6 +846,21 @@
         "Trailing spaces",
         "Single word",
         "Leading spaces only before word"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/length-of-last-word/",
+          "problem_id": "LC 58",
+          "title": "Length of Last Word"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/length-of-last-word5721/1",
+          "title": "Length of the Last Word"
+        }
       ]
     },
     {
@@ -708,6 +915,27 @@
         "Different length",
         "Equal strings",
         "Repeated pattern like abab"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/rotate-string/",
+          "problem_id": "LC 796",
+          "title": "Rotate String"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/check-if-strings-are-rotations-of-each-other-or-not-1587115620/1",
+          "title": "String Rotation Check"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/rotate-string",
+          "title": "rotate string"
+        }
       ]
     },
     {
@@ -762,6 +990,21 @@
         "Needle longer than haystack",
         "Needle equals haystack",
         "Repeated characters like aaaa"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/",
+          "problem_id": "LC 28",
+          "title": "Find the Index of the First Occurrence in a String"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/implement-strstr/1",
+          "title": "First Occurence"
+        }
       ]
     },
     {
@@ -817,6 +1060,27 @@
         "Different lengths",
         "Final carry",
         "Both zero"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/add-binary/",
+          "problem_id": "LC 67",
+          "title": "Add Binary"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/add-binary-strings3805/1",
+          "title": "Add Binary Strings"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/add-binary-strings_893059",
+          "title": "Add binary strings"
+        }
       ]
     },
     {
@@ -872,6 +1136,27 @@
         "s empty",
         "s longer than t",
         "Repeated characters"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/is-subsequence/",
+          "problem_id": "LC 392",
+          "title": "Is Subsequence"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/given-two-strings-find-if-first-string-is-a-subsequence-of-second/1",
+          "title": "Check for Subsequence"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/is-subsequence_892991",
+          "title": "Is SubSequence"
+        }
       ]
     },
     {
@@ -926,6 +1211,27 @@
         "n = 0",
         "All bits set",
         "Single bit"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/number-of-1-bits/",
+          "problem_id": "LC 191",
+          "title": "Number of 1 Bits"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/set-bits0143/1",
+          "title": "Count Set Bits"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/set-bits_1164179",
+          "title": "Set Bits"
+        }
       ]
     },
     {
@@ -981,6 +1287,27 @@
         "Negative",
         "INT_MIN",
         "n = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/power-of-two/",
+          "problem_id": "LC 231",
+          "title": "Power of Two"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/power-of-2-1587115620/1",
+          "title": "Power of 2"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/power-of-two_893061",
+          "title": "Power of Two"
+        }
       ]
     },
     {
@@ -1035,6 +1362,21 @@
         "n = 0",
         "n = 1",
         "Power of two"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/counting-bits/",
+          "problem_id": "LC 338",
+          "title": "Counting Bits"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/bits-counting_3164680",
+          "title": "Bits Counting"
+        }
       ]
     },
     {
@@ -1089,6 +1431,27 @@
         "n = 0",
         "All ones",
         "Palindromic bits"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reverse-bits/",
+          "problem_id": "LC 190",
+          "title": "Reverse Bits"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/reverse-bits-1611130171/1",
+          "title": "Reverse Bits"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/reverse-bits_2181102",
+          "title": "Reverse Bits"
+        }
       ]
     },
     {
@@ -1143,6 +1506,21 @@
         "x == y",
         "One is zero",
         "Max values"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/hamming-distance/",
+          "problem_id": "LC 461",
+          "title": "Hamming Distance"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/bit-difference-1587115620/1",
+          "title": "Bit Difference"
+        }
       ]
     },
     {
@@ -1199,6 +1577,33 @@
         "Trailing zeros",
         "Single digit",
         "Negative"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/palindrome-number/",
+          "problem_id": "LC 9",
+          "title": "Palindrome Number"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/palindrome0746/1",
+          "title": "Palindrome Number"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/palindrome-number_624662",
+          "title": "Palindrome number"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/palindrome-number",
+          "title": "palindrome number"
+        }
       ]
     },
     {
@@ -1253,6 +1658,15 @@
         "n = 1",
         "Large n",
         "Known unhappy cycle (4 -> 16 -> 37 -> ...)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/happy-number/",
+          "problem_id": "LC 202",
+          "title": "Happy Number"
+        }
       ]
     },
     {
@@ -1307,6 +1721,15 @@
         "0",
         "Multiples of 9",
         "Single digit"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/add-digits/",
+          "problem_id": "LC 258",
+          "title": "Add Digits"
+        }
       ]
     },
     {
@@ -1362,6 +1785,20 @@
         "n = 0",
         "n = 1",
         "Large n (use long long / 1LL)"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/tower-of-hanoi-1587115621/1",
+          "title": "Tower Of Hanoi"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/tower-of-hanoi_981323",
+          "title": "Tower of Hanoi"
+        }
       ]
     },
     {
@@ -1418,6 +1855,27 @@
         "n = 1",
         "n = 2",
         "n = 45 (fits in int)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/climbing-stairs/",
+          "problem_id": "LC 70",
+          "title": "Climbing Stairs"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/count-ways-to-reach-the-nth-stair-1587115620/1",
+          "title": "Ways to Reach the n'th Stair"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/climbing-stairs",
+          "title": "climbing stairs"
+        }
       ]
     },
     {
@@ -1473,6 +1931,20 @@
         "n = 1",
         "k = 1",
         "k > n"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/josephus-problem/1",
+          "title": "Josephus Problem"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/josephus_1214938",
+          "title": "Josephus"
+        }
       ]
     }
   ]

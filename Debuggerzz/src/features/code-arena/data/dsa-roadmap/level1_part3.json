@@ -161,6 +161,15 @@
         "Empty array",
         "val not present",
         "All equal to val"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-element/",
+          "problem_id": "LC 27",
+          "title": "Remove Element"
+        }
       ]
     },
     {
@@ -217,6 +226,33 @@
         "All same color",
         "Already sorted",
         "Reverse sorted"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/sort-colors/",
+          "problem_id": "LC 75",
+          "title": "Sort Colors"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/sort-an-array-of-0s-1s-and-2s4231/1",
+          "title": "Sort 0s, 1s and 2s"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/sort-0-1-2_631055",
+          "title": "Sort 0 1 2"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/sort-an-array-of-0's-1's-and-2's",
+          "title": "sort an array of 0's 1's and 2's"
+        }
       ]
     },
     {
@@ -273,6 +309,28 @@
         "All negative",
         "All positive",
         "Contains zero"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/squares-of-a-sorted-array/",
+          "problem_id": "LC 977",
+          "title": "Squares of a Sorted Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/squares-of-a-sorted-array_1230552",
+          "title": "Squares of a Sorted Array"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/CYBER_02",
+          "problem_id": "CYBER_02",
+          "title": "Squares of a sorted array"
+        }
       ]
     },
     {
@@ -328,6 +386,15 @@
         "n = 1",
         "Negatives",
         "All zeros"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/running-sum-of-1d-array/",
+          "problem_id": "LC 1480",
+          "title": "Running Sum of 1d Array"
+        }
       ]
     },
     {
@@ -383,6 +450,21 @@
         "n = 1",
         "Pivot at 0",
         "Pivot at last index"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-pivot-index/",
+          "problem_id": "LC 724",
+          "title": "Find Pivot Index"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/equilibrium-point-1587115620/1",
+          "title": "Equilibrium Point"
+        }
       ]
     },
     {
@@ -438,6 +520,15 @@
         "INT_MIN in input",
         "All same",
         "n = 1 or 2"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/third-maximum-number/",
+          "problem_id": "LC 414",
+          "title": "Third Maximum Number"
+        }
       ]
     },
     {
@@ -493,6 +584,15 @@
         "All equal",
         "Rotation 0",
         "Strict descending (false)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/check-if-array-is-sorted-and-rotated/",
+          "problem_id": "LC 1752",
+          "title": "Check if Array Is Sorted and Rotated"
+        }
       ]
     },
     {
@@ -548,6 +648,15 @@
         "Only increasing",
         "Only decreasing",
         "Plateau at peak"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/valid-mountain-array/",
+          "problem_id": "LC 941",
+          "title": "Valid Mountain Array"
+        }
       ]
     },
     {
@@ -603,6 +712,15 @@
         "All even",
         "All odd",
         "n = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/sort-array-by-parity/",
+          "problem_id": "LC 905",
+          "title": "Sort Array By Parity"
+        }
       ]
     },
     {
@@ -658,6 +776,15 @@
         "Single digit numbers",
         "100000",
         "Mixed"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-numbers-with-even-number-of-digits/",
+          "problem_id": "LC 1295",
+          "title": "Find Numbers with Even Number of Digits"
+        }
       ]
     },
     {
@@ -715,6 +842,26 @@
         "Already sorted",
         "Reverse sorted",
         "Duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/bubble-sort/1",
+          "title": "Bubble Sort"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/bubble-sort_980524",
+          "title": "Bubble Sort"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/bubble-sort",
+          "title": "bubble sort"
+        }
       ]
     },
     {
@@ -770,6 +917,15 @@
         "Empty-like small cases",
         "Magazine shorter than note",
         "All same letters"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/ransom-note/",
+          "problem_id": "LC 383",
+          "title": "Ransom Note"
+        }
       ]
     },
     {
@@ -826,6 +982,21 @@
         "Different counts",
         "Single letter and word",
         "Same word for different letters"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/word-pattern/",
+          "problem_id": "LC 290",
+          "title": "Word Pattern"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/word-pattern_985088",
+          "title": "Word Pattern"
+        }
       ]
     },
     {
@@ -882,6 +1053,15 @@
         "k = 0",
         "n = 1",
         "Duplicates exactly k apart"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/contains-duplicate-ii/",
+          "problem_id": "LC 219",
+          "title": "Contains Duplicate II"
+        }
       ]
     },
     {
@@ -937,6 +1117,15 @@
         "Two zeros",
         "Single zero",
         "Negative numbers"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/check-if-n-and-its-double-exist/",
+          "problem_id": "LC 1346",
+          "title": "Check If N and Its Double Exist"
+        }
       ]
     },
     {
@@ -995,6 +1184,33 @@
         "Empty strings",
         "No anagrams",
         "All anagrams"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/group-anagrams/",
+          "problem_id": "LC 49",
+          "title": "Group Anagrams"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/print-anagrams-together/1",
+          "title": "Arrange Anagrams Together"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/group-anagrams_800285",
+          "title": "Group Anagrams"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/group-words-by-anagrams",
+          "title": "group words by anagrams"
+        }
       ]
     },
     {
@@ -1052,6 +1268,33 @@
         "Duplicates",
         "Negative numbers",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-consecutive-sequence/",
+          "problem_id": "LC 128",
+          "title": "Longest Consecutive Sequence"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/longest-consecutive-subsequence2449/1",
+          "title": "Longest Consecutive Subsequence"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/longest-consecutive-sequence_759408",
+          "title": "Longest Consecutive Sequence"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/longest-consecutive-sequence-in-an-array",
+          "title": "longest consecutive sequence in an array"
+        }
       ]
     },
     {
@@ -1107,6 +1350,27 @@
         "No vowels",
         "All vowels",
         "Uppercase vowels"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reverse-vowels-of-a-string/",
+          "problem_id": "LC 345",
+          "title": "Reverse Vowels of a String"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/reversing-the-vowels5304/1",
+          "title": "Reverse Vowels"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/reverse-vowels-in-a-string_1231000",
+          "title": "Reverse vowels in a string"
+        }
       ]
     },
     {
@@ -1164,6 +1428,33 @@
         "All same characters",
         "No palindrome longer than 1",
         "Even-length answer"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-palindromic-substring/",
+          "problem_id": "LC 5",
+          "title": "Longest Palindromic Substring"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/longest-palindrome-in-a-string1956/1",
+          "title": "Longest Palindromic Substring"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/longest-palindromic-substring_758900",
+          "title": "Longest Palindromic Substring"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/longest-palindromic-substring",
+          "title": "longest palindromic substring"
+        }
       ]
     },
     {
@@ -1219,6 +1510,15 @@
         "Already palindrome",
         "Mismatch at the ends",
         "Length 1 or 2"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/valid-palindrome-ii/",
+          "problem_id": "LC 680",
+          "title": "Valid Palindrome II"
+        }
       ]
     },
     {
@@ -1274,6 +1574,15 @@
         "No common divisor string",
         "One is multiple of other",
         "Equal strings"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/greatest-common-divisor-of-strings/",
+          "problem_id": "LC 1071",
+          "title": "Greatest Common Divisor of Strings"
+        }
       ]
     },
     {
@@ -1329,6 +1638,27 @@
         "n = 0",
         "n < 5",
         "Exact power of 5"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/factorial-trailing-zeroes/",
+          "problem_id": "LC 172",
+          "title": "Factorial Trailing Zeroes"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/trailing-zeroes-in-factorial5134/1",
+          "title": "Trailing Zeroes in Factorial"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/trailing-zeros-in-factorial_840697",
+          "title": "Trailing Zeros in Factorial"
+        }
       ]
     },
     {
@@ -1384,6 +1714,21 @@
         "Negative",
         "n = 0",
         "Max int range"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/power-of-three/",
+          "problem_id": "LC 326",
+          "title": "Power of Three"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/power-of-three_1262143",
+          "title": "Power of Three"
+        }
       ]
     },
     {
@@ -1439,6 +1784,27 @@
         "Single letter",
         "ZZ",
         "Maximum length"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/excel-sheet-column-number/",
+          "problem_id": "LC 171",
+          "title": "Excel Sheet Column Number"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/excel-sheet-part-21138/1",
+          "title": "Excel Column Number from Name"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/excel-column-number_630461",
+          "title": "Excel Column Number"
+        }
       ]
     },
     {
@@ -1493,6 +1859,15 @@
         "n <= 0",
         "n = 1",
         "Large prime"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/ugly-number/",
+          "problem_id": "LC 263",
+          "title": "Ugly Number"
+        }
       ]
     }
   ]

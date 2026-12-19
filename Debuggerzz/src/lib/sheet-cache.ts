@@ -2,6 +2,7 @@ import 'server-only';
 import { createClient } from '@supabase/supabase-js';
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { gzipSync } from 'node:zlib';
+import { enrichProblemWithExternalLinks } from '@/features/code-arena/utils/externalLinksServer';
 
 const MEM_CACHE_MAX = 80;
 
@@ -193,7 +194,7 @@ async function fetchSheetCurriculumFromClient(
       client
         .from('coding_sheet_problems')
         .select(
-          'order_index, youtube_url, text_solution, coding_problems(id, title, difficulty, source_type, external_platform, external_problem_id, external_url, tags)'
+          'order_index, youtube_url, text_solution, coding_problems(id, title, difficulty, source_type, external_platform, external_problem_id, external_url, tags, metadata)'
         )
         .eq('sheet_id', sheetId)
         .order('order_index', { ascending: true }),
@@ -204,12 +205,14 @@ async function fetchSheetCurriculumFromClient(
         .order('level_number', { ascending: true }),
     ]);
 
-    problems = (problemsData || []).map((p: any) => ({
-      ...p.coding_problems,
-      order_index: p.order_index,
-      youtube_url: p.youtube_url || null,
-      text_solution: p.text_solution || null,
-    }));
+    problems = (problemsData || []).map((p: any) =>
+      enrichProblemWithExternalLinks({
+        ...p.coding_problems,
+        order_index: p.order_index,
+        youtube_url: p.youtube_url || null,
+        text_solution: p.text_solution || null,
+      })
+    );
     roadmapLevels = lvlData || [];
   }
 

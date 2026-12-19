@@ -159,6 +159,21 @@
         "L = R",
         "L = 0",
         "Whole array"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/range-sum-query-immutable/",
+          "problem_id": "LC 303",
+          "title": "Range Sum Query - Immutable"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/sum-of-query-ii5310/1",
+          "title": "Range Sum Query"
+        }
       ]
     },
     {
@@ -218,6 +233,21 @@
         "One zero",
         "Two zeros",
         "Negative numbers"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/product-of-array-except-self/",
+          "problem_id": "LC 238",
+          "title": "Product of Array Except Self"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/product-of-array-except-self_630271",
+          "title": "Product Of Array Except Self"
+        }
       ]
     },
     {
@@ -264,6 +294,15 @@
         "Single cell",
         "Whole matrix",
         "Single row or column"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/range-sum-query-2d-immutable/",
+          "problem_id": "LC 304",
+          "title": "Range Sum Query 2D - Immutable"
+        }
       ]
     },
     {
@@ -316,6 +355,21 @@
         "Single booking",
         "Booking for all flights",
         "Overlapping bookings"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/corporate-flight-bookings/",
+          "problem_id": "LC 1109",
+          "title": "Corporate Flight Bookings"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/corporate-flight-bookings_1466958",
+          "title": "Corporate Flight Bookings"
+        }
       ]
     },
     {
@@ -374,6 +428,21 @@
         "Boundary pickup and dropoff at same point",
         "Single trip over capacity",
         "No overlap"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/car-pooling/",
+          "problem_id": "LC 1094",
+          "title": "Car Pooling"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/car-pooling_1459205",
+          "title": "Car Pooling"
+        }
       ]
     },
     {
@@ -434,6 +503,21 @@
         "k = 0",
         "Negative numbers",
         "Single element equals k"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/subarray-sum-equals-k/",
+          "problem_id": "LC 560",
+          "title": "Subarray Sum Equals K"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/subarrays-with-sum-k/1",
+          "title": "Subarrays with Sum K"
+        }
       ]
     },
     {
@@ -491,6 +575,15 @@
         "Two zeros",
         "k = 1",
         "n = 1 (false)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/continuous-subarray-sum/",
+          "problem_id": "LC 523",
+          "title": "Continuous Subarray Sum"
+        }
       ]
     },
     {
@@ -548,6 +641,21 @@
         "Negative sums",
         "All multiples of k",
         "k larger than all elements"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/subarray-sums-divisible-by-k/",
+          "problem_id": "LC 974",
+          "title": "Subarray Sums Divisible by K"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/sub-array-sum-divisible-by-k2617/1",
+          "title": "Subarray Sum Divisible By K"
+        }
       ]
     },
     {
@@ -604,6 +712,15 @@
         "All zeros",
         "All ones",
         "Empty answer 0 (e.g. [1,1,0] gives 2)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/contiguous-array/",
+          "problem_id": "LC 525",
+          "title": "Contiguous Array"
+        }
       ]
     },
     {
@@ -661,6 +778,26 @@
         "All negative",
         "k = 0",
         "Whole array is the answer"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1",
+          "title": "Longest Subarray with Sum K"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/longest-subarray-with-sum-k_6682399",
+          "title": "Longest Subarray With Sum K"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/longest-subarray-with-sum-k",
+          "title": "longest subarray with sum k"
+        }
       ]
     },
     {
@@ -717,6 +854,27 @@
         "goal = 0",
         "All ones",
         "goal = n"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/binary-subarrays-with-sum/",
+          "problem_id": "LC 930",
+          "title": "Binary Subarrays With Sum"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/binary-subarrays-with-sum_23249783",
+          "title": "Binary Subarrays With Sum"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/binary-subarrays-with-sum",
+          "title": "binary subarrays with sum"
+        }
       ]
     },
     {
@@ -773,6 +931,26 @@
         "k = 0",
         "All same values",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/count-subarray-with-given-xor/1",
+          "title": "Count Subarrays with XOR"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/count-subarrays-with-given-xor_1115652",
+          "title": "Count Subarrays with Given XOR"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/count-subarrays-with-given-xor-k",
+          "title": "count subarrays with given xor k"
+        }
       ]
     },
     {
@@ -833,6 +1011,27 @@
         "n < 3",
         "All zeros",
         "Many duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/3sum/",
+          "problem_id": "LC 15",
+          "title": "3Sum"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/triplets-with-given-sum_893028",
+          "title": "3Sum"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/3-sum",
+          "title": "3 sum"
+        }
       ]
     },
     {
@@ -890,6 +1089,15 @@
         "Exact match exists",
         "Target far from all sums",
         "Negative target"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/3sum-closest/",
+          "problem_id": "LC 16",
+          "title": "3Sum Closest"
+        }
       ]
     },
     {
@@ -947,6 +1155,33 @@
         "n < 4",
         "All same",
         "Overflow values"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/4sum/",
+          "problem_id": "LC 18",
+          "title": "4Sum"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/find-all-four-sum-numbers1732/1",
+          "title": "4 Sum - All Quadruples"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/4sum_5713771",
+          "title": "4Sum"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/4-sum",
+          "title": "4 sum"
+        }
       ]
     },
     {
@@ -1006,6 +1241,27 @@
         "Two lines only",
         "All equal heights",
         "Zero heights"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/container-with-most-water/",
+          "problem_id": "LC 11",
+          "title": "Container With Most Water"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/container-with-most-water0535/1",
+          "title": "Container With Most Water"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/container-with-most-water_873860",
+          "title": "Container With Most Water"
+        }
       ]
     },
     {
@@ -1065,6 +1321,34 @@
         "n < 3",
         "Strictly increasing/decreasing",
         "Valley in middle"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/trapping-rain-water/",
+          "problem_id": "LC 42",
+          "title": "Trapping Rain Water"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/trapping-rain-water-1587115621/1",
+          "title": "Trapping Rain Water"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/trapping-rainwater_630519",
+          "title": "Trapping Rain Water"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/TRAPRW",
+          "problem_id": "TRAPRW",
+          "title": "Trapping Rain water"
+        }
       ]
     },
     {
@@ -1121,6 +1405,15 @@
         "Everyone alone",
         "Everyone pairs",
         "Single person"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/boats-to-save-people/",
+          "problem_id": "LC 881",
+          "title": "Boats to Save People"
+        }
       ]
     },
     {
@@ -1177,6 +1470,15 @@
         "Zeros in array",
         "n < 3",
         "All equal"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/valid-triangle-number/",
+          "problem_id": "LC 611",
+          "title": "Valid Triangle Number"
+        }
       ]
     },
     {
@@ -1233,6 +1535,28 @@
         "No valid pair",
         "n = 1",
         "Duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/two-sum-less-than-k/",
+          "problem_id": "LC 1099",
+          "title": "Two Sum Less Than K",
+          "premium": true
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/pair-with-largest-sum-which-is-less-than-k-in-the-array/1",
+          "title": "Max Pair Sum Less Than K"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/two-sum-less-than-k",
+          "title": "two sum less than k"
+        }
       ]
     },
     {
@@ -1289,6 +1613,15 @@
         "Both empty after backspaces",
         "Backspace on empty string",
         "Different lengths"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/backspace-string-compare/",
+          "problem_id": "LC 844",
+          "title": "Backspace String Compare"
+        }
       ]
     },
     {
@@ -1344,6 +1677,21 @@
         "n < 3",
         "Plateaus",
         "Multiple mountains"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-mountain-in-array/",
+          "problem_id": "LC 845",
+          "title": "Longest Mountain in Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/longest-mountain-subarray_893069",
+          "title": "Longest Mountain Subarray"
+        }
       ]
     },
     {
@@ -1400,6 +1748,15 @@
         "Single element (2*a <= t)",
         "No valid subsequence",
         "Large n (modulo)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/number-of-subsequences-that-satisfy-the-given-sum-condition/",
+          "problem_id": "LC 1498",
+          "title": "Number of Subsequences That Satisfy the Given Sum Condition"
+        }
       ]
     },
     {
@@ -1456,6 +1813,27 @@
         "k = 1",
         "k greater than distinct count",
         "All same"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/subarrays-with-k-different-integers/",
+          "problem_id": "LC 992",
+          "title": "Subarrays with K Different Integers"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/subarrays-with-k-different-integers/1",
+          "title": "Subarrays with K Distinct Integers"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/subarrays-with-k-different-integers",
+          "title": "subarrays with k different integers"
+        }
       ]
     },
     {
@@ -1512,6 +1890,15 @@
         "No pairs",
         "Same number pairs (k = 2x)",
         "Odd count of one number"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/max-number-of-k-sum-pairs/",
+          "problem_id": "LC 1679",
+          "title": "Max Number of K-Sum Pairs"
+        }
       ]
     }
   ]

@@ -16,6 +16,7 @@ import { leetcodeAdapter } from '@/lib/coding-platforms/leetcode';
 import { gfgAdapter } from '@/lib/coding-platforms/gfg';
 import LocalProblemSolver from '@/features/code-arena/components/LocalProblemSolver';
 import PracticeArenaHeader from '@/features/code-arena/components/PracticeArenaHeader';
+import { enrichProblemWithExternalLinks } from '@/features/code-arena/utils/externalLinksServer';
 import '@/features/code-arena/components/CodeArena.css';
 
 // Cache Codeforces problem data for 1 hour
@@ -406,11 +407,13 @@ export default async function CodeProblemPage({ params, searchParams }: { params
     }
   }
 
+  const enrichedProblemData = enrichProblemWithExternalLinks(problemData);
+
   return (
     <div className="code-arena-page ide-mode">
       {/* Practice Arena Header with Top Action Controls */}
       <PracticeArenaHeader
-        problem={problemData}
+        problem={enrichedProblemData}
         profileName={profileName}
         profileAvatar={profileAvatar}
         sheetId={sheetId || sheetData?.id || (sheetData as any)?.slug || problemData.navigation?.sheetId || null}
@@ -419,7 +422,7 @@ export default async function CodeProblemPage({ params, searchParams }: { params
       {/* Resizable Desktop IDE Layout */}
       <div className="code-arena-workspace-container">
         <Suspense fallback={<div className="code-editor-loading" style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading IDE Workspace…</div>}>
-          <ResizableIdeLayout problemData={problemData} />
+          <ResizableIdeLayout problemData={enrichedProblemData} />
         </Suspense>
       </div>
     </div>

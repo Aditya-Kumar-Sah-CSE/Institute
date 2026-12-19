@@ -1,0 +1,3424 @@
+{
+  "L1-001": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/largest-element-in-array4009/1",
+      "title": "Largest in Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/largest-element-in-the-array-largest-element-in-the-array_5026279",
+      "title": "Largest Element in the Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/largest-element",
+      "title": "largest element"
+    }
+  ],
+  "L1-002": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/second-largest3735/1",
+      "title": "Second Largest"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/second-largest-element",
+      "title": "second largest element"
+    }
+  ],
+  "L1-003": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/check-if-an-array-is-sorted0701/1",
+      "title": "Check Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-if-the-array-is-sorted-i",
+      "title": "check if the array is sorted i"
+    }
+  ],
+  "L1-004": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-array/",
+      "problem_id": "LC 26",
+      "title": "Remove Duplicates from Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/remove-duplicate-elements-from-sorted-array/1",
+      "title": "Remove Duplicates Sorted Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/remove-duplicates-from-sorted-array_1102307",
+      "title": "Remove Duplicates from Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/remove-duplicates-from-sorted-array",
+      "title": "remove duplicates from sorted array"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/REMOVEDUPLIC",
+      "problem_id": "REMOVEDUPLIC",
+      "title": "Remove Duplicates from Sorted Array"
+    }
+  ],
+  "L1-005": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/move-zeroes/",
+      "problem_id": "LC 283",
+      "title": "Move Zeroes"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/move-all-zeroes-to-end-of-array0751/1",
+      "title": "Move All Zeroes to End"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/move-zeroes-to-end_2094816",
+      "title": "Move Zeroes to End"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/move-zeros-to-end",
+      "title": "move zeros to end"
+    }
+  ],
+  "L1-006": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/rotate-array/",
+      "problem_id": "LC 189",
+      "title": "Rotate Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/rotate-array-clockwise/1",
+      "title": "Rotate Array Clockwise"
+    }
+  ],
+  "L1-007": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/missing-number/",
+      "problem_id": "LC 268",
+      "title": "Missing Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/missing-number-in-array1416/1",
+      "title": "Missing in Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-missing-number",
+      "title": "find missing number"
+    }
+  ],
+  "L1-008": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/max-consecutive-ones/",
+      "problem_id": "LC 485",
+      "title": "Max Consecutive Ones"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/max-consecutive-one/1",
+      "title": "Max Same Consecutive"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-consecutive-ones_3843993",
+      "title": "Maximum Consecutive Ones"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/maximum-consecutive-ones",
+      "title": "maximum consecutive ones"
+    }
+  ],
+  "L1-009": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/single-number/",
+      "problem_id": "LC 136",
+      "title": "Single Number"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/occurs-once_1214969",
+      "title": "Single Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/single-number---i",
+      "title": "single number   i"
+    }
+  ],
+  "L1-010": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/two-sum/",
+      "problem_id": "LC 1",
+      "title": "Two Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/key-pair5616/1",
+      "title": "Two Sum - Pair with Given Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/two-sum_839653",
+      "title": "Two Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/two-sum",
+      "title": "two sum"
+    }
+  ],
+  "L1-011": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/contains-duplicate/",
+      "problem_id": "LC 217",
+      "title": "Contains Duplicate"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/check-if-array-contains-duplicates/1",
+      "title": "Check if array contains duplicates"
+    }
+  ],
+  "L1-012": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-anagram/",
+      "problem_id": "LC 242",
+      "title": "Valid Anagram"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/anagram-1587115620/1",
+      "title": "Anagram"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/check-permutation_1172164",
+      "title": "Check Permutation"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/valid-anagram",
+      "title": "valid anagram"
+    }
+  ],
+  "L1-013": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/first-unique-character-in-a-string/",
+      "problem_id": "LC 387",
+      "title": "First Unique Character in a String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/non-repeating-character-1587115620/1",
+      "title": "Non Repeating Character"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/first-non-repeating-character_920324",
+      "title": "First non repeating character"
+    }
+  ],
+  "L1-014": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/majority-element/",
+      "problem_id": "LC 169",
+      "title": "Majority Element"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/majority-element-1587115620/1",
+      "title": "Majority Element"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/majority-element_842495",
+      "title": "Majority element"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/majority-element-i",
+      "title": "majority element i"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/CYHITS22_2",
+      "problem_id": "CYHITS22_2",
+      "title": "Majority Element"
+    }
+  ],
+  "L1-015": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/intersection-of-two-arrays/",
+      "problem_id": "LC 349",
+      "title": "Intersection of Two Arrays"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/intersection-of-two-arrays2404/1",
+      "title": "Intersection of Arrays with Distinct"
+    }
+  ],
+  "L1-016": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-string/",
+      "problem_id": "LC 344",
+      "title": "Reverse String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-a-string/1",
+      "title": "Reverse String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-the-string_799927",
+      "title": "Reverse the String"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-a-string",
+      "title": "reverse a string"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/AODLS002",
+      "problem_id": "AODLS002",
+      "title": "Reverse a string"
+    }
+  ],
+  "L1-017": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-palindrome/",
+      "problem_id": "LC 125",
+      "title": "Valid Palindrome"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/check-if-the-string-is-a-palindrome_1062633",
+      "title": "Check If The String Is A Palindrome"
+    }
+  ],
+  "L1-018": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-common-prefix/",
+      "problem_id": "LC 14",
+      "title": "Longest Common Prefix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-common-prefix-in-an-array5129/1",
+      "title": "Longest Common Prefix of Strings"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-common-prefix_2090383",
+      "title": "Longest Common Prefix"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-common-prefix",
+      "title": "longest common prefix"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/CYHITS22_1",
+      "problem_id": "CYHITS22_1",
+      "title": "Longest Common Prefix"
+    }
+  ],
+  "L1-019": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-words-in-a-string/",
+      "problem_id": "LC 151",
+      "title": "Reverse Words in a String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-words-in-a-given-string5459/1",
+      "title": "Reverse Words"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-words_696444",
+      "title": "Reverse Words In A String"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-words-in-a-given-string",
+      "title": "reverse words in a given string"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/CYHITS22_3",
+      "problem_id": "CYHITS22_3",
+      "title": "Reverse Words in a String"
+    }
+  ],
+  "L1-020": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/isomorphic-strings/",
+      "problem_id": "LC 205",
+      "title": "Isomorphic Strings"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/isomorphic-strings-1587115620/1",
+      "title": "Isomorphic Strings"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/check-if-two-given-strings-are-isomorphic-to-each-other_1117636",
+      "title": "Isomorphic Strings"
+    }
+  ],
+  "L1-021": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/gcd-of-two-numbers3459/1",
+      "title": "GCD of Two"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/gcd-of-two-numbers",
+      "title": "gcd of two numbers"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/SOLVEGCD",
+      "problem_id": "SOLVEGCD",
+      "title": "GCD OF TWO NUMBERS"
+    }
+  ],
+  "L1-022": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/count-primes/",
+      "problem_id": "LC 204",
+      "title": "Count Primes"
+    }
+  ],
+  "L1-023": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-integer/",
+      "problem_id": "LC 7",
+      "title": "Reverse Integer"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-integer_1263846",
+      "title": "Reverse Integer"
+    }
+  ],
+  "L1-024": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/fibonacci-number/",
+      "problem_id": "LC 509",
+      "title": "Fibonacci Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/nth-fibonacci-number1335/1",
+      "title": "Nth Fibonacci Number"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/nth-fibonacci-number_74156",
+      "title": "Nth Fibonacci Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/fibonacci-number",
+      "title": "fibonacci number"
+    }
+  ],
+  "L1-025": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/powx-n/",
+      "problem_id": "LC 50",
+      "title": "Pow(x, n)"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/powx-n/1",
+      "title": "Implement Pow"
+    }
+  ],
+  "L1-026": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",
+      "problem_id": "LC 121",
+      "title": "Best Time to Buy and Sell Stock"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/stocks-are-profitable_893405",
+      "title": "Best Time to Buy and Sell Stock"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/best-time-to-buy-and-sell-stock",
+      "title": "best time to buy and sell stock"
+    }
+  ],
+  "L1-027": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/merge-sorted-array/",
+      "problem_id": "LC 88",
+      "title": "Merge Sorted Array"
+    }
+  ],
+  "L1-028": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/plus-one/",
+      "problem_id": "LC 66",
+      "title": "Plus One"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/ARRCHEF1",
+      "problem_id": "ARRCHEF1",
+      "title": "Plus One"
+    }
+  ],
+  "L1-029": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/pascals-triangle/",
+      "problem_id": "LC 118",
+      "title": "Pascal's Triangle"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/pascal-triangle0652/1",
+      "title": "Pascal Triangle"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/pascal-s-triangle_1089580",
+      "title": "Pascal's Triangle"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/pascals-triangle-i",
+      "title": "pascals triangle i"
+    }
+  ],
+  "L1-030": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/transpose-matrix/",
+      "problem_id": "LC 867",
+      "title": "Transpose Matrix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/transpose-of-matrix-1587115621/1",
+      "title": "Transpose of Matrix"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/transpose-of-a-matrix_2824817",
+      "title": "Transpose of a Matrix"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/transpose-of-matrix",
+      "title": "transpose of matrix"
+    }
+  ],
+  "L1-031": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/rotate-image/",
+      "problem_id": "LC 48",
+      "title": "Rotate Image"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/rotate-matrix-by-90-degrees",
+      "title": "rotate matrix by 90 degrees"
+    }
+  ],
+  "L1-032": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/spiral-matrix/",
+      "problem_id": "LC 54",
+      "title": "Spiral Matrix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/spirally-traversing-a-matrix-1587115621/1",
+      "title": "Spirally Traversing Matrix"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/spiral-matrix_840698",
+      "title": "Spiral Matrix"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/print-the-matrix-in-spiral-manner",
+      "title": "print the matrix in spiral manner"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/SPMAT",
+      "problem_id": "SPMAT",
+      "title": "Spiral Matrix"
+    }
+  ],
+  "L1-033": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-all-numbers-disappeared-in-an-array/",
+      "problem_id": "LC 448",
+      "title": "Find All Numbers Disappeared in an Array"
+    }
+  ],
+  "L1-034": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/roman-to-integer/",
+      "problem_id": "LC 13",
+      "title": "Roman to Integer"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/roman-number-to-integer3201/1",
+      "title": "Roman to Integer"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/roman-number-to-integer_981308",
+      "title": "Roman Numeral To Integer"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/roman-to-integer",
+      "title": "roman to integer"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/COF2MED1",
+      "problem_id": "COF2MED1",
+      "title": "Roman To Integer"
+    }
+  ],
+  "L1-035": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/length-of-last-word/",
+      "problem_id": "LC 58",
+      "title": "Length of Last Word"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/length-of-last-word5721/1",
+      "title": "Length of the Last Word"
+    }
+  ],
+  "L1-036": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/rotate-string/",
+      "problem_id": "LC 796",
+      "title": "Rotate String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/check-if-strings-are-rotations-of-each-other-or-not-1587115620/1",
+      "title": "String Rotation Check"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/rotate-string",
+      "title": "rotate string"
+    }
+  ],
+  "L1-037": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/",
+      "problem_id": "LC 28",
+      "title": "Find the Index of the First Occurrence in a String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/implement-strstr/1",
+      "title": "First Occurence"
+    }
+  ],
+  "L1-038": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/add-binary/",
+      "problem_id": "LC 67",
+      "title": "Add Binary"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/add-binary-strings3805/1",
+      "title": "Add Binary Strings"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/add-binary-strings_893059",
+      "title": "Add binary strings"
+    }
+  ],
+  "L1-039": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/is-subsequence/",
+      "problem_id": "LC 392",
+      "title": "Is Subsequence"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/given-two-strings-find-if-first-string-is-a-subsequence-of-second/1",
+      "title": "Check for Subsequence"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/is-subsequence_892991",
+      "title": "Is SubSequence"
+    }
+  ],
+  "L1-040": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/number-of-1-bits/",
+      "problem_id": "LC 191",
+      "title": "Number of 1 Bits"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/set-bits0143/1",
+      "title": "Count Set Bits"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/set-bits_1164179",
+      "title": "Set Bits"
+    }
+  ],
+  "L1-041": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/power-of-two/",
+      "problem_id": "LC 231",
+      "title": "Power of Two"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/power-of-2-1587115620/1",
+      "title": "Power of 2"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/power-of-two_893061",
+      "title": "Power of Two"
+    }
+  ],
+  "L1-042": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/counting-bits/",
+      "problem_id": "LC 338",
+      "title": "Counting Bits"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/bits-counting_3164680",
+      "title": "Bits Counting"
+    }
+  ],
+  "L1-043": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-bits/",
+      "problem_id": "LC 190",
+      "title": "Reverse Bits"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-bits-1611130171/1",
+      "title": "Reverse Bits"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-bits_2181102",
+      "title": "Reverse Bits"
+    }
+  ],
+  "L1-044": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/hamming-distance/",
+      "problem_id": "LC 461",
+      "title": "Hamming Distance"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/bit-difference-1587115620/1",
+      "title": "Bit Difference"
+    }
+  ],
+  "L1-045": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/palindrome-number/",
+      "problem_id": "LC 9",
+      "title": "Palindrome Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/palindrome0746/1",
+      "title": "Palindrome Number"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/palindrome-number_624662",
+      "title": "Palindrome number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/palindrome-number",
+      "title": "palindrome number"
+    }
+  ],
+  "L1-046": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/happy-number/",
+      "problem_id": "LC 202",
+      "title": "Happy Number"
+    }
+  ],
+  "L1-047": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/add-digits/",
+      "problem_id": "LC 258",
+      "title": "Add Digits"
+    }
+  ],
+  "L1-048": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/tower-of-hanoi-1587115621/1",
+      "title": "Tower Of Hanoi"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/tower-of-hanoi_981323",
+      "title": "Tower of Hanoi"
+    }
+  ],
+  "L1-049": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/climbing-stairs/",
+      "problem_id": "LC 70",
+      "title": "Climbing Stairs"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-ways-to-reach-the-nth-stair-1587115620/1",
+      "title": "Ways to Reach the n'th Stair"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/climbing-stairs",
+      "title": "climbing stairs"
+    }
+  ],
+  "L1-050": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/josephus-problem/1",
+      "title": "Josephus Problem"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/josephus_1214938",
+      "title": "Josephus"
+    }
+  ],
+  "L1-051": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-element/",
+      "problem_id": "LC 27",
+      "title": "Remove Element"
+    }
+  ],
+  "L1-052": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sort-colors/",
+      "problem_id": "LC 75",
+      "title": "Sort Colors"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sort-an-array-of-0s-1s-and-2s4231/1",
+      "title": "Sort 0s, 1s and 2s"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/sort-0-1-2_631055",
+      "title": "Sort 0 1 2"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sort-an-array-of-0's-1's-and-2's",
+      "title": "sort an array of 0's 1's and 2's"
+    }
+  ],
+  "L1-053": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/squares-of-a-sorted-array/",
+      "problem_id": "LC 977",
+      "title": "Squares of a Sorted Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/squares-of-a-sorted-array_1230552",
+      "title": "Squares of a Sorted Array"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/CYBER_02",
+      "problem_id": "CYBER_02",
+      "title": "Squares of a sorted array"
+    }
+  ],
+  "L1-054": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/running-sum-of-1d-array/",
+      "problem_id": "LC 1480",
+      "title": "Running Sum of 1d Array"
+    }
+  ],
+  "L1-055": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-pivot-index/",
+      "problem_id": "LC 724",
+      "title": "Find Pivot Index"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/equilibrium-point-1587115620/1",
+      "title": "Equilibrium Point"
+    }
+  ],
+  "L1-056": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/third-maximum-number/",
+      "problem_id": "LC 414",
+      "title": "Third Maximum Number"
+    }
+  ],
+  "L1-057": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/check-if-array-is-sorted-and-rotated/",
+      "problem_id": "LC 1752",
+      "title": "Check if Array Is Sorted and Rotated"
+    }
+  ],
+  "L1-058": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-mountain-array/",
+      "problem_id": "LC 941",
+      "title": "Valid Mountain Array"
+    }
+  ],
+  "L1-059": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sort-array-by-parity/",
+      "problem_id": "LC 905",
+      "title": "Sort Array By Parity"
+    }
+  ],
+  "L1-060": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-numbers-with-even-number-of-digits/",
+      "problem_id": "LC 1295",
+      "title": "Find Numbers with Even Number of Digits"
+    }
+  ],
+  "L1-061": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/bubble-sort/1",
+      "title": "Bubble Sort"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/bubble-sort_980524",
+      "title": "Bubble Sort"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/bubble-sort",
+      "title": "bubble sort"
+    }
+  ],
+  "L1-062": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/ransom-note/",
+      "problem_id": "LC 383",
+      "title": "Ransom Note"
+    }
+  ],
+  "L1-063": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/word-pattern/",
+      "problem_id": "LC 290",
+      "title": "Word Pattern"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/word-pattern_985088",
+      "title": "Word Pattern"
+    }
+  ],
+  "L1-064": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/contains-duplicate-ii/",
+      "problem_id": "LC 219",
+      "title": "Contains Duplicate II"
+    }
+  ],
+  "L1-065": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/check-if-n-and-its-double-exist/",
+      "problem_id": "LC 1346",
+      "title": "Check If N and Its Double Exist"
+    }
+  ],
+  "L1-066": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/group-anagrams/",
+      "problem_id": "LC 49",
+      "title": "Group Anagrams"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/print-anagrams-together/1",
+      "title": "Arrange Anagrams Together"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/group-anagrams_800285",
+      "title": "Group Anagrams"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/group-words-by-anagrams",
+      "title": "group words by anagrams"
+    }
+  ],
+  "L1-067": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-consecutive-sequence/",
+      "problem_id": "LC 128",
+      "title": "Longest Consecutive Sequence"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-consecutive-subsequence2449/1",
+      "title": "Longest Consecutive Subsequence"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-consecutive-sequence_759408",
+      "title": "Longest Consecutive Sequence"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-consecutive-sequence-in-an-array",
+      "title": "longest consecutive sequence in an array"
+    }
+  ],
+  "L1-068": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-vowels-of-a-string/",
+      "problem_id": "LC 345",
+      "title": "Reverse Vowels of a String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reversing-the-vowels5304/1",
+      "title": "Reverse Vowels"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-vowels-in-a-string_1231000",
+      "title": "Reverse vowels in a string"
+    }
+  ],
+  "L1-069": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-palindromic-substring/",
+      "problem_id": "LC 5",
+      "title": "Longest Palindromic Substring"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-palindrome-in-a-string1956/1",
+      "title": "Longest Palindromic Substring"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-palindromic-substring_758900",
+      "title": "Longest Palindromic Substring"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-palindromic-substring",
+      "title": "longest palindromic substring"
+    }
+  ],
+  "L1-070": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-palindrome-ii/",
+      "problem_id": "LC 680",
+      "title": "Valid Palindrome II"
+    }
+  ],
+  "L1-071": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/greatest-common-divisor-of-strings/",
+      "problem_id": "LC 1071",
+      "title": "Greatest Common Divisor of Strings"
+    }
+  ],
+  "L1-072": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/factorial-trailing-zeroes/",
+      "problem_id": "LC 172",
+      "title": "Factorial Trailing Zeroes"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/trailing-zeroes-in-factorial5134/1",
+      "title": "Trailing Zeroes in Factorial"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/trailing-zeros-in-factorial_840697",
+      "title": "Trailing Zeros in Factorial"
+    }
+  ],
+  "L1-073": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/power-of-three/",
+      "problem_id": "LC 326",
+      "title": "Power of Three"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/power-of-three_1262143",
+      "title": "Power of Three"
+    }
+  ],
+  "L1-074": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/excel-sheet-column-number/",
+      "problem_id": "LC 171",
+      "title": "Excel Sheet Column Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/excel-sheet-part-21138/1",
+      "title": "Excel Column Number from Name"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/excel-column-number_630461",
+      "title": "Excel Column Number"
+    }
+  ],
+  "L1-075": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/ugly-number/",
+      "problem_id": "LC 263",
+      "title": "Ugly Number"
+    }
+  ],
+  "L1-076": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-product-of-three-numbers/",
+      "problem_id": "LC 628",
+      "title": "Maximum Product of Three Numbers"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/maximum-product-of-three-numbers",
+      "title": "maximum product of three numbers"
+    }
+  ],
+  "L1-077": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-array-ii/",
+      "problem_id": "LC 80",
+      "title": "Remove Duplicates from Sorted Array II"
+    }
+  ],
+  "L1-078": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
+      "problem_id": "LC 167",
+      "title": "Two Sum II - Input Array Is Sorted"
+    }
+  ],
+  "L1-079": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/insertion-sort/1",
+      "title": "Insertion Sort"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/insertion-sort_3155179",
+      "title": "Insertion Sort"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/insertion-sorting",
+      "title": "insertion sorting"
+    }
+  ],
+  "L1-080": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/detect-capital/",
+      "problem_id": "LC 520",
+      "title": "Detect Capital"
+    }
+  ],
+  "L1-081": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-words-in-a-string-iii/",
+      "problem_id": "LC 557",
+      "title": "Reverse Words in a String III"
+    }
+  ],
+  "L1-082": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/string-compression/",
+      "problem_id": "LC 443",
+      "title": "String Compression"
+    }
+  ],
+  "L1-083": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-number-of-balloons/",
+      "problem_id": "LC 1189",
+      "title": "Maximum Number of Balloons"
+    }
+  ],
+  "L1-084": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sqrtx/",
+      "problem_id": "LC 69",
+      "title": "Sqrt(x)"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/square-root/1",
+      "title": "Square Root"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/square-root-of-an-integer_1089689",
+      "title": "Square Root Of An Integer"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-square-root-of-a-number",
+      "title": "find square root of a number"
+    }
+  ],
+  "L1-085": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/armstrong-number/",
+      "problem_id": "LC 1134",
+      "title": "Armstrong Number",
+      "premium": true
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/armstrong-number_1462443",
+      "title": "Armstrong Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/armstrong-number",
+      "title": "armstrong number"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/ARMSTRONGNUM",
+      "problem_id": "ARMSTRONGNUM",
+      "title": "Armstrong Number"
+    }
+  ],
+  "L1-086": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/lcm-of-given-array-elements3919/1",
+      "title": "LCM of Array"
+    }
+  ],
+  "L1-087": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/perfect-number/",
+      "problem_id": "LC 507",
+      "title": "Perfect Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/perfect-numbers3207/1",
+      "title": "Perfect Numbers"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/perfect-number_1062650",
+      "title": "Perfect Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-for-perfect-number",
+      "title": "check for perfect number"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/PERFECT1",
+      "problem_id": "PERFECT1",
+      "title": "PERFECT NUMBER"
+    }
+  ],
+  "L1-088": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/n-th-tribonacci-number/",
+      "problem_id": "LC 1137",
+      "title": "N-th Tribonacci Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/tribonacci-number/1",
+      "title": "Tribonacci Number"
+    }
+  ],
+  "L1-089": [],
+  "L1-090": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/binary-search/",
+      "problem_id": "LC 704",
+      "title": "Binary Search"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/who-will-win-1587115621/1",
+      "title": "Binary Search"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/binary-search_972",
+      "title": "Binary Search"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/search-x-in-sorted-array",
+      "title": "search x in sorted array"
+    }
+  ],
+  "L2-001": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/max-sum-subarray-of-size-k5313/1",
+      "title": "Max Sum Subarray of Size K"
+    }
+  ],
+  "L2-002": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-average-subarray-i/",
+      "problem_id": "LC 643",
+      "title": "Maximum Average Subarray I"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/maximum-average-subarray5859/1",
+      "title": "Maximum Average Subarray"
+    }
+  ],
+  "L2-003": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/",
+      "problem_id": "LC 1456",
+      "title": "Maximum Number of Vowels in a Substring of Given Length"
+    }
+  ],
+  "L2-004": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-points-you-can-obtain-from-cards/",
+      "problem_id": "LC 1423",
+      "title": "Maximum Points You Can Obtain from Cards"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/maximum-point-you-can-obtain-from-cards/1",
+      "title": "Maximum point you can obtain from cards"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/maximum-points-you-can-obtain-from-cards-",
+      "title": "maximum points you can obtain from cards "
+    }
+  ],
+  "L2-005": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-all-anagrams-in-a-string/",
+      "problem_id": "LC 438",
+      "title": "Find All Anagrams in a String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/find-all-anagrams_975387",
+      "title": "Find All Anagrams in a String"
+    }
+  ],
+  "L2-006": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/permutation-in-string/",
+      "problem_id": "LC 567",
+      "title": "Permutation in String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/permutation-in-string_985363",
+      "title": "Permutation In String"
+    }
+  ],
+  "L2-007": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/grumpy-bookstore-owner/",
+      "problem_id": "LC 1052",
+      "title": "Grumpy Bookstore Owner"
+    }
+  ],
+  "L2-008": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sliding-window-maximum/",
+      "problem_id": "LC 239",
+      "title": "Sliding Window Maximum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/maximum-of-all-subarrays-of-size-k3101/1",
+      "title": "K Sized Subarray Maximum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/sliding-maximum_701652",
+      "title": "Sliding Maximum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sliding-window-maximum",
+      "title": "sliding window maximum"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/DSA3B",
+      "problem_id": "DSA3B",
+      "title": "Sliding Window Maximum"
+    }
+  ],
+  "L2-009": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+      "problem_id": "LC 3",
+      "title": "Longest Substring Without Repeating Characters"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-distinct-characters-in-string5848/1",
+      "title": "Longest Substring with Distinct Characters"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-unique-substring_630418",
+      "title": "Longest Substring Without Repeating Characters"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-substring-without-repeating-characters",
+      "title": "longest substring without repeating characters"
+    }
+  ],
+  "L2-010": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
+      "problem_id": "LC 209",
+      "title": "Minimum Size Subarray Sum"
+    }
+  ],
+  "L2-011": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-substring-with-at-most-k-distinct-characters/",
+      "problem_id": "LC 340",
+      "title": "Longest Substring with At Most K Distinct Characters",
+      "premium": true
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/distinct-characters_2221410",
+      "title": "Longest Substring with At Most K Distinct Characters"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-substring-with-at-most-k-distinct-characters",
+      "title": "longest substring with at most k distinct characters"
+    }
+  ],
+  "L2-012": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/fruit-into-baskets/",
+      "problem_id": "LC 904",
+      "title": "Fruit Into Baskets"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/fruit-into-baskets",
+      "title": "fruit into baskets"
+    }
+  ],
+  "L2-013": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/max-consecutive-ones-iii/",
+      "problem_id": "LC 1004",
+      "title": "Max Consecutive Ones III"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-consecutive-ones_892994",
+      "title": "Maximum Consecutive Ones"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/max-consecutive-ones-iii",
+      "title": "max consecutive ones iii"
+    }
+  ],
+  "L2-014": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
+      "problem_id": "LC 424",
+      "title": "Longest Repeating Character Replacement"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-repeating-character-replacement/1",
+      "title": "Longest Repeating Character Replacement"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-repeating-character-replacement",
+      "title": "longest repeating character replacement"
+    }
+  ],
+  "L2-015": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/subarray-product-less-than-k/",
+      "problem_id": "LC 713",
+      "title": "Subarray Product Less Than K"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-the-subarrays-having-product-less-than-k1708/1",
+      "title": "Subarrays Product Less than K"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/count-subarrays-having-product-less-than-k_1214643",
+      "title": "Count Subarrays Having Product Less Than K"
+    }
+  ],
+  "L2-016": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/count-number-of-nice-subarrays/",
+      "problem_id": "LC 1248",
+      "title": "Count Number of Nice Subarrays"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/count-number-of-nice-subarrays",
+      "title": "count number of nice subarrays"
+    }
+  ],
+  "L2-017": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/number-of-substrings-containing-all-three-characters/",
+      "problem_id": "LC 1358",
+      "title": "Number of Substrings Containing All Three Characters"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/number-of-substrings-containing-all-three-characters",
+      "title": "number of substrings containing all three characters"
+    }
+  ],
+  "L2-018": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-subarray-of-1s-after-deleting-one-element/",
+      "problem_id": "LC 1493",
+      "title": "Longest Subarray of 1's After Deleting One Element"
+    }
+  ],
+  "L2-019": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-window-substring/",
+      "problem_id": "LC 76",
+      "title": "Minimum Window Substring"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/smallest-window-in-a-string-containing-all-the-characters-of-another-string-1587115621/1",
+      "title": "Smallest Window with All"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/min-substring_1215004",
+      "title": "Minimum Window Substring"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/minimum-window-substring-",
+      "title": "minimum window substring "
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/PREP51",
+      "problem_id": "PREP51",
+      "title": "Minimum Window Substring"
+    }
+  ],
+  "L2-020": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-subarray/",
+      "problem_id": "LC 53",
+      "title": "Maximum Subarray"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/kadanes-algorithm-1587115620/1",
+      "title": "Kadane's Algorithm"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-subarray_893296",
+      "title": "Maximum subarray"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/kadane's-algorithm",
+      "title": "kadane's algorithm"
+    }
+  ],
+  "L2-021": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-product-subarray/",
+      "problem_id": "LC 152",
+      "title": "Maximum Product Subarray"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/maximum-product-subarray3604/1",
+      "title": "Maximum Product Subarray"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-product-subarray_1115474",
+      "title": "Maximum Product Subarray"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/maximum-product-subarray-in-an-array",
+      "title": "maximum product subarray in an array"
+    }
+  ],
+  "L2-022": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-sum-circular-subarray/",
+      "problem_id": "LC 918",
+      "title": "Maximum Sum Circular Subarray"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/max-circular-subarray-sum-1587115620/1",
+      "title": "Max Circular Subarray Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-sum-circular-subarray_1264302",
+      "title": "Maximum Sum Circular Subarray"
+    }
+  ],
+  "L2-023": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-absolute-sum-of-any-subarray/",
+      "problem_id": "LC 1749",
+      "title": "Maximum Absolute Sum of Any Subarray"
+    }
+  ],
+  "L2-024": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-turbulent-subarray/",
+      "problem_id": "LC 978",
+      "title": "Longest Turbulent Subarray"
+    }
+  ],
+  "L2-025": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/",
+      "problem_id": "LC 122",
+      "title": "Best Time to Buy and Sell Stock II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/stock-buy-and-sell2615/1",
+      "title": "Stock Buy and Sell – Multiple Transaction Allowed"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/selling-stock_630282",
+      "title": "Best Time to Buy and Sell Stock II"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/best-time-to-buy-and-sell-stock-ii",
+      "title": "best time to buy and sell stock ii"
+    }
+  ],
+  "L2-026": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/range-sum-query-immutable/",
+      "problem_id": "LC 303",
+      "title": "Range Sum Query - Immutable"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sum-of-query-ii5310/1",
+      "title": "Range Sum Query"
+    }
+  ],
+  "L2-027": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/product-of-array-except-self/",
+      "problem_id": "LC 238",
+      "title": "Product of Array Except Self"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/product-of-array-except-self_630271",
+      "title": "Product Of Array Except Self"
+    }
+  ],
+  "L2-028": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/range-sum-query-2d-immutable/",
+      "problem_id": "LC 304",
+      "title": "Range Sum Query 2D - Immutable"
+    }
+  ],
+  "L2-029": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/corporate-flight-bookings/",
+      "problem_id": "LC 1109",
+      "title": "Corporate Flight Bookings"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/corporate-flight-bookings_1466958",
+      "title": "Corporate Flight Bookings"
+    }
+  ],
+  "L2-030": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/car-pooling/",
+      "problem_id": "LC 1094",
+      "title": "Car Pooling"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/car-pooling_1459205",
+      "title": "Car Pooling"
+    }
+  ],
+  "L2-031": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/subarray-sum-equals-k/",
+      "problem_id": "LC 560",
+      "title": "Subarray Sum Equals K"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/subarrays-with-sum-k/1",
+      "title": "Subarrays with Sum K"
+    }
+  ],
+  "L2-032": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/continuous-subarray-sum/",
+      "problem_id": "LC 523",
+      "title": "Continuous Subarray Sum"
+    }
+  ],
+  "L2-033": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/subarray-sums-divisible-by-k/",
+      "problem_id": "LC 974",
+      "title": "Subarray Sums Divisible by K"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sub-array-sum-divisible-by-k2617/1",
+      "title": "Subarray Sum Divisible By K"
+    }
+  ],
+  "L2-034": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/contiguous-array/",
+      "problem_id": "LC 525",
+      "title": "Contiguous Array"
+    }
+  ],
+  "L2-035": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1",
+      "title": "Longest Subarray with Sum K"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-subarray-with-sum-k_6682399",
+      "title": "Longest Subarray With Sum K"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-subarray-with-sum-k",
+      "title": "longest subarray with sum k"
+    }
+  ],
+  "L2-036": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/binary-subarrays-with-sum/",
+      "problem_id": "LC 930",
+      "title": "Binary Subarrays With Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/binary-subarrays-with-sum_23249783",
+      "title": "Binary Subarrays With Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/binary-subarrays-with-sum",
+      "title": "binary subarrays with sum"
+    }
+  ],
+  "L2-037": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-subarray-with-given-xor/1",
+      "title": "Count Subarrays with XOR"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/count-subarrays-with-given-xor_1115652",
+      "title": "Count Subarrays with Given XOR"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/count-subarrays-with-given-xor-k",
+      "title": "count subarrays with given xor k"
+    }
+  ],
+  "L2-038": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/3sum/",
+      "problem_id": "LC 15",
+      "title": "3Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/triplets-with-given-sum_893028",
+      "title": "3Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/3-sum",
+      "title": "3 sum"
+    }
+  ],
+  "L2-039": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/3sum-closest/",
+      "problem_id": "LC 16",
+      "title": "3Sum Closest"
+    }
+  ],
+  "L2-040": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/4sum/",
+      "problem_id": "LC 18",
+      "title": "4Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-all-four-sum-numbers1732/1",
+      "title": "4 Sum - All Quadruples"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/4sum_5713771",
+      "title": "4Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/4-sum",
+      "title": "4 sum"
+    }
+  ],
+  "L2-041": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/container-with-most-water/",
+      "problem_id": "LC 11",
+      "title": "Container With Most Water"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/container-with-most-water0535/1",
+      "title": "Container With Most Water"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/container-with-most-water_873860",
+      "title": "Container With Most Water"
+    }
+  ],
+  "L2-042": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/trapping-rain-water/",
+      "problem_id": "LC 42",
+      "title": "Trapping Rain Water"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/trapping-rain-water-1587115621/1",
+      "title": "Trapping Rain Water"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/trapping-rainwater_630519",
+      "title": "Trapping Rain Water"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/TRAPRW",
+      "problem_id": "TRAPRW",
+      "title": "Trapping Rain water"
+    }
+  ],
+  "L2-043": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/boats-to-save-people/",
+      "problem_id": "LC 881",
+      "title": "Boats to Save People"
+    }
+  ],
+  "L2-044": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-triangle-number/",
+      "problem_id": "LC 611",
+      "title": "Valid Triangle Number"
+    }
+  ],
+  "L2-045": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/two-sum-less-than-k/",
+      "problem_id": "LC 1099",
+      "title": "Two Sum Less Than K",
+      "premium": true
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/pair-with-largest-sum-which-is-less-than-k-in-the-array/1",
+      "title": "Max Pair Sum Less Than K"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/two-sum-less-than-k",
+      "title": "two sum less than k"
+    }
+  ],
+  "L2-046": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/backspace-string-compare/",
+      "problem_id": "LC 844",
+      "title": "Backspace String Compare"
+    }
+  ],
+  "L2-047": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-mountain-in-array/",
+      "problem_id": "LC 845",
+      "title": "Longest Mountain in Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-mountain-subarray_893069",
+      "title": "Longest Mountain Subarray"
+    }
+  ],
+  "L2-048": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/number-of-subsequences-that-satisfy-the-given-sum-condition/",
+      "problem_id": "LC 1498",
+      "title": "Number of Subsequences That Satisfy the Given Sum Condition"
+    }
+  ],
+  "L2-049": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/subarrays-with-k-different-integers/",
+      "problem_id": "LC 992",
+      "title": "Subarrays with K Different Integers"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/subarrays-with-k-different-integers/1",
+      "title": "Subarrays with K Distinct Integers"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/subarrays-with-k-different-integers",
+      "title": "subarrays with k different integers"
+    }
+  ],
+  "L2-050": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/max-number-of-k-sum-pairs/",
+      "problem_id": "LC 1679",
+      "title": "Max Number of K-Sum Pairs"
+    }
+  ],
+  "L2-051": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/search-insert-position/",
+      "problem_id": "LC 35",
+      "title": "Search Insert Position"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/search-insert-position-of-k-in-a-sorted-array/1",
+      "title": "Sorted Insert Position"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/algorithm-to-find-best-insert-position-in-sorted-array_839813",
+      "title": "Search Insert Position"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/search-insert-position",
+      "title": "search insert position"
+    }
+  ],
+  "L2-052": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/",
+      "problem_id": "LC 34",
+      "title": "Find First and Last Position of Element in Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/first-and-last-occurrences-of-x3116/1",
+      "title": "First and Last in Sorted"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/first-and-last-position-of-an-element-in-sorted-array_839724",
+      "title": "Find First and Last Position of Element in Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/first-and-last-occurrence",
+      "title": "first and last occurrence"
+    }
+  ],
+  "L2-053": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+      "problem_id": "LC 33",
+      "title": "Search in Rotated Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/search-in-a-rotated-array4618/1",
+      "title": "Search in Rotated Sorted Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/search-in-rotated-sorted-array_1082554",
+      "title": "Search In Rotated Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/search-in-rotated-sorted-array-i",
+      "title": "search in rotated sorted array i"
+    }
+  ],
+  "L2-054": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+      "problem_id": "LC 153",
+      "title": "Find Minimum in Rotated Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/minimum-element-in-a-sorted-and-rotated-array3611/1",
+      "title": "Sorted and Rotated Minimum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/rotated-array_1093219",
+      "title": "Find Minimum in Rotated Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-minimum-in-rotated-sorted-array",
+      "title": "find minimum in rotated sorted array"
+    }
+  ],
+  "L2-055": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-peak-element/",
+      "problem_id": "LC 162",
+      "title": "Find Peak Element"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/peak-element/1",
+      "title": "Peak in Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/find-peak-element_1081482",
+      "title": "Find Peak Element"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-peak-element",
+      "title": "find peak element"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/FINDPEAK",
+      "problem_id": "FINDPEAK",
+      "title": "Find Peak Element"
+    }
+  ],
+  "L2-056": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/search-a-2d-matrix/",
+      "problem_id": "LC 74",
+      "title": "Search a 2D Matrix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/search-in-a-matrix-1587115621/1",
+      "title": "Search in Sorted Matrix"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/search-in-a-2d-matrix_980531",
+      "title": "Search In A 2D Matrix"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/search-in-2d-matrix",
+      "title": "search in 2d matrix"
+    }
+  ],
+  "L2-057": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/single-element-in-a-sorted-array/",
+      "problem_id": "LC 540",
+      "title": "Single Element in a Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-the-element-that-appears-once-in-sorted-array0624/1",
+      "title": "Single Among Doubles in a Sorted Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/unique-element-in-sorted-array_1112654",
+      "title": "Single Element in a Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/single-element-in-sorted-array",
+      "title": "single element in sorted array"
+    }
+  ],
+  "L2-058": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-k-closest-elements/",
+      "problem_id": "LC 658",
+      "title": "Find K Closest Elements"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/find-k-closest-elements_1263702",
+      "title": "Find K Closest Elements"
+    }
+  ],
+  "L2-059": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/kth-missing-positive-number/",
+      "problem_id": "LC 1539",
+      "title": "Kth Missing Positive Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/kth-missing-positive-number-in-a-sorted-array/1",
+      "title": "Kth Missing Positive in Sorted"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/kth-missing-element_893215",
+      "title": "Kth Missing Positive Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/kth-missing-positive-number",
+      "title": "kth missing positive number"
+    }
+  ],
+  "L2-060": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-perfect-square/",
+      "problem_id": "LC 367",
+      "title": "Valid Perfect Square"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/valid-perfect-square_1082552",
+      "title": "Valid Perfect Square"
+    }
+  ],
+  "L2-061": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/median-of-two-sorted-arrays/",
+      "problem_id": "LC 4",
+      "title": "Median of Two Sorted Arrays"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/median-of-2-sorted-arrays-of-different-sizes/1",
+      "title": "Median of 2 Sorted Arrays of Different Sizes"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/median-of-two-sorted-arrays_985294",
+      "title": "Median of two sorted arrays"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/median-of-2-sorted-arrays",
+      "title": "median of 2 sorted arrays"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/MTSA",
+      "problem_id": "MTSA",
+      "title": "Median of Two Sorted Arrays"
+    }
+  ],
+  "L2-062": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/koko-eating-bananas/",
+      "problem_id": "LC 875",
+      "title": "Koko Eating Bananas"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/koko-eating-bananas/1",
+      "title": "Koko Eating Bananas"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/minimum-rate-to-eat-bananas_7449064",
+      "title": "Koko Eating Bananas"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/koko-eating-bananas",
+      "title": "koko eating bananas"
+    }
+  ],
+  "L2-063": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/",
+      "problem_id": "LC 1011",
+      "title": "Capacity To Ship Packages Within D Days"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/capacity-to-ship-packages-within-d-days/1",
+      "title": "Capacity To Ship Packages Within d Days"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/capacity-to-ship-packages-within-d-days_1229379",
+      "title": "Capacity To Ship Packages Within D Days"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/capacity-to-ship-packages-within-d-days",
+      "title": "capacity to ship packages within d days"
+    }
+  ],
+  "L2-064": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-number-of-days-to-make-m-bouquets/",
+      "problem_id": "LC 1482",
+      "title": "Minimum Number of Days to Make m Bouquets"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/minimum-days-to-make-m-bouquets/1",
+      "title": "Minimum Days to Make m Bouquets"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/rose-garden_2248080",
+      "title": "Rose Garden"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/minimum-days-to-make-m-bouquets",
+      "title": "minimum days to make m bouquets"
+    }
+  ],
+  "L2-065": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-the-smallest-divisor-given-a-threshold/",
+      "problem_id": "LC 1283",
+      "title": "Find the Smallest Divisor Given a Threshold"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/smallest-divisor/1",
+      "title": "Smallest Divisor"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/smallest-divisor-with-the-given-limit_1755882",
+      "title": "Smallest divisor"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-the-smallest-divisor",
+      "title": "find the smallest divisor"
+    }
+  ],
+  "L2-066": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/split-array-largest-sum/",
+      "problem_id": "LC 410",
+      "title": "Split Array Largest Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/split-array-largest-sum--141634/1",
+      "title": "Split Array Largest Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/split-the-given-array-into-k-sub-arrays_1215015",
+      "title": "Split Array Largest Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/split-array---largest-sum",
+      "title": "split array   largest sum"
+    }
+  ],
+  "L2-067": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/magnetic-force-between-two-balls/",
+      "problem_id": "LC 1552",
+      "title": "Magnetic Force Between Two Balls"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/aggressive-cows/1",
+      "title": "Aggressive Cows"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/aggressive-cows_1082559",
+      "title": "Aggressive Cows"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/aggressive-cows",
+      "title": "aggressive cows"
+    }
+  ],
+  "L2-068": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-candies-allocated-to-k-children/",
+      "problem_id": "LC 2226",
+      "title": "Maximum Candies Allocated to K Children"
+    }
+  ],
+  "L2-069": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-time-to-complete-trips/",
+      "problem_id": "LC 2187",
+      "title": "Minimum Time to Complete Trips"
+    }
+  ],
+  "L2-070": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/",
+      "problem_id": "LC 378",
+      "title": "Kth Smallest Element in a Sorted Matrix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/kth-element-in-matrix/1",
+      "title": "Kth Smallest in Matrix"
+    }
+  ],
+  "L2-071": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-the-duplicate-number/",
+      "problem_id": "LC 287",
+      "title": "Find the Duplicate Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-the-duplicate-number",
+      "title": "find the duplicate number"
+    }
+  ],
+  "L2-072": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-smallest-letter-greater-than-target/",
+      "problem_id": "LC 744",
+      "title": "Find Smallest Letter Greater Than Target"
+    }
+  ],
+  "L2-073": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/special-array-with-x-elements-greater-than-or-equal-x/",
+      "problem_id": "LC 1608",
+      "title": "Special Array With X Elements Greater Than or Equal X"
+    }
+  ],
+  "L2-074": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/heaters/",
+      "problem_id": "LC 475",
+      "title": "Heaters"
+    }
+  ],
+  "L2-075": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-speed-to-arrive-on-time/",
+      "problem_id": "LC 1870",
+      "title": "Minimum Speed to Arrive on Time"
+    }
+  ],
+  "L2-076": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sort-array-by-increasing-frequency/",
+      "problem_id": "LC 1636",
+      "title": "Sort Array by Increasing Frequency"
+    }
+  ],
+  "L2-077": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sort-characters-by-frequency/",
+      "problem_id": "LC 451",
+      "title": "Sort Characters By Frequency"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/sorting-characters-by-frequency_1263699",
+      "title": "Sorting Characters By Frequency"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sort-characters-by-frequency",
+      "title": "sort characters by frequency"
+    }
+  ],
+  "L2-078": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/largest-number/",
+      "problem_id": "LC 179",
+      "title": "Largest Number"
+    }
+  ],
+  "L2-079": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/relative-sort-array/",
+      "problem_id": "LC 1122",
+      "title": "Relative Sort Array"
+    }
+  ],
+  "L2-080": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sort-integers-by-the-number-of-1-bits/",
+      "problem_id": "LC 1356",
+      "title": "Sort Integers by The Number of 1 Bits"
+    }
+  ],
+  "L2-081": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/custom-sort-string/",
+      "problem_id": "LC 791",
+      "title": "Custom Sort String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/specific-order_1102295",
+      "title": "Custom Sort String"
+    }
+  ],
+  "L2-082": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+      "problem_id": "LC 215",
+      "title": "Kth Largest Element in an Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/kth-largest-element5034/1",
+      "title": "Kth Largest"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/kth-largest-element-in-the-unsorted-array_893030",
+      "title": "Kth largest element in the unsorted array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/k-th-largest-element-in-an-array",
+      "title": "k th largest element in an array"
+    }
+  ],
+  "L2-083": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-absolute-difference/",
+      "problem_id": "LC 1200",
+      "title": "Minimum Absolute Difference"
+    }
+  ],
+  "L2-084": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/height-checker/",
+      "problem_id": "LC 1051",
+      "title": "Height Checker"
+    }
+  ],
+  "L2-085": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/intersection-of-two-arrays-ii/",
+      "problem_id": "LC 350",
+      "title": "Intersection of Two Arrays II"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/array-intersection_625161",
+      "title": "Intersection of Two Arrays II"
+    }
+  ],
+  "L2-086": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/h-index/",
+      "problem_id": "LC 274",
+      "title": "H-Index"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-h-index--165609/1",
+      "title": "H-Index of Researcher"
+    }
+  ],
+  "L2-087": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/meeting-rooms/",
+      "problem_id": "LC 252",
+      "title": "Meeting Rooms",
+      "premium": true
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/attend-all-meetings/1",
+      "title": "Meeting Rooms"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/meeting-rooms",
+      "title": "meeting rooms"
+    }
+  ],
+  "L2-088": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/largest-perimeter-triangle/",
+      "problem_id": "LC 976",
+      "title": "Largest Perimeter Triangle"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/triangle-with-the-largest-perimeter_1463974",
+      "title": "Triangle with the largest perimeter"
+    }
+  ],
+  "L2-089": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/assign-cookies/",
+      "problem_id": "LC 455",
+      "title": "Assign Cookies"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/assign-cookies/1",
+      "title": "Assign Cookies"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/assign-cookies",
+      "title": "assign cookies"
+    }
+  ],
+  "L2-090": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/lemonade-change/",
+      "problem_id": "LC 860",
+      "title": "Lemonade Change"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/lemonade-change",
+      "title": "lemonade change"
+    }
+  ],
+  "L2-091": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-units-on-a-truck/",
+      "problem_id": "LC 1710",
+      "title": "Maximum Units on a Truck"
+    }
+  ],
+  "L2-092": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/jump-game/",
+      "problem_id": "LC 55",
+      "title": "Jump Game"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/jump-game/1",
+      "title": "Reaching End with Jumps"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/jump-game_6212556",
+      "title": "JUMP GAME"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/jump-game---i",
+      "title": "jump game   i"
+    }
+  ],
+  "L2-093": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/jump-game-ii/",
+      "problem_id": "LC 45",
+      "title": "Jump Game II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/minimum-number-of-jumps-1587115620/1",
+      "title": "Minimum Jumps"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/jump-game_893178",
+      "title": "Jump Game"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/jump-game-ii",
+      "title": "jump game ii"
+    }
+  ],
+  "L2-094": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/gas-station/",
+      "problem_id": "LC 134",
+      "title": "Gas Station"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/circular-tour-1587115620/1",
+      "title": "Gas Station"
+    }
+  ],
+  "L2-095": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/non-decreasing-array/",
+      "problem_id": "LC 665",
+      "title": "Non-decreasing Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/non-decreasing-array_699920",
+      "title": "Non-Decreasing Array"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/NONDEARR",
+      "problem_id": "NONDEARR",
+      "title": "Non-Decreasing Array"
+    }
+  ],
+  "L2-096": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/partition-labels/",
+      "problem_id": "LC 763",
+      "title": "Partition Labels"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/partition-labels_1233437",
+      "title": "Partition Labels"
+    }
+  ],
+  "L2-097": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/two-city-scheduling/",
+      "problem_id": "LC 1029",
+      "title": "Two City Scheduling"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/two-city-scheduling_1386555",
+      "title": "Two City Scheduling"
+    }
+  ],
+  "L2-098": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/candy/",
+      "problem_id": "LC 135",
+      "title": "Candy"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/candy/1",
+      "title": "Minimum Candy Distribution"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/candy",
+      "title": "candy"
+    }
+  ],
+  "L2-099": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/task-scheduler/",
+      "problem_id": "LC 621",
+      "title": "Task Scheduler"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/task-scheduler/1",
+      "title": "Geek's Task Schedule"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/task-scheduler_1070424",
+      "title": "Task Scheduler"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/task-scheduler",
+      "title": "task scheduler"
+    }
+  ],
+  "L2-100": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/increasing-triplet-subsequence/",
+      "problem_id": "LC 334",
+      "title": "Increasing Triplet Subsequence"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/ninja-s-game_1264945",
+      "title": "Increasing Triplet Subsequence"
+    }
+  ]
+}

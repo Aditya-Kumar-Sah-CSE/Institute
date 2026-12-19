@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor, getOptionalAdminClient } from '@/features/code-arena/server';
+import { enrichProblemWithExternalLinks } from '@/features/code-arena/utils/externalLinksServer';
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -75,17 +76,18 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       hideExplanation = Array.isArray(activeLinks) && activeLinks.length > 0;
     }
 
+    const enrichedProblem = enrichProblemWithExternalLinks(problem);
     const normalizedData = {
-      ...problem,
-      explanation: hideExplanation ? null : problem.explanation,
-      follow_up: hideExplanation ? null : problem.follow_up,
-      statement: problem.description,
-      inputDescription: problem.input_format,
-      outputDescription: problem.output_format,
-      constraints: problem.constraints,
-      sourceUrl: problem.external_url,
-      platform: problem.source_type || problem.external_platform || 'INTERNAL',
-      externalProblemId: problem.external_problem_id,
+      ...enrichedProblem,
+      explanation: hideExplanation ? null : enrichedProblem.explanation,
+      follow_up: hideExplanation ? null : enrichedProblem.follow_up,
+      statement: enrichedProblem.description,
+      inputDescription: enrichedProblem.input_format,
+      outputDescription: enrichedProblem.output_format,
+      constraints: enrichedProblem.constraints,
+      sourceUrl: enrichedProblem.external_url,
+      platform: enrichedProblem.source_type || enrichedProblem.external_platform || 'INTERNAL',
+      externalProblemId: enrichedProblem.external_problem_id,
       examples,
       testCases: safeTestCases,
       constraintTestCase,

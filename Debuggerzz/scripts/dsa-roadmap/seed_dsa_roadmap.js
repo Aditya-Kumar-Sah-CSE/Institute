@@ -856,6 +856,13 @@ async function run() {
     const tcs = Array.isArray(prob.test_cases) ? prob.test_cases : [];
     const lastTc = tcs[tcs.length - 1];
 
+    const extLinks = Array.isArray(prob.external_links) ? prob.external_links : [];
+    const primaryExtUrl =
+      extLinks.find((l) => l.platform === 'leetcode' && !l.premium)?.url ||
+      extLinks.find((l) => !l.premium)?.url ||
+      extLinks[0]?.url ||
+      null;
+
     const problemPayload = {
       title: `${padNum}. ${prob.title}`,
       slug: codeSlug,
@@ -871,6 +878,7 @@ async function run() {
       source_type: 'INTERNAL',
       external_platform: null,
       external_problem_id: prob.id,
+      external_url: primaryExtUrl,
       is_published: true,
       created_by: CREATOR_USER_ID,
       starter_code: mapSignatureForStarter(prob, sig),
@@ -898,6 +906,7 @@ async function run() {
         group_topic: prob.topic,
         question_number: prob.globalNum,
         company_tags: prob.company_tags || [],
+        external_links: extLinks,
         optimal_worst_case_time: prob.optimized?.time || '',
         optimal_auxiliary_space: prob.optimized?.space || '',
         edge_cases: Array.isArray(prob.edge_cases) ? prob.edge_cases.join(' | ') : '',

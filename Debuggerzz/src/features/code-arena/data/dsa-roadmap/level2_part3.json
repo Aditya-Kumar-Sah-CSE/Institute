@@ -155,6 +155,33 @@
         "Target smaller than all",
         "Target larger than all",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/search-insert-position/",
+          "problem_id": "LC 35",
+          "title": "Search Insert Position"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/search-insert-position-of-k-in-a-sorted-array/1",
+          "title": "Sorted Insert Position"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/algorithm-to-find-best-insert-position-in-sorted-array_839813",
+          "title": "Search Insert Position"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/search-insert-position",
+          "title": "search insert position"
+        }
       ]
     },
     {
@@ -213,6 +240,33 @@
         "Target absent",
         "All elements equal target",
         "Single occurrence"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/",
+          "problem_id": "LC 34",
+          "title": "Find First and Last Position of Element in Sorted Array"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/first-and-last-occurrences-of-x3116/1",
+          "title": "First and Last in Sorted"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/first-and-last-position-of-an-element-in-sorted-array_839724",
+          "title": "Find First and Last Position of Element in Sorted Array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/first-and-last-occurrence",
+          "title": "first and last occurrence"
+        }
       ]
     },
     {
@@ -274,6 +328,33 @@
         "Not rotated",
         "Single element",
         "Target at pivot"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+          "problem_id": "LC 33",
+          "title": "Search in Rotated Sorted Array"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/search-in-a-rotated-array4618/1",
+          "title": "Search in Rotated Sorted Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/search-in-rotated-sorted-array_1082554",
+          "title": "Search In Rotated Sorted Array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/search-in-rotated-sorted-array-i",
+          "title": "search in rotated sorted array i"
+        }
       ]
     },
     {
@@ -332,6 +413,33 @@
         "Not rotated",
         "Rotated by n - 1",
         "Two elements"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-minimum-in-rotated-sorted-array/",
+          "problem_id": "LC 153",
+          "title": "Find Minimum in Rotated Sorted Array"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/minimum-element-in-a-sorted-and-rotated-array3611/1",
+          "title": "Sorted and Rotated Minimum"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/rotated-array_1093219",
+          "title": "Find Minimum in Rotated Sorted Array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/find-minimum-in-rotated-sorted-array",
+          "title": "find minimum in rotated sorted array"
+        }
       ]
     },
     {
@@ -390,6 +498,40 @@
         "Strictly increasing",
         "Strictly decreasing",
         "Peak at ends"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-peak-element/",
+          "problem_id": "LC 162",
+          "title": "Find Peak Element"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/peak-element/1",
+          "title": "Peak in Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/find-peak-element_1081482",
+          "title": "Find Peak Element"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/find-peak-element",
+          "title": "find peak element"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/FINDPEAK",
+          "problem_id": "FINDPEAK",
+          "title": "Find Peak Element"
+        }
       ]
     },
     {
@@ -447,6 +589,33 @@
         "Single row",
         "Single column",
         "Target absent"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/search-a-2d-matrix/",
+          "problem_id": "LC 74",
+          "title": "Search a 2D Matrix"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/search-in-a-matrix-1587115621/1",
+          "title": "Search in Sorted Matrix"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/search-in-a-2d-matrix_980531",
+          "title": "Search In A 2D Matrix"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/search-in-2d-matrix",
+          "title": "search in 2d matrix"
+        }
       ]
     },
     {
@@ -503,6 +672,33 @@
         "Single element at start",
         "Single element at end",
         "n = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/single-element-in-a-sorted-array/",
+          "problem_id": "LC 540",
+          "title": "Single Element in a Sorted Array"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/find-the-element-that-appears-once-in-sorted-array0624/1",
+          "title": "Single Among Doubles in a Sorted Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/unique-element-in-sorted-array_1112654",
+          "title": "Single Element in a Sorted Array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/single-element-in-sorted-array",
+          "title": "single element in sorted array"
+        }
       ]
     },
     {
@@ -560,6 +756,21 @@
         "x smaller than all",
         "x larger than all",
         "Ties"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-k-closest-elements/",
+          "problem_id": "LC 658",
+          "title": "Find K Closest Elements"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/find-k-closest-elements_1263702",
+          "title": "Find K Closest Elements"
+        }
       ]
     },
     {
@@ -618,6 +829,33 @@
         "k before first element",
         "k after last element",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/kth-missing-positive-number/",
+          "problem_id": "LC 1539",
+          "title": "Kth Missing Positive Number"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/kth-missing-positive-number-in-a-sorted-array/1",
+          "title": "Kth Missing Positive in Sorted"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/kth-missing-element_893215",
+          "title": "Kth Missing Positive Number"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/kth-missing-positive-number",
+          "title": "kth missing positive number"
+        }
       ]
     },
     {
@@ -672,6 +910,21 @@
         "num = 1",
         "Large non-square",
         "Large square (2147395600)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/valid-perfect-square/",
+          "problem_id": "LC 367",
+          "title": "Valid Perfect Square"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/valid-perfect-square_1082552",
+          "title": "Valid Perfect Square"
+        }
       ]
     },
     {
@@ -731,6 +984,40 @@
         "One array empty",
         "Disjoint ranges",
         "Even and odd total length"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/median-of-two-sorted-arrays/",
+          "problem_id": "LC 4",
+          "title": "Median of Two Sorted Arrays"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/median-of-2-sorted-arrays-of-different-sizes/1",
+          "title": "Median of 2 Sorted Arrays of Different Sizes"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/median-of-two-sorted-arrays_985294",
+          "title": "Median of two sorted arrays"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/median-of-2-sorted-arrays",
+          "title": "median of 2 sorted arrays"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/MTSA",
+          "problem_id": "MTSA",
+          "title": "Median of Two Sorted Arrays"
+        }
       ]
     },
     {
@@ -790,6 +1077,33 @@
         "h = number of piles",
         "Single pile",
         "Huge piles (ceil with long long)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/koko-eating-bananas/",
+          "problem_id": "LC 875",
+          "title": "Koko Eating Bananas"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/koko-eating-bananas/1",
+          "title": "Koko Eating Bananas"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/minimum-rate-to-eat-bananas_7449064",
+          "title": "Koko Eating Bananas"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/koko-eating-bananas",
+          "title": "koko eating bananas"
+        }
       ]
     },
     {
@@ -848,6 +1162,33 @@
         "D = 1",
         "D = n",
         "One heavy package"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/capacity-to-ship-packages-within-d-days/",
+          "problem_id": "LC 1011",
+          "title": "Capacity To Ship Packages Within D Days"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/capacity-to-ship-packages-within-d-days/1",
+          "title": "Capacity To Ship Packages Within d Days"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/capacity-to-ship-packages-within-d-days_1229379",
+          "title": "Capacity To Ship Packages Within D Days"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/capacity-to-ship-packages-within-d-days",
+          "title": "capacity to ship packages within d days"
+        }
       ]
     },
     {
@@ -906,6 +1247,33 @@
         "m * k > n",
         "k = 1",
         "All flowers bloom same day"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/minimum-number-of-days-to-make-m-bouquets/",
+          "problem_id": "LC 1482",
+          "title": "Minimum Number of Days to Make m Bouquets"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/minimum-days-to-make-m-bouquets/1",
+          "title": "Minimum Days to Make m Bouquets"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/rose-garden_2248080",
+          "title": "Rose Garden"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/minimum-days-to-make-m-bouquets",
+          "title": "minimum days to make m bouquets"
+        }
       ]
     },
     {
@@ -963,6 +1331,33 @@
         "Threshold = n",
         "Single element",
         "Large values"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-the-smallest-divisor-given-a-threshold/",
+          "problem_id": "LC 1283",
+          "title": "Find the Smallest Divisor Given a Threshold"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/smallest-divisor/1",
+          "title": "Smallest Divisor"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/smallest-divisor-with-the-given-limit_1755882",
+          "title": "Smallest divisor"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/find-the-smallest-divisor",
+          "title": "find the smallest divisor"
+        }
       ]
     },
     {
@@ -1021,6 +1416,33 @@
         "k = 1",
         "k = n",
         "Zeros in array"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/split-array-largest-sum/",
+          "problem_id": "LC 410",
+          "title": "Split Array Largest Sum"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/split-array-largest-sum--141634/1",
+          "title": "Split Array Largest Sum"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/split-the-given-array-into-k-sub-arrays_1215015",
+          "title": "Split Array Largest Sum"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/split-array---largest-sum",
+          "title": "split array   largest sum"
+        }
       ]
     },
     {
@@ -1079,6 +1501,33 @@
         "m = 2",
         "m = n",
         "Unsorted input"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/magnetic-force-between-two-balls/",
+          "problem_id": "LC 1552",
+          "title": "Magnetic Force Between Two Balls"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/aggressive-cows/1",
+          "title": "Aggressive Cows"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/aggressive-cows_1082559",
+          "title": "Aggressive Cows"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/aggressive-cows",
+          "title": "aggressive cows"
+        }
       ]
     },
     {
@@ -1135,6 +1584,15 @@
         "Answer 0",
         "k = 1",
         "Huge k (long long)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-candies-allocated-to-k-children/",
+          "problem_id": "LC 2226",
+          "title": "Maximum Candies Allocated to K Children"
+        }
       ]
     },
     {
@@ -1190,6 +1648,15 @@
         "Single bus",
         "Identical buses",
         "Large total"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/minimum-time-to-complete-trips/",
+          "problem_id": "LC 2187",
+          "title": "Minimum Time to Complete Trips"
+        }
       ]
     },
     {
@@ -1248,6 +1715,21 @@
         "k = 1",
         "k = n^2",
         "Duplicate values"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/kth-smallest-element-in-a-sorted-matrix/",
+          "problem_id": "LC 378",
+          "title": "Kth Smallest Element in a Sorted Matrix"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/kth-element-in-matrix/1",
+          "title": "Kth Smallest in Matrix"
+        }
       ]
     },
     {
@@ -1307,6 +1789,21 @@
         "Duplicate appears many times",
         "Duplicate at the ends",
         "n = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-the-duplicate-number/",
+          "problem_id": "LC 287",
+          "title": "Find the Duplicate Number"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/find-the-duplicate-number",
+          "title": "find the duplicate number"
+        }
       ]
     },
     {
@@ -1362,6 +1859,15 @@
         "Target >= last letter",
         "Target smaller than all",
         "Duplicate letters"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-smallest-letter-greater-than-target/",
+          "problem_id": "LC 744",
+          "title": "Find Smallest Letter Greater Than Target"
+        }
       ]
     },
     {
@@ -1417,6 +1923,15 @@
         "All zeros (answer -1)",
         "x = n",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/special-array-with-x-elements-greater-than-or-equal-x/",
+          "problem_id": "LC 1608",
+          "title": "Special Array With X Elements Greater Than or Equal X"
+        }
       ]
     },
     {
@@ -1472,6 +1987,15 @@
         "House at heater position",
         "Houses far left/right of all heaters",
         "Single heater"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/heaters/",
+          "problem_id": "LC 475",
+          "title": "Heaters"
+        }
       ]
     },
     {
@@ -1529,6 +2053,15 @@
         "Impossible (hour <= n - 1)",
         "Single train",
         "Huge speed needed"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/minimum-speed-to-arrive-on-time/",
+          "problem_id": "LC 1870",
+          "title": "Minimum Speed to Arrive on Time"
+        }
       ]
     }
   ]

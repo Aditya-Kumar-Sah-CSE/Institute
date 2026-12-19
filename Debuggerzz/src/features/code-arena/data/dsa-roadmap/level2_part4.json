@@ -155,6 +155,15 @@
         "All same frequency",
         "Single element",
         "Negative numbers"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/sort-array-by-increasing-frequency/",
+          "problem_id": "LC 1636",
+          "title": "Sort Array by Increasing Frequency"
+        }
       ]
     },
     {
@@ -211,6 +220,27 @@
         "All same character",
         "Case sensitivity",
         "Single character"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/sort-characters-by-frequency/",
+          "problem_id": "LC 451",
+          "title": "Sort Characters By Frequency"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/sorting-characters-by-frequency_1263699",
+          "title": "Sorting Characters By Frequency"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/sort-characters-by-frequency",
+          "title": "sort characters by frequency"
+        }
       ]
     },
     {
@@ -269,6 +299,15 @@
         "All zeros",
         "Numbers with common prefix (3, 30, 34)",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/largest-number/",
+          "problem_id": "LC 179",
+          "title": "Largest Number"
+        }
       ]
     },
     {
@@ -326,6 +365,15 @@
         "Elements not in arr2",
         "arr2 same as arr1 distinct",
         "Many duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/relative-sort-array/",
+          "problem_id": "LC 1122",
+          "title": "Relative Sort Array"
+        }
       ]
     },
     {
@@ -382,6 +430,15 @@
         "Zero",
         "Powers of two",
         "Duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/sort-integers-by-the-number-of-1-bits/",
+          "problem_id": "LC 1356",
+          "title": "Sort Integers by The Number of 1 Bits"
+        }
       ]
     },
     {
@@ -438,6 +495,21 @@
         "Characters not in order",
         "order has chars absent in s",
         "Repeated characters"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/custom-sort-string/",
+          "problem_id": "LC 791",
+          "title": "Custom Sort String"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/specific-order_1102295",
+          "title": "Custom Sort String"
+        }
       ]
     },
     {
@@ -497,6 +569,33 @@
         "k = 1 (maximum)",
         "k = n (minimum)",
         "Many duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+          "problem_id": "LC 215",
+          "title": "Kth Largest Element in an Array"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/kth-largest-element5034/1",
+          "title": "Kth Largest"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/kth-largest-element-in-the-unsorted-array_893030",
+          "title": "Kth largest element in the unsorted array"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/k-th-largest-element-in-an-array",
+          "title": "k th largest element in an array"
+        }
       ]
     },
     {
@@ -554,6 +653,15 @@
         "n = 2",
         "All pairs same diff",
         "Negative numbers"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/minimum-absolute-difference/",
+          "problem_id": "LC 1200",
+          "title": "Minimum Absolute Difference"
+        }
       ]
     },
     {
@@ -610,6 +718,15 @@
         "Already sorted",
         "All same",
         "Reverse sorted"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/height-checker/",
+          "problem_id": "LC 1051",
+          "title": "Height Checker"
+        }
       ]
     },
     {
@@ -666,6 +783,21 @@
         "No common",
         "Many duplicates",
         "One array much larger"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/intersection-of-two-arrays-ii/",
+          "problem_id": "LC 350",
+          "title": "Intersection of Two Arrays II"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/array-intersection_625161",
+          "title": "Intersection of Two Arrays II"
+        }
       ]
     },
     {
@@ -722,6 +854,21 @@
         "All zeros",
         "All large citations",
         "Single paper"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/h-index/",
+          "problem_id": "LC 274",
+          "title": "H-Index"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/find-h-index--165609/1",
+          "title": "H-Index of Researcher"
+        }
       ]
     },
     {
@@ -779,6 +926,28 @@
         "Empty list",
         "Touching intervals",
         "Identical intervals"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/meeting-rooms/",
+          "problem_id": "LC 252",
+          "title": "Meeting Rooms",
+          "premium": true
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/attend-all-meetings/1",
+          "title": "Meeting Rooms"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/meeting-rooms",
+          "title": "meeting rooms"
+        }
       ]
     },
     {
@@ -835,6 +1004,21 @@
         "No valid triangle",
         "All equal",
         "Degenerate (a + b == c)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/largest-perimeter-triangle/",
+          "problem_id": "LC 976",
+          "title": "Largest Perimeter Triangle"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/triangle-with-the-largest-perimeter_1463974",
+          "title": "Triangle with the largest perimeter"
+        }
       ]
     },
     {
@@ -891,6 +1075,27 @@
         "No cookies",
         "All cookies too small",
         "More cookies than children"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/assign-cookies/",
+          "problem_id": "LC 455",
+          "title": "Assign Cookies"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/assign-cookies/1",
+          "title": "Assign Cookies"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/assign-cookies",
+          "title": "assign cookies"
+        }
       ]
     },
     {
@@ -947,6 +1152,21 @@
         "First customer pays $10 or $20",
         "Only $5 bills",
         "Many $20 bills"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/lemonade-change/",
+          "problem_id": "LC 860",
+          "title": "Lemonade Change"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/lemonade-change",
+          "title": "lemonade change"
+        }
       ]
     },
     {
@@ -1004,6 +1224,15 @@
         "Truck bigger than all boxes",
         "truckSize = 1",
         "Equal units"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-units-on-a-truck/",
+          "problem_id": "LC 1710",
+          "title": "Maximum Units on a Truck"
+        }
       ]
     },
     {
@@ -1064,6 +1293,33 @@
         "n = 1",
         "Zero blocking in the middle",
         "Large jumps"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/jump-game/",
+          "problem_id": "LC 55",
+          "title": "Jump Game"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/jump-game/1",
+          "title": "Reaching End with Jumps"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/jump-game_6212556",
+          "title": "JUMP GAME"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/jump-game---i",
+          "title": "jump game   i"
+        }
       ]
     },
     {
@@ -1123,6 +1379,33 @@
         "n = 1",
         "All ones",
         "Single big jump"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/jump-game-ii/",
+          "problem_id": "LC 45",
+          "title": "Jump Game II"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/minimum-number-of-jumps-1587115620/1",
+          "title": "Minimum Jumps"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/jump-game_893178",
+          "title": "Jump Game"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/jump-game-ii",
+          "title": "jump game ii"
+        }
       ]
     },
     {
@@ -1180,6 +1463,21 @@
         "Total gas < total cost",
         "n = 1",
         "Start at index 0"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/gas-station/",
+          "problem_id": "LC 134",
+          "title": "Gas Station"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/circular-tour-1587115620/1",
+          "title": "Gas Station"
+        }
       ]
     },
     {
@@ -1236,6 +1534,28 @@
         "Violation at start",
         "Violation at end",
         "Two separate violations"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/non-decreasing-array/",
+          "problem_id": "LC 665",
+          "title": "Non-decreasing Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/non-decreasing-array_699920",
+          "title": "Non-Decreasing Array"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/NONDEARR",
+          "problem_id": "NONDEARR",
+          "title": "Non-Decreasing Array"
+        }
       ]
     },
     {
@@ -1293,6 +1613,21 @@
         "Single part",
         "All distinct letters",
         "Single character"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/partition-labels/",
+          "problem_id": "LC 763",
+          "title": "Partition Labels"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/partition-labels_1233437",
+          "title": "Partition Labels"
+        }
       ]
     },
     {
@@ -1350,6 +1685,21 @@
         "n = 1",
         "All equal costs",
         "One city much cheaper"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/two-city-scheduling/",
+          "problem_id": "LC 1029",
+          "title": "Two City Scheduling"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/two-city-scheduling_1386555",
+          "title": "Two City Scheduling"
+        }
       ]
     },
     {
@@ -1408,6 +1758,27 @@
         "All equal ratings",
         "Strictly increasing",
         "Valley/peak shapes"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/candy/",
+          "problem_id": "LC 135",
+          "title": "Candy"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/candy/1",
+          "title": "Minimum Candy Distribution"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/candy",
+          "title": "candy"
+        }
       ]
     },
     {
@@ -1465,6 +1836,33 @@
         "n = 0",
         "Single task type",
         "Many distinct tasks (no idle)"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/task-scheduler/",
+          "problem_id": "LC 621",
+          "title": "Task Scheduler"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/task-scheduler/1",
+          "title": "Geek's Task Schedule"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/task-scheduler_1070424",
+          "title": "Task Scheduler"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/task-scheduler",
+          "title": "task scheduler"
+        }
       ]
     },
     {
@@ -1521,6 +1919,21 @@
         "Equal elements",
         "n < 3",
         "Triplet with large gaps"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/increasing-triplet-subsequence/",
+          "problem_id": "LC 334",
+          "title": "Increasing Triplet Subsequence"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/ninja-s-game_1264945",
+          "title": "Increasing Triplet Subsequence"
+        }
       ]
     }
   ],

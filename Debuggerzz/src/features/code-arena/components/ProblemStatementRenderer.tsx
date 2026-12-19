@@ -28,6 +28,8 @@ import {
   Search
 } from 'lucide-react';
 import Modal from '@/components/ui/Modal';
+import PlatformLinkIcons from './PlatformLinkIcons';
+import { getProblemExternalLinks } from '../utils/externalLinks';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -1371,28 +1373,44 @@ export default function ProblemStatementRenderer({
             </div>
           )}
 
-          {/* Secondary External Link (suppressed during live competitive battle) */}
-          {!isCompetitiveLocked && officialUrl && (
-            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
-              <a
-                href={officialUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{
-                  display: 'inline-flex',
-                  alignItems: 'center',
-                  gap: '4px',
-                  fontSize: '12px',
-                  color: 'var(--neon-cyan)',
-                  textDecoration: 'none',
-                  transition: 'opacity 0.15s ease',
-                }}
-                aria-label={`View original problem on ${platformName}`}
-              >
-                View original problem on {platformName} <ExternalLink size={13} />
-              </a>
-            </div>
-          )}
+          {/* Secondary External Links (suppressed during live competitive battle) */}
+          {!isCompetitiveLocked && (() => {
+            const extLinks = getProblemExternalLinks(problem);
+            if (extLinks.length > 0) {
+              return (
+                <div style={{ marginTop: '6px' }}>
+                  <PlatformLinkIcons
+                    links={extLinks}
+                    size="md"
+                    showProblemId
+                    prefixLabel="Also on:"
+                  />
+                </div>
+              );
+            }
+            if (!officialUrl) return null;
+            return (
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: '4px' }}>
+                <a
+                  href={officialUrl}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  style={{
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: '4px',
+                    fontSize: '12px',
+                    color: 'var(--neon-cyan)',
+                    textDecoration: 'none',
+                    transition: 'opacity 0.15s ease',
+                  }}
+                  aria-label={`View original problem on ${platformName}`}
+                >
+                  View original problem on {platformName} <ExternalLink size={13} />
+                </a>
+              </div>
+            );
+          })()}
         </div>
       </div>
 

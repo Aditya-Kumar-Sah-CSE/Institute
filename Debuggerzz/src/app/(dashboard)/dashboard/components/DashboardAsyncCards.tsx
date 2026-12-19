@@ -81,9 +81,13 @@ export async function AsyncDashboardSheetsCard({
 
 export async function DashboardGoalSection({ userId }: { userId: string }) {
   const supabase = await createClient();
-  const todayStr = new Date().toISOString().split('T')[0];
+  const endDate = new Date();
+  const todayStr = endDate.toISOString().split('T')[0];
+  const startDate = new Date(endDate);
+  startDate.setDate(endDate.getDate() - 29);
+  const start30Str = startDate.toISOString().split('T')[0];
 
-  const [goalRes, routinesRes, completionsRes, activeSessionRes] = await Promise.all([
+  const [goalRes, routinesRes, completions30Res, activeSessionRes] = await Promise.all([
     supabase
       .from('student_goals')
       .select('*')
@@ -99,9 +103,9 @@ export async function DashboardGoalSection({ userId }: { userId: string }) {
       .order('sort_order', { ascending: true }),
     supabase
       .from('daily_routine_completions')
-      .select('*')
+      .select('id, task_id, task_name, completed_date, status')
       .eq('user_id', userId)
-      .eq('completed_date', todayStr),
+      .gte('completed_date', start30Str),
     supabase
       .from('goal_sessions')
       .select('*, student_goals(goal_text)')
@@ -111,6 +115,26 @@ export async function DashboardGoalSection({ userId }: { userId: string }) {
       .limit(1),
   ]);
 
+  const allRows = completions30Res.data || [];
+  const todayCompletions = allRows.filter(
+    (r: any) => String(r.completed_date || '').slice(0, 10) === todayStr
+  );
+
+  const countsByDate = new Map<string, number>();
+  for (const row of allRows) {
+    if ((row as any).status !== 'completed') continue;
+    const d = String((row as any).completed_date || '').slice(0, 10);
+    if (d) countsByDate.set(d, (countsByDate.get(d) || 0) + 1);
+  }
+
+  const initialHistoryDays: { date: string; count: number }[] = [];
+  for (let i = 0; i < 30; i++) {
+    const cur = new Date(startDate);
+    cur.setDate(startDate.getDate() + i);
+    const key = cur.toISOString().split('T')[0];
+    initialHistoryDays.push({ date: key, count: countsByDate.get(key) || 0 });
+  }
+
   const activeSession =
     activeSessionRes.data && activeSessionRes.data.length > 0 ? activeSessionRes.data[0] : null;
 
@@ -118,7 +142,8 @@ export async function DashboardGoalSection({ userId }: { userId: string }) {
     <AddGoalDashboardCard
       initialGoal={goalRes.data || null}
       initialRoutines={routinesRes.data || []}
-      initialCompletions={completionsRes.data || []}
+      initialCompletions={todayCompletions}
+      initialHistoryDays={initialHistoryDays}
       initialActiveSession={activeSession}
     />
   );

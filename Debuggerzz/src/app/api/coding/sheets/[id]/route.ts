@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { canManageSheet, getCodeArenaActor } from '@/features/code-arena/server';
 import { generateUniqueSheetSlug } from '@/lib/slug-utils';
 import { invalidateSheetCache } from '@/lib/sheet-cache';
+import { enrichProblemWithExternalLinks } from '@/features/code-arena/utils/externalLinksServer';
 import { createClient as createRawClient } from '@supabase/supabase-js';
 import {
   fetchAllAptitudeQuestions,
@@ -126,7 +127,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   // Fetch linked problems with metadata
   const { data: problemsData, error: problemsError } = await supabase
     .from('coding_sheet_problems')
-    .select('order_index, youtube_url, text_solution, coding_problems(id, title, difficulty, source_type, external_platform, external_problem_id, external_url, tags)')
+    .select('order_index, youtube_url, text_solution, coding_problems(id, title, difficulty, source_type, external_platform, external_problem_id, external_url, tags, metadata)')
     .eq('sheet_id', sheet.id)
     .order('order_index', { ascending: true });
 
@@ -134,12 +135,14 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     return NextResponse.json({ success: false, error: { message: problemsError.message } }, { status: 400 });
   }
 
-  const problems = (problemsData || []).map((p: any) => ({
-    ...p.coding_problems,
-    order_index: p.order_index,
-    youtube_url: p.youtube_url || null,
-    text_solution: p.text_solution || null,
-  }));
+  const problems = (problemsData || []).map((p: any) =>
+    enrichProblemWithExternalLinks({
+      ...p.coding_problems,
+      order_index: p.order_index,
+      youtube_url: p.youtube_url || null,
+      text_solution: p.text_solution || null,
+    })
+  );
 
   return NextResponse.json({
     success: true,

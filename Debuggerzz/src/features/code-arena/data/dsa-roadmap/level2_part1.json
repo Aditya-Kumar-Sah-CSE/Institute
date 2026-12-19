@@ -172,6 +172,14 @@
         "k = 1",
         "k = n",
         "All negative"
+      ],
+      "external_links": [
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/max-sum-subarray-of-size-k5313/1",
+          "title": "Max Sum Subarray of Size K"
+        }
       ]
     },
     {
@@ -227,6 +235,21 @@
         "k = 1",
         "k = n",
         "Negative averages"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-average-subarray-i/",
+          "problem_id": "LC 643",
+          "title": "Maximum Average Subarray I"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/maximum-average-subarray5859/1",
+          "title": "Maximum Average Subarray"
+        }
       ]
     },
     {
@@ -282,6 +305,15 @@
         "No vowels",
         "All vowels",
         "k = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-number-of-vowels-in-a-substring-of-given-length/",
+          "problem_id": "LC 1456",
+          "title": "Maximum Number of Vowels in a Substring of Given Length"
+        }
       ]
     },
     {
@@ -337,6 +369,27 @@
         "k = n",
         "k = 1",
         "Cards at ends vs middle"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-points-you-can-obtain-from-cards/",
+          "problem_id": "LC 1423",
+          "title": "Maximum Points You Can Obtain from Cards"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/maximum-point-you-can-obtain-from-cards/1",
+          "title": "Maximum point you can obtain from cards"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/maximum-points-you-can-obtain-from-cards-",
+          "title": "maximum points you can obtain from cards "
+        }
       ]
     },
     {
@@ -393,6 +446,21 @@
         "|p| > |s|",
         "Overlapping anagrams",
         "All same letters"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/find-all-anagrams-in-a-string/",
+          "problem_id": "LC 438",
+          "title": "Find All Anagrams in a String"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/find-all-anagrams_975387",
+          "title": "Find All Anagrams in a String"
+        }
       ]
     },
     {
@@ -448,6 +516,21 @@
         "s1 longer than s2",
         "Single char",
         "Match at the very end"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/permutation-in-string/",
+          "problem_id": "LC 567",
+          "title": "Permutation in String"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/permutation-in-string_985363",
+          "title": "Permutation In String"
+        }
       ]
     },
     {
@@ -504,6 +587,15 @@
         "X = n",
         "All grumpy",
         "No grumpy"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/grumpy-bookstore-owner/",
+          "problem_id": "LC 1052",
+          "title": "Grumpy Bookstore Owner"
+        }
       ]
     },
     {
@@ -562,6 +654,40 @@
         "k = n",
         "Decreasing array",
         "Increasing array"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/sliding-window-maximum/",
+          "problem_id": "LC 239",
+          "title": "Sliding Window Maximum"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/maximum-of-all-subarrays-of-size-k3101/1",
+          "title": "K Sized Subarray Maximum"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/sliding-maximum_701652",
+          "title": "Sliding Maximum"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/sliding-window-maximum",
+          "title": "sliding window maximum"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/DSA3B",
+          "problem_id": "DSA3B",
+          "title": "Sliding Window Maximum"
+        }
       ]
     },
     {
@@ -622,6 +748,33 @@
         "All unique",
         "All same",
         "Repeat outside current window"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+          "problem_id": "LC 3",
+          "title": "Longest Substring Without Repeating Characters"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/longest-distinct-characters-in-string5848/1",
+          "title": "Longest Substring with Distinct Characters"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/longest-unique-substring_630418",
+          "title": "Longest Substring Without Repeating Characters"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/longest-substring-without-repeating-characters",
+          "title": "longest substring without repeating characters"
+        }
       ]
     },
     {
@@ -679,6 +832,15 @@
         "No valid subarray",
         "Single element >= target",
         "Whole array needed"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
+          "problem_id": "LC 209",
+          "title": "Minimum Size Subarray Sum"
+        }
       ]
     },
     {
@@ -735,6 +897,28 @@
         "k = 0",
         "k >= distinct count",
         "Single char"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-substring-with-at-most-k-distinct-characters/",
+          "problem_id": "LC 340",
+          "title": "Longest Substring with At Most K Distinct Characters",
+          "premium": true
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/distinct-characters_2221410",
+          "title": "Longest Substring with At Most K Distinct Characters"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/longest-substring-with-at-most-k-distinct-characters",
+          "title": "longest substring with at most k distinct characters"
+        }
       ]
     },
     {
@@ -791,6 +975,21 @@
         "Single type",
         "Two types only",
         "All different"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/fruit-into-baskets/",
+          "problem_id": "LC 904",
+          "title": "Fruit Into Baskets"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/fruit-into-baskets",
+          "title": "fruit into baskets"
+        }
       ]
     },
     {
@@ -848,6 +1047,27 @@
         "k = 0",
         "k >= number of zeros",
         "All zeros"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/max-consecutive-ones-iii/",
+          "problem_id": "LC 1004",
+          "title": "Max Consecutive Ones III"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/maximum-consecutive-ones_892994",
+          "title": "Maximum Consecutive Ones"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/max-consecutive-ones-iii",
+          "title": "max consecutive ones iii"
+        }
       ]
     },
     {
@@ -905,6 +1125,27 @@
         "k = 0",
         "k = |s|",
         "All same letter"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
+          "problem_id": "LC 424",
+          "title": "Longest Repeating Character Replacement"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/longest-repeating-character-replacement/1",
+          "title": "Longest Repeating Character Replacement"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/longest-repeating-character-replacement",
+          "title": "longest repeating character replacement"
+        }
       ]
     },
     {
@@ -961,6 +1202,27 @@
         "k <= 1",
         "All ones",
         "Single large element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/subarray-product-less-than-k/",
+          "problem_id": "LC 713",
+          "title": "Subarray Product Less Than K"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/count-the-subarrays-having-product-less-than-k1708/1",
+          "title": "Subarrays Product Less than K"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/count-subarrays-having-product-less-than-k_1214643",
+          "title": "Count Subarrays Having Product Less Than K"
+        }
       ]
     },
     {
@@ -1017,6 +1279,21 @@
         "No odd numbers",
         "All odd",
         "k = n"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/count-number-of-nice-subarrays/",
+          "problem_id": "LC 1248",
+          "title": "Count Number of Nice Subarrays"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/count-number-of-nice-subarrays",
+          "title": "count number of nice subarrays"
+        }
       ]
     },
     {
@@ -1072,6 +1349,21 @@
         "Missing one character",
         "Repeated pattern",
         "Minimum length 3"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/number-of-substrings-containing-all-three-characters/",
+          "problem_id": "LC 1358",
+          "title": "Number of Substrings Containing All Three Characters"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/number-of-substrings-containing-all-three-characters",
+          "title": "number of substrings containing all three characters"
+        }
       ]
     },
     {
@@ -1127,6 +1419,15 @@
         "All ones",
         "All zeros",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-subarray-of-1s-after-deleting-one-element/",
+          "problem_id": "LC 1493",
+          "title": "Longest Subarray of 1's After Deleting One Element"
+        }
       ]
     },
     {
@@ -1184,6 +1485,40 @@
         "t longer than s",
         "Duplicates in t",
         "Window is the whole string"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/minimum-window-substring/",
+          "problem_id": "LC 76",
+          "title": "Minimum Window Substring"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/smallest-window-in-a-string-containing-all-the-characters-of-another-string-1587115621/1",
+          "title": "Smallest Window with All"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/min-substring_1215004",
+          "title": "Minimum Window Substring"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/minimum-window-substring-",
+          "title": "minimum window substring "
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/PREP51",
+          "problem_id": "PREP51",
+          "title": "Minimum Window Substring"
+        }
       ]
     },
     {
@@ -1243,6 +1578,33 @@
         "All negative",
         "Single element",
         "All positive"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-subarray/",
+          "problem_id": "LC 53",
+          "title": "Maximum Subarray"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/kadanes-algorithm-1587115620/1",
+          "title": "Kadane's Algorithm"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/maximum-subarray_893296",
+          "title": "Maximum subarray"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/kadane's-algorithm",
+          "title": "kadane's algorithm"
+        }
       ]
     },
     {
@@ -1300,6 +1662,33 @@
         "Contains zero",
         "Odd number of negatives",
         "Single negative"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-product-subarray/",
+          "problem_id": "LC 152",
+          "title": "Maximum Product Subarray"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/maximum-product-subarray3604/1",
+          "title": "Maximum Product Subarray"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/maximum-product-subarray_1115474",
+          "title": "Maximum Product Subarray"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/maximum-product-subarray-in-an-array",
+          "title": "maximum product subarray in an array"
+        }
       ]
     },
     {
@@ -1355,6 +1744,27 @@
         "All negative",
         "All positive",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-sum-circular-subarray/",
+          "problem_id": "LC 918",
+          "title": "Maximum Sum Circular Subarray"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/max-circular-subarray-sum-1587115620/1",
+          "title": "Max Circular Subarray Sum"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/maximum-sum-circular-subarray_1264302",
+          "title": "Maximum Sum Circular Subarray"
+        }
       ]
     },
     {
@@ -1410,6 +1820,15 @@
         "All negative",
         "All positive",
         "Alternating signs"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximum-absolute-sum-of-any-subarray/",
+          "problem_id": "LC 1749",
+          "title": "Maximum Absolute Sum of Any Subarray"
+        }
       ]
     },
     {
@@ -1465,6 +1884,15 @@
         "All equal",
         "Strictly increasing",
         "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-turbulent-subarray/",
+          "problem_id": "LC 978",
+          "title": "Longest Turbulent Subarray"
+        }
       ]
     },
     {
@@ -1521,6 +1949,33 @@
         "Strictly decreasing",
         "Strictly increasing",
         "Single day"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock-ii/",
+          "problem_id": "LC 122",
+          "title": "Best Time to Buy and Sell Stock II"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/stock-buy-and-sell2615/1",
+          "title": "Stock Buy and Sell – Multiple Transaction Allowed"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/selling-stock_630282",
+          "title": "Best Time to Buy and Sell Stock II"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/best-time-to-buy-and-sell-stock-ii",
+          "title": "best time to buy and sell stock ii"
+        }
       ]
     }
   ]
