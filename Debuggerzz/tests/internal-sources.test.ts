@@ -10,11 +10,21 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import { registerHooks } from 'node:module';
+import * as nodeModule from 'node:module';
 import { fileURLToPath } from 'node:url';
 
+type ResolveContext = { parentURL?: string };
+type ResolveNext = (specifier: string, context: ResolveContext) => unknown;
+const registerHooks = (
+  nodeModule as unknown as {
+    registerHooks?: (hooks: {
+      resolve: (specifier: string, context: ResolveContext, nextResolve: ResolveNext) => unknown;
+    }) => void;
+  }
+).registerHooks;
+
 // Allow Node's native TS runner to resolve extensionless relative TS imports (e.g. './mcq')
-registerHooks({
+registerHooks?.({
   resolve(specifier, context, nextResolve) {
     if (
       (specifier.startsWith('./') || specifier.startsWith('../')) &&
