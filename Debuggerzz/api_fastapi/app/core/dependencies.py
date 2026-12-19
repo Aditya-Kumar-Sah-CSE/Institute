@@ -78,20 +78,35 @@ def get_rate_limiter(request: Request) -> DistributedRateLimiter:
     return request.app.state.rate_limiter
 
 
-async def get_optional_user(
+async def _verify_request_token(
     request: Request,
-    verifier: SupabaseJwtVerifier = Depends(get_jwt_verifier),
+    verifier: SupabaseJwtVerifier,
 ) -> VerifiedSupabaseUser | None:
+    if hasattr(request.state, "_verified_user"):
+        return request.state._verified_user
     token = extract_bearer_or_supabase_cookie(
         request.headers.get("authorization"),
         dict(request.cookies),
     )
     if not token:
+        request.state._verified_user = None
         return None
+    import asyncio
+    verified = await asyncio.to_thread(verifier.verify_token, token)
+    request.state._verified_user = verified
+    return verified
+
+
+async def get_optional_user(
+    request: Request,
+    verifier: SupabaseJwtVerifier = Depends(get_jwt_verifier),
+) -> VerifiedSupabaseUser | None:
     try:
-        return verifier.verify_token(token)
-    except ApiError:
+        return await _verify_request_token(request, verifier)
+    except ApiError as exc:
         # Stale or expired cookies must not block public/optional routes or rate-limit keys.
+        request.state._verified_user = None
+        request.state._verified_user_error = exc
         return None
 
 
@@ -99,13 +114,13 @@ async def get_current_user(
     request: Request,
     verifier: SupabaseJwtVerifier = Depends(get_jwt_verifier),
 ) -> VerifiedSupabaseUser:
-    token = extract_bearer_or_supabase_cookie(
-        request.headers.get("authorization"),
-        dict(request.cookies),
-    )
-    if not token:
+    verified = await _verify_request_token(request, verifier)
+    if not verified:
+        cached_err = getattr(request.state, "_verified_user_error", None)
+        if cached_err is not None:
+            raise cached_err
         raise ApiError(status.HTTP_401_UNAUTHORIZED, "UNAUTHENTICATED", "Authentication required.")
-    return verifier.verify_token(token)
+    return verified
 
 
 async def get_current_profile(

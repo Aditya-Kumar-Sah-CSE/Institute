@@ -176,7 +176,7 @@ export default function SheetDetailClient({
       visibleEntities: {
         problems: visibleProblems
       },
-      availableActions: ['open_problem', 'search_youtube', 'open_latex', 'filter_problems']
+      availableActions: ['open_problem', 'search_youtube', 'filter_problems']
     });
   }, [sheet, solvedProblemIds, setLiveContext]);
 

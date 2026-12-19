@@ -22,7 +22,6 @@ const ITEM_GROUPS: Record<string, string> = {
   
   'Courses': 'Study',
   'My Courses': 'Study',
-  'NPTEL Management': 'Study',
   'Leaderboard': 'Study',
   'Batch Doubts': 'Study',
   'Chat': 'Study',
@@ -37,9 +36,8 @@ const ITEM_GROUPS: Record<string, string> = {
 
   'Compiler': 'Compilers & Labs',
   'Node & Python Hub': 'Compilers & Labs',
-  'SQL + LaTeX Lab': 'Compilers & Labs',
+  'SQL Lab': 'Compilers & Labs',
   'SQL Editor': 'Compilers & Labs',
-  'LaTeX Editor': 'Compilers & Labs',
   
   'Mascot Sky Breaker': 'Games',
   'Multiplayer Games': 'Games',
@@ -235,7 +233,6 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
   const menuItems: { href: string; label: string; icon: string }[] = [];
   if (profile) {
     if (currentView === 'admin') {
-      menuItems.push({ href: '/admin/nptel', label: 'NPTEL Management', icon: 'Courses' });
       menuItems.push({ href: '/admin/enrollments', label: 'Enrollments', icon: 'Enrollments' });
       menuItems.push({ href: '/admin/coding-club', label: 'Coding Club', icon: 'Award' });
       if (profile.email === SUPER_ADMIN_EMAIL) {
@@ -245,7 +242,6 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
       menuItems.push({ href: '/doubts', label: 'Batch Doubts', icon: 'Doubts' });
       menuItems.push({ href: '/admin/notices', label: 'Notices', icon: 'Notices' });
     } else if (currentView === 'instructor') {
-      menuItems.push({ href: '/admin/nptel', label: 'NPTEL Management', icon: 'Courses' });
       menuItems.push({ href: '/instructor/enrollments', label: 'Enrollments', icon: 'Enrollments' });
       menuItems.push({ href: '/leaderboard', label: 'Leaderboard', icon: 'Leaderboard' });
       menuItems.push({ href: '/instructor/notices', label: 'Notices', icon: 'Notices' });
@@ -262,8 +258,7 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
     menuItems.push({ href: '/dashboard/sql-editor', label: 'SQL Editor', icon: 'Database' });
     menuItems.push({ href: '/code-arena/compiler', label: 'Compiler', icon: 'Code' });
     menuItems.push({ href: '/node', label: 'Node & Python Hub', icon: 'Code' });
-    menuItems.push({ href: '/lab', label: 'SQL + LaTeX Lab', icon: 'Database' });
-    menuItems.push({ href: '/latex-editor', label: 'LaTeX Editor', icon: 'LaTeX' });
+    menuItems.push({ href: '/lab', label: 'SQL Lab', icon: 'Database' });
     menuItems.push({ href: '/courses', label: 'Courses', icon: 'Courses' });
     menuItems.push({ href: '/profile', label: 'Profile', icon: 'Profile' });
     menuItems.push({ href: '/settings', label: 'Settings', icon: 'Settings' });

@@ -8,6 +8,7 @@ import CodeforcesProfileCard from '@/features/code-arena/components/profile/Code
 import LeetCodeProfileCard from '@/features/code-arena/components/profile/LeetCodeProfileCard';
 import CodeChefProfileCard from '@/features/code-arena/components/profile/CodeChefProfileCard';
 import GfgProfileCard from '@/features/code-arena/components/profile/GfgProfileCard';
+import CodingProfilePortfolio from '@/features/code-arena/components/profile/CodingProfilePortfolio';
 import RecentCodingActivity from '@/features/code-arena/components/profile/RecentCodingActivity';
 import '@/features/code-arena/components/CodeArena.css';
 
@@ -129,6 +130,7 @@ export default async function CodingProfilePage({ searchParams }: { searchParams
         gfgConnected={!!gfgAccount}
         isOwnProfile={isOwnProfile}
         dailyActivity={dailyActivity}
+        externalAccounts={accounts}
       />
       
       <div className="profile-grid-container">
@@ -161,6 +163,12 @@ export default async function CodingProfilePage({ searchParams }: { searchParams
           />
         </div>
       </div>
+
+      <CodingProfilePortfolio
+        profile={profile}
+        externalAccounts={accounts}
+        isOwnProfile={isOwnProfile}
+      />
     </div>
   );
 }

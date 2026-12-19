@@ -153,7 +153,7 @@ export default function ExternalCertificatesManager({ initialCertificates = [] }
               disabled={isLoading || isUploading}
             />
             <Input 
-              placeholder="Issuing Organization (e.g. AWS, Coursera, NPTEL)" 
+              placeholder="Issuing Organization (e.g. AWS, Coursera, HackerRank)" 
               value={issuer} 
               onChange={e => setIssuer(e.target.value)} 
               disabled={isLoading || isUploading}

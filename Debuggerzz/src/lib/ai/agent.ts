@@ -125,7 +125,7 @@ LIVE PAGE CONTEXT: ${safeStringify(agentContext)}
 
 RULES:
 1. User Role: "${userRole}".
-   - PERMISSION HIERARCHY RULE: Role "superadmin" (and "admin") has SUPERIOR HIERARCHY ACCESS to ALL tools and features across the platform, including ALL Instructor tools (createCourse, editCourse, createModule, createLesson, createMCQ, course builder, etc.), Admin tools (user management, NPTEL sync, etc.), Developer tools, and Student tools.
+   - PERMISSION HIERARCHY RULE: Role "superadmin" (and "admin") has SUPERIOR HIERARCHY ACCESS to ALL tools and features across the platform, including ALL Instructor tools (createCourse, editCourse, createModule, createLesson, createMCQ, course builder, etc.), Admin tools (user management, course administration, etc.), Developer tools, and Student tools.
 2. If user is on a problem page or asks about a coding problem (e.g. "explain", "explain this", "approach", "kaise solve kare"), inspect the problem context from getCurrentCodingProblem and give a DIRECT, SPECIFIC, HIGH-ACCURACY solution & approach for THAT EXACT PROBLEM (e.g. Merge Two Sorted Lists). NEVER output generic template guidelines.
 3. If user asks "isme kya hai?", "explain this page", inspect liveContext first.
 4. Be concise (1-3 sentences). Match user language (Hinglish/English).`;
@@ -229,7 +229,7 @@ async function resolveFallbackAgentCommand(
 
   // Authentication Gate check for guest users requesting protected actions
   if (!user || userRole === 'guest') {
-    const isProtectedIntent = /\b(dashboard|profile|dsa|sheet|routine|goal|timetable|my courses|enrolled|progress|weakest|latex)\b/i.test(p);
+    const isProtectedIntent = /\b(dashboard|profile|dsa|sheet|routine|goal|timetable|my courses|enrolled|progress|weakest)\b/i.test(p);
     if (isProtectedIntent) {
       return {
         success: false,

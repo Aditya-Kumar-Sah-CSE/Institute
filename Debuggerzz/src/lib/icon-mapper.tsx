@@ -43,7 +43,6 @@ export function getIcon(name: string, props?: any) {
     case 'Logout': return <LogOut {...iconProps} />;
     case 'Chat': return <MessageSquare {...iconProps} />;
     case 'Code': return <Code2 {...iconProps} />;
-    case 'LaTeX': return <FileCode {...iconProps} />;
     case 'Database':
     case 'SQL': return <Database {...iconProps} />;
     case 'Game': return <Gamepad2 {...iconProps} />;

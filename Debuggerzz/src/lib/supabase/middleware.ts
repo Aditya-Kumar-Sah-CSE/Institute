@@ -133,7 +133,7 @@ export async function updateSession(request: NextRequest) {
     'games', 'settings', 'verify', 'verify-email',
     // Misc root pages & static metadata endpoints
     'admission', 'pwa-start', 'contact', 'institution-not-found', 'institution-disabled',
-    'privacy', 'terms', 'latex-editor', 'student', 'polls', 'robots.txt', 'sitemap.xml',
+    'privacy', 'terms', 'student', 'polls', 'robots.txt', 'sitemap.xml',
     'manifest.json', 'sw.js', 'workers',
   ];
   if (!tenantSlug && firstPathSegment && !reservedPaths.includes(firstPathSegment)) {
@@ -224,10 +224,10 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/account') ||
     pathname.startsWith('/settings');
 
-  // Fast path: skip remote Supabase auth call on public routes when visitor has no auth cookies
+  // Fast path: skip remote Supabase auth call when visitor has no auth cookies
   let user: any = null;
   let authError: any = null;
-  if (hasAuthCookie || !isPublicRoute) {
+  if (hasAuthCookie) {
     let tokenKey: string | null = null;
     if (hasAuthCookie && !bypassAuthCache) {
       tokenKey = await computeAuthCookieDigest(authCookies);

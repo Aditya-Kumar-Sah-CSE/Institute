@@ -5,6 +5,8 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { User, Flame, CheckCircle2, TerminalSquare, Swords, Calendar, Share2, Check } from 'lucide-react';
 import type { Profile } from '@/types';
+import { buildProfileLinks, type ExternalAccountLike } from '@/features/code-arena/lib/profileLinks';
+import PlatformBrandIcon from './PlatformBrandIcon';
 
 interface CodingProfileHeroProps {
   profile: Profile | null;
@@ -14,11 +16,21 @@ interface CodingProfileHeroProps {
   gfgConnected?: boolean;
   isOwnProfile?: boolean;
   dailyActivity?: Record<string, { bce: number; cf: number; lc: number; cc?: number; gfg?: number; total: number }>;
+  externalAccounts?: ExternalAccountLike[] | null;
 }
 
-export default function CodingProfileHero({ profile, codeforcesConnected, leetCodeConnected, codechefConnected = false, gfgConnected = false, isOwnProfile = true, dailyActivity }: CodingProfileHeroProps) {
+export default function CodingProfileHero({ profile, codeforcesConnected, leetCodeConnected, codechefConnected = false, gfgConnected = false, isOwnProfile = true, dailyActivity, externalAccounts }: CodingProfileHeroProps) {
   const [selectedPeriod, setSelectedPeriod] = React.useState<string>('last12');
   const [copied, setCopied] = React.useState(false);
+  const profileLinks = React.useMemo(
+    () =>
+      buildProfileLinks({
+        linkedin_url: profile?.linkedin_url,
+        social_links: profile?.social_links,
+        externalAccounts,
+      }),
+    [profile?.linkedin_url, profile?.social_links, externalAccounts]
+  );
 
   // Extract unique active years from activity data
   const availableYears = React.useMemo(() => {
@@ -137,6 +149,8 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
           <p className="profile-hero-college" suppressHydrationWarning>
             <span className="college-dot" />
             {profile?.college_name || 'Debuggerzz'}
+            {profile?.graduation_period ? ` · ${profile.graduation_period}` : ''}
+            {profile?.cgpa ? ` · CGPA ${profile.cgpa}` : ''}
           </p>
           
           <div className="profile-hero-badges">
@@ -171,6 +185,24 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
               </span>
             )}
           </div>
+
+          {profileLinks.length > 0 ? (
+            <div className="hero-social-links" aria-label="Connected social and coding profiles">
+              {profileLinks.map((link) => (
+                <a
+                  key={link.key}
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className={`hero-social-icon-btn tone-${link.tone}`}
+                  aria-label={`Open ${link.name} profile`}
+                  title={link.name}
+                >
+                  <PlatformBrandIcon tone={link.tone} size={15} />
+                </a>
+              ))}
+            </div>
+          ) : null}
         </div>
       </div>
       

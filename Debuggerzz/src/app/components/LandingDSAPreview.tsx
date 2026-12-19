@@ -2,8 +2,8 @@ import React from 'react';
 import LandingDSAClient from './LandingDSAClient';
 import { getPreviewDSASheets } from './LandingPreviewActions';
 
-export default async function LandingDSAPreview() {
-  const { data: initialSheets } = await getPreviewDSASheets(0, 100);
+export default async function LandingDSAPreview({ initialSheets: propSheets }: { initialSheets?: any[] } = {}) {
+  const initialSheets = propSheets ?? (await getPreviewDSASheets(0, 100)).data;
   const sheets = initialSheets || [];
 
   return (

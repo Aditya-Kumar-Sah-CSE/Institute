@@ -60,6 +60,7 @@ export interface ExternalCertificate {
   title: string;
   issuer: string;
   date: string;
+  credentialId?: string;
   credentialUrl?: string;
   fileUrl?: string;
 }

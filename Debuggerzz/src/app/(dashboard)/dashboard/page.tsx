@@ -27,6 +27,7 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
 
   const { getOrCreateProfile } = await import('@/lib/profile');
   const profilePromise = getOrCreateProfile(user);
+  const sheetSummaryPromise = getDashboardSheetSummary(supabase, user.id);
   
   const enrollmentsPromise = supabase
     .from('enrollments')
@@ -154,8 +155,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
 
     return courseSummary;
   })();
-
-  const sheetSummaryPromise = getDashboardSheetSummary(supabase, user.id);
 
   return (
     <div className="dashboard-main-container">
@@ -285,7 +284,6 @@ async function DeferredActivityHub({
     higherRankRes,
     earnedBadgesRes,
     totalBadgesRes,
-    freshProfileRes,
   ] = await Promise.all([
     getGlobalPolls({ activeOnly: true, limit: 50 }),
     courseIds.length > 0 ? getDashboardPolls(courseIds) : Promise.resolve({ data: [] as any[] }),
@@ -314,11 +312,6 @@ async function DeferredActivityHub({
       .select('id, badge:badges(id, name, icon, description)')
       .eq('user_id', userId),
     supabase.from('badges').select('id', { count: 'exact', head: true }),
-    supabase
-      .from('profiles')
-      .select('streak_days, total_active_days')
-      .eq('id', userId)
-      .maybeSingle(),
   ]);
 
   const activeGlobalPollsCount = (globalPolls || []).filter(
@@ -342,8 +335,8 @@ async function DeferredActivityHub({
     .filter(Boolean);
   const totalBadgesCount = (totalBadgesRes as any)?.count || badges.length;
 
-  const finalStreakDays = (freshProfileRes as any)?.data?.streak_days ?? streakDays;
-  const finalTotalDays = (freshProfileRes as any)?.data?.total_active_days ?? totalActiveDays;
+  const finalStreakDays = streakDays;
+  const finalTotalDays = totalActiveDays;
 
   return (
     <>

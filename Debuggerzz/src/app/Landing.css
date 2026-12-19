@@ -20,7 +20,7 @@
   background-color: var(--landing-bg);
   color: var(--text-primary);
   overflow-x: hidden;
-  font-family: 'Inter', system-ui, sans-serif;
+  font-family: var(--font-display), system-ui, sans-serif;
 }
 
 /* Animations */

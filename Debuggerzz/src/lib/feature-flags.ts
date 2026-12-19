@@ -2,8 +2,8 @@ import { createAdminClient } from '@/lib/supabase/server';
 
 export const DEFAULT_GLOBAL_FEATURE_FLAGS = {
   personal_chat: true, group_chat: true, voice_call: true, video_call: true, leaderboard: true, student_status: true, student_innovations: true,
-  coding_arena: true, coding_battles: true, problem_explorer: true, leetcode_integration: true, codeforces_integration: true, compiler: true, text_editor: true, latex_editor: true,
-  contest_alerts: true, notifications: true, courses: true, polls: true, doubt_system: true, emergency_alerts: true, integrations: true, nptel: true,
+  coding_arena: true, coding_battles: true, problem_explorer: true, leetcode_integration: true, codeforces_integration: true, compiler: true, text_editor: true,
+  contest_alerts: true, notifications: true, courses: true, polls: true, doubt_system: true, emergency_alerts: true, integrations: true,
   departments: true, batches: true, classes: true, organizations: true, maintenance_mode: false,
 } satisfies Record<string, boolean>;
 export type GlobalFeatureFlags = Record<keyof typeof DEFAULT_GLOBAL_FEATURE_FLAGS, boolean>;

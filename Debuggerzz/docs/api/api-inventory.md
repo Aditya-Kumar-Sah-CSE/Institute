@@ -2,15 +2,14 @@
 
 > **No API endpoints were deleted or modified.** Zero-UI routes marked `HOLD` must have external/mobile/cron consumers verified before any deprecation.
 
-- **Next.js App Router API routes:** 112 (`src/app/api/**/route.ts`)
+- **Next.js App Router API routes:** 105 (`src/app/api/**/route.ts`)
 - **FastAPI endpoints:** 30 (`api_fastapi/app/`)
 - **Routes with zero `src/` callers on `origin/main`:** 18 (includes crons, PWA share target, health, test-covered routes, dev-only route, and uncertain-consumer routes)
 
-## 1. Next.js App Router Routes (112)
+## 1. Next.js App Router Routes (105)
 
 | Endpoint | Methods | Purpose | Authentication | Frontend Consumers (`src/`) | Backend / BFF | Cron / External | Duplicate Candidates | Recommendation |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `/api/admin/nptel/sync` | `POST` | Trigger NPTEL course sync (admin) | `requireAdmin` | 1 (page.tsx) | — | — | Shares NPTELSyncService with /api/cron/nptel/sync | KEEP |
 | `/api/admin/users/[id]` | `PATCH,DELETE` | Update or delete user (admin) | `getUser` | 0 | — | — | Overlaps /api/super-admin/users & FastAPI admin/users | HOLD — Verify external/mobile consumers before removal |
 | `/api/ai/agent-tool` | `POST` | Execute AI agent tool with permission check | `getUser` | 1 (agent-tools-client.ts) | — | tests/live-battle-upgrade.test.ts | Near-duplicate of /api/ai/gemini-live-tool | KEEP — Consolidate shared helper later |
 | `/api/ai/autonomous-coding` | `POST` | Autonomous coding agent execution | `getUser` | 1 (SmartAgentSessionContext.tsx) | — | tests/live-battle-upgrade.test.ts | — | KEEP |
@@ -83,7 +82,6 @@
 | `/api/cron/cleanup-pending-users` | `GET` | Scheduled job: cleanup-pending-users | `CRON_SECRET` | 0 | — | Vercel cron (0 3 * * *) | — | KEEP |
 | `/api/cron/cleanup-stories` | `GET` | Scheduled job: cleanup-stories | `CRON_SECRET` | 1 (stories.ts) | — | — | — | KEEP |
 | `/api/cron/finalize-battles` | `GET` | Scheduled job: finalize-battles | `CRON_SECRET` | 0 | — | GitHub Action (*/5 * * * *) | Shares logic with /api/coding/battles/[id]/finalize | KEEP |
-| `/api/cron/nptel/sync` | `GET` | Scheduled job: nptel/sync | `CRON_SECRET` | 0 | — | Vercel cron (0 0 * * *) | Shares NPTELSyncService with /api/admin/nptel/sync | KEEP |
 | `/api/drive/files/[fileId]` | `GET,DELETE` | Google Drive file proxy / resumable upload | `getUser` | 2 (ChatComposer.tsx, storage-service.ts) | — | — | — | KEEP |
 | `/api/drive/upload/resumable` | `POST` | Google Drive file proxy / resumable upload | `getUser` | 2 (ChatComposer.tsx, SolutionEditor.tsx) | — | — | — | KEEP |
 | `/api/games/create` | `POST` | Multiplayer mini-game session/stats API | `getUser` | 3 (page.tsx) | — | — | Overlaps FastAPI /api/v1/games/sessions | KEEP |
@@ -103,16 +101,11 @@
 | `/api/goals/sessions` | `POST,PATCH,GET` | Goals, routines & focus sessions API | `getUser` | 5 (AddGoalDashboardCard.tsx, FocusModeScreen.tsx, GoalsClient.tsx) | — | — | — | KEEP |
 | `/api/goals/stats` | `GET` | Goals, routines & focus sessions API | `getUser` | 2 (GoalsClient.tsx, PinnedGoalAlert.tsx) | — | — | — | KEEP |
 | `/api/health` | `GET` | Service health probe (?db=true optional) | `public/env` | 1 (middleware.ts) | FastAPI BFF fallback target | Uptime / deploy probe | BFF target for FastAPI /api/v1/health | KEEP |
-| `/api/nptel/courses` | `GET` | List NPTEL catalog courses | `getUser` | 1 (NptelCoursesClient.tsx) | — | — | — | KEEP |
 | `/api/public/sheets/[slug]` | `GET` | Public cached sheet JSON endpoint | `middleware-only/check` | 0 | — | External/public consumer | — | KEEP |
 | `/api/pwa-share-target` | `POST` | PWA Web Share Target receiver | `getUser` | 0 | — | public/manifest.json share_target | — | KEEP |
 | `/api/share/[token]` | `GET,DELETE` | Temporary share token create/read/revoke | `getUser` | 0 | — | tests/leaderboard-exclusion-and-cert-fix.test.ts, tests/live-battle-upgrade.test.ts | — | KEEP |
 | `/api/share` | `POST` | Temporary share token create/read/revoke | `withApiHandler` | 0 | — | tests/leaderboard-exclusion-and-cert-fix.test.ts, tests/live-battle-upgrade.test.ts | — | KEEP |
 | `/api/sql/execute` | `POST` | Server-side SQL query execution | `getUser` | 0 | — | — | — | HOLD — Verify external/mobile consumers before removal |
-| `/api/student/nptel/assignments` | `unknown` | Student NPTEL courses / assignments | `middleware-only/check` | 0 | — | — | Re-export alias of assignments/upcoming | KEEP (verify alias callers before deprecating) |
-| `/api/student/nptel/assignments/upcoming` | `GET` | Student NPTEL courses / assignments | `getUser` | 0 | — | — | Aliased by /api/student/nptel/assignments | HOLD — Verify external/mobile consumers before removal |
-| `/api/student/nptel/courses/[courseId]` | `DELETE` | Student NPTEL courses / assignments | `getUser` | 1 (NptelCoursesClient.tsx) | — | — | — | KEEP |
-| `/api/student/nptel/courses` | `GET,POST` | Student NPTEL courses / assignments | `getUser` | 1 (NptelCoursesClient.tsx) | — | — | — | KEEP |
 | `/api/super-admin/audit-logs` | `GET` | Super-admin console API | `requireSuperAdmin+withSafeApiHandler` | 0 | — | api_fastapi/tests/test_migration_157_and_rls_security.py | — | KEEP |
 | `/api/super-admin/club` | `GET,POST,DELETE` | Super-admin console API | `requireAdmin` | 1 (SuperAdminClubManager.tsx) | — | — | — | KEEP |
 | `/api/super-admin/club/upload` | `POST` | Super-admin console API | `requireAdmin` | 1 (SuperAdminClubManager.tsx) | — | — | — | KEEP |

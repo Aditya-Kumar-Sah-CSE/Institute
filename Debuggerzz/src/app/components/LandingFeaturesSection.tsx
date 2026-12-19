@@ -1,5 +1,6 @@
 import React from 'react';
 import Image from 'next/image';
+import { isOptimizableImageUrl } from '@/lib/club-utils';
 import {
   Award,
   BookOpen,
@@ -93,8 +94,7 @@ function FeatureVisual({
 }) {
   const safeImageUrl = sanitizeClubPhotoUrl(feature.image_url, 256);
   if (safeImageUrl) {
-    const isRemote =
-      safeImageUrl.startsWith('http://') || safeImageUrl.startsWith('https://');
+    const canOptimize = isOptimizableImageUrl(safeImageUrl);
     const px = imgSize ?? size + 6;
     return (
       <Image
@@ -102,7 +102,8 @@ function FeatureVisual({
         alt={feature.title || 'Feature icon'}
         width={px}
         height={px}
-        unoptimized={isRemote}
+        sizes={`${px}px`}
+        unoptimized={!canOptimize}
         style={{ objectFit: 'contain', borderRadius: '6px' }}
       />
     );
@@ -151,7 +152,7 @@ export default function LandingFeaturesSection({ features }: { features: CoreFea
         <h2 className="section-title">Core Platform Features</h2>
         <p className="section-desc" style={{ marginBottom: '1.75rem' }}>
           Real developer tools built in — from cloud compilation, Monaco IDE &amp; SQL sandboxes to
-          LaTeX resumes, coding battles, and live contest tracking.
+          coding battles, interactive sheets, and live contest tracking.
         </p>
       </div>
 

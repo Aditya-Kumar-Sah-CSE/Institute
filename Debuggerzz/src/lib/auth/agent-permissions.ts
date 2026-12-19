@@ -66,7 +66,6 @@ export const PAGE_PERMISSIONS: Array<{ prefix: string; minRole: AppRole }> = [
   { prefix: '/goals', minRole: 'student' },
   { prefix: '/activity', minRole: 'student' },
   { prefix: '/roadmap', minRole: 'student' },
-  { prefix: '/latex-editor', minRole: 'student' },
   { prefix: '/certificates', minRole: 'student' },
   { prefix: '/notices', minRole: 'student' },
   { prefix: '/games', minRole: 'student' },
@@ -128,7 +127,6 @@ export const TOOL_PERMISSIONS: Record<string, AppRole> = {
   openGoals: 'student',
   openCertificate: 'student',
   openBadges: 'student',
-  openLatexEditor: 'student',
   openNotifications: 'student',
   openLeaderboard: 'student',
   openDoubts: 'student',
@@ -146,8 +144,6 @@ export const TOOL_PERMISSIONS: Record<string, AppRole> = {
   getDSASheetDetails: 'student',
   runSafeSQLQuery: 'student',
   getNotices: 'student',
-  readLatexCode: 'student',
-  editLatexCode: 'student',
   getLeaderboardRank: 'student',
   runAutonomousCodingAgent: 'superadmin',
 
@@ -197,13 +193,11 @@ export const TOOL_PERMISSIONS: Record<string, AppRole> = {
   openAdminDashboard: 'admin',
   openAdminCourses: 'admin',
   openAdminUsers: 'admin',
-  openAdminNptel: 'admin',
   openAdminNotices: 'admin',
   openAdminFeedback: 'admin',
   openAdminSubmissions: 'admin',
   openDeveloperPanel: 'admin',
   manageUsers: 'admin',
-  adminSyncNptel: 'admin',
   manageSystemSettings: 'admin',
 
   // Superadmin tools

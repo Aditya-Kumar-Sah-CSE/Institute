@@ -89,7 +89,6 @@ export interface LivePageContext {
     | 'goals'
     | 'certificates'
     | 'profile'
-    | 'latex'
     | 'general';
   pageTitle?: string;
   visibleHeadings?: string[];
@@ -134,7 +133,6 @@ export function buildDefaultLiveContext(route: string = '/dashboard'): LivePageC
             : route.includes('/courses') ? 'courses'
             : route.includes('/profile') ? 'profile'
             : route.includes('/certificates') ? 'certificates'
-            : route.includes('/latex-editor') ? 'latex'
             : 'dashboard',
     pageTitle: 'Debuggerzz',
     interactiveElementsList: [],

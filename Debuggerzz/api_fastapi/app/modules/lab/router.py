@@ -34,13 +34,6 @@ LAB_TEMPLATES: list[LabTemplateOut] = [
         description="Explore departments and salary aggregations inside the SQL sandbox.",
         starter="SELECT d.name AS department, COUNT(e.id) AS headcount, AVG(e.salary) AS avg_salary\nFROM departments d\nLEFT JOIN employees e ON e.department_id = d.id\nGROUP BY d.name\nORDER BY avg_salary DESC;",
     ),
-    LabTemplateOut(
-        id="latex-ieee-article",
-        kind="latex",
-        title="IEEE Research Formula & Equation Sheet",
-        description="Render multi-line align equations and matrices via KaTeX preview + PDF export.",
-        starter="\\begin{align}\n  \\mathcal{L}(\\theta) &= -\\sum_{i=1}^{N} y_i \\log(\\hat{y}_i) \\\\\n  \\nabla_\\theta J(\\theta) &= \\frac{1}{m} X^T (X\\theta - y)\n\\end{align}",
-    ),
 ]
 
 

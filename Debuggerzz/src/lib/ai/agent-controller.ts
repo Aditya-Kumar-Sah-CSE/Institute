@@ -344,7 +344,7 @@ export class AgentController {
     }
 
     // 3. Platform actions, tools, navigation, and code problem execution keywords
-    const toolActionRegex = /\b(open|kholo|dikhao|show|create|banao|make|edit|update|delete|save|click|press|tap|submit|fill|type|daalo|add|insert|solve|approach|code|compile|run|execute|read\s+page|scan|this\s+page|isme|is\s+page|yaha|leaderboard|rank|notice|announcement|problem|problems|sheet|sheets|dsa|course|courses|module|mcq|quiz|routine|timetable|schedule|goal|targets|latex|resume|360|weakest|youtube|search|video|browser)\b/i;
+    const toolActionRegex = /\b(open|kholo|dikhao|show|create|banao|make|edit|update|delete|save|click|press|tap|submit|fill|type|daalo|add|insert|solve|approach|code|compile|run|execute|read\s+page|scan|this\s+page|isme|is\s+page|yaha|leaderboard|rank|notice|announcement|problem|problems|sheet|sheets|dsa|course|courses|module|mcq|quiz|routine|timetable|schedule|goal|targets|360|weakest|youtube|search|video|browser)\b/i;
 
     if (toolActionRegex.test(pLower)) {
       return {
@@ -652,9 +652,6 @@ export class AgentController {
       if (promptLower.includes('course')) {
         return await executeWithPermission('openAdminCourses');
       }
-      if (promptLower.includes('nptel')) {
-        return await executeWithPermission('openAdminNptel');
-      }
       return await executeWithPermission('openAdminDashboard');
     }
 
@@ -768,19 +765,6 @@ export class AgentController {
       return await executeWithPermission('openLeaderboard');
     }
 
-    // LaTeX Code & Resume Intents ("latex code edit karo", "resume me education section add karo", "latex format clean karo")
-    if (/\b(latex|latex editor|resume template)\b/i.test(promptLower)) {
-      if (/\b(edit|add|change|update|banao|insert|template|section|write|modify)\b/i.test(promptLower)) {
-        const secMatch = promptRaw.match(/add\s+(.+?)\s+section/i) || promptRaw.match(/(.+?)\s+section\s+add/i);
-        const sectionTitle = secMatch ? secMatch[1].trim() : undefined;
-        return await executeWithPermission('editLatexCode', { sectionTitle });
-      }
-      if (/\b(read|show|dikhao|view|check)\b/i.test(promptLower)) {
-        return await executeWithPermission('readLatexCode');
-      }
-      return await executeWithPermission('openLatexEditor', { problemId: sessionState.problemId });
-    }
-
     // B. Relative / Sequential Problem Navigation ("next problem", "previous problem")
     const isNext = /\b(next|agli|agla|aage)\b/i.test(promptLower) && /\b(problem|wala|question|kholo|open)\b/i.test(promptLower);
     const isPrev = /\b(previous|pichli|pichla|prev|back|piche)\b/i.test(promptLower) && /\b(problem|wala|question|kholo|open)\b/i.test(promptLower);
@@ -892,8 +876,7 @@ export class AgentController {
           success: true,
           message: `Problem **${activeTitle}** solve karne ka standard approach:\n\n1. **Problem Statement & Input Analysis**: Target constraints and edge cases check karo.\n2. **Optimal Strategy**: Brute force se behtar time complexity calculate karo (e.g. Hash Table / Two Pointers / Binary Search).\n3. **Implementation**: Code Arena editor me clean code write karke Test Cases run karo.\n\nKya main YouTube par is problem solution ka video search karun?`,
           actions: [
-            { label: 'Search YouTube Solution', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(activeTitle + ' DSA solution')}`, isExternal: true },
-            { label: 'Open LaTeX Editor', url: sessionState.problemId ? `/latex-editor?problemId=${sessionState.problemId}` : '/latex-editor' }
+            { label: 'Search YouTube Solution', url: `https://www.youtube.com/results?search_query=${encodeURIComponent(activeTitle + ' DSA solution')}`, isExternal: true }
           ],
           status: 'success',
           sessionState

@@ -644,9 +644,6 @@ export function SmartAgentSessionProvider({
             if (result.data.problemId) agentSessionStateRef.current.problemId = result.data.problemId;
             if (result.data.problemTitle) agentSessionStateRef.current.problemTitle = result.data.problemTitle;
             if (result.data.number) agentSessionStateRef.current.problemNumber = result.data.number;
-            if ((result.data.code || result.data.sectionTitle) && typeof window !== 'undefined') {
-              window.dispatchEvent(new CustomEvent('bce-update-latex', { detail: result.data }));
-            }
 
             if (result.data.clientDOMAction) {
               const { actionType, query, valueToType, elementIndex } = result.data.clientDOMAction;
@@ -1454,10 +1451,6 @@ export function SmartAgentSessionProvider({
           ...agentSessionStateRef.current,
           ...response.sessionState
         };
-      }
-
-      if (response.data && (response.data.code || response.data.sectionTitle) && typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('bce-update-latex', { detail: response.data }));
       }
 
       const externalUrl = (response as any).externalUrl || (response.data as any)?.externalUrl || (response.data as any)?.searchUrl;

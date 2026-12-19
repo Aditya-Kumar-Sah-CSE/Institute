@@ -2,7 +2,7 @@
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
 import { ChevronLeft, ChevronRight, X, Maximize2, Loader2, Download, ChevronDown, ChevronUp } from 'lucide-react';
-import { sanitizeClubPhotoUrl } from '@/lib/club-utils';
+import { isOptimizableImageUrl, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 
 interface GalleryItem {
   id: string;
@@ -231,7 +231,7 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
                   width={600}
                   height={400}
                   sizes="(max-width: 768px) 100vw, 400px"
-                  unoptimized={isRemote}
+                  unoptimized={!isOptimizableImageUrl(safeCardUrl)}
                   onLoad={() => setCardImageLoaded((prev) => ({ ...prev, [item.id]: true }))}
                   style={{ 
                     width: '100%', 

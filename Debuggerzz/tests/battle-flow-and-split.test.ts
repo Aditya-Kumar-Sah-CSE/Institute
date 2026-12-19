@@ -14,16 +14,15 @@ function readBceFile(relPath: string): string {
   return fs.readFileSync(path.join(bceRoot, relPath), 'utf8');
 }
 
-test('01. Sidebar and Navbar separate the 5 compiler/lab tools into Compilers & Labs', () => {
+test('01. Sidebar and Navbar separate the compiler/lab tools into Compilers & Labs', () => {
   const sidebar = readBceFile('src/components/layout/Sidebar.tsx');
   const navbar = readBceFile('src/components/layout/Navbar.tsx');
 
   for (const toolLabel of [
     'Compiler',
     'Node & Python Hub',
-    'SQL + LaTeX Lab',
+    'SQL Lab',
     'SQL Editor',
-    'LaTeX Editor',
   ]) {
     assert.match(
       sidebar,

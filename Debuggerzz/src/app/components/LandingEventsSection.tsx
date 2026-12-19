@@ -3,7 +3,7 @@
 import React, { useEffect, useState } from 'react';
 import Image from 'next/image';
 import { Calendar, ChevronLeft, ChevronRight, MapPin, Maximize2, Trophy, X } from 'lucide-react';
-import { sanitizeClubPhotoUrl, type ClubEvent } from '@/lib/club-utils';
+import { isOptimizableImageUrl, sanitizeClubPhotoUrl, type ClubEvent } from '@/lib/club-utils';
 
 export default function LandingEventsSection({ events }: { events: ClubEvent[] }) {
   const [selectedThumbs, setSelectedThumbs] = useState<Record<string, number>>({});
@@ -48,7 +48,7 @@ export default function LandingEventsSection({ events }: { events: ClubEvent[] }
           const validPhotos = (ev.image_urls || []).map(sanitizeClubPhotoUrl).filter(Boolean) as string[];
           const activePhotoIdx = Math.min(selectedThumbs[ev.id] || 0, Math.max(0, validPhotos.length - 1));
           const heroPhoto = validPhotos[activePhotoIdx] || null;
-          const isRemoteHero = !!(heroPhoto && /^https?:\/\//i.test(heroPhoto));
+          const canOptimizeHero = isOptimizableImageUrl(heroPhoto);
           const paragraphs = (ev.description || '')
             .split(/\r?\n/)
             .map((p) => p.trim())
@@ -70,7 +70,8 @@ export default function LandingEventsSection({ events }: { events: ClubEvent[] }
                       alt={`${ev.title} photo ${activePhotoIdx + 1}`}
                       width={720}
                       height={540}
-                      unoptimized={isRemoteHero}
+                      sizes="(max-width: 768px) 100vw, 480px"
+                      unoptimized={!canOptimizeHero}
                       className="event-hero-photo"
                     />
                     <span className="event-photo-zoom-hint">
@@ -81,7 +82,7 @@ export default function LandingEventsSection({ events }: { events: ClubEvent[] }
                   {validPhotos.length > 1 && (
                     <div className="event-thumbs-strip">
                       {validPhotos.map((src, photoIdx) => {
-                        const isRemoteThumb = /^https?:\/\//i.test(src);
+                        const canOptimizeThumb = isOptimizableImageUrl(src);
                         const isSel = photoIdx === activePhotoIdx;
                         return (
                           <button
@@ -96,8 +97,9 @@ export default function LandingEventsSection({ events }: { events: ClubEvent[] }
                               alt={`Event thumbnail ${photoIdx + 1}`}
                               width={96}
                               height={72}
+                              sizes="96px"
                               loading="lazy"
-                              unoptimized={isRemoteThumb}
+                              unoptimized={!canOptimizeThumb}
                             />
                           </button>
                         );

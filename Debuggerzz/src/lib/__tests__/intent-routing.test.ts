@@ -19,7 +19,7 @@ function classifyIntent(prompt: string): 'NORMAL_CHAT' | 'SMART_LEARN_ACTION' | 
 
   // 2. Explicit Smart Learn Action check
   const isExplicitSmartLearnAction = /\b(open|kholo|show|dikhao|view|create|banao|run|execute)\b/i.test(promptLower) &&
-    /\b(dsa|sheet|sheets|coding|routine|schedule|goals?|latex|student360|intelligence|profile|course|courses|module|lesson|mcq|quiz)\b/i.test(promptLower);
+    /\b(dsa|sheet|sheets|coding|routine|schedule|goals?|student360|intelligence|profile|course|courses|module|lesson|mcq|quiz)\b/i.test(promptLower);
 
   if (isExplicitSmartLearnAction) {
     return 'SMART_LEARN_ACTION';
@@ -79,7 +79,6 @@ async function runIntentRoutingTests() {
     'open courses',
     'open routine',
     'open goals',
-    'open latex editor',
     'show Student360'
   ];
 

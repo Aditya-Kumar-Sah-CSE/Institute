@@ -25,7 +25,8 @@ const PLATFORMS = [
   { id: 'youtube', name: 'YouTube', icon: '📺' },
   { id: 'instagram', name: 'Instagram', icon: '📸' },
   { id: 'discord', name: 'Discord', icon: '💬' },
-  { id: 'facebook', name: 'Facebook', icon: '📘' }
+  { id: 'facebook', name: 'Facebook', icon: '📘' },
+  { id: 'naukri', name: 'Naukri', icon: '💼' }
 ];
 
 export default function SocialLinksConnect({ userId, initialLinks }: SocialLinksConnectProps) {

@@ -297,7 +297,6 @@ test('01. vercel.json removes sub-daily finalize-battles cron while preserving d
   for (const cron of bceVercel.crons || []) {
     assert.doesNotMatch(cron.schedule, /^\*\//, 'vercel.json must not contain sub-hourly cron schedules');
   }
-  assert.equal(bcePaths.includes('/api/cron/nptel/sync'), true);
   assert.equal(bcePaths.includes('/api/cron/cleanup-pending-users'), true);
 
   const rootVercelPath = path.resolve('..', 'vercel.json');

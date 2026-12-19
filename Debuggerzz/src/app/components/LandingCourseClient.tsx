@@ -2,9 +2,11 @@
 
 import React, { useState, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { Lock, BookOpen, Layers, Star, ChevronLeft, ChevronRight, User, Compass } from 'lucide-react';
 import { getPreviewCourses } from './LandingPreviewActions';
-import ExploreCourseSheet from './ExploreCourseSheet';
+
+const ExploreCourseSheet = dynamic(() => import('./ExploreCourseSheet'), { ssr: false });
 
 function getInstructorNames(course: any): string[] {
   const names: string[] = [];
@@ -57,7 +59,9 @@ export default function LandingCourseClient({
   // Drag states
   const isDragging = useRef(false);
   const startX = useRef(0);
+  const containerLeftRef = useRef(0);
   const scrollLeftRef = useRef(0);
+  const scrollRafRef = useRef<number | null>(null);
   const isMounted = useRef(false);
 
   // Scroll to target card index smoothly
@@ -77,36 +81,43 @@ export default function LandingCourseClient({
     }
   }, [courses.length]);
 
-  // Handle scroll active index calculation
+  // Handle scroll active index calculation (rAF-throttled to avoid layout thrashing)
   const handleScroll = useCallback(() => {
     if (!isMounted.current || !carouselRef.current || courses.length === 0) return;
-    const container = carouselRef.current;
-    const children = Array.from(container.children) as HTMLElement[];
-    if (children.length === 0) return;
+    if (scrollRafRef.current !== null) return;
+    scrollRafRef.current = window.requestAnimationFrame(() => {
+      scrollRafRef.current = null;
+      const container = carouselRef.current;
+      if (!container) return;
+      const children = Array.from(container.children) as HTMLElement[];
+      if (children.length === 0) return;
 
-    const containerCenter = container.scrollLeft + container.offsetWidth / 2;
-    let closestIndex = 0;
-    let minDistance = Infinity;
+      const containerCenter = container.scrollLeft + container.offsetWidth / 2;
+      let closestIndex = 0;
+      let minDistance = Infinity;
 
-    children.forEach((child, idx) => {
-      const childCenter = child.offsetLeft + child.offsetWidth / 2;
-      const distance = Math.abs(containerCenter - childCenter);
-      if (distance < minDistance) {
-        minDistance = distance;
-        closestIndex = idx;
+      for (let idx = 0; idx < children.length; idx++) {
+        const child = children[idx];
+        const childCenter = child.offsetLeft + child.offsetWidth / 2;
+        const distance = Math.abs(containerCenter - childCenter);
+        if (distance < minDistance) {
+          minDistance = distance;
+          closestIndex = idx;
+        }
       }
-    });
 
-    setActiveIndex(prev => (prev === closestIndex ? prev : closestIndex));
+      setActiveIndex((prev) => (prev === closestIndex ? prev : closestIndex));
+    });
   }, [courses.length]);
 
-  // Mount sync effect
   React.useEffect(() => {
     isMounted.current = true;
-    if (carouselRef.current) {
-      carouselRef.current.scrollLeft = 0;
-    }
-    setActiveIndex(0);
+    return () => {
+      isMounted.current = false;
+      if (scrollRafRef.current !== null) {
+        window.cancelAnimationFrame(scrollRafRef.current);
+      }
+    };
   }, []);
 
   const loadMore = useCallback(async (currentPage: number, currentCategory: string) => {
@@ -164,7 +175,8 @@ export default function LandingCourseClient({
   const onMouseDown = (e: React.MouseEvent) => {
     if (!carouselRef.current) return;
     isDragging.current = true;
-    startX.current = e.pageX - carouselRef.current.offsetLeft;
+    containerLeftRef.current = carouselRef.current.offsetLeft;
+    startX.current = e.pageX - containerLeftRef.current;
     scrollLeftRef.current = carouselRef.current.scrollLeft;
   };
   const onMouseLeave = () => { isDragging.current = false; };
@@ -172,7 +184,7 @@ export default function LandingCourseClient({
   const onMouseMove = (e: React.MouseEvent) => {
     if (!isDragging.current || !carouselRef.current) return;
     e.preventDefault();
-    const x = e.pageX - carouselRef.current.offsetLeft;
+    const x = e.pageX - containerLeftRef.current;
     const walk = (x - startX.current) * 1.5; 
     carouselRef.current.scrollLeft = scrollLeftRef.current - walk;
   };

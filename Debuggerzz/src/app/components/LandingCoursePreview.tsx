@@ -2,11 +2,12 @@ import React from 'react';
 import LandingCourseClient from './LandingCourseClient';
 import { getPreviewCourses, getCourseCategories } from './LandingPreviewActions';
 
-export default async function LandingCoursePreview() {
-  const [{ data: initialCourses }, categories] = await Promise.all([
-    getPreviewCourses(0, 100, 'All Categories'),
+export default async function LandingCoursePreview({ initialCourses: propCourses }: { initialCourses?: any[] } = {}) {
+  const [coursesRes, categories] = await Promise.all([
+    propCourses ? Promise.resolve({ data: propCourses }) : getPreviewCourses(0, 100, 'All Categories'),
     getCourseCategories(),
   ]);
+  const initialCourses = coursesRes.data;
 
   return (
     <section id="landing-courses" className="landing-section" style={{ background: 'var(--bg-default)', position: 'relative', zIndex: 1, padding: '3rem 24px' }}>

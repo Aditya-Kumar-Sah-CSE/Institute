@@ -82,15 +82,15 @@ const AUTO_APPROVE_TOOLS = new Set([
   // Navigation
   'openDashboard', 'openProfile', 'openCourses', 'openMyCourses', 'openCourse',
   'openDSASheets', 'openDSASheet', 'openDSAProblem', 'openCodingArena', 'openCodingProfile',
-  'openRoutine', 'openGoals', 'openCertificate', 'openBadges', 'openLatexEditor',
+  'openRoutine', 'openGoals', 'openCertificate', 'openBadges',
   'openNotifications', 'openLeaderboard', 'openDoubts', 'openInstructorDashboard',
   'openInstructorCourses', 'openAdminDashboard', 'openAdminCourses', 'openAdminUsers',
-  'openAdminNptel', 'openDeveloperPanel',
+  'openDeveloperPanel',
   // Read Operations
   'queryLivePage', 'getCurrentPageContext', 'scanLivePageElements',
   'getStudent360', 'getWeakAreas', 'getRecommendations', 'getMyDSAProgress',
   'getMyRoutine', 'getMyGoals', 'getNotices', 'getAvailableDSASheets',
-  'getDSASheetDetails', 'getLeaderboardRank', 'readLatexCode',
+  'getDSASheetDetails', 'getLeaderboardRank',
   // Search
   'searchYouTube', 'searchWeb', 'searchGPT', 'searchProgramSeats',
   // DOM Interaction (read/click)

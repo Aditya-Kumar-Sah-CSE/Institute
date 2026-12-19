@@ -3,6 +3,7 @@ import Image from 'next/image';
 import { Award, ExternalLink, History, Users } from 'lucide-react';
 import {
   getTodayIstDateString,
+  isOptimizableImageUrl,
   resolveCoordinatorStatus,
   sanitizeClubPhotoUrl,
   sanitizePublicHref,
@@ -107,7 +108,7 @@ export default function LandingCodingClub({
           {mentors.map((mentor) => {
             const safePhoto = sanitizeClubPhotoUrl(mentor.photo_url);
             const safeProfile = sanitizePublicHref(mentor.profile_url);
-            const isRemote = !!(safePhoto && /^https?:\/\//i.test(safePhoto));
+            const canOptimize = isOptimizableImageUrl(safePhoto);
             const initials = mentor.name
               .replace(/^(Dr\.?|Prof\.?)\s+/i, '')
               .split(/\s+/)
@@ -124,7 +125,8 @@ export default function LandingCodingClub({
                       alt={mentor.name}
                       width={84}
                       height={84}
-                      unoptimized={isRemote}
+                      sizes="84px"
+                      unoptimized={!canOptimize}
                       className="club-mentor-avatar"
                     />
                   ) : (

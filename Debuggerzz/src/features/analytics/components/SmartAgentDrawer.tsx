@@ -17,7 +17,6 @@ const QUICK_COMMANDS = [
   '• Open my DSA sheet',
   '• Open problem 4',
   '• Search this problem on YouTube',
-  '• Open LaTeX editor',
   '• Make my routine for tomorrow',
   '• Open my ITW course',
   '• What should I learn next?'

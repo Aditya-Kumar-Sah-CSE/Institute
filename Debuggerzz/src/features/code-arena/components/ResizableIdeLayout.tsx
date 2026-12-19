@@ -54,7 +54,7 @@ export default function ResizableIdeLayout({ problemData }: { problemData: Probl
         functionSignature: typeof problemData.signature === 'string' ? problemData.signature : undefined,
         supportedLanguages: problemData.supported_languages || undefined
       },
-      availableActions: ['submit_code', 'run_tests', 'search_youtube', 'open_latex']
+      availableActions: ['submit_code', 'run_tests', 'search_youtube']
     });
   }, [problemData, setLiveContext]);
 

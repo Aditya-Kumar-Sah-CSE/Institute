@@ -17,10 +17,6 @@
                 ],
     "crons":  [
                   {
-                      "path":  "/api/cron/nptel/sync",
-                      "schedule":  "0 0 * * *"
-                  },
-                  {
                       "path":  "/api/cron/cleanup-pending-users",
                       "schedule":  "0 3 * * *"
                   }

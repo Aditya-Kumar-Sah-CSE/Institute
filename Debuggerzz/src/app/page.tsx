@@ -17,7 +17,7 @@ import LandingDSAPreview from './components/LandingDSAPreview';
 import LandingEventsSection from './components/LandingEventsSection';
 import LandingFeaturesSection from './components/LandingFeaturesSection';
 import { getClubShowcaseData, getLandingShellData, getPreviewCourses, getPreviewDSASheets } from './components/LandingPreviewActions';
-import { resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
+import { isOptimizableImageUrl, resolvePlatformBrandName, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 import './Landing.css';
 
 const GallerySection = dynamic(() => import('./components/GallerySection'));
@@ -73,7 +73,8 @@ export default async function LandingPage() {
               alt={`${companyName} logo`} 
               width={38} 
               height={38}
-              unoptimized
+              sizes="38px"
+              unoptimized={!isOptimizableImageUrl(logoUrl)}
               style={{
                 width: '38px',
                 height: '38px',
@@ -188,8 +189,9 @@ export default async function LandingPage() {
                   width={800}
                   height={600}
                   priority
+                  fetchPriority="high"
                   sizes="(max-width: 768px) 100vw, 50vw"
-                  unoptimized
+                  unoptimized={!isOptimizableImageUrl(heroImageUrl)}
                   className="hero-illustration"
                   style={{ width: '132%', height: 'auto', objectFit: 'contain' }}
                 />
@@ -205,8 +207,8 @@ export default async function LandingPage() {
         <LandingCodingClub mentors={clubData.mentors} coordinators={clubData.coordinators} />
 
         {/* Public Previews */}
-        <LandingCoursePreview />
-        <LandingDSAPreview />
+        <LandingCoursePreview initialCourses={coursesRes.data || []} />
+        <LandingDSAPreview initialSheets={sheetsList} />
 
         {/* Dynamic Core Platform Features Grid & Marquee */}
         <LandingFeaturesSection features={coreFeatures || []} />
@@ -232,7 +234,8 @@ export default async function LandingPage() {
                   alt={`${companyName} logo`}
                   width={32}
                   height={32}
-                  unoptimized
+                  sizes="32px"
+                  unoptimized={!isOptimizableImageUrl(logoUrl)}
                   style={{
                     width: '32px',
                     height: '32px',

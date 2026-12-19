@@ -97,16 +97,6 @@ const TOOL_DECLARATIONS: ToolDeclaration[] = [
     parameters: { type: 'object', properties: {} }
   },
   {
-    name: 'openLatexEditor',
-    description: 'Navigate to LaTeX document / notes editor.',
-    parameters: {
-      type: 'object',
-      properties: {
-        problemId: { type: 'string', description: 'Associated problem ID if applicable' }
-      }
-    }
-  },
-  {
     name: 'openNotifications',
     description: 'Navigate to student notifications center.',
     parameters: { type: 'object', properties: {} }

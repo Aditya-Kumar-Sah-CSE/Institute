@@ -78,7 +78,7 @@ export function validateOrGenerateRequestId(raw: string | null | undefined): str
 export function getEndpointBodyLimitBytes(pathSegments: string[]): number {
   const joined = pathSegments.join('/').toLowerCase();
   if (joined === 'code/execute' || joined === 'code/submissions' || joined.startsWith('lab/')) {
-    return 262_144; // 256 KB for code snippets / SQL & LaTeX payloads
+    return 262_144; // 256 KB for code snippets / SQL payloads
   }
   if (joined.startsWith('runtimes/workspace/files')) {
     return 524_288; // 512 KB for workspace source files

@@ -24,7 +24,6 @@ const ITEM_GROUPS: Record<string, string> = {
   
   'Courses': 'Study',
   'My Courses': 'Study',
-  'NPTEL Management': 'Study',
   'Leaderboard': 'Study',
   'Batch Doubts': 'Study',
   'Chat': 'Study',
@@ -39,9 +38,8 @@ const ITEM_GROUPS: Record<string, string> = {
 
   'Compiler': 'Compilers & Labs',
   'Node & Python Hub': 'Compilers & Labs',
-  'SQL + LaTeX Lab': 'Compilers & Labs',
+  'SQL Lab': 'Compilers & Labs',
   'SQL Editor': 'Compilers & Labs',
-  'LaTeX Editor': 'Compilers & Labs',
   
   'Mascot Sky Breaker': 'Games',
   'Multiplayer Games': 'Games',

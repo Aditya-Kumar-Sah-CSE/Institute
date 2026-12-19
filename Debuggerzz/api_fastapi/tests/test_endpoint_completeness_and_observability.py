@@ -335,9 +335,9 @@ class _CompletenessFakeConn:
                 return [
                     {
                         "id": self._ids["notif"],
-                        "type": "nptel_assignment",
+                        "type": "course_update",
                         "message": "Due tomorrow",
-                        "link": "/student/nptel",
+                        "link": "/courses",
                         "is_read": False,
                         "created_at": dt.datetime.now(dt.timezone.utc),
                     }

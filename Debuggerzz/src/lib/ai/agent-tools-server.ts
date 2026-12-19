@@ -882,28 +882,6 @@ export const AGENT_TOOLS: Record<string, AgentToolDefinition> = {
     })
   },
 
-  openLatexEditor: {
-    name: 'openLatexEditor',
-    description: 'Open LaTeX equation & math formula editor. Use when user asks for latex editor, math formula, equation builder.',
-    category: 'TOOLS',
-    riskLevel: 'LOW',
-    parameters: {
-      type: 'object',
-      properties: {
-        problemId: { type: 'string', description: 'Optional problem ID' }
-      }
-    },
-    examples: ['latex editor kholo', 'open math formula editor', 'latex equation dikhao'],
-    execute: async (args) => {
-      const targetUrl = args.problemId ? `/latex-editor?problemId=${args.problemId}` : '/latex-editor';
-      return {
-        success: true,
-        message: 'Opening LaTeX Editor.',
-        url: targetUrl
-      };
-    }
-  },
-
   openNotifications: {
     name: 'openNotifications',
     description: 'Navigate to student notices & announcements page.',
@@ -1676,54 +1654,6 @@ export const AGENT_TOOLS: Record<string, AgentToolDefinition> = {
     }
   },
 
-  // ─── LATEX EDITOR CONTROL ───
-  readLatexCode: {
-    name: 'readLatexCode',
-    description: 'Read the current LaTeX code in the editor or workspace.',
-    category: 'TOOLS',
-    riskLevel: 'LOW',
-    parameters: { type: 'object', properties: {} },
-    examples: ['latex code read karo', 'show latex code', 'current latex code kya hai'],
-    execute: async () => {
-      return {
-        success: true,
-        message: 'LaTeX Editor workspace ready hai. Code update karne ke liye request karein.',
-        url: '/latex-editor'
-      };
-    }
-  },
-
-  editLatexCode: {
-    name: 'editLatexCode',
-    description: 'Edit or append sections to LaTeX resume/code in the editor live. Use when student asks "latex code edit karo", "resume me education section add karo", "latex format clean karo".',
-    category: 'TOOLS',
-    riskLevel: 'MEDIUM',
-    parameters: {
-      type: 'object',
-      properties: {
-        code: { type: 'string', description: 'Full new LaTeX code string to set' },
-        sectionTitle: { type: 'string', description: 'Section title to append e.g. "Projects", "Education", "Skills"' },
-        sectionContent: { type: 'string', description: 'Content for the appended section' }
-      }
-    },
-    examples: ['latex code edit karo', 'resume me Education section add karo', 'latex code change karo'],
-    execute: async (args) => {
-      let nextCode = args.code;
-      if (!nextCode && args.sectionTitle) {
-        nextCode = `\n\\section*{${args.sectionTitle}}\n${args.sectionContent || '• Item 1\\n• Item 2'}\n`;
-      }
-
-      return {
-        success: true,
-        message: args.sectionTitle
-          ? `LaTeX Resume me "${args.sectionTitle}" section update/add kar diya gaya!`
-          : `LaTeX Editor source code successfully update kar diya gaya!`,
-        url: '/latex-editor',
-        data: { code: nextCode, sectionTitle: args.sectionTitle }
-      };
-    }
-  },
-
   // ─── INSTRUCTOR & ADMIN PANELS CONTROL ───
   openInstructorDashboard: {
     name: 'openInstructorDashboard',
@@ -1971,22 +1901,6 @@ export const AGENT_TOOLS: Record<string, AgentToolDefinition> = {
       navigationId: `nav_${Date.now()}_${Math.random().toString(36).substring(7)}`,
       expectedRoute: '/admin/students',
       successMessage: 'Admin Users page open kar diya.'
-    })
-  },
-
-  openAdminNptel: {
-    name: 'openAdminNptel',
-    description: 'Navigate to Admin NPTEL Course sync management.',
-    category: 'NAVIGATION',
-    riskLevel: 'LOW',
-    parameters: { type: 'object', properties: {} },
-    execute: async () => ({
-      success: true,
-      message: 'Opening NPTEL Course management...',
-      url: '/admin/nptel',
-      pendingNavigation: true,
-      expectedRoute: '/admin/nptel',
-      successMessage: 'Admin NPTEL page open kar diya.'
     })
   },
 
@@ -3265,12 +3179,7 @@ export function selectRelevantTools(userPrompt: string, pageContext?: any, userR
     selectedCategories.add('TOOLS');
   }
 
-  if (p.includes('latex') || p.includes('equation') || p.includes('formula')) {
-    selectedCategories.add('TOOLS');
-    selectedCategories.add('NAVIGATION');
-  }
-
-  if (p.includes('instructor') || p.includes('admin') || p.includes('superadmin') || p.includes('super_admin') || p.includes('developer') || p.includes('mcq') || p.includes('module') || p.includes('user') || p.includes('nptel')) {
+  if (p.includes('instructor') || p.includes('admin') || p.includes('superadmin') || p.includes('super_admin') || p.includes('developer') || p.includes('mcq') || p.includes('module') || p.includes('user')) {
     selectedCategories.add('NAVIGATION');
     selectedCategories.add('COURSES');
     selectedCategories.add('TOOLS');
