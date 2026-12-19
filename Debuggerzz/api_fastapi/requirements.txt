@@ -7,6 +7,3 @@ PyJWT[crypto]==2.10.1
 httpx==0.28.1
 orjson==3.10.18
 redis==6.2.0
-pytest==8.3.5
-pytest-asyncio==0.26.0
-
