@@ -1,0 +1,2126 @@
+{
+  "meta": {
+    "series": "DSA for Freshers: Mid-level Company Roadmap",
+    "level": 3,
+    "level_title": "Data Structures",
+    "batch": "Part 2: Linked List",
+    "id_range": "L3-026 to L3-050",
+    "language_for_code": "C++17",
+    "language_for_explanations": "Hinglish",
+    "total_problems_in_batch": 25,
+    "includes_headers_hint": "#include <bits/stdc++.h> and using namespace std;",
+    "common_definitions_cpp": "struct ListNode { int val; ListNode* next; ListNode(int x = 0) : val(x), next(nullptr) {} };\nstruct RNode { int val; RNode* next; RNode* random; RNode(int x = 0) : val(x), next(nullptr), random(nullptr) {} };",
+    "test_helpers_cpp": "// vector -> linked list\nListNode* build(const vector<int>& v){ ListNode d(0); ListNode* t = &d; for(int x : v){ t->next = new ListNode(x); t = t->next; } return d.next; }\n// linked list -> vector (for printing/checking)\nvector<int> toVec(ListNode* h){ vector<int> r; for(; h; h = h->next) r.push_back(h->val); return r; }",
+    "note": "Saare code snippets 'common_definitions_cpp' (ListNode, RNode) assume karte hain. Test input (list) ko build(vector) se banao aur output ko toVec(head) se print karo. company_tags indicative hain."
+  },
+  "theory": [
+    {
+      "topic": "Linked List Basics & Dummy Node",
+      "concept": "Linked list me har node ke paas value aur next pointer hota hai. Random access nahi hota (index se seedha jump nahi), par head par insert/delete O(1) hai aur beech me insert/delete (pointer pata ho to) O(1). Interview me asli kaam pointer manipulation hai: ek galat next assignment poori list tod deta hai.",
+      "key_points": [
+        "Dummy (sentinel) node: dummy->next = head. Isse head badalne wale cases (head delete, merge ka pehla node) ke liye alag if nahi likhna padta",
+        "Traversal: for(p = head; p; p = p->next); modify karte waqt pehle next save karo (nx = p->next)",
+        "Delete node: prev->next = prev->next->next (prev ka pata hona chahiye)",
+        "Hamesha nullptr check: p && p->next, p->next->next access se pehle",
+        "Kagaz par boxes aur arrows banao, pointer reassignments ka order wahi se nikalta hai",
+        "Extra O(n) space (vector me values copy) brute hai; interview me O(1) space (in-place) expected hota hai"
+      ],
+      "template_cpp": "ListNode dummy(0); dummy.next = head;\nListNode* prev = &dummy;\nwhile(prev->next){\n  if(shouldRemove(prev->next)) prev->next = prev->next->next;\n  else prev = prev->next;\n}\nreturn dummy.next;",
+      "pitfalls": [
+        "Pointer assign karne ka galat order (list toot jati hai)",
+        "nullptr dereference",
+        "Dummy node ka .next return karna bhool jana"
+      ]
+    },
+    {
+      "topic": "Fast & Slow Pointers (Floyd)",
+      "concept": "Do pointers: slow ek step, fast do step. Fast list ke end par pahunche to slow beech me hota hai (middle). Agar cycle ho to fast, slow ko cycle ke andar kahin na kahin pakad leta hai. Dono O(n) time, O(1) space.",
+      "key_points": [
+        "Middle: while(fast && fast->next){ slow = slow->next; fast = fast->next->next; }",
+        "Even length me ye doosra middle deta hai; pehla middle chahiye to fast = head->next se shuru ya while(fast->next && fast->next->next)",
+        "Cycle detection: slow == fast mile to cycle hai",
+        "Cycle start: meeting ke baad ek pointer head par rakho, dono ek-ek step chalao; jahan milte hain wahi cycle ki shuruaat (math: head se start tak distance = meeting se start tak distance mod cycle length)",
+        "Nth from end: fast ko pehle n step aage bhejo, phir dono saath chalao",
+        "Palindrome list: middle dhundo, second half reverse karo, compare karo (O(1) space)"
+      ],
+      "template_cpp": "ListNode *slow = head, *fast = head;\nwhile(fast && fast->next){\n  slow = slow->next;\n  fast = fast->next->next;\n  if(slow == fast){ /* cycle */ }\n}",
+      "pitfalls": [
+        "fast->next->next access se pehle fast->next null check",
+        "Even/odd length me middle ka confusion",
+        "Cycle start ke liye phase 2 me head se hi pointer shuru karna"
+      ]
+    },
+    {
+      "topic": "Reversal Patterns",
+      "concept": "Linked list reverse karne ke liye har node ka next pichhle node ki taraf mod do: prev, cur, next teen pointers. Ye ek template hai jisse reverse between, reverse k-group, palindrome, reorder list sab bante hain.",
+      "key_points": [
+        "Iterative: nx = cur->next; cur->next = prev; prev = cur; cur = nx",
+        "Reverse between [l, r]: l se pehle wale node (pre) tak jao, phir r - l baar 'cur ke next ko pre ke baad insert' karo",
+        "Reverse k-group: pehle check karo k nodes bache hain ya nahi; group reverse karke previous group ka tail jodo",
+        "Reorder list: middle + second half reverse + interleave merge",
+        "Recursive reversal elegant hai par O(n) stack leta hai"
+      ],
+      "template_cpp": "ListNode *prev = nullptr, *cur = head;\nwhile(cur){\n  ListNode* nx = cur->next;\n  cur->next = prev;\n  prev = cur;\n  cur = nx;\n}\nreturn prev;",
+      "pitfalls": [
+        "Group reverse ke baad group ke tail ko agle group se jodna bhool jana",
+        "Last incomplete group ko reverse kar dena",
+        "Pehle wale part (pre) ka next update na karna"
+      ]
+    },
+    {
+      "topic": "Merge, Partition & Sort on Lists",
+      "concept": "Do sorted lists ko dummy node ke saath ek-ek node jodkar merge karo (nodes relink hote hain, naya memory nahi). Ye merge sort of list (O(n log n), O(1) extra) aur Merge K Lists (divide & conquer ya heap) ka base hai. Partition aur odd-even jaisi problems me do dummy lists banti hain jinhe end me jod dete hain.",
+      "key_points": [
+        "Merge: tail pointer; chhota node tail->next, aage badho; end me bacha hua list lagao",
+        "Sort list: slow/fast se beech me todo, dono half recursively sort, merge",
+        "Merge K lists: pairwise merge (divide & conquer) O(N log k), ya min-heap O(N log k) (Part 3)",
+        "Partition list: less aur greater-equal ke liye do dummy heads, end me less ke tail ko greater ke head se jodo aur greater ka tail null karo",
+        "Odd-even list: odd pointer aur even pointer alag chain banate hain, end me jodo"
+      ],
+      "template_cpp": "ListNode dummy(0), *t = &dummy;\nwhile(a && b){\n  if(a->val <= b->val){ t->next = a; a = a->next; }\n  else { t->next = b; b = b->next; }\n  t = t->next;\n}\nt->next = a ? a : b;\nreturn dummy.next;",
+      "pitfalls": [
+        "Partition me aakhri tail->next = nullptr bhoolna (cycle ban sakti hai)",
+        "Merge sort list me split se pehle first half ka tail null na karna",
+        "Stable order chahiye ho (partition) to relative order preserve karo"
+      ]
+    },
+    {
+      "topic": "Two Pointers on Lists (Intersection, Rotate)",
+      "concept": "Lists ki lengths alag hon to do pointers ko 'switch heads' trick se barabar distance par laya ja sakta hai: jab ek list khatam ho to doosri list ke head par jao. Dono total length (m + n) chalke ek saath intersection par ya null par milte hain. Rotate list me ring bana ke sahi jagah par kaat dete hain.",
+      "key_points": [
+        "Intersection: p = a, q = b; while(p != q){ p = p ? p->next : b; q = q ? q->next : a; } return p;",
+        "Remove nth from end: dummy + fast ko n aage, phir dono saath",
+        "Rotate right by k: length n nikalo, k %= n, tail->next = head se ring, (n - k)th node par kaat do",
+        "Intersection pointer equality se check hoti hai (value equality se nahi)"
+      ],
+      "template_cpp": "ListNode *p = a, *q = b;\nwhile(p != q){\n  p = p ? p->next : b;\n  q = q ? q->next : a;\n}\nreturn p; // intersection node ya nullptr",
+      "pitfalls": [
+        "Values compare karna (nodes compare karne chahiye)",
+        "k % n bhoolna",
+        "n = 0 / 1 list ka edge case"
+      ]
+    },
+    {
+      "topic": "Hash Map + Linked List (LRU Cache, Random Pointer)",
+      "concept": "Jab 'O(1) me dhundo aur O(1) me reorder/delete karo' chahiye ho to hash map (key -> node) aur doubly linked list saath me use hote hain. LRU Cache isi ka classic design hai: map se node milta hai, list order recent-use track karta hai.",
+      "key_points": [
+        "LRU: list ke front me most recent; get/put par node ko front par laao; capacity full par back (least recent) hatao aur map se bhi erase karo",
+        "C++ me std::list + unordered_map<key, list::iterator> aur splice() O(1) move deta hai",
+        "Interview me manual doubly linked list (dummy head/tail) bhi likhna aana chahiye",
+        "Copy list with random pointer: map(old -> new) se O(n) space, ya interleave technique (copy node original ke baad insert, random set, phir alag) se O(1) space",
+        "Map me stale iterators ka dhyan: erase karne par map entry bhi hatao"
+      ],
+      "template_cpp": "list<pair<int,int>> lst; unordered_map<int, list<pair<int,int>>::iterator> mp;\n// get: move to front\nauto it = mp.find(k); if(it == mp.end()) return -1;\nlst.splice(lst.begin(), lst, it->second);\nreturn it->second->second;",
+      "pitfalls": [
+        "Put me existing key par value update + front move bhoolna",
+        "Eviction me map entry erase na karna",
+        "Capacity 0/1 edge cases"
+      ]
+    },
+    {
+      "topic": "Arithmetic on Linked Lists (Add Numbers)",
+      "concept": "Digits list me store hon to addition column-wise carry ke saath hota hai. Reverse order (least significant first) me seedha traverse; forward order me stack (ya list reverse) chahiye kyunki addition peeche se shuru hota hai.",
+      "key_points": [
+        "Loop tab tak jab tak a, b ya carry bacha ho",
+        "sum = carry + a->val + b->val; digit = sum % 10; carry = sum / 10",
+        "Forward-order digits: dono ko stacks me daalo, pop karke add karo aur naya node list ke front me lagao",
+        "Bade numbers ke liye long long conversion overflow karta hai, isliye digit-wise hi karo"
+      ],
+      "template_cpp": "ListNode d(0), *t = &d; int carry = 0;\nwhile(a || b || carry){\n  int s = carry;\n  if(a){ s += a->val; a = a->next; }\n  if(b){ s += b->val; b = b->next; }\n  t->next = new ListNode(s % 10); t = t->next; carry = s / 10;\n}\nreturn d.next;",
+      "pitfalls": [
+        "Final carry bhoolna",
+        "Alag lengths ke lists",
+        "Number ko integer me convert karna (overflow)"
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "id": "L3-026",
+      "level": 3,
+      "topic": "Linked List (Reversal)",
+      "title": "Reverse Linked List",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "TCS",
+        "Infosys",
+        "Wipro",
+        "Flipkart"
+      ],
+      "problem_statement": "Given the head of a singly linked list, reverse the list and return the new head.",
+      "description": "Linked list interview ka sabse basic aur sabse important problem.",
+      "constraints": [
+        "0 <= n <= 5000",
+        "-5000 <= val <= 5000"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4,5]",
+          "output": "[5,4,3,2,1]",
+          "explanation": "Poori list ulti"
+        },
+        {
+          "input": "[1,2]",
+          "output": "[2,1]",
+          "explanation": "Do nodes"
+        },
+        {
+          "input": "[]",
+          "output": "[]",
+          "explanation": "Empty"
+        }
+      ],
+      "theory": "Teen pointers: prev, cur, nx. Har node ka next pichhle node par point karao.",
+      "brute_force": {
+        "approach": "Values ek vector me copy karo aur ulte order me nayi list banao.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* reverseList(ListNode* head){ vector<int> v; for(ListNode* p = head; p; p = p->next) v.push_back(p->val); ListNode d(0); ListNode* t = &d; for(int i = (int)v.size() - 1; i >= 0; i--){ t->next = new ListNode(v[i]); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Iterative pointer reversal.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* reverseList(ListNode* head){ ListNode* prev = nullptr; while(head){ ListNode* nx = head->next; head->next = prev; prev = head; head = nx; } return prev; }"
+      },
+      "explanation": "In-place me nodes naye nahi bante, sirf arrows palatte hain. Recursion se bhi hota hai par O(n) stack lagta hai. Is template ko pura yaad rakho, baaki problems isi se bante hain.",
+      "edge_cases": [
+        "Empty list",
+        "Single node",
+        "Two nodes"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reverse-linked-list/",
+          "problem_id": "LC 206",
+          "title": "Reverse Linked List"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/reverse-a-linked-list/1",
+          "title": "Reverse Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/reverse-the-singly-linked-list_799897",
+          "title": "Reverse Linked List"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/reverse-a-ll",
+          "title": "reverse a ll"
+        }
+      ]
+    },
+    {
+      "id": "L3-027",
+      "level": 3,
+      "topic": "Linked List (Fast-Slow)",
+      "title": "Middle of the Linked List",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Adobe",
+        "TCS",
+        "Infosys",
+        "Wipro"
+      ],
+      "problem_statement": "Given the head of a singly linked list, return the middle node. If there are two middle nodes, return the second one.",
+      "description": "Output list middle node se aakhir tak hogi.",
+      "constraints": [
+        "1 <= n <= 100"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4,5]",
+          "output": "[3,4,5]",
+          "explanation": "Middle 3"
+        },
+        {
+          "input": "[1,2,3,4,5,6]",
+          "output": "[4,5,6]",
+          "explanation": "Do middle (3, 4): second wala 4"
+        },
+        {
+          "input": "[1]",
+          "output": "[1]",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Slow ek step, fast do step. Fast end par pahunche to slow middle par.",
+      "brute_force": {
+        "approach": "Pehle length ginno, phir n/2 steps chalo (do pass).",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* middleNode(ListNode* head){ int n = 0; for(ListNode* p = head; p; p = p->next) n++; ListNode* p = head; for(int i = 0; i < n / 2; i++) p = p->next; return p; }"
+      },
+      "optimized": {
+        "approach": "Fast & slow pointers (single pass).",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* middleNode(ListNode* head){ ListNode *s = head, *f = head; while(f && f->next){ s = s->next; f = f->next->next; } return s; }"
+      },
+      "explanation": "Dono O(n) hain; optimized ek pass leta hai, aur ye technique cycle detection, palindrome, nth from end jaisi problems ka base hai.",
+      "edge_cases": [
+        "Odd length",
+        "Even length",
+        "Single node"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/middle-of-the-linked-list/",
+          "problem_id": "LC 876",
+          "title": "Middle of the Linked List"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/finding-middle-element-in-a-linked-list/1",
+          "title": "Middle of Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/middle-of-linked-list_973250",
+          "title": "Middle Of Linked List"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/find-middle-of-linked-list",
+          "title": "find middle of linked list"
+        }
+      ]
+    },
+    {
+      "id": "L3-028",
+      "level": 3,
+      "topic": "Linked List (Fast-Slow)",
+      "title": "Linked List Cycle",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Apple",
+        "TCS",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given the head of a linked list, determine if the list has a cycle in it (some node can be reached again by following next pointers).",
+      "description": "Input me pos diya jata hai (tail kis index ke node se jud raha hai, -1 = cycle nahi), par function ko pos nahi milta.",
+      "constraints": [
+        "0 <= n <= 1e4",
+        "pos = -1 ya valid index"
+      ],
+      "test_cases": [
+        {
+          "input": "head=[3,2,0,-4], pos=1",
+          "output": "true",
+          "explanation": "Tail node index 1 se judta hai"
+        },
+        {
+          "input": "head=[1,2], pos=0",
+          "output": "true",
+          "explanation": "Tail head se judta hai"
+        },
+        {
+          "input": "head=[1], pos=-1",
+          "output": "false",
+          "explanation": "Cycle nahi"
+        }
+      ],
+      "theory": "Floyd: slow 1 step, fast 2 step. Cycle ho to fast slow ko cycle ke andar pakad lega.",
+      "brute_force": {
+        "approach": "Visited nodes ka HashSet (pointers).",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "bool hasCycle(ListNode* head){ unordered_set<ListNode*> seen; for(ListNode* p = head; p; p = p->next){ if(seen.count(p)) return true; seen.insert(p); } return false; }"
+      },
+      "optimized": {
+        "approach": "Floyd's tortoise and hare.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "bool hasCycle(ListNode* head){ ListNode *s = head, *f = head; while(f && f->next){ s = s->next; f = f->next->next; if(s == f) return true; } return false; }"
+      },
+      "explanation": "Cycle me fast har round slow se ek step aage khisakta hai (relative speed 1), isliye cycle length ke andar wo zaroor mil jaate hain. Space O(1) hone ki wajah se ye interview favourite hai.",
+      "edge_cases": [
+        "Empty list",
+        "Self loop",
+        "Cycle at head"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/linked-list-cycle/",
+          "problem_id": "LC 141",
+          "title": "Linked List Cycle"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/detect-loop-in-linked-list/1",
+          "title": "Detect Loop in Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/cycle-detection-in-a-singly-linked-list_628974",
+          "title": "Cycle Detection in a Singly Linked List"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/detect-a-loop-in-ll",
+          "title": "detect a loop in ll"
+        }
+      ]
+    },
+    {
+      "id": "L3-029",
+      "level": 3,
+      "topic": "Linked List (Fast-Slow)",
+      "title": "Linked List Cycle II (Find Cycle Start)",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Given the head of a linked list, return the node where the cycle begins. Return null if there is no cycle. Do not modify the list.",
+      "description": "O(1) extra space chahiye.",
+      "constraints": [
+        "0 <= n <= 1e4"
+      ],
+      "test_cases": [
+        {
+          "input": "head=[3,2,0,-4], pos=1",
+          "output": "node index 1 (value 2)",
+          "explanation": "Cycle yahan se shuru"
+        },
+        {
+          "input": "head=[1,2], pos=0",
+          "output": "node index 0",
+          "explanation": "Cycle head se"
+        },
+        {
+          "input": "head=[1], pos=-1",
+          "output": "null",
+          "explanation": "Cycle nahi"
+        }
+      ],
+      "theory": "Floyd phase 1: slow/fast se meeting point. Phase 2: ek pointer head par, doosra meeting point par; dono ek-ek step chalo, jahan milte hain wahi cycle start.",
+      "brute_force": {
+        "approach": "Visited HashSet: pehla node jo dobara dikhe wahi cycle start.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* detectCycle(ListNode* head){ unordered_set<ListNode*> seen; for(ListNode* p = head; p; p = p->next){ if(seen.count(p)) return p; seen.insert(p); } return nullptr; }"
+      },
+      "optimized": {
+        "approach": "Floyd's two-phase algorithm.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* detectCycle(ListNode* head){ ListNode *s = head, *f = head; while(f && f->next){ s = s->next; f = f->next->next; if(s == f){ ListNode* p = head; while(p != s){ p = p->next; s = s->next; } return p; } } return nullptr; }"
+      },
+      "explanation": "Math: head se cycle start tak distance = a, cycle start se meeting tak = b, cycle length = c. Slow ne a + b chala, fast ne 2(a + b); fark (a + b) cycle length ka multiple hai, isliye a = (k*c - b), yaani meeting se a steps aage chalne par cycle start milta hai.",
+      "edge_cases": [
+        "No cycle",
+        "Cycle at head",
+        "Self loop"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/linked-list-cycle-ii/",
+          "problem_id": "LC 142",
+          "title": "Linked List Cycle II"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/find-the-first-node-of-loop-in-linked-list--170645/1",
+          "title": "First Node of Loop in Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/detect-the-first-node-of-the-loop_1112628",
+          "title": "Linked List Cycle II"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/find-the-starting-point-in-ll",
+          "title": "find the starting point in ll"
+        }
+      ]
+    },
+    {
+      "id": "L3-030",
+      "level": 3,
+      "topic": "Linked List (Merge)",
+      "title": "Merge Two Sorted Lists",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "TCS",
+        "Infosys",
+        "Wipro",
+        "Flipkart"
+      ],
+      "problem_statement": "Merge two sorted linked lists into one sorted list by splicing together the nodes of the two lists. Return the head of the merged list.",
+      "description": "Naye nodes banane ki bajay existing nodes ko relink karo.",
+      "constraints": [
+        "0 <= n1, n2 <= 50",
+        "-100 <= val <= 100",
+        "Both sorted non-decreasing"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,4], [1,3,4]",
+          "output": "[1,1,2,3,4,4]",
+          "explanation": "Merged"
+        },
+        {
+          "input": "[], []",
+          "output": "[]",
+          "explanation": "Dono empty"
+        },
+        {
+          "input": "[], [0]",
+          "output": "[0]",
+          "explanation": "Ek empty"
+        }
+      ],
+      "theory": "Dummy node + tail. Dono heads me se chhota tail ke baad jodo aur us list me aage badho. End me bacha hua list jod do.",
+      "brute_force": {
+        "approach": "Dono ke saare values vector me daalo, sort karo, nayi list banao.",
+        "time": "O((n+m) log(n+m))",
+        "space": "O(n+m)",
+        "code_cpp": "ListNode* mergeTwoLists(ListNode* a, ListNode* b){ vector<int> v; for(; a; a = a->next) v.push_back(a->val); for(; b; b = b->next) v.push_back(b->val); sort(v.begin(), v.end()); ListNode d(0); ListNode* t = &d; for(int x : v){ t->next = new ListNode(x); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Dummy node merge (relink).",
+        "time": "O(n+m)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* mergeTwoLists(ListNode* a, ListNode* b){ ListNode d(0); ListNode* t = &d; while(a && b){ if(a->val <= b->val){ t->next = a; a = a->next; } else { t->next = b; b = b->next; } t = t->next; } t->next = a ? a : b; return d.next; }"
+      },
+      "explanation": "Brute sorted hone ka fayda waste karta hai. '<=' (a pehle) se merge stable rehta hai. Ye merge sort of list aur Merge K Lists ki buniyad hai.",
+      "edge_cases": [
+        "Both empty",
+        "One empty",
+        "All elements of one list smaller"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/merge-two-sorted-lists/",
+          "problem_id": "LC 21",
+          "title": "Merge Two Sorted Lists"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/merge-two-sorted-linked-lists/1",
+          "title": "Merge Two Sorted Linked Lists"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/merge-two-sorted-linked-lists_800332",
+          "title": "Merge Two Sorted Linked Lists"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/merge-sorted-lists-",
+          "title": "merge sorted lists"
+        }
+      ]
+    },
+    {
+      "id": "L3-031",
+      "level": 3,
+      "topic": "Linked List (Two Pointers)",
+      "title": "Remove Nth Node From End of List",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "Flipkart",
+        "Infosys",
+        "TCS"
+      ],
+      "problem_statement": "Given the head of a linked list, remove the n-th node from the end and return its head. Try to do it in one pass.",
+      "description": "n hamesha valid hai (1 <= n <= length).",
+      "constraints": [
+        "1 <= length <= 30",
+        "1 <= n <= length"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4,5], n=2",
+          "output": "[1,2,3,5]",
+          "explanation": "4 hata"
+        },
+        {
+          "input": "[1], n=1",
+          "output": "[]",
+          "explanation": "Head hi hata"
+        },
+        {
+          "input": "[1,2], n=1",
+          "output": "[1]",
+          "explanation": "Last hata"
+        }
+      ],
+      "theory": "Dummy + do pointers. Fast ko n step aage bhejo, phir fast aur slow saath chalo. Fast last par pahunche to slow hata hua node ke pichhle par hoga.",
+      "brute_force": {
+        "approach": "Pehle length nikalo, phir (length - n) steps chalke delete (do pass).",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* removeNthFromEnd(ListNode* head, int n){ int len = 0; for(ListNode* p = head; p; p = p->next) len++; ListNode d(0); d.next = head; ListNode* p = &d; for(int i = 0; i < len - n; i++) p = p->next; p->next = p->next->next; return d.next; }"
+      },
+      "optimized": {
+        "approach": "Two pointers with n-gap (single pass).",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* removeNthFromEnd(ListNode* head, int n){ ListNode d(0); d.next = head; ListNode *f = &d, *s = &d; for(int i = 0; i < n; i++) f = f->next; while(f->next){ f = f->next; s = s->next; } s->next = s->next->next; return d.next; }"
+      },
+      "explanation": "Dummy node isliye zaroori hai ki head hi delete ho to bhi code same rahe. Gap n par pointers ko 'ek ruler' ki tarah dekho jo end tak slide karta hai.",
+      "edge_cases": [
+        "Remove head",
+        "Remove tail",
+        "Single node"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-nth-node-from-end-of-list/",
+          "problem_id": "LC 19",
+          "title": "Remove Nth Node From End of List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/delete-kth-node-from-end-in-linked-list_799912",
+          "title": "Delete Kth Node From End"
+        }
+      ]
+    },
+    {
+      "id": "L3-032",
+      "level": 3,
+      "topic": "Linked List (Sorted)",
+      "title": "Remove Duplicates from Sorted List",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Adobe",
+        "TCS",
+        "Infosys",
+        "Wipro"
+      ],
+      "problem_statement": "Given the head of a sorted linked list, delete all duplicates such that each element appears only once. Return the sorted list.",
+      "description": "Duplicates adjacent hote hain (list sorted hai).",
+      "constraints": [
+        "0 <= n <= 300",
+        "-100 <= val <= 100",
+        "Sorted ascending"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,1,2]",
+          "output": "[1,2]",
+          "explanation": "Ek 1 hata"
+        },
+        {
+          "input": "[1,1,2,3,3]",
+          "output": "[1,2,3]",
+          "explanation": "Do jagah"
+        },
+        {
+          "input": "[]",
+          "output": "[]",
+          "explanation": "Empty"
+        }
+      ],
+      "theory": "p aur p->next ki value equal ho to p->next = p->next->next (skip), warna p aage.",
+      "brute_force": {
+        "approach": "Set me unique values daalo (sorted order me) aur nayi list banao.",
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* deleteDuplicates(ListNode* head){ set<int> s; for(ListNode* p = head; p; p = p->next) s.insert(p->val); ListNode d(0); ListNode* t = &d; for(int x : s){ t->next = new ListNode(x); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "In-place skip of equal next nodes.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* deleteDuplicates(ListNode* head){ ListNode* p = head; while(p && p->next){ if(p->val == p->next->val) p->next = p->next->next; else p = p->next; } return head; }"
+      },
+      "explanation": "Skip karne ke baad p ko aage nahi badhate (agla bhi equal ho sakta hai). Sorted hone ki wajah se set ya hashing ki zaroorat nahi.",
+      "edge_cases": [
+        "All equal",
+        "No duplicates",
+        "Empty list"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-list/",
+          "problem_id": "LC 83",
+          "title": "Remove Duplicates from Sorted List"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/remove-duplicate-element-from-sorted-linked-list/1",
+          "title": "Remove Duplicates in Sorted Linked List"
+        }
+      ]
+    },
+    {
+      "id": "L3-033",
+      "level": 3,
+      "topic": "Linked List (Sorted)",
+      "title": "Remove Duplicates from Sorted List II",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given a sorted linked list, delete all nodes that have duplicate numbers, leaving only distinct numbers (values that appear exactly once).",
+      "description": "Duplicate wali values ek bhi nahi bachti (sab nodes hatenge).",
+      "constraints": [
+        "0 <= n <= 300",
+        "-100 <= val <= 100",
+        "Sorted ascending"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,3,4,4,5]",
+          "output": "[1,2,5]",
+          "explanation": "3 aur 4 poore hata"
+        },
+        {
+          "input": "[1,1,1,2,3]",
+          "output": "[2,3]",
+          "explanation": "1 poora hata"
+        },
+        {
+          "input": "[]",
+          "output": "[]",
+          "explanation": "Empty"
+        }
+      ],
+      "theory": "Dummy + prev. Agar head aur head->next equal hain to us value ke saare nodes skip karo (prev->next = bacha hua). Warna prev aage badhao.",
+      "brute_force": {
+        "approach": "Frequency map banao, phir sirf count == 1 wali values ki nayi list.",
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* deleteDuplicatesII(ListNode* head){ map<int,int> c; for(ListNode* p = head; p; p = p->next) c[p->val]++; ListNode d(0); ListNode* t = &d; for(ListNode* p = head; p; p = p->next) if(c[p->val] == 1){ t->next = new ListNode(p->val); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Dummy + skip full duplicate runs.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* deleteDuplicatesII(ListNode* head){ ListNode d(0); d.next = head; ListNode* prev = &d; while(head){ if(head->next && head->val == head->next->val){ int v = head->val; while(head && head->val == v) head = head->next; prev->next = head; } else { prev = head; head = head->next; } } return d.next; }"
+      },
+      "explanation": "Pehle wale problem se alag: yahan head khud bhi delete ho sakta hai, isliye dummy node zaroori. prev tabhi aage badhta hai jab current node unique ho.",
+      "edge_cases": [
+        "Duplicates at head",
+        "Duplicates at tail",
+        "All duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-list-ii/",
+          "problem_id": "LC 82",
+          "title": "Remove Duplicates from Sorted List II"
+        }
+      ]
+    },
+    {
+      "id": "L3-034",
+      "level": 3,
+      "topic": "Linked List (Fast-Slow)",
+      "title": "Palindrome Linked List",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "TCS",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given the head of a singly linked list, return true if it is a palindrome. Can you do it in O(n) time and O(1) space?",
+      "description": "Singly linked list me peeche se traverse nahi kar sakte.",
+      "constraints": [
+        "1 <= n <= 1e5",
+        "0 <= val <= 9"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,2,1]",
+          "output": "true",
+          "explanation": "Palindrome"
+        },
+        {
+          "input": "[1,2]",
+          "output": "false",
+          "explanation": "Nahi"
+        },
+        {
+          "input": "[1,2,3,2,1]",
+          "output": "true",
+          "explanation": "Odd length palindrome"
+        }
+      ],
+      "theory": "Middle dhundo (slow/fast), second half reverse karo, dono halves compare karo. (Optional: baad me second half wapas reverse karke list restore.)",
+      "brute_force": {
+        "approach": "Values vector me copy karke two-pointer check.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "bool isPalindromeList(ListNode* head){ vector<int> v; for(; head; head = head->next) v.push_back(head->val); int n = v.size(); for(int i = 0; i < n / 2; i++) if(v[i] != v[n - 1 - i]) return false; return true; }"
+      },
+      "optimized": {
+        "approach": "Reverse second half in place, compare, restore.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "bool isPalindromeList(ListNode* head){ if(!head || !head->next) return true; ListNode *s = head, *f = head; while(f->next && f->next->next){ s = s->next; f = f->next->next; } ListNode *prev = nullptr, *cur = s->next; while(cur){ ListNode* nx = cur->next; cur->next = prev; prev = cur; cur = nx; } ListNode* second = prev; bool ok = true; for(ListNode *a = head, *b = second; b; a = a->next, b = b->next) if(a->val != b->val){ ok = false; break; } cur = second; prev = nullptr; while(cur){ ListNode* nx = cur->next; cur->next = prev; prev = cur; cur = nx; } s->next = prev; return ok; }"
+      },
+      "explanation": "Ye problem 3 skills jodta hai: fast-slow (middle), reversal aur two-pointer compare. Interviewer aksar poochta hai 'input list ko modify kar sakte ho?', isliye restore step bhi mention karo.",
+      "edge_cases": [
+        "Single node",
+        "Two nodes",
+        "Even/odd palindromes"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/palindrome-linked-list/",
+          "problem_id": "LC 234",
+          "title": "Palindrome Linked List"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/check-if-linked-list-is-pallindrome/1",
+          "title": "Palindrome Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/palindrom-linked-list_799352",
+          "title": "Palindrome Linked List"
+        }
+      ]
+    },
+    {
+      "id": "L3-035",
+      "level": 3,
+      "topic": "Linked List (Two Pointers)",
+      "title": "Intersection of Two Linked Lists",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "Flipkart",
+        "Infosys",
+        "TCS"
+      ],
+      "problem_statement": "Given the heads of two singly linked lists, return the node at which they intersect (share the same tail nodes), or null if they do not intersect. The lists must keep their original structure.",
+      "description": "Intersection node identity (pointer) se judge hota hai, value se nahi.",
+      "constraints": [
+        "1 <= n, m <= 3e4"
+      ],
+      "test_cases": [
+        {
+          "input": "A=[4,1,8,4,5], B=[5,6,1,8,4,5] (shared tail 8,4,5)",
+          "output": "node with value 8",
+          "explanation": "Tail 8 se common"
+        },
+        {
+          "input": "A=[2,6,4], B=[1,5] (no shared nodes)",
+          "output": "null",
+          "explanation": "Intersection nahi"
+        }
+      ],
+      "theory": "p aur q do pointers: ek list ke end par pahunche to doosri list ke head par chale jao. Dono (m + n) steps me ek saath intersection (ya null) par milte hain.",
+      "brute_force": {
+        "approach": "Ek list ke saare node pointers HashSet me, doosri me dhundo.",
+        "time": "O(n + m)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* getIntersectionNode(ListNode* a, ListNode* b){ unordered_set<ListNode*> s; for(ListNode* p = a; p; p = p->next) s.insert(p); for(ListNode* p = b; p; p = p->next) if(s.count(p)) return p; return nullptr; }"
+      },
+      "optimized": {
+        "approach": "Two pointers with head switching.",
+        "time": "O(n + m)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* getIntersectionNode(ListNode* a, ListNode* b){ ListNode *p = a, *q = b; while(p != q){ p = p ? p->next : b; q = q ? q->next : a; } return p; }"
+      },
+      "explanation": "Dono pointers same total distance (m + n) chalte hain, isliye length ka fark apne aap cancel ho jata hai. Agar intersection nahi hai to dono ek saath null par milte hain (loop ruk jata hai).",
+      "edge_cases": [
+        "No intersection",
+        "Intersection at head",
+        "One list is a suffix of the other"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/intersection-of-two-linked-lists/",
+          "problem_id": "LC 160",
+          "title": "Intersection of Two Linked Lists"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/intersection-point-in-y-shapped-linked-lists/1",
+          "title": "Intersection in Y Shaped Lists"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/intersection-of-linked-list_630457",
+          "title": "Intersection of Two Linked Lists"
+        }
+      ]
+    },
+    {
+      "id": "L3-036",
+      "level": 3,
+      "topic": "Linked List (Arithmetic)",
+      "title": "Add Two Numbers",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "Bloomberg",
+        "TCS",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Two non-negative integers are stored in linked lists with digits in reverse order (least significant digit first). Add the two numbers and return the sum as a linked list in the same format.",
+      "description": "Numbers bahut bade ho sakte hain (integer me fit nahi).",
+      "constraints": [
+        "1 <= n, m <= 100",
+        "0 <= digit <= 9",
+        "No leading zeros (except 0 itself)"
+      ],
+      "test_cases": [
+        {
+          "input": "[2,4,3] + [5,6,4]",
+          "output": "[7,0,8]",
+          "explanation": "342 + 465 = 807"
+        },
+        {
+          "input": "[0] + [0]",
+          "output": "[0]",
+          "explanation": "Zero"
+        },
+        {
+          "input": "[9,9,9,9,9,9,9] + [9,9,9,9]",
+          "output": "[8,9,9,9,0,0,0,1]",
+          "explanation": "Carry ki chain"
+        }
+      ],
+      "theory": "Digit-wise carry addition. Loop tab tak jab tak a, b ya carry me se koi bacha ho. Naya node (sum % 10), carry = sum / 10.",
+      "brute_force": {
+        "approach": "Dono lists ko integer me convert karo (sirf ~18 digits tak), add karke list banao.",
+        "time": "O(n + m)",
+        "space": "O(n + m)",
+        "code_cpp": "ListNode* addTwoNumbers(ListNode* a, ListNode* b){ long long x = 0, y = 0, m = 1; for(ListNode* p = a; p; p = p->next){ x += p->val * m; m *= 10; } m = 1; for(ListNode* p = b; p; p = p->next){ y += p->val * m; m *= 10; } long long s = x + y; if(s == 0) return new ListNode(0); ListNode d(0); ListNode* t = &d; while(s){ t->next = new ListNode(s % 10); t = t->next; s /= 10; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Carry simulation on lists directly.",
+        "time": "O(max(n, m))",
+        "space": "O(max(n, m)) output",
+        "code_cpp": "ListNode* addTwoNumbers(ListNode* a, ListNode* b){ ListNode d(0); ListNode* t = &d; int c = 0; while(a || b || c){ int s = c; if(a){ s += a->val; a = a->next; } if(b){ s += b->val; b = b->next; } t->next = new ListNode(s % 10); t = t->next; c = s / 10; } return d.next; }"
+      },
+      "explanation": "Reverse order me digits aane ki wajah se seedha traverse karke carry add karna natural hai. Integer conversion 100 digits par overflow ho jata hai, isliye wo sirf brute hai.",
+      "edge_cases": [
+        "Different lengths",
+        "Final carry creates new node",
+        "Both zero"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/add-two-numbers/",
+          "problem_id": "LC 2",
+          "title": "Add Two Numbers"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/add-two-numbers-as-linked-lists_1170520",
+          "title": "Add Two Numbers"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/add-two-numbers-in-ll",
+          "title": "add two numbers in ll"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/ADDTWOLL",
+          "problem_id": "ADDTWOLL",
+          "title": "Add Two Numbers (Linked List)"
+        }
+      ]
+    },
+    {
+      "id": "L3-037",
+      "level": 3,
+      "topic": "Linked List (Rearrange)",
+      "title": "Odd Even Linked List",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Group all nodes at odd positions (1-indexed) together followed by the nodes at even positions, preserving the relative order within each group. Do it in O(1) extra space and O(n) time.",
+      "description": "Position (index) ki baat hai, node ki value ki nahi.",
+      "constraints": [
+        "0 <= n <= 1e4"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4,5]",
+          "output": "[1,3,5,2,4]",
+          "explanation": "Odd positions: 1,3,5; even: 2,4"
+        },
+        {
+          "input": "[2,1,3,5,6,4,7]",
+          "output": "[2,3,6,7,1,5,4]",
+          "explanation": "Positions ke hisab se"
+        },
+        {
+          "input": "[1]",
+          "output": "[1]",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Do pointers: odd aur even chains. odd->next = even->next, even->next = odd->next. End me odd ke tail ko evenHead se jodo.",
+      "brute_force": {
+        "approach": "Values ko odd aur even vectors me baanto, jodo aur nayi list banao.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* oddEvenList(ListNode* head){ vector<int> odd, even; int i = 1; for(ListNode* p = head; p; p = p->next, i++) (i % 2 ? odd : even).push_back(p->val); odd.insert(odd.end(), even.begin(), even.end()); ListNode d(0); ListNode* t = &d; for(int x : odd){ t->next = new ListNode(x); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "In-place odd/even chains.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* oddEvenList(ListNode* head){ if(!head) return head; ListNode *odd = head, *even = head->next, *evenHead = even; while(even && even->next){ odd->next = even->next; odd = odd->next; even->next = odd->next; even = even->next; } odd->next = evenHead; return head; }"
+      },
+      "explanation": "Loop condition even && even->next se dono lengths (odd/even) sambhal jaate hain. Order of pointer assignments badalne se list toot sakti hai, isliye diagram bana ke likho.",
+      "edge_cases": [
+        "Empty list",
+        "Two nodes",
+        "Even length"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/odd-even-linked-list/",
+          "problem_id": "LC 328",
+          "title": "Odd Even Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/odd-and-even-positioned-linked-list-nodes_1229404",
+          "title": "Odd and even positioned linked list nodes"
+        }
+      ]
+    },
+    {
+      "id": "L3-038",
+      "level": 3,
+      "topic": "Linked List (Rearrange)",
+      "title": "Reorder List",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Reorder the list L0 -> L1 -> ... -> Ln-1 -> Ln into L0 -> Ln -> L1 -> Ln-1 -> L2 -> Ln-2 -> ... in-place (only nodes may be changed, not values).",
+      "description": "Function koi value return nahi karta, head se hi list modify hoti hai.",
+      "constraints": [
+        "1 <= n <= 5e4"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4]",
+          "output": "[1,4,2,3]",
+          "explanation": "Pehla, aakhri, doosra, doosra-aakhri"
+        },
+        {
+          "input": "[1,2,3,4,5]",
+          "output": "[1,5,2,4,3]",
+          "explanation": "Odd length"
+        },
+        {
+          "input": "[1]",
+          "output": "[1]",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Teen steps: (1) middle dhundo (fast-slow), (2) second half reverse karo, (3) dono halves ko alternately merge karo.",
+      "brute_force": {
+        "approach": "Saare node pointers vector me, do index (i, j) se relink.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "void reorderList(ListNode* head){ if(!head) return; vector<ListNode*> v; for(ListNode* p = head; p; p = p->next) v.push_back(p); int i = 0, j = v.size() - 1; while(i < j){ v[i]->next = v[j]; i++; if(i == j) break; v[j]->next = v[i]; j--; } v[i]->next = nullptr; }"
+      },
+      "optimized": {
+        "approach": "Find middle + reverse second half + interleave.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "void reorderList(ListNode* head){ if(!head || !head->next) return; ListNode *s = head, *f = head; while(f->next && f->next->next){ s = s->next; f = f->next->next; } ListNode *prev = nullptr, *cur = s->next; s->next = nullptr; while(cur){ ListNode* nx = cur->next; cur->next = prev; prev = cur; cur = nx; } ListNode *a = head, *b = prev; while(b){ ListNode *an = a->next, *bn = b->next; a->next = b; b->next = an; a = an; b = bn; } }"
+      },
+      "explanation": "Ye problem Middle + Reverse + Merge teeno skills ka combination hai. First half ke tail ko null karna zaroori hai (s->next = nullptr), warna cycle ban jayegi.",
+      "edge_cases": [
+        "Single node",
+        "Two nodes",
+        "Odd/even lengths"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reorder-list/",
+          "problem_id": "LC 143",
+          "title": "Reorder List"
+        }
+      ]
+    },
+    {
+      "id": "L3-039",
+      "level": 3,
+      "topic": "Linked List (Rearrange)",
+      "title": "Rotate List",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given the head of a linked list, rotate the list to the right by k places.",
+      "description": "k list ki length se bada ho sakta hai.",
+      "constraints": [
+        "0 <= n <= 500",
+        "0 <= k <= 2e9"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4,5], k=2",
+          "output": "[4,5,1,2,3]",
+          "explanation": "Aakhri 2 aage"
+        },
+        {
+          "input": "[0,1,2], k=4",
+          "output": "[2,0,1]",
+          "explanation": "k % 3 = 1"
+        },
+        {
+          "input": "[1], k=5",
+          "output": "[1]",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Length n nikalo aur k %= n. Tail ko head se jod ke ring banao, (n - k)-th node par ring kaat do: naya head us node ka next.",
+      "brute_force": {
+        "approach": "Ek-ek baar rotate (last node ko front par) k % n baar.",
+        "time": "O(n * (k % n))",
+        "space": "O(1)",
+        "code_cpp": "ListNode* rotateRight(ListNode* head, int k){ if(!head || !head->next) return head; int n = 0; for(ListNode* p = head; p; p = p->next) n++; k %= n; while(k--){ ListNode* p = head; while(p->next->next) p = p->next; ListNode* last = p->next; p->next = nullptr; last->next = head; head = last; } return head; }"
+      },
+      "optimized": {
+        "approach": "Ring + cut at (n - k).",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* rotateRight(ListNode* head, int k){ if(!head || !head->next || k == 0) return head; int n = 1; ListNode* tail = head; while(tail->next){ tail = tail->next; n++; } k %= n; if(k == 0) return head; tail->next = head; ListNode* p = head; for(int i = 0; i < n - k - 1; i++) p = p->next; head = p->next; p->next = nullptr; return head; }"
+      },
+      "explanation": "k %= n pehle zaroori hai (k = 2e9 par loop nahi chal sakta). Ring banana ek useful trick hai: circular structure me cut point change karna aasan hota hai.",
+      "edge_cases": [
+        "Empty list",
+        "k multiple of n",
+        "k > n"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/rotate-list/",
+          "problem_id": "LC 61",
+          "title": "Rotate List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/rotate-linked-list_920454",
+          "title": "Rotate Linked List"
+        }
+      ]
+    },
+    {
+      "id": "L3-040",
+      "level": 3,
+      "topic": "Linked List (Reversal)",
+      "title": "Swap Nodes in Pairs",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given a linked list, swap every two adjacent nodes and return its head. Solve without modifying the values in the nodes (only nodes themselves may be changed).",
+      "description": "Odd length me aakhri node jaisa hai waisa rehta hai.",
+      "constraints": [
+        "0 <= n <= 100"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4]",
+          "output": "[2,1,4,3]",
+          "explanation": "Do pairs"
+        },
+        {
+          "input": "[]",
+          "output": "[]",
+          "explanation": "Empty"
+        },
+        {
+          "input": "[1,2,3]",
+          "output": "[2,1,3]",
+          "explanation": "Aakhri akela"
+        }
+      ],
+      "theory": "Dummy + prev. Har pair (a, b) ke liye: a->next = b->next; b->next = a; prev->next = b; phir prev = a.",
+      "brute_force": {
+        "approach": "Values vector me, pairs swap karke nayi list banao.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* swapPairs(ListNode* head){ vector<int> v; for(ListNode* p = head; p; p = p->next) v.push_back(p->val); for(size_t i = 0; i + 1 < v.size(); i += 2) swap(v[i], v[i+1]); ListNode d(0); ListNode* t = &d; for(int x : v){ t->next = new ListNode(x); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Pointer rewiring with dummy.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* swapPairs(ListNode* head){ ListNode d(0); d.next = head; ListNode* prev = &d; while(prev->next && prev->next->next){ ListNode *a = prev->next, *b = a->next; a->next = b->next; b->next = a; prev->next = b; prev = a; } return d.next; }"
+      },
+      "explanation": "Teen pointer assignments ka order important hai: a->next pehle, phir b->next, phir prev->next. Value swap karna 'cheating' mana jata hai kyunki real nodes me data bada ho sakta hai.",
+      "edge_cases": [
+        "Empty list",
+        "Single node",
+        "Odd length"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/swap-nodes-in-pairs/",
+          "problem_id": "LC 24",
+          "title": "Swap Nodes in Pairs"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/pairwise-swap-elements-of-a-linked-list-by-swapping-data/1",
+          "title": "Pairwise Swap in Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/pair-swap_759396",
+          "title": "Swap Nodes in Pairs"
+        }
+      ]
+    },
+    {
+      "id": "L3-041",
+      "level": 3,
+      "topic": "Linked List (Reversal)",
+      "title": "Reverse Nodes in k-Group",
+      "difficulty": "Hard",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Given a linked list, reverse the nodes of the list k at a time and return the modified list. If the number of nodes is not a multiple of k, the left-out nodes at the end remain as they are. Values must not be changed.",
+      "description": "Extra O(1) space chahiye.",
+      "constraints": [
+        "1 <= k <= n <= 5000"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4,5], k=2",
+          "output": "[2,1,4,3,5]",
+          "explanation": "Aakhri 5 akela"
+        },
+        {
+          "input": "[1,2,3,4,5], k=3",
+          "output": "[3,2,1,4,5]",
+          "explanation": "4,5 incomplete group"
+        },
+        {
+          "input": "[1], k=1",
+          "output": "[1]",
+          "explanation": "k = 1"
+        }
+      ],
+      "theory": "Dummy + prevGroup. Har group ke liye pehle check karo k nodes bache hain (kth pointer). Group ko reverse karo (prev ko groupNext se shuru karke), phir prevGroup ka next naya head aur prevGroup = purana group head (ab tail).",
+      "brute_force": {
+        "approach": "Values vector me, har k-block reverse, nayi list.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* reverseKGroup(ListNode* head, int k){ vector<int> v; for(ListNode* p = head; p; p = p->next) v.push_back(p->val); for(size_t i = 0; i + k <= v.size(); i += k) reverse(v.begin() + i, v.begin() + i + k); ListNode d(0); ListNode* t = &d; for(int x : v){ t->next = new ListNode(x); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "In-place group reversal.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* reverseKGroup(ListNode* head, int k){ ListNode d(0); d.next = head; ListNode* prevGroup = &d; for(;;){ ListNode* kth = prevGroup; for(int i = 0; i < k && kth; i++) kth = kth->next; if(!kth) break; ListNode* groupNext = kth->next; ListNode *prev = groupNext, *cur = prevGroup->next; while(cur != groupNext){ ListNode* nx = cur->next; cur->next = prev; prev = cur; cur = nx; } ListNode* tmp = prevGroup->next; prevGroup->next = kth; prevGroup = tmp; } return d.next; }"
+      },
+      "explanation": "Reverse ke dauraan prev ko groupNext se shuru karne se group ka purana head automatic agle group se jud jata hai. Hard isliye ki 4-5 pointers ka dhyan rakhna padta hai; diagram zaroor banao.",
+      "edge_cases": [
+        "k = 1",
+        "k = n",
+        "Incomplete last group"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reverse-nodes-in-k-group/",
+          "problem_id": "LC 25",
+          "title": "Reverse Nodes in k-Group"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/reverse-list-in-k-groups_983644",
+          "title": "Reverse List In K Groups"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/reverse-ll-in-group-of-given-size-k",
+          "title": "reverse ll in group of given size k"
+        }
+      ]
+    },
+    {
+      "id": "L3-042",
+      "level": 3,
+      "topic": "Linked List (Reversal)",
+      "title": "Reverse Linked List II",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Given the head of a linked list and positions left and right (1-indexed), reverse the nodes from position left to right and return the list.",
+      "description": "One pass me solve karne ki koshish karo.",
+      "constraints": [
+        "1 <= n <= 500",
+        "1 <= left <= right <= n"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,3,4,5], 2, 4",
+          "output": "[1,4,3,2,5]",
+          "explanation": "Beech ka hissa reverse"
+        },
+        {
+          "input": "[5], 1, 1",
+          "output": "[5]",
+          "explanation": "Single"
+        },
+        {
+          "input": "[1,2,3], 1, 3",
+          "output": "[3,2,1]",
+          "explanation": "Poori list"
+        }
+      ],
+      "theory": "Dummy + pre (left se pehle wala node). cur = pre->next. (right - left) baar: nx = cur->next; cur->next = nx->next; nx->next = pre->next; pre->next = nx. (head-insertion technique).",
+      "brute_force": {
+        "approach": "Values vector me, range reverse, nayi list.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* reverseBetween(ListNode* head, int l, int r){ vector<int> v; for(ListNode* p = head; p; p = p->next) v.push_back(p->val); reverse(v.begin() + l - 1, v.begin() + r); ListNode d(0); ListNode* t = &d; for(int x : v){ t->next = new ListNode(x); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "In-place with head insertion.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* reverseBetween(ListNode* head, int l, int r){ ListNode d(0); d.next = head; ListNode* pre = &d; for(int i = 1; i < l; i++) pre = pre->next; ListNode* cur = pre->next; for(int i = 0; i < r - l; i++){ ListNode* nx = cur->next; cur->next = nx->next; nx->next = pre->next; pre->next = nx; } return d.next; }"
+      },
+      "explanation": "cur wahi node rehta hai (jo ab segment ka tail banega) aur har baar uska next node 'pre ke baad' insert hota hai. Isse segment ulta ho jata hai bina extra pointers ke.",
+      "edge_cases": [
+        "left = right",
+        "left = 1 (head changes)",
+        "right = n"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/reverse-linked-list-ii/",
+          "problem_id": "LC 92",
+          "title": "Reverse Linked List II"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/reverse-a-sublist-of-a-linked-list/1",
+          "title": "Reverse Sublist of Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/reverse-a-sublist-of-linked-list_1092613",
+          "title": "Reverse a Sublist of Linked List"
+        }
+      ]
+    },
+    {
+      "id": "L3-043",
+      "level": 3,
+      "topic": "Linked List (Rearrange)",
+      "title": "Partition List",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Infosys"
+      ],
+      "problem_statement": "Given a linked list and a value x, partition it so that all nodes less than x come before nodes greater than or equal to x. Preserve the original relative order within each partition.",
+      "description": "Stable partition.",
+      "constraints": [
+        "0 <= n <= 200",
+        "-100 <= val, x <= 100"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,4,3,2,5,2], x=3",
+          "output": "[1,2,2,4,3,5]",
+          "explanation": "< 3: 1,2,2; >= 3: 4,3,5"
+        },
+        {
+          "input": "[2,1], x=2",
+          "output": "[1,2]",
+          "explanation": "Reorder"
+        },
+        {
+          "input": "[], x=1",
+          "output": "[]",
+          "explanation": "Empty"
+        }
+      ],
+      "theory": "Do dummy lists: less aur greaterEqual. Har node ko uski list me append karo. End me less ke tail ko greaterEqual ke head se jodo aur greaterEqual ka tail null karo.",
+      "brute_force": {
+        "approach": "Values do vectors me, jodo, nayi list.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* partitionList(ListNode* head, int x){ vector<int> a, b; for(ListNode* p = head; p; p = p->next) (p->val < x ? a : b).push_back(p->val); a.insert(a.end(), b.begin(), b.end()); ListNode d(0); ListNode* t = &d; for(int v : a){ t->next = new ListNode(v); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Two dummy lists (in-place).",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* partitionList(ListNode* head, int x){ ListNode lo(0), hi(0); ListNode *l = &lo, *h = &hi; for(; head; head = head->next){ if(head->val < x){ l->next = head; l = l->next; } else { h->next = head; h = h->next; } } h->next = nullptr; l->next = hi.next; return lo.next; }"
+      },
+      "explanation": "h->next = nullptr zaroori hai, nahi to purana next pointer cycle bana sakta hai. Do dummy lists ka idea Odd Even List aur Merge problems me bhi kaam aata hai.",
+      "edge_cases": [
+        "All less than x",
+        "All greater or equal",
+        "Empty list"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/partition-list/",
+          "problem_id": "LC 86",
+          "title": "Partition List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/partition-list_1235224",
+          "title": "Partition List"
+        }
+      ]
+    },
+    {
+      "id": "L3-044",
+      "level": 3,
+      "topic": "Linked List (Sort)",
+      "title": "Sort List",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Given the head of a linked list, return the list after sorting it in ascending order in O(n log n) time.",
+      "description": "Arrays ki tarah random access nahi, isliye merge sort natural choice hai.",
+      "constraints": [
+        "0 <= n <= 5e4",
+        "-1e5 <= val <= 1e5"
+      ],
+      "test_cases": [
+        {
+          "input": "[4,2,1,3]",
+          "output": "[1,2,3,4]",
+          "explanation": "Sorted"
+        },
+        {
+          "input": "[-1,5,3,4,0]",
+          "output": "[-1,0,3,4,5]",
+          "explanation": "Negatives ke saath"
+        },
+        {
+          "input": "[]",
+          "output": "[]",
+          "explanation": "Empty"
+        }
+      ],
+      "theory": "Merge sort: slow/fast se list ko beech me todo, dono halves ko recursively sort karo, phir sorted merge karo.",
+      "brute_force": {
+        "approach": "Values vector me, sort, nayi list.",
+        "time": "O(n log n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* sortList(ListNode* head){ vector<int> v; for(ListNode* p = head; p; p = p->next) v.push_back(p->val); sort(v.begin(), v.end()); ListNode d(0); ListNode* t = &d; for(int x : v){ t->next = new ListNode(x); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Merge sort on the list.",
+        "time": "O(n log n)",
+        "space": "O(log n) recursion stack",
+        "code_cpp": "ListNode* mergeL(ListNode* a, ListNode* b){ ListNode d(0); ListNode* t = &d; while(a && b){ if(a->val <= b->val){ t->next = a; a = a->next; } else { t->next = b; b = b->next; } t = t->next; } t->next = a ? a : b; return d.next; }\nListNode* sortList(ListNode* head){ if(!head || !head->next) return head; ListNode *s = head, *f = head->next; while(f && f->next){ s = s->next; f = f->next->next; } ListNode* second = s->next; s->next = nullptr; return mergeL(sortList(head), sortList(second)); }"
+      },
+      "explanation": "Merge sort lists ke liye ideal hai (merge me O(1) extra, random access ki zaroorat nahi). Bottom-up iterative merge sort se O(1) space bhi mil jata hai. Quick sort lists par aksar slow hota hai.",
+      "edge_cases": [
+        "Already sorted",
+        "Reverse sorted",
+        "Duplicates"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/sort-list/",
+          "problem_id": "LC 148",
+          "title": "Sort List"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/sort-a-linked-list/1",
+          "title": "Merge Sort for Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/mergesort-linked-list_630514",
+          "title": "MergeSort  Linked List"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/sort-ll",
+          "title": "sort ll"
+        }
+      ]
+    },
+    {
+      "id": "L3-045",
+      "level": 3,
+      "topic": "Linked List (Delete)",
+      "title": "Remove Linked List Elements",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "TCS",
+        "Infosys",
+        "Wipro"
+      ],
+      "problem_statement": "Given the head of a linked list and an integer val, remove all nodes with Node.val == val and return the new head.",
+      "description": "Head par bhi val ho sakti hai.",
+      "constraints": [
+        "0 <= n <= 1e4",
+        "1 <= val <= 50"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,6,3,4,5,6], val=6",
+          "output": "[1,2,3,4,5]",
+          "explanation": "Dono 6 hate"
+        },
+        {
+          "input": "[], val=1",
+          "output": "[]",
+          "explanation": "Empty"
+        },
+        {
+          "input": "[7,7,7,7], val=7",
+          "output": "[]",
+          "explanation": "Sab hata"
+        }
+      ],
+      "theory": "Dummy + p. p->next->val == val ho to p->next = p->next->next, warna p aage.",
+      "brute_force": {
+        "approach": "Values vector me filter karke nayi list.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "ListNode* removeElements(ListNode* head, int val){ ListNode d(0); ListNode* t = &d; for(ListNode* p = head; p; p = p->next) if(p->val != val){ t->next = new ListNode(p->val); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Dummy node in-place deletion.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* removeElements(ListNode* head, int val){ ListNode d(0); d.next = head; ListNode* p = &d; while(p->next){ if(p->next->val == val) p->next = p->next->next; else p = p->next; } return d.next; }"
+      },
+      "explanation": "Dummy node ke bina head par val hone ka alag case likhna padta. Delete ke baad p ko aage nahi badhate (agla bhi match kar sakta hai).",
+      "edge_cases": [
+        "Head equals val",
+        "All equal val",
+        "No match"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-linked-list-elements/",
+          "problem_id": "LC 203",
+          "title": "Remove Linked List Elements"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/delete-keys-in-a-linked-list/1",
+          "title": "Delete All Occurrences in a Linked list"
+        }
+      ]
+    },
+    {
+      "id": "L3-046",
+      "level": 3,
+      "topic": "Linked List (Merge)",
+      "title": "Merge k Sorted Lists",
+      "difficulty": "Hard",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "Flipkart",
+        "Infosys",
+        "Uber"
+      ],
+      "problem_statement": "Given an array of k sorted linked lists, merge all of them into one sorted linked list and return it.",
+      "description": "Total nodes N hain. Heap approach Part 3 me aayega; yahan divide & conquer.",
+      "constraints": [
+        "0 <= k <= 1e4",
+        "Total nodes <= 1e4",
+        "-1e4 <= val <= 1e4"
+      ],
+      "test_cases": [
+        {
+          "input": "[[1,4,5],[1,3,4],[2,6]]",
+          "output": "[1,1,2,3,4,4,5,6]",
+          "explanation": "Teen lists merge"
+        },
+        {
+          "input": "[]",
+          "output": "[]",
+          "explanation": "Koi list nahi"
+        },
+        {
+          "input": "[[]]",
+          "output": "[]",
+          "explanation": "Ek khali list"
+        }
+      ],
+      "theory": "Pairwise merge (divide & conquer): lists ko jodo (0 aur last, 1 aur second last...) jab tak ek list na bache. Har round me total kaam N, rounds log k.",
+      "brute_force": {
+        "approach": "Saare values vector me, sort, nayi list.",
+        "time": "O(N log N)",
+        "space": "O(N)",
+        "code_cpp": "ListNode* mergeKLists(vector<ListNode*>& lists){ vector<int> v; for(auto l : lists) for(; l; l = l->next) v.push_back(l->val); sort(v.begin(), v.end()); ListNode d(0); ListNode* t = &d; for(int x : v){ t->next = new ListNode(x); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Divide & conquer merging of lists.",
+        "time": "O(N log k)",
+        "space": "O(1) extra",
+        "code_cpp": "ListNode* mergeTwo(ListNode* a, ListNode* b){ ListNode d(0); ListNode* t = &d; while(a && b){ if(a->val <= b->val){ t->next = a; a = a->next; } else { t->next = b; b = b->next; } t = t->next; } t->next = a ? a : b; return d.next; }\nListNode* mergeKLists(vector<ListNode*>& lists){ if(lists.empty()) return nullptr; int n = lists.size(); while(n > 1){ int m = (n + 1) / 2; for(int i = 0; i < n / 2; i++) lists[i] = mergeTwo(lists[i], lists[n - 1 - i]); n = m; } return lists[0]; }"
+      },
+      "explanation": "Ek-ek list ko result me sequentially merge karna O(k * N) hota hai (bada result baar baar traverse). Divide & conquer ya min-heap O(N log k) dete hain. Heap version Part 3 (Priority Queue) me dekhenge.",
+      "edge_cases": [
+        "Empty input",
+        "Empty lists inside",
+        "k = 1"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/merge-k-sorted-lists/",
+          "problem_id": "LC 23",
+          "title": "Merge k Sorted Lists"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/merge-k-sorted-linked-lists/1",
+          "title": "Merge K Sorted Linked Lists"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/merge-k-sorted-lists_992772",
+          "title": "Merge k sorted lists"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/merge-k-sorted-lists",
+          "title": "merge k sorted lists"
+        }
+      ]
+    },
+    {
+      "id": "L3-047",
+      "level": 3,
+      "topic": "Linked List (Design)",
+      "title": "Copy List with Random Pointer",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "Bloomberg",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Each node of a linked list has an extra random pointer which may point to any node in the list or null. Construct a deep copy of the list (all new nodes) with the same structure.",
+      "description": "Copy ke nodes naye hone chahiye, original ke nodes se point nahi karne chahiye.",
+      "constraints": [
+        "0 <= n <= 1000",
+        "-1e4 <= val <= 1e4",
+        "random = index ya null"
+      ],
+      "test_cases": [
+        {
+          "input": "[[7,null],[13,0],[11,4],[10,2],[1,0]]",
+          "output": "Same structure ki deep copy",
+          "explanation": "Har pair = (val, random index)"
+        }
+      ],
+      "theory": "O(1) space trick: har original node ke baad uski copy insert karo (A -> A' -> B -> B'). Phir copy ka random = original.random->next. Aakhir me dono lists alag karo.",
+      "brute_force": {
+        "approach": "HashMap old -> new. Pehle saare copies banao, phir next aur random set karo.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "RNode* copyRandomList(RNode* head){ if(!head) return nullptr; unordered_map<RNode*, RNode*> m; for(RNode* p = head; p; p = p->next) m[p] = new RNode(p->val); for(RNode* p = head; p; p = p->next){ m[p]->next = p->next ? m[p->next] : nullptr; m[p]->random = p->random ? m[p->random] : nullptr; } return m[head]; }"
+      },
+      "optimized": {
+        "approach": "Interleave copies in the same list, then split.",
+        "time": "O(n)",
+        "space": "O(1) extra",
+        "code_cpp": "RNode* copyRandomList(RNode* head){ if(!head) return nullptr; for(RNode* p = head; p; p = p->next->next){ RNode* c = new RNode(p->val); c->next = p->next; p->next = c; } for(RNode* p = head; p; p = p->next->next) if(p->random) p->next->random = p->random->next; RNode* newHead = head->next; for(RNode* p = head; p; p = p->next){ RNode* c = p->next; p->next = c->next; c->next = c->next ? c->next->next : nullptr; } return newHead; }"
+      },
+      "explanation": "Interleaving se 'old -> new' mapping implicitly node ke next me store ho jati hai, isliye HashMap ki zaroorat nahi. Aakhri step me original list ko wapas restore karna zaroori hai.",
+      "edge_cases": [
+        "Empty list",
+        "Random pointing to self",
+        "All random null"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/copy-list-with-random-pointer/",
+          "problem_id": "LC 138",
+          "title": "Copy List with Random Pointer"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/clone-a-linked-list-with-next-and-random-pointer/1",
+          "title": "Clone List with Next and Random"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/clone-linked-list-with-random-pointer_873376",
+          "title": "Copy List with Random Pointer"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/clone-a-ll-with-random-and-next-pointer",
+          "title": "clone a ll with random and next pointer"
+        }
+      ]
+    },
+    {
+      "id": "L3-048",
+      "level": 3,
+      "topic": "Linked List (Design)",
+      "title": "LRU Cache",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "Bloomberg",
+        "Uber",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Design a Least Recently Used (LRU) cache with get(key) and put(key, value) in O(1) average time. get returns the value or -1. put inserts or updates; if capacity is exceeded, evict the least recently used key. Both get and put count as 'use'.",
+      "description": "Capacity constructor me milti hai.",
+      "constraints": [
+        "1 <= capacity <= 3000",
+        "0 <= key <= 1e4",
+        "0 <= value <= 1e5"
+      ],
+      "test_cases": [
+        {
+          "input": "LRUCache(2); put(1,1); put(2,2); get(1); put(3,3); get(2); put(4,4); get(1); get(3); get(4)",
+          "output": "get(1)=1, get(2)=-1, get(1)=-1, get(3)=3, get(4)=4",
+          "explanation": "3 aane par key 2 (least recent) evict; 4 aane par key 1 evict"
+        }
+      ],
+      "theory": "Hash map (key -> list iterator) + doubly linked list (front = most recent). get: node ko front par le jao. put: existing ho to update + front; naya ho to front par insert, capacity full ho to back (least recent) hatao aur map se erase karo.",
+      "brute_force": {
+        "approach": "Vector of (key, value) me recency order; har operation par linear scan aur erase/push_back.",
+        "time": "O(n) per operation",
+        "space": "O(capacity)",
+        "code_cpp": "class LRUCache{ int cap; vector<pair<int,int>> v; public: LRUCache(int c) : cap(c) {} int get(int k){ for(size_t i = 0; i < v.size(); i++) if(v[i].first == k){ auto p = v[i]; v.erase(v.begin() + i); v.push_back(p); return p.second; } return -1; } void put(int k, int val){ for(size_t i = 0; i < v.size(); i++) if(v[i].first == k){ v.erase(v.begin() + i); break; } if((int)v.size() == cap) v.erase(v.begin()); v.push_back({k, val}); } };"
+      },
+      "optimized": {
+        "approach": "unordered_map + std::list (doubly linked list) with splice.",
+        "time": "O(1) per operation",
+        "space": "O(capacity)",
+        "code_cpp": "class LRUCache{ int cap; list<pair<int,int>> lst; unordered_map<int, list<pair<int,int>>::iterator> mp; public: LRUCache(int c) : cap(c) {} int get(int k){ auto it = mp.find(k); if(it == mp.end()) return -1; lst.splice(lst.begin(), lst, it->second); return it->second->second; } void put(int k, int v){ auto it = mp.find(k); if(it != mp.end()){ it->second->second = v; lst.splice(lst.begin(), lst, it->second); return; } if((int)lst.size() == cap){ mp.erase(lst.back().first); lst.pop_back(); } lst.push_front({k, v}); mp[k] = lst.begin(); } };"
+      },
+      "explanation": "Interview me aksar manual doubly linked list (dummy head/tail, node->prev/next) likhwate hain; std::list::splice usi ka library version hai. Dono structures zaroori kyun: map se O(1) lookup, list se O(1) reorder/evict.",
+      "edge_cases": [
+        "Capacity 1",
+        "Update existing key",
+        "Get on missing key"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/lru-cache/",
+          "problem_id": "LC 146",
+          "title": "LRU Cache"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/lru-cache/1",
+          "title": "LRU Cache"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/lru-cache-implementation_670276",
+          "title": "LRU Cache Implementation"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/lru-cache",
+          "title": "lru cache"
+        }
+      ]
+    },
+    {
+      "id": "L3-049",
+      "level": 3,
+      "topic": "Linked List (Arithmetic)",
+      "title": "Add Two Numbers II (Most Significant Digit First)",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Facebook",
+        "Adobe",
+        "Bloomberg",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Two non-negative integers are given as linked lists with the most significant digit first. Add them and return the sum as a linked list in the same format. Do not reverse the input lists.",
+      "description": "Addition peeche se hota hai, par list aage se shuru hoti hai.",
+      "constraints": [
+        "1 <= n, m <= 100",
+        "0 <= digit <= 9",
+        "No leading zeros (except 0)"
+      ],
+      "test_cases": [
+        {
+          "input": "[7,2,4,3] + [5,6,4]",
+          "output": "[7,8,0,7]",
+          "explanation": "7243 + 564 = 7807"
+        },
+        {
+          "input": "[2,4,3] + [5,6,4]",
+          "output": "[8,0,7]",
+          "explanation": "243 + 564"
+        },
+        {
+          "input": "[0] + [0]",
+          "output": "[0]",
+          "explanation": "Zero"
+        }
+      ],
+      "theory": "Digits ko stacks me daalo, pop karke carry ke saath add karo aur har naya digit list ke front par lagate jao (head insertion), isse result seedha sahi order me banta hai.",
+      "brute_force": {
+        "approach": "Dono lists ko integer (long long) me convert, add, nayi list (sirf ~18 digits tak).",
+        "time": "O(n + m)",
+        "space": "O(n + m)",
+        "code_cpp": "ListNode* addTwoNumbersII(ListNode* a, ListNode* b){ long long x = 0, y = 0; for(; a; a = a->next) x = x * 10 + a->val; for(; b; b = b->next) y = y * 10 + b->val; string s = to_string(x + y); ListNode d(0); ListNode* t = &d; for(char c : s){ t->next = new ListNode(c - '0'); t = t->next; } return d.next; }"
+      },
+      "optimized": {
+        "approach": "Stacks (vectors) + carry + head insertion.",
+        "time": "O(n + m)",
+        "space": "O(n + m)",
+        "code_cpp": "ListNode* addTwoNumbersII(ListNode* a, ListNode* b){ vector<int> s1, s2; for(; a; a = a->next) s1.push_back(a->val); for(; b; b = b->next) s2.push_back(b->val); ListNode* res = nullptr; int c = 0; while(!s1.empty() || !s2.empty() || c){ int s = c; if(!s1.empty()){ s += s1.back(); s1.pop_back(); } if(!s2.empty()){ s += s2.back(); s2.pop_back(); } ListNode* n = new ListNode(s % 10); n->next = res; res = n; c = s / 10; } return res; }"
+      },
+      "explanation": "Stack LIFO hone se digits automatically peeche se milte hain. Head insertion se result ko baad me reverse karne ki zaroorat nahi padti. Follow-up (bina extra stack) me lists ki length ka difference align karke recursion lagti hai.",
+      "edge_cases": [
+        "Different lengths",
+        "Final carry",
+        "Both zero"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/add-two-numbers-ii/",
+          "problem_id": "LC 445",
+          "title": "Add Two Numbers II"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/add-two-numbers-represented-by-linked-lists/1",
+          "title": "Add Number Linked Lists"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/add-two-linked-lists_799487",
+          "title": "Add Two Numbers As Linked Lists ll"
+        }
+      ]
+    },
+    {
+      "id": "L3-050",
+      "level": 3,
+      "topic": "Linked List (Fast-Slow)",
+      "title": "Delete the Middle Node of a Linked List",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Adobe",
+        "Infosys",
+        "TCS"
+      ],
+      "problem_statement": "Given the head of a linked list, delete the middle node (index floor(n / 2), 0-indexed) and return the head. For n = 1, the result is an empty list.",
+      "description": "Middle node ke pichhle node tak pahunchna zaroori hai (delete ke liye).",
+      "constraints": [
+        "1 <= n <= 1e5"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,3,4,7,1,2,6]",
+          "output": "[1,3,4,1,2,6]",
+          "explanation": "Index 3 (value 7) hata"
+        },
+        {
+          "input": "[1,2,3,4]",
+          "output": "[1,2,4]",
+          "explanation": "Index 2 (value 3) hata"
+        },
+        {
+          "input": "[2,1]",
+          "output": "[2]",
+          "explanation": "Index 1 hata"
+        }
+      ],
+      "theory": "Slow ko middle se ek pehle rakho: fast = head->next->next se shuru karo. Fast end par pahunche to slow middle ke pichhle node par hota hai; slow->next = slow->next->next.",
+      "brute_force": {
+        "approach": "Length ginke (n / 2 - 1) steps chalo aur delete (do pass).",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* deleteMiddle(ListNode* head){ int n = 0; for(ListNode* p = head; p; p = p->next) n++; if(n == 1) return nullptr; ListNode* p = head; for(int i = 0; i < n / 2 - 1; i++) p = p->next; p->next = p->next->next; return head; }"
+      },
+      "optimized": {
+        "approach": "Fast-slow with slow lagging behind the middle.",
+        "time": "O(n)",
+        "space": "O(1)",
+        "code_cpp": "ListNode* deleteMiddle(ListNode* head){ if(!head->next) return nullptr; ListNode *slow = head, *fast = head->next->next; while(fast && fast->next){ slow = slow->next; fast = fast->next->next; } slow->next = slow->next->next; return head; }"
+      },
+      "explanation": "Fast ko 2 step aage rakhne se slow 'middle se ek pehle' par rukta hai, jo delete ke liye chahiye. Middle of Linked List ka hi variant hai, bas pointer ek step peeche.",
+      "edge_cases": [
+        "Single node",
+        "Two nodes",
+        "Even and odd length"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/delete-the-middle-node-of-a-linked-list/",
+          "problem_id": "LC 2095",
+          "title": "Delete the Middle Node of a Linked List"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/delete-middle-of-linked-list/1",
+          "title": "Delete Middle of Linked List"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/delete-middle-node_763267",
+          "title": "Delete Middle Node"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/delete-the-middle-node-in-ll",
+          "title": "delete the middle node in ll"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/DELMIDLL",
+          "problem_id": "DELMIDLL",
+          "title": "Delete the Middle Node of a Linked List"
+        }
+      ]
+    }
+  ]
+}

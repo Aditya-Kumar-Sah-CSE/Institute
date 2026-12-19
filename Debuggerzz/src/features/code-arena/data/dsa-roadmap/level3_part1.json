@@ -1,0 +1,2073 @@
+{
+  "meta": {
+    "series": "DSA for Freshers: Mid-level Company Roadmap",
+    "level": 3,
+    "level_title": "Data Structures",
+    "batch": "Part 1: Stack, Monotonic Stack, Queue/Deque",
+    "id_range": "L3-001 to L3-025",
+    "language_for_code": "C++17",
+    "language_for_explanations": "Hinglish",
+    "total_problems_in_batch": 25,
+    "includes_headers_hint": "#include <bits/stdc++.h> and using namespace std;",
+    "level_3_plan": [
+      "Part 1: Stack, Monotonic Stack, Queue/Deque (this file)",
+      "Part 2: Linked List",
+      "Part 3: Heap / Priority Queue",
+      "Part 4: Intervals, advanced greedy, Level 3 revision"
+    ],
+    "note": "company_tags indicative hain (frequently asked trends), official guarantee nahi. Design problems (Min Stack, queue/stack) class ke roop me diye hain."
+  },
+  "theory": [
+    {
+      "topic": "Stack Basics & Matching (LIFO)",
+      "concept": "Stack Last-In-First-Out hota hai: jo sabse baad me aaya wahi sabse pehle nikalta hai. Jab bhi nested/paired structure ho (parentheses, tags, decode string, undo operations), ya 'pichhla unresolved item' chahiye, stack lagta hai. C++ me vector ko stack ki tarah (push_back/pop_back/back) ya std::stack use karo.",
+      "key_points": [
+        "Valid Parentheses: open bracket push, close par top match karo, end me stack khali hona chahiye",
+        "Adjacent duplicates hatana: top == current ho to pop, warna push (string ko hi stack bana sakte ho)",
+        "Index stack: characters ki jagah indices push karo to length/position nikal sakte ho (Longest Valid Parentheses, remove invalid brackets)",
+        "Nested repetition (Decode String): number aur string ke liye alag stacks, ']' par pop karke expand",
+        "Path simplification: components ko stack me rakho, '..' par pop",
+        "Har element max ek baar push aur ek baar pop hota hai, isliye total O(n)"
+      ],
+      "template_cpp": "vector<char> st;\nfor(char c : s){\n  if(isOpen(c)) st.push_back(c);\n  else {\n    if(st.empty() || !matches(st.back(), c)) return false;\n    st.pop_back();\n  }\n}\nreturn st.empty();",
+      "pitfalls": [
+        "Empty stack par top()/back() access (undefined behaviour)",
+        "End me stack khali check bhoolna",
+        "Characters aur indices ke stack ko mix karna"
+      ]
+    },
+    {
+      "topic": "Expression Evaluation (RPN & Calculator)",
+      "concept": "Postfix (RPN) me operands stack par push hote hain aur operator aane par do values pop karke result push hota hai. Infix calculator (+ - * /) me ek pass me 'last operator' yaad rakhte hain: +/- par number push, * aur / par stack ke top ko turant update.",
+      "key_points": [
+        "RPN: operator par b = pop(), a = pop(), result = a op b (order important: a - b, a / b)",
+        "C++ integer division zero ki taraf truncate hoti hai, jo LeetCode jaisa hi hai",
+        "Basic Calculator II: number complete hone par (ya string end par) pichhle operator ke hisab se process",
+        "High precedence (*, /) ka kaam turant, low precedence (+, -) ka kaam end me stack ka sum",
+        "Brackets wale calculators me operator stack + operand stack ya recursion lagti hai"
+      ],
+      "template_cpp": "long long num = 0; char op = '+'; vector<long long> st;\nfor(size_t i = 0; i <= s.size(); i++){\n  char c = i < s.size() ? s[i] : '+';\n  if(isdigit(c)) num = num * 10 + (c - '0');\n  else if(c != ' '){\n    if(op == '+') st.push_back(num); else if(op == '-') st.push_back(-num);\n    else if(op == '*') st.back() *= num; else st.back() /= num;\n    op = c; num = 0;\n  }\n}\nlong long res = accumulate(st.begin(), st.end(), 0LL);",
+      "pitfalls": [
+        "a - b ko b - a pop order me ulta kar dena",
+        "Multi-digit numbers (num = num * 10 + digit)",
+        "Last number ko process karna bhool jana"
+      ]
+    },
+    {
+      "topic": "Monotonic Stack (Next Greater / Smaller)",
+      "concept": "Monotonic stack me elements hamesha increasing ya decreasing order me rakhe jaate hain. Naya element aane par jo elements us order ko todte hain unhe pop kar dete hain, aur pop hote waqt unka 'next greater/smaller' answer mil jata hai. Har element ek baar push aur ek baar pop, isliye O(n).",
+      "key_points": [
+        "Next greater element: stack me indices decreasing values ke saath; a[st.back()] < a[i] hone par pop aur answer[st.back()] = a[i]",
+        "Previous smaller/greater: pop ke baad bacha hua top hi previous smaller/greater hota hai",
+        "Circular array: 2n tak loop (i % n), push sirf pehle n me",
+        "Contribution technique: har element kitne subarrays ka minimum/maximum hai = left span * right span (Sum of Subarray Minimums)",
+        "Ties handle: ek side strict (<), doosri non-strict (<=), warna double counting",
+        "Stock span, daily temperatures, next greater, histogram sab isi family ke hain"
+      ],
+      "template_cpp": "vector<int> st; vector<int> nge(n, -1);\nfor(int i = 0; i < n; i++){\n  while(!st.empty() && a[st.back()] < a[i]){ nge[st.back()] = a[i]; st.pop_back(); }\n  st.push_back(i);\n}",
+      "pitfalls": [
+        "Strict vs non-strict comparison (duplicates)",
+        "Stack me value vs index ka confusion",
+        "Bache hue stack elements ke liye default answer (-1 / 0) bhoolna"
+      ]
+    },
+    {
+      "topic": "Monotonic Stack + Greedy (Lexicographic Smallest)",
+      "concept": "'Smallest number/string after removing characters' type problems me greedy se stack banta hai: naya character pichhle top se chhota ho aur removal ka budget bacha ho to top ko hata do (kyunki bade character ko aage rakhne se result bada hota). Result increasing sequence ke paas rehta hai.",
+      "key_points": [
+        "Remove K Digits: while(k && top > cur) pop; end me bache k ke liye peeche se pop; leading zeros hatao",
+        "Remove Duplicate Letters: last occurrence array + inStack flag; top > cur aur top baad me phir aayega to pop",
+        "Greedy proof: chhota character jitna aage ho utna lexicographically behtar",
+        "Budget (k ya last occurrence) hi decide karta hai ki pop allowed hai ya nahi"
+      ],
+      "template_cpp": "string st;\nfor(char c : num){\n  while(k && !st.empty() && st.back() > c){ st.pop_back(); k--; }\n  st.push_back(c);\n}\nwhile(k && !st.empty()){ st.pop_back(); k--; }",
+      "pitfalls": [
+        "Leading zeros aur empty result ('0')",
+        "Bache hue k ko end me handle na karna",
+        "Duplicate letters me 'baad me aayega' check (last[top] > i)"
+      ]
+    },
+    {
+      "topic": "Histogram Pattern (Largest Rectangle)",
+      "concept": "Har bar ko minimum height maan kar dekho ki wo left/right kitna phail sakta hai. Increasing stack me jab chhoti bar aati hai to pop hone wale bar ki width = (current index - new stack top - 1) (stack khali ho to current index). Sentinel 0 end me lagane se saare bars pop ho jaate hain.",
+      "key_points": [
+        "Area = height[popped] * width, width stack ke next top se nikalti hai",
+        "Equal heights par pop (>=) karte hain taaki duplicates handle ho jayein",
+        "Maximal Rectangle: har row tak ka histogram banao (h[j] = matrix[i][j] == '1' ? h[j] + 1 : 0) aur har row par Largest Rectangle lagao",
+        "Brute: har (i, j) par min tracking O(n^2); stack se O(n)"
+      ],
+      "template_cpp": "h.push_back(0); vector<int> st; int best = 0;\nfor(int i = 0; i < (int)h.size(); i++){\n  while(!st.empty() && h[st.back()] >= h[i]){\n    int ht = h[st.back()]; st.pop_back();\n    int w = st.empty() ? i : i - st.back() - 1;\n    best = max(best, ht * w);\n  }\n  st.push_back(i);\n}",
+      "pitfalls": [
+        "Width formula (stack khali hone par i)",
+        "Sentinel 0 bhoolna",
+        "Maximal Rectangle me har row par h reset"
+      ]
+    },
+    {
+      "topic": "Queue, Deque & BFS",
+      "concept": "Queue FIFO hai: pehle aaya pehle gaya. Time-window problems (recent calls), BFS (level-wise spreading) aur simulations me use hota hai. Deque dono ends se push/pop deta hai, jisse monotonic deque (sliding window ka max/min) banta hai.",
+      "key_points": [
+        "Recent calls: naya time push, front me jo window se bahar ho wo pop",
+        "Monotonic deque: max ke liye decreasing values, min ke liye increasing values; front hamesha extreme hota hai",
+        "Prefix sum + deque (negatives ke saath shortest subarray with sum >= K): pre[i] - pre[front] >= K par front pop, back se bade/barabar prefix pop",
+        "Multi-source BFS: sab sources ek saath queue me daalo, level by level spread; level count = time",
+        "Longest subarray with |max - min| <= limit: do deques (max aur min) + two pointers"
+      ],
+      "template_cpp": "queue<pair<int,int>> q;\nfor(auto& s : sources) q.push(s);\nint level = 0;\nwhile(!q.empty()){\n  int sz = q.size();\n  while(sz--){ auto [r, c] = q.front(); q.pop(); /* spread to neighbours */ }\n  level++;\n}",
+      "pitfalls": [
+        "Level count me off-by-one (last level me naya kuch nahi rota)",
+        "Deque me indices vs values",
+        "Visited mark queue me daalte waqt karo (pop par nahi), warna duplicates"
+      ]
+    },
+    {
+      "topic": "Designing with Stacks and Queues",
+      "concept": "Ek data structure ko doosre se implement karna interview ka favourite hai. Min Stack me har entry ke saath current minimum store karte hain (O(1) getMin). Queue using stacks me do stacks (in, out) lazy transfer se amortized O(1) dete hain.",
+      "key_points": [
+        "Min Stack: push(x) par min(x, previous min) saath me store; pop par dono hat jaate hain",
+        "Queue using two stacks: push in-stack me; pop/peek par out khali ho to saara in -> out transfer",
+        "Amortized analysis: har element max ek baar in->out transfer hota hai",
+        "Stack using queues: push ke baad pehle n-1 elements ko rotate karo (ya pop par rotate)"
+      ],
+      "template_cpp": "class MinStack{ vector<pair<int,int>> st; public:\n  void push(int x){ int m = st.empty() ? x : min(x, st.back().second); st.push_back({x, m}); }\n  void pop(){ st.pop_back(); }\n  int top(){ return st.back().first; }\n  int getMin(){ return st.back().second; }\n};",
+      "pitfalls": [
+        "pop par min update karna bhool jana (pair se free hota hai)",
+        "Transfer tab karna jab out khali na ho (order toot jata hai)",
+        "Empty structure par pop/top"
+      ]
+    }
+  ],
+  "problems": [
+    {
+      "id": "L3-001",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Valid Parentheses",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "TCS",
+        "Infosys",
+        "Wipro",
+        "Flipkart"
+      ],
+      "problem_statement": "Given a string containing only '(', ')', '{', '}', '[' and ']', determine if the input string is valid: open brackets must be closed by the same type and in the correct order.",
+      "description": "Har close bracket ka ek matching open bracket hona chahiye aur sahi order me.",
+      "constraints": [
+        "1 <= |s| <= 1e4",
+        "Only ()[]{}"
+      ],
+      "test_cases": [
+        {
+          "input": "()[]{}",
+          "output": "true",
+          "explanation": "Sab matched"
+        },
+        {
+          "input": "(]",
+          "output": "false",
+          "explanation": "Type mismatch"
+        },
+        {
+          "input": "([)]",
+          "output": "false",
+          "explanation": "Order galat"
+        },
+        {
+          "input": "{[]}",
+          "output": "true",
+          "explanation": "Properly nested"
+        }
+      ],
+      "theory": "Open bracket stack par push. Close bracket par stack ka top match hona chahiye, warna false. End me stack khali.",
+      "brute_force": {
+        "approach": "Baar baar '()', '[]', '{}' ko string se hatate jao jab tak koi change na ho.",
+        "time": "O(n^2)",
+        "space": "O(1) extra",
+        "code_cpp": "bool isValid(string s){ bool ch = true; while(ch){ ch = false; for(const char* p : {\"()\", \"[]\", \"{}\"}){ size_t pos; while((pos = s.find(p)) != string::npos){ s.erase(pos, 2); ch = true; } } } return s.empty(); }"
+      },
+      "optimized": {
+        "approach": "Stack of open brackets.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "bool isValid(const string& s){ vector<char> st; for(char c : s){ if(c == '(' || c == '[' || c == '{') st.push_back(c); else { if(st.empty()) return false; char t = st.back(); st.pop_back(); if((c == ')' && t != '(') || (c == ']' && t != '[') || (c == '}' && t != '{')) return false; } } return st.empty(); }"
+      },
+      "explanation": "Brute me har pass O(n) aur worst case O(n) passes lagte hain ('((((....))))'). Stack me har bracket ek hi baar dekha jata hai. Odd length string turant false hoti hai (optional shortcut).",
+      "edge_cases": [
+        "Empty string",
+        "Only closing brackets",
+        "Odd length"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/valid-parentheses/",
+          "problem_id": "LC 20",
+          "title": "Valid Parentheses"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/parenthesis-checker2744/1",
+          "title": "Parenthesis Checker"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/valid-parenthesis_795104",
+          "title": "Valid Parentheses"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/VLDPRTHS",
+          "problem_id": "VLDPRTHS",
+          "title": "Valid Parentheses"
+        }
+      ]
+    },
+    {
+      "id": "L3-002",
+      "level": 3,
+      "topic": "Stack (Design)",
+      "title": "Min Stack",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Apple",
+        "Bloomberg",
+        "Infosys",
+        "TCS",
+        "Flipkart"
+      ],
+      "problem_statement": "Design a stack that supports push, pop, top and retrieving the minimum element, all in constant time.",
+      "description": "getMin() har waqt current stack ka minimum dega.",
+      "constraints": [
+        "-2^31 <= val <= 2^31 - 1",
+        "pop, top, getMin sirf non-empty stack par call honge",
+        "Up to 3e4 operations"
+      ],
+      "test_cases": [
+        {
+          "input": "push(-2), push(0), push(-3), getMin(), pop(), top(), getMin()",
+          "output": "getMin = -3, top = 0, getMin = -2",
+          "explanation": "Pop ke baad min wapas -2"
+        }
+      ],
+      "theory": "Har entry ke saath uss point tak ka minimum bhi store karo (pair). pop par dono hat jaate hain, isliye getMin hamesha top ka second value.",
+      "brute_force": {
+        "approach": "Normal stack; getMin par poora stack scan.",
+        "time": "push/pop/top O(1), getMin O(n)",
+        "space": "O(n)",
+        "code_cpp": "class MinStack{ vector<int> st; public: void push(int x){ st.push_back(x); } void pop(){ st.pop_back(); } int top(){ return st.back(); } int getMin(){ return *min_element(st.begin(), st.end()); } };"
+      },
+      "optimized": {
+        "approach": "Stack of (value, min so far).",
+        "time": "O(1) all operations",
+        "space": "O(n)",
+        "code_cpp": "class MinStack{ vector<pair<int,int>> st; public: void push(int x){ int m = st.empty() ? x : min(x, st.back().second); st.push_back({x, m}); } void pop(){ st.pop_back(); } int top(){ return st.back().first; } int getMin(){ return st.back().second; } };"
+      },
+      "explanation": "Alternative: ek alag 'min stack' rakho jisme sirf naya minimum push hota hai. Pair approach simple hai. Space ko O(1) extra me bhi kar sakte ho (encoded values), par readable nahi.",
+      "edge_cases": [
+        "Duplicate minimums",
+        "Single element",
+        "Pop of the current minimum"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/min-stack/",
+          "problem_id": "LC 155",
+          "title": "Min Stack"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/get-minimum-element-from-stack/1",
+          "title": "Get Min from Stack"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/min-stack_3843991",
+          "title": "Min Stack"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/implement-min-stack",
+          "title": "implement min stack"
+        }
+      ]
+    },
+    {
+      "id": "L3-003",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Remove All Adjacent Duplicates In String",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Infosys",
+        "TCS"
+      ],
+      "problem_statement": "Repeatedly remove two adjacent equal characters from a string until no more such removals are possible. Return the final string.",
+      "description": "Removal ke baad naye adjacent duplicates ban sakte hain.",
+      "constraints": [
+        "1 <= |s| <= 1e5",
+        "Lowercase letters"
+      ],
+      "test_cases": [
+        {
+          "input": "abbaca",
+          "output": "ca",
+          "explanation": "bb hata, phir aa hata"
+        },
+        {
+          "input": "azxxzy",
+          "output": "ay",
+          "explanation": "xx, phir zz"
+        },
+        {
+          "input": "aa",
+          "output": "",
+          "explanation": "Sab hat gaya"
+        }
+      ],
+      "theory": "String ko hi stack banao: current character top ke barabar ho to pop, warna push.",
+      "brute_force": {
+        "approach": "Baar baar pehla adjacent pair dhundo aur erase karo.",
+        "time": "O(n^2)",
+        "space": "O(1) extra",
+        "code_cpp": "string removeDuplicates(string s){ bool ch = true; while(ch){ ch = false; for(size_t i = 0; i + 1 < s.size(); i++) if(s[i] == s[i+1]){ s.erase(i, 2); ch = true; break; } } return s; }"
+      },
+      "optimized": {
+        "approach": "Stack (string as stack).",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "string removeDuplicates(const string& s){ string st; for(char c : s){ if(!st.empty() && st.back() == c) st.pop_back(); else st.push_back(c); } return st; }"
+      },
+      "explanation": "Result unique hai chahe removal kisi bhi order me ho. Stack 'abhi tak ka processed result' hai, jisme naya duplicate turant pakad liya jata hai.",
+      "edge_cases": [
+        "No duplicates",
+        "Everything cancels",
+        "Cascade removals"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/",
+          "problem_id": "LC 1047",
+          "title": "Remove All Adjacent Duplicates In String"
+        }
+      ]
+    },
+    {
+      "id": "L3-004",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Minimum Remove to Make Valid Parentheses",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Facebook",
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Infosys"
+      ],
+      "problem_statement": "Given a string of lowercase letters and parentheses, remove the minimum number of parentheses so the resulting string is valid. Return any valid result.",
+      "description": "Valid = har '(' ka matching ')' aur sahi order. Letters rehne chahiye.",
+      "constraints": [
+        "1 <= |s| <= 1e5",
+        "Lowercase letters, '(' and ')'"
+      ],
+      "test_cases": [
+        {
+          "input": "lee(t(c)o)de)",
+          "output": "lee(t(c)o)de",
+          "explanation": "Aakhri ')' hata (koi aur valid answer bhi chalega)"
+        },
+        {
+          "input": "a)b(c)d",
+          "output": "ab(c)d",
+          "explanation": "Pehla ')' hata"
+        },
+        {
+          "input": "))((",
+          "output": "",
+          "explanation": "Sab hata"
+        }
+      ],
+      "theory": "Index stack: '(' ka index push, ')' par pop (stack khali ho to ye ')' invalid). End me stack me bache '(' indices invalid. Invalid indices hata do.",
+      "brute_force": {
+        "approach": "Chhote se bade k tak, saare k-subsets hata ke dekho kaun sa valid hai (bitmask).",
+        "time": "O(2^n * n)",
+        "space": "O(n)",
+        "code_cpp": "bool validP(const string& s){ int b = 0; for(char c : s){ if(c == '(') b++; else if(c == ')'){ if(--b < 0) return false; } } return b == 0; }\nstring minRemove(const string& s){ int n = s.size(); for(int k = 0; k <= n; k++) for(int m = 0; m < (1 << n); m++){ if(__builtin_popcount(m) != k) continue; string t; for(int i = 0; i < n; i++) if(!((m >> i) & 1)) t += s[i]; if(validP(t)) return t; } return \"\"; }"
+      },
+      "optimized": {
+        "approach": "Index stack + mark invalid.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "string minRemove(string s){ vector<int> st; for(int i = 0; i < (int)s.size(); i++){ if(s[i] == '(') st.push_back(i); else if(s[i] == ')'){ if(!st.empty()) st.pop_back(); else s[i] = '*'; } } for(int i : st) s[i] = '*'; s.erase(remove(s.begin(), s.end(), '*'), s.end()); return s; }"
+      },
+      "explanation": "Brute (sirf n <= ~14 ke liye) sabse chhote k se start karta hai, isliye pehla valid result minimum removals deta hai. Optimized me stack se saare unmatched brackets ek pass me mil jaate hain. Multiple valid answers possible hain, isliye length aur validity check karo.",
+      "edge_cases": [
+        "No parentheses",
+        "Only closing brackets",
+        "Only opening brackets"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/minimum-remove-to-make-valid-parentheses/",
+          "problem_id": "LC 1249",
+          "title": "Minimum Remove to Make Valid Parentheses"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/print-valid-string_3164683",
+          "title": "Minimum Remove to Make Valid Parentheses"
+        }
+      ]
+    },
+    {
+      "id": "L3-005",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Longest Valid Parentheses",
+      "difficulty": "Hard",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Adobe",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Given a string containing just '(' and ')', return the length of the longest valid (well-formed) parentheses substring.",
+      "description": "Substring continuous hota hai.",
+      "constraints": [
+        "0 <= |s| <= 3e4"
+      ],
+      "test_cases": [
+        {
+          "input": "(()",
+          "output": "2",
+          "explanation": "()"
+        },
+        {
+          "input": ")()())",
+          "output": "4",
+          "explanation": "()()"
+        },
+        {
+          "input": "",
+          "output": "0",
+          "explanation": "Empty"
+        }
+      ],
+      "theory": "Index stack me pehle -1 daalo (base). '(' par index push. ')' par pop; stack khali ho to current index base ban jata hai, warna length = i - stack.top().",
+      "brute_force": {
+        "approach": "Har start se balance track karo, balance 0 hone par length update, negative par break.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "int longestValid(const string& s){ int n = s.size(), best = 0; for(int i = 0; i < n; i++){ int b = 0; for(int j = i; j < n; j++){ b += s[j] == '(' ? 1 : -1; if(b < 0) break; if(b == 0) best = max(best, j - i + 1); } } return best; }"
+      },
+      "optimized": {
+        "approach": "Index stack with -1 base.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "int longestValid(const string& s){ vector<int> st; st.push_back(-1); int best = 0; for(int i = 0; i < (int)s.size(); i++){ if(s[i] == '(') st.push_back(i); else { st.pop_back(); if(st.empty()) st.push_back(i); else best = max(best, i - st.back()); } } return best; }"
+      },
+      "explanation": "Stack ka top hamesha 'last unmatched index' hota hai, isliye i - top valid substring ki length deta hai. Two-pass counters (left to right aur right to left) se O(1) space me bhi hota hai.",
+      "edge_cases": [
+        "No valid substring",
+        "Whole string valid",
+        "Invalid separator in middle"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-valid-parentheses/",
+          "problem_id": "LC 32",
+          "title": "Longest Valid Parentheses"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/longest-valid-parentheses5657/1",
+          "title": "Longest Valid Parentheses Substring"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/longest-valid-parentheses_1089563",
+          "title": "Longest Valid Parentheses"
+        }
+      ]
+    },
+    {
+      "id": "L3-006",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Evaluate Reverse Polish Notation",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "LinkedIn",
+        "Infosys",
+        "TCS"
+      ],
+      "problem_statement": "Evaluate an arithmetic expression in Reverse Polish Notation. Valid operators are +, -, *, /. Division truncates toward zero. The expression is always valid.",
+      "description": "Tokens strings me hain (numbers negative bhi ho sakte hain).",
+      "constraints": [
+        "1 <= tokens <= 1e4",
+        "Result aur intermediate values 32-bit me fit"
+      ],
+      "test_cases": [
+        {
+          "input": "[2,1,+,3,*]",
+          "output": "9",
+          "explanation": "(2 + 1) * 3"
+        },
+        {
+          "input": "[4,13,5,/,+]",
+          "output": "6",
+          "explanation": "4 + (13 / 5)"
+        },
+        {
+          "input": "[10,6,9,3,+,-11,*,/,*,17,+,5,+]",
+          "output": "22",
+          "explanation": "Long expression"
+        }
+      ],
+      "theory": "Number par push. Operator par b = pop, a = pop, result = a op b push. Final stack ka single element answer.",
+      "brute_force": {
+        "approach": "Baar baar pehla operator dhundo, uske pichhle do tokens ko result se replace karo.",
+        "time": "O(n^2)",
+        "space": "O(n)",
+        "code_cpp": "int evalRPN(vector<string> t){ while(t.size() > 1){ for(size_t i = 0; i < t.size(); i++){ const string& s = t[i]; if(s == \"+\" || s == \"-\" || s == \"*\" || s == \"/\"){ long long b = stoll(t[i-1]), a = stoll(t[i-2]); long long r = s == \"+\" ? a + b : s == \"-\" ? a - b : s == \"*\" ? a * b : a / b; t.erase(t.begin() + i - 2, t.begin() + i + 1); t.insert(t.begin() + i - 2, to_string(r)); break; } } } return stoi(t[0]); }"
+      },
+      "optimized": {
+        "approach": "Operand stack.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "int evalRPN(const vector<string>& t){ vector<long long> st; for(auto& s : t){ if(s == \"+\" || s == \"-\" || s == \"*\" || s == \"/\"){ long long b = st.back(); st.pop_back(); long long a = st.back(); st.pop_back(); long long r = s == \"+\" ? a + b : s == \"-\" ? a - b : s == \"*\" ? a * b : a / b; st.push_back(r); } else st.push_back(stoll(s)); } return (int)st.back(); }"
+      },
+      "explanation": "Pop order important hai: pehle pop hone wala b (right operand) hai, dusra a. Postfix me brackets ya precedence ki zaroorat nahi padti, isliye compilers isse use karte hain.",
+      "edge_cases": [
+        "Negative numbers",
+        "Division truncation toward zero",
+        "Single token"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/evaluate-reverse-polish-notation/",
+          "problem_id": "LC 150",
+          "title": "Evaluate Reverse Polish Notation"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/evaluation-of-postfix-expression1735/1",
+          "title": "Postfix Evaluation"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/evaluate-reverse-polish-notation_3189126",
+          "title": "Evaluate Reverse Polish Notation"
+        }
+      ]
+    },
+    {
+      "id": "L3-007",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Decode String",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Google",
+        "Amazon",
+        "Microsoft",
+        "Facebook",
+        "Adobe",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Given an encoded string k[encoded_string], return its decoded form where the encoded_string inside the brackets is repeated k times. Nesting is allowed.",
+      "description": "k hamesha positive integer; input hamesha valid hai.",
+      "constraints": [
+        "1 <= |s| <= 30",
+        "k in [1, 300]",
+        "Lowercase letters, digits, [ ]"
+      ],
+      "test_cases": [
+        {
+          "input": "3[a]2[bc]",
+          "output": "aaabcbc",
+          "explanation": "Do alag groups"
+        },
+        {
+          "input": "3[a2[c]]",
+          "output": "accaccacc",
+          "explanation": "Nested"
+        },
+        {
+          "input": "2[abc]3[cd]ef",
+          "output": "abcabccdcdcdef",
+          "explanation": "Aage pichhe plain letters"
+        }
+      ],
+      "theory": "Do stacks: counts aur strings. '[' par current string aur count push, current reset. ']' par pop karke current ko count baar repeat karke pichhle string se jodo.",
+      "brute_force": {
+        "approach": "Sabse pehla ']' dhundo, uske matching '[' aur number nikalo, expand karke replace; repeat.",
+        "time": "O(n * output)",
+        "space": "O(output)",
+        "code_cpp": "string decodeString(string s){ size_t close; while((close = s.find(']')) != string::npos){ size_t open = s.rfind('[', close); size_t ns = open; while(ns > 0 && isdigit((unsigned char)s[ns-1])) ns--; int k = stoi(s.substr(ns, open - ns)); string inner = s.substr(open + 1, close - open - 1), rep; for(int i = 0; i < k; i++) rep += inner; s.replace(ns, close - ns + 1, rep); } return s; }"
+      },
+      "optimized": {
+        "approach": "Count stack + string stack, single pass.",
+        "time": "O(output)",
+        "space": "O(output)",
+        "code_cpp": "string decodeString(const string& s){ vector<int> cnt; vector<string> strs; string cur; int k = 0; for(char c : s){ if(isdigit((unsigned char)c)) k = k * 10 + (c - '0'); else if(c == '['){ cnt.push_back(k); strs.push_back(cur); cur.clear(); k = 0; } else if(c == ']'){ string t = strs.back(); strs.pop_back(); int r = cnt.back(); cnt.pop_back(); while(r--) t += cur; cur = t; } else cur += c; } return cur; }"
+      },
+      "explanation": "Nesting ka matlab stack: bahar wala context andar jaate waqt save hota hai aur bahar aate waqt restore. Recursion se bhi hota hai (parse function).",
+      "edge_cases": [
+        "Multi-digit k",
+        "Deep nesting",
+        "Letters outside brackets"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/decode-string/",
+          "problem_id": "LC 394",
+          "title": "Decode String"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/decode-the-string2444/1",
+          "title": "Decode the String"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/decode-string_696319",
+          "title": "Decode String"
+        }
+      ]
+    },
+    {
+      "id": "L3-008",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Basic Calculator II",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Airbnb",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Evaluate a string expression with non-negative integers and operators +, -, *, / (integer division truncating toward zero) and spaces. No parentheses.",
+      "description": "Precedence: * aur / pehle, phir + aur -.",
+      "constraints": [
+        "1 <= |s| <= 3e5",
+        "Valid expression, results fit in 32-bit"
+      ],
+      "test_cases": [
+        {
+          "input": "3+2*2",
+          "output": "7",
+          "explanation": "3 + 4"
+        },
+        {
+          "input": " 3/2 ",
+          "output": "1",
+          "explanation": "Truncate"
+        },
+        {
+          "input": " 3+5 / 2 ",
+          "output": "5",
+          "explanation": "3 + 2"
+        }
+      ],
+      "theory": "Last operator yaad rakho. Number complete hone par: '+' => push, '-' => push(-num), '*' => top *= num, '/' => top /= num. End me stack ka sum.",
+      "brute_force": {
+        "approach": "Tokens banao; pehle * aur / wale passes (left to right), phir + aur -.",
+        "time": "O(n^2)",
+        "space": "O(n)",
+        "code_cpp": "int calculate(const string& s){ vector<long long> nums; vector<char> ops; long long num = 0; for(char c : s){ if(isdigit((unsigned char)c)) num = num * 10 + (c - '0'); else if(c != ' '){ nums.push_back(num); num = 0; ops.push_back(c); } } nums.push_back(num); for(size_t i = 0; i < ops.size();){ if(ops[i] == '*' || ops[i] == '/'){ long long r = ops[i] == '*' ? nums[i] * nums[i+1] : nums[i] / nums[i+1]; nums[i] = r; nums.erase(nums.begin() + i + 1); ops.erase(ops.begin() + i); } else i++; } long long r = nums[0]; for(size_t i = 0; i < ops.size(); i++) r += ops[i] == '+' ? nums[i+1] : -nums[i+1]; return (int)r; }"
+      },
+      "optimized": {
+        "approach": "Single pass with stack and last operator.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "int calculate(const string& s){ vector<long long> st; long long num = 0; char op = '+'; for(size_t i = 0; i <= s.size(); i++){ char c = i < s.size() ? s[i] : '+'; if(isdigit((unsigned char)c)) num = num * 10 + (c - '0'); else if(c != ' '){ if(op == '+') st.push_back(num); else if(op == '-') st.push_back(-num); else if(op == '*') st.back() *= num; else st.back() /= num; op = c; num = 0; } } long long r = 0; for(long long x : st) r += x; return (int)r; }"
+      },
+      "explanation": "End me artificial '+' lagake aakhri number ko process kar lete hain. O(1) space me bhi hota hai (sirf lastNum aur result rakho).",
+      "edge_cases": [
+        "Spaces everywhere",
+        "Single number",
+        "Division truncation"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/basic-calculator-ii/",
+          "problem_id": "LC 227",
+          "title": "Basic Calculator II"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/my-calculator_2195367",
+          "title": "Basic Calculator Il"
+        }
+      ]
+    },
+    {
+      "id": "L3-009",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Simplify Path",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Facebook",
+        "Microsoft",
+        "Amazon",
+        "Google",
+        "Infosys"
+      ],
+      "problem_statement": "Given an absolute Unix path, convert it to its simplified canonical path: single slash separators, no trailing slash, '.' ignored, '..' goes to the parent directory (root se upar nahi).",
+      "description": "Multiple slashes ek maane jaate hain. '...' ek valid directory name hai.",
+      "constraints": [
+        "1 <= |path| <= 3000",
+        "Starts with '/'"
+      ],
+      "test_cases": [
+        {
+          "input": "/home/",
+          "output": "/home",
+          "explanation": "Trailing slash hata"
+        },
+        {
+          "input": "/../",
+          "output": "/",
+          "explanation": "Root se upar nahi"
+        },
+        {
+          "input": "/home//foo/",
+          "output": "/home/foo",
+          "explanation": "Double slash"
+        },
+        {
+          "input": "/a/./b/../../c/",
+          "output": "/c",
+          "explanation": "Mix"
+        }
+      ],
+      "theory": "'/' par split karo. Empty aur '.' skip; '..' par stack pop (khali ho to kuch nahi); warna push. End me '/' + join.",
+      "brute_force": {
+        "approach": "Components ki list me erase se simulate: '..' ke saath pichhla bhi erase.",
+        "time": "O(n^2)",
+        "space": "O(n)",
+        "code_cpp": "string simplifyPath(const string& p){ vector<string> parts; { stringstream ss(p); string t; while(getline(ss, t, '/')) parts.push_back(t); } for(size_t i = 0; i < parts.size();){ if(parts[i] == \"\" || parts[i] == \".\"){ parts.erase(parts.begin() + i); } else if(parts[i] == \"..\"){ if(i > 0){ parts.erase(parts.begin() + i - 1, parts.begin() + i + 1); i--; } else parts.erase(parts.begin() + i); } else i++; } string r; for(auto& x : parts) r += \"/\" + x; return r.empty() ? \"/\" : r; }"
+      },
+      "optimized": {
+        "approach": "Stack of directory names.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "string simplifyPath(const string& p){ vector<string> st; stringstream ss(p); string t; while(getline(ss, t, '/')){ if(t == \"\" || t == \".\") continue; if(t == \"..\"){ if(!st.empty()) st.pop_back(); } else st.push_back(t); } string r; for(auto& x : st) r += \"/\" + x; return r.empty() ? \"/\" : r; }"
+      },
+      "explanation": "Directory navigation naturally stack hai: cd name = push, cd .. = pop. Brute me vector erase har baar elements shift karta hai (O(n)).",
+      "edge_cases": [
+        "Root only",
+        "'..' at root",
+        "'...' directory name"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/simplify-path/",
+          "problem_id": "LC 71",
+          "title": "Simplify Path"
+        }
+      ]
+    },
+    {
+      "id": "L3-010",
+      "level": 3,
+      "topic": "Stack",
+      "title": "Asteroid Collision",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Asteroids move in a row: positive values move right, negative move left, all at the same speed; |value| is the size. When two meet, the smaller explodes; equal sizes both explode; same direction never meet. Return the state after all collisions.",
+      "description": "Sirf right-moving ke baad left-moving wale collide karte hain.",
+      "constraints": [
+        "2 <= n <= 1e4",
+        "-1000 <= a[i] <= 1000, a[i] != 0"
+      ],
+      "test_cases": [
+        {
+          "input": "[5,10,-5]",
+          "output": "[5,10]",
+          "explanation": "-5 ko 10 ne tod diya"
+        },
+        {
+          "input": "[8,-8]",
+          "output": "[]",
+          "explanation": "Dono explode"
+        },
+        {
+          "input": "[10,2,-5]",
+          "output": "[10]",
+          "explanation": "-5, 2 ko tod ke 10 se takraya"
+        },
+        {
+          "input": "[-2,-1,1,2]",
+          "output": "[-2,-1,1,2]",
+          "explanation": "Kabhi collide nahi"
+        }
+      ],
+      "theory": "Stack of survivors. Naya negative asteroid top se (agar top positive) bhida do: chhota hata do, barabar to dono, naya bada ho to top pop karke aage check.",
+      "brute_force": {
+        "approach": "Pehla (positive, negative) adjacent pair dhundo, resolve, repeat jab tak koi collision na bache.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "vector<int> asteroidCollision(vector<int> a){ bool ch = true; while(ch){ ch = false; for(size_t i = 0; i + 1 < a.size(); i++) if(a[i] > 0 && a[i+1] < 0){ if(a[i] > -a[i+1]) a.erase(a.begin() + i + 1); else if(a[i] < -a[i+1]) a.erase(a.begin() + i); else a.erase(a.begin() + i, a.begin() + i + 2); ch = true; break; } } return a; }"
+      },
+      "optimized": {
+        "approach": "Stack simulation.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "vector<int> asteroidCollision(const vector<int>& a){ vector<int> st; for(int x : a){ bool alive = true; while(alive && x < 0 && !st.empty() && st.back() > 0){ if(st.back() < -x) st.pop_back(); else if(st.back() == -x){ st.pop_back(); alive = false; } else alive = false; } if(alive) st.push_back(x); } return st; }"
+      },
+      "explanation": "Stack me wahi asteroids rehte hain jo abhi tak survive kar rahe hain. Sirf top (nearest right-moving) se collision possible hai, isliye while loop me ek ek karke compare.",
+      "edge_cases": [
+        "All moving same direction",
+        "Chain of collisions",
+        "Equal sizes"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/asteroid-collision/",
+          "problem_id": "LC 735",
+          "title": "Asteroid Collision"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/asteroid-collision_977232",
+          "title": "Asteroid Collision"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/asteroid-collision",
+          "title": "asteroid collision"
+        }
+      ]
+    },
+    {
+      "id": "L3-011",
+      "level": 3,
+      "topic": "Monotonic Stack",
+      "title": "Next Greater Element I",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Infosys",
+        "TCS",
+        "Wipro"
+      ],
+      "problem_statement": "nums1 is a subset of nums2 (all distinct). For each x in nums1, find the next greater element to the right of x in nums2, or -1.",
+      "description": "Next greater = x ke right me sabse pehla bada element (nums2 me).",
+      "constraints": [
+        "1 <= n1 <= n2 <= 1000",
+        "0 <= values <= 1e4",
+        "All distinct"
+      ],
+      "test_cases": [
+        {
+          "input": "nums1=[4,1,2], nums2=[1,3,4,2]",
+          "output": "[-1,3,-1]",
+          "explanation": "4 ke baad koi bada nahi"
+        },
+        {
+          "input": "nums1=[2,4], nums2=[1,2,3,4]",
+          "output": "[3,-1]",
+          "explanation": "2 ke baad 3"
+        }
+      ],
+      "theory": "nums2 par monotonic (decreasing) stack: naya element jin elements se bada hai unka next greater wahi hai. Map me store karo, phir nums1 ke liye lookup.",
+      "brute_force": {
+        "approach": "Har x ke liye nums2 me position dhundo aur right scan.",
+        "time": "O(n1 * n2)",
+        "space": "O(1)",
+        "code_cpp": "vector<int> nextGreaterI(const vector<int>& a, const vector<int>& b){ vector<int> r; for(int x : a){ int pos = find(b.begin(), b.end(), x) - b.begin(); int ans = -1; for(size_t j = pos + 1; j < b.size(); j++) if(b[j] > x){ ans = b[j]; break; } r.push_back(ans); } return r; }"
+      },
+      "optimized": {
+        "approach": "Monotonic stack + HashMap.",
+        "time": "O(n1 + n2)",
+        "space": "O(n2)",
+        "code_cpp": "vector<int> nextGreaterI(const vector<int>& a, const vector<int>& b){ unordered_map<int,int> ng; vector<int> st; for(int x : b){ while(!st.empty() && st.back() < x){ ng[st.back()] = x; st.pop_back(); } st.push_back(x); } vector<int> r; for(int x : a) r.push_back(ng.count(x) ? ng[x] : -1); return r; }"
+      },
+      "explanation": "Monotonic stack ka pehla example. Stack me values decreasing rehti hain; jab bada aata hai to chhote pop hote hain aur unka answer mil jata hai.",
+      "edge_cases": [
+        "No greater element",
+        "Single element",
+        "Increasing array"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/next-greater-element-i/",
+          "problem_id": "LC 496",
+          "title": "Next Greater Element I"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/next-greater-element-i_3651446",
+          "title": "Next Greater Element - I"
+        }
+      ]
+    },
+    {
+      "id": "L3-012",
+      "level": 3,
+      "topic": "Monotonic Stack",
+      "title": "Next Greater Element II (Circular)",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Apple",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given a circular array, return the next greater number for every element: the first greater number found by traversing circularly. Return -1 if it does not exist.",
+      "description": "Last element ke baad pehla element aata hai.",
+      "constraints": [
+        "1 <= n <= 1e4",
+        "-1e9 <= a[i] <= 1e9"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,2,1]",
+          "output": "[2,-1,2]",
+          "explanation": "Last 1 ka next greater circular me 2"
+        },
+        {
+          "input": "[1,2,3,4,3]",
+          "output": "[2,3,4,-1,4]",
+          "explanation": "Last 3 ke baad wrap karke 4"
+        },
+        {
+          "input": "[5]",
+          "output": "[-1]",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Array ko do baar traverse (i from 0 to 2n-1, index i % n). Push sirf pehle n me; pop hone par answer set.",
+      "brute_force": {
+        "approach": "Har index ke liye circularly n-1 elements tak scan.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "vector<int> nextGreaterII(const vector<int>& a){ int n = a.size(); vector<int> r(n, -1); for(int i = 0; i < n; i++) for(int k = 1; k < n; k++){ int j = (i + k) % n; if(a[j] > a[i]){ r[i] = a[j]; break; } } return r; }"
+      },
+      "optimized": {
+        "approach": "Monotonic stack over 2n elements.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "vector<int> nextGreaterII(const vector<int>& a){ int n = a.size(); vector<int> r(n, -1), st; for(int i = 0; i < 2 * n; i++){ int x = a[i % n]; while(!st.empty() && a[st.back()] < x){ r[st.back()] = x; st.pop_back(); } if(i < n) st.push_back(i); } return r; }"
+      },
+      "explanation": "Circular ko 'array ko double kar do' se simulate karte hain, par memory double nahi karte, index modulo se kaam chalate hain. Push sirf pehle round me taaki duplicate entries na hon.",
+      "edge_cases": [
+        "All equal",
+        "Maximum element (-1)",
+        "Single element"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/next-greater-element-ii/",
+          "problem_id": "LC 503",
+          "title": "Next Greater Element II"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/next-greater-element/1",
+          "title": "Next Greater in Circular Array"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/next-greater-element-ii_6212757",
+          "title": "Next Greater Element II"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/next-greater-element---2",
+          "title": "next greater element   2"
+        }
+      ]
+    },
+    {
+      "id": "L3-013",
+      "level": 3,
+      "topic": "Monotonic Stack",
+      "title": "Daily Temperatures",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Apple",
+        "Infosys",
+        "TCS",
+        "Flipkart"
+      ],
+      "problem_statement": "Given daily temperatures, return an array where answer[i] is the number of days you have to wait after day i to get a warmer temperature (0 if none).",
+      "description": "Next greater element, par answer index ka difference hai.",
+      "constraints": [
+        "1 <= n <= 1e5",
+        "30 <= t[i] <= 100"
+      ],
+      "test_cases": [
+        {
+          "input": "[73,74,75,71,69,72,76,73]",
+          "output": "[1,1,4,2,1,1,0,0]",
+          "explanation": "Har din ka wait"
+        },
+        {
+          "input": "[30,40,50,60]",
+          "output": "[1,1,1,0]",
+          "explanation": "Increasing"
+        },
+        {
+          "input": "[30,60,90]",
+          "output": "[1,1,0]",
+          "explanation": "Last 0"
+        }
+      ],
+      "theory": "Indices ka stack (temperatures decreasing). Naya din jab stack top se garam ho to pop karke answer = i - top.",
+      "brute_force": {
+        "approach": "Har din ke liye aage scan karo jab tak garam din na mile.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "vector<int> dailyTemperatures(const vector<int>& t){ int n = t.size(); vector<int> r(n, 0); for(int i = 0; i < n; i++) for(int j = i + 1; j < n; j++) if(t[j] > t[i]){ r[i] = j - i; break; } return r; }"
+      },
+      "optimized": {
+        "approach": "Monotonic stack of indices.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "vector<int> dailyTemperatures(const vector<int>& t){ int n = t.size(); vector<int> r(n, 0), st; for(int i = 0; i < n; i++){ while(!st.empty() && t[st.back()] < t[i]){ r[st.back()] = i - st.back(); st.pop_back(); } st.push_back(i); } return r; }"
+      },
+      "explanation": "Stack me wo din hain jinhe abhi tak koi garam din nahi mila. Jab garam din aata hai to un sabka wait ek saath resolve ho jata hai.",
+      "edge_cases": [
+        "Decreasing temperatures",
+        "All equal",
+        "Single day"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/daily-temperatures/",
+          "problem_id": "LC 739",
+          "title": "Daily Temperatures"
+        }
+      ]
+    },
+    {
+      "id": "L3-014",
+      "level": 3,
+      "topic": "Monotonic Stack",
+      "title": "Online Stock Span",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Adobe",
+        "Infosys",
+        "TCS",
+        "Flipkart"
+      ],
+      "problem_statement": "For each day's price in order, the span is the number of consecutive days (including today) going backward for which the price was less than or equal to today's. Return the spans for the whole price sequence.",
+      "description": "Original problem online (har price aate hi answer) hai; yahan array version hai.",
+      "constraints": [
+        "1 <= n <= 1e4",
+        "1 <= price <= 1e5"
+      ],
+      "test_cases": [
+        {
+          "input": "[100,80,60,70,60,75,85]",
+          "output": "[1,1,1,2,1,4,6]",
+          "explanation": "Span of 85 is 6"
+        },
+        {
+          "input": "[10,10,10]",
+          "output": "[1,2,3]",
+          "explanation": "Equal prices count"
+        },
+        {
+          "input": "[5]",
+          "output": "[1]",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Stack of (price, span). Naye price se chhote-barabar elements pop karo aur unke span jodte jao. Naya (price, span) push.",
+      "brute_force": {
+        "approach": "Har din se peeche jaake prices <= current gino.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "vector<int> stockSpans(const vector<int>& p){ vector<int> r; for(size_t i = 0; i < p.size(); i++){ int c = 1; for(int j = (int)i - 1; j >= 0 && p[j] <= p[i]; j--) c++; r.push_back(c); } return r; }"
+      },
+      "optimized": {
+        "approach": "Monotonic stack with accumulated spans.",
+        "time": "O(n) amortized",
+        "space": "O(n)",
+        "code_cpp": "vector<int> stockSpans(const vector<int>& p){ vector<pair<int,int>> st; vector<int> r; for(int x : p){ int span = 1; while(!st.empty() && st.back().first <= x){ span += st.back().second; st.pop_back(); } st.push_back({x, span}); r.push_back(span); } return r; }"
+      },
+      "explanation": "Pop kiye hue elements ka span jod dene se wo elements dobara scan nahi hote. Ye 'previous greater element' ka hi variant hai (span = i - index of previous greater).",
+      "edge_cases": [
+        "Strictly increasing",
+        "Strictly decreasing",
+        "All equal"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/online-stock-span/",
+          "problem_id": "LC 901",
+          "title": "Online Stock Span"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/stock-span-problem-1587115621/1",
+          "title": "Stock Span Problem"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/span-of-ninja-coin_1475049",
+          "title": "Online Stock Span"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/stock-span-problem",
+          "title": "stock span problem"
+        }
+      ]
+    },
+    {
+      "id": "L3-015",
+      "level": 3,
+      "topic": "Monotonic Stack (Greedy)",
+      "title": "Remove K Digits",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Google",
+        "Amazon",
+        "Microsoft",
+        "Facebook",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given a non-negative integer as a string num and an integer k, remove k digits so that the new number is the smallest possible. Return it as a string without leading zeros ('0' if empty).",
+      "description": "Digits ka relative order same rehta hai.",
+      "constraints": [
+        "1 <= k <= |num| <= 1e5",
+        "No leading zeros in num (except '0')"
+      ],
+      "test_cases": [
+        {
+          "input": "1432219, k=3",
+          "output": "1219",
+          "explanation": "4, 3, 2 hata"
+        },
+        {
+          "input": "10200, k=1",
+          "output": "200",
+          "explanation": "1 hata, leading zeros strip"
+        },
+        {
+          "input": "10, k=2",
+          "output": "0",
+          "explanation": "Sab hata"
+        }
+      ],
+      "theory": "Monotonic increasing stack: naya digit top se chhota ho aur k bacha ho to top pop. End me bache k ke liye aakhri digits hata do. Leading zeros hatao.",
+      "brute_force": {
+        "approach": "Saare (n - k)-size subsequences (bitmask) banao, leading zero hata ke minimum lo.",
+        "time": "O(2^n * n)",
+        "space": "O(n)",
+        "code_cpp": "string removeKdigits(const string& s, int k){ int n = s.size(); if(k >= n) return \"0\"; string best = \"\"; bool has = false; for(int m = 0; m < (1 << n); m++){ if(__builtin_popcount(m) != n - k) continue; string t; for(int i = 0; i < n; i++) if((m >> i) & 1) t += s[i]; size_t p = t.find_first_not_of('0'); t = p == string::npos ? \"0\" : t.substr(p); if(!has || t.size() < best.size() || (t.size() == best.size() && t < best)){ best = t; has = true; } } return best; }"
+      },
+      "optimized": {
+        "approach": "Monotonic stack greedy.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "string removeKdigits(string s, int k){ string st; for(char c : s){ while(k && !st.empty() && st.back() > c){ st.pop_back(); k--; } st.push_back(c); } while(k && !st.empty()){ st.pop_back(); k--; } size_t p = st.find_first_not_of('0'); if(p == string::npos) return \"0\"; return st.substr(p); }"
+      },
+      "explanation": "Pehla 'descent' (bada digit ke baad chhota) milte hi bada digit hatana sabse zyada fayda deta hai. Increasing sequence me kuch hatane ka fayda nahi, isliye end se hatate hain.",
+      "edge_cases": [
+        "k = n",
+        "Leading zeros after removal",
+        "Already increasing digits"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-k-digits/",
+          "problem_id": "LC 402",
+          "title": "Remove K Digits"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/remove-k-digits/1",
+          "title": "Smallest with K Digits Removal"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/remove-k-digits_1461221",
+          "title": "Remove K Digits"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/remove-k-digits",
+          "title": "remove k digits"
+        }
+      ]
+    },
+    {
+      "id": "L3-016",
+      "level": 3,
+      "topic": "Monotonic Stack (Greedy)",
+      "title": "Remove Duplicate Letters",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Google",
+        "Amazon",
+        "Microsoft",
+        "Facebook",
+        "Infosys"
+      ],
+      "problem_statement": "Given a string s, remove duplicate letters so each letter appears once and the result is the smallest in lexicographical order among all possible results.",
+      "description": "Letters ka relative order original string se follow karna hai (subsequence).",
+      "constraints": [
+        "1 <= |s| <= 1e4",
+        "Lowercase letters"
+      ],
+      "test_cases": [
+        {
+          "input": "bcabc",
+          "output": "abc",
+          "explanation": "Sab distinct, smallest order"
+        },
+        {
+          "input": "cbacdcbc",
+          "output": "acdb",
+          "explanation": "Lexicographically smallest"
+        },
+        {
+          "input": "a",
+          "output": "a",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Monotonic stack: top > current aur top aage dobara aayega (last[top] > i) to top pop (inStack false). Phir current push. Already inStack letters skip.",
+      "brute_force": {
+        "approach": "Saare subsequences (bitmask) me se wo jisme har letter ek baar ho, lexicographic minimum.",
+        "time": "O(2^n * n)",
+        "space": "O(n)",
+        "code_cpp": "string removeDuplicateLetters(const string& s){ int n = s.size(); set<char> all(s.begin(), s.end()); string best = \"\"; bool has = false; for(int m = 0; m < (1 << n); m++){ string t; set<char> seen; bool ok = true; for(int i = 0; i < n; i++) if((m >> i) & 1){ if(seen.count(s[i])){ ok = false; break; } seen.insert(s[i]); t += s[i]; } if(!ok || seen.size() != all.size()) continue; if(!has || t < best){ best = t; has = true; } } return best; }"
+      },
+      "optimized": {
+        "approach": "Greedy stack with last-occurrence and inStack.",
+        "time": "O(n)",
+        "space": "O(1) (26 letters)",
+        "code_cpp": "string removeDuplicateLetters(const string& s){ int last[26] = {0}; for(int i = 0; i < (int)s.size(); i++) last[s[i] - 'a'] = i; bool in[26] = {false}; string st; for(int i = 0; i < (int)s.size(); i++){ int c = s[i] - 'a'; if(in[c]) continue; while(!st.empty() && st.back() > s[i] && last[st.back() - 'a'] > i){ in[st.back() - 'a'] = false; st.pop_back(); } st.push_back(s[i]); in[c] = true; } return st; }"
+      },
+      "explanation": "Top ko tabhi hata sakte hain jab wo letter aage dobara milega (warna wo letter result se hi gayab ho jayega). Ye Remove K Digits ka letters wala cousin hai (budget = 'dobara milne ki guarantee').",
+      "edge_cases": [
+        "Already sorted",
+        "All same letter",
+        "Reverse sorted"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/remove-duplicate-letters/",
+          "problem_id": "LC 316",
+          "title": "Remove Duplicate Letters"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/lexicographically-smallest-subsequence-of-distinct-characters_1461489",
+          "title": "Day 24 : Lexicographically Smallest Subsequence of Distinct Characters."
+        }
+      ]
+    },
+    {
+      "id": "L3-017",
+      "level": 3,
+      "topic": "Monotonic Stack",
+      "title": "Sum of Subarray Minimums",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Google",
+        "Amazon",
+        "Microsoft",
+        "Facebook",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given an integer array, find the sum of min(subarray) over every contiguous subarray. Return the answer modulo 1e9 + 7.",
+      "description": "Subarrays ki ginti O(n^2) hai, isliye har element ka contribution socho.",
+      "constraints": [
+        "1 <= n <= 3e4",
+        "1 <= a[i] <= 3e4"
+      ],
+      "test_cases": [
+        {
+          "input": "[3,1,2,4]",
+          "output": "17",
+          "explanation": "Subarrays ke minimums ka sum"
+        },
+        {
+          "input": "[11,81,94,43,3]",
+          "output": "444",
+          "explanation": "Large"
+        },
+        {
+          "input": "[1]",
+          "output": "1",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Element a[i] kitne subarrays ka minimum hai = (left choices) * (right choices). left = i - (previous smaller index), right = (next smaller-or-equal index) - i. Do monotonic stack passes.",
+      "brute_force": {
+        "approach": "Har subarray ka minimum running se.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "int sumSubarrayMins(const vector<int>& a){ long long r = 0; int n = a.size(); for(int i = 0; i < n; i++){ int mn = INT_MAX; for(int j = i; j < n; j++){ mn = min(mn, a[j]); r += mn; } } return r % 1000000007; }"
+      },
+      "optimized": {
+        "approach": "Contribution technique with monotonic stack.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "int sumSubarrayMins(const vector<int>& a){ const long long MOD = 1000000007; int n = a.size(); vector<int> left(n), right(n), st; for(int i = 0; i < n; i++){ while(!st.empty() && a[st.back()] > a[i]) st.pop_back(); left[i] = st.empty() ? i + 1 : i - st.back(); st.push_back(i); } st.clear(); for(int i = n - 1; i >= 0; i--){ while(!st.empty() && a[st.back()] >= a[i]) st.pop_back(); right[i] = st.empty() ? n - i : st.back() - i; st.push_back(i); } long long r = 0; for(int i = 0; i < n; i++) r = (r + (long long)a[i] * left[i] % MOD * right[i]) % MOD; return (int)r; }"
+      },
+      "explanation": "Duplicates me ek side strict aur doosri side non-strict (>, >=) rakhte hain taaki equal minimum wale subarray ek hi element ko assign ho (double counting nahi). Isi technique se Sum of Subarray Ranges (max - min) bhi nikalta hai.",
+      "edge_cases": [
+        "All equal elements",
+        "Increasing array",
+        "Decreasing array"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/sum-of-subarray-minimums/",
+          "problem_id": "LC 907",
+          "title": "Sum of Subarray Minimums"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/sum-of-subarray-minimum/1",
+          "title": "Sum of Subarray Minimums"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/sum-of-the-minimum-values-in-subarrays_1473824",
+          "title": "Sum of the minimum values in subarrays"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/sum-of-subarray-minimums",
+          "title": "sum of subarray minimums"
+        }
+      ]
+    },
+    {
+      "id": "L3-018",
+      "level": 3,
+      "topic": "Monotonic Stack (Histogram)",
+      "title": "Largest Rectangle in Histogram",
+      "difficulty": "Hard",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Given an array of bar heights (width 1 each), return the area of the largest rectangle in the histogram.",
+      "description": "Rectangle contiguous bars par bana hota hai aur height = un bars ki minimum height.",
+      "constraints": [
+        "1 <= n <= 1e5",
+        "0 <= h[i] <= 1e4"
+      ],
+      "test_cases": [
+        {
+          "input": "[2,1,5,6,2,3]",
+          "output": "10",
+          "explanation": "Bars 5 aur 6, height 5, width 2"
+        },
+        {
+          "input": "[2,4]",
+          "output": "4",
+          "explanation": "Ya to 4 ya 2*2"
+        },
+        {
+          "input": "[1]",
+          "output": "1",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Increasing stack of indices. Chhoti bar aane par pop: popped bar ki height * width, width = i - newTop - 1 (stack khali ho to i). Aakhir me sentinel 0 push.",
+      "brute_force": {
+        "approach": "Har (i, j) range ke liye running minimum height * width.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "int largestRectangle(const vector<int>& h){ int n = h.size(), best = 0; for(int i = 0; i < n; i++){ int mn = INT_MAX; for(int j = i; j < n; j++){ mn = min(mn, h[j]); best = max(best, mn * (j - i + 1)); } } return best; }"
+      },
+      "optimized": {
+        "approach": "Monotonic increasing stack.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "int largestRectangle(vector<int> h){ h.push_back(0); vector<int> st; int best = 0; for(int i = 0; i < (int)h.size(); i++){ while(!st.empty() && h[st.back()] >= h[i]){ int ht = h[st.back()]; st.pop_back(); int w = st.empty() ? i : i - st.back() - 1; best = max(best, ht * w); } st.push_back(i); } return best; }"
+      },
+      "explanation": "Pop hone wali bar ke liye left boundary = nayi stack top (previous smaller) aur right boundary = i (next smaller), isliye width nikalti hai. Ye Level 3 ke sabse important stack problems me se ek hai.",
+      "edge_cases": [
+        "All equal heights",
+        "Increasing/decreasing heights",
+        "Zero heights"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/largest-rectangle-in-histogram/",
+          "problem_id": "LC 84",
+          "title": "Largest Rectangle in Histogram"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/maximum-rectangular-area-in-a-histogram-1587115620/1",
+          "title": "Histogram Max Rectangular Area"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/largest-rectangle-in-a-histogram_1058184",
+          "title": "Largest rectangle in a histogram"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/largest-rectangle-in-a-histogram",
+          "title": "largest rectangle in a histogram"
+        },
+        {
+          "platform": "codechef",
+          "label": "CodeChef",
+          "url": "https://www.codechef.com/problems/PREP22",
+          "problem_id": "PREP22",
+          "title": "Largest Rectangle in Histogram"
+        }
+      ]
+    },
+    {
+      "id": "L3-019",
+      "level": 3,
+      "topic": "Monotonic Stack (Histogram)",
+      "title": "Maximal Rectangle",
+      "difficulty": "Hard",
+      "company_tags": [
+        "Google",
+        "Amazon",
+        "Microsoft",
+        "Facebook",
+        "Apple",
+        "Adobe",
+        "Flipkart"
+      ],
+      "problem_statement": "Given a binary matrix filled with '0' and '1', find the largest rectangle containing only '1' and return its area.",
+      "description": "Histogram problem ko matrix par lagana hai.",
+      "constraints": [
+        "1 <= rows, cols <= 200",
+        "m[i][j] is '0' or '1'"
+      ],
+      "test_cases": [
+        {
+          "input": "[[1,0,1,0,0],[1,0,1,1,1],[1,1,1,1,1],[1,0,0,1,0]]",
+          "output": "6",
+          "explanation": "Beech ki do rows, 2x3"
+        },
+        {
+          "input": "[[0]]",
+          "output": "0",
+          "explanation": "Sirf 0"
+        },
+        {
+          "input": "[[1]]",
+          "output": "1",
+          "explanation": "Single"
+        }
+      ],
+      "theory": "Har row tak ka histogram banao: h[j] = (cell == '1') ? h[j] + 1 : 0. Har row par Largest Rectangle in Histogram chalao, maximum lo.",
+      "brute_force": {
+        "approach": "Har cell ko top-left maan ke niche expand karo aur row-wise minimum width track karo.",
+        "time": "O(R^2 * C^2) ya O(R^2 * C)",
+        "space": "O(1)",
+        "code_cpp": "int maximalRectangle(const vector<vector<char>>& m){ int R = m.size(); if(!R) return 0; int C = m[0].size(), best = 0; for(int i = 0; i < R; i++) for(int j = 0; j < C; j++){ int minW = INT_MAX; for(int k = i; k < R; k++){ int w = 0; while(j + w < C && m[k][j + w] == '1') w++; minW = min(minW, w); if(minW == 0) break; best = max(best, minW * (k - i + 1)); } } return best; }"
+      },
+      "optimized": {
+        "approach": "Row-wise histogram + stack.",
+        "time": "O(R * C)",
+        "space": "O(C)",
+        "code_cpp": "int largestRectH(vector<int> h){ h.push_back(0); vector<int> st; int best = 0; for(int i = 0; i < (int)h.size(); i++){ while(!st.empty() && h[st.back()] >= h[i]){ int ht = h[st.back()]; st.pop_back(); int w = st.empty() ? i : i - st.back() - 1; best = max(best, ht * w); } st.push_back(i); } return best; }\nint maximalRectangle(const vector<vector<char>>& m){ int R = m.size(); if(!R) return 0; int C = m[0].size(); vector<int> h(C, 0); int best = 0; for(int i = 0; i < R; i++){ for(int j = 0; j < C; j++) h[j] = m[i][j] == '1' ? h[j] + 1 : 0; best = max(best, largestRectH(h)); } return best; }"
+      },
+      "explanation": "2D problem ko R baar 1D problem me reduce kiya. Ye 'reduction to a known problem' ki acchi example hai: pehle pehchano ki har row ek histogram ban sakti hai.",
+      "edge_cases": [
+        "All zeros",
+        "All ones",
+        "Single row or column"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/maximal-rectangle/",
+          "problem_id": "LC 85",
+          "title": "Maximal Rectangle"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/max-rectangle/1",
+          "title": "Max  Rectangle"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/maximum-size-rectangle-sub-matrix-with-all-1-s_893017",
+          "title": "Maximum Size Rectangle Sub-matrix With All 1's"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/maximum-rectangles",
+          "title": "maximum rectangles"
+        }
+      ]
+    },
+    {
+      "id": "L3-020",
+      "level": 3,
+      "topic": "Queue (Design)",
+      "title": "Implement Queue using Stacks",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Bloomberg",
+        "Infosys",
+        "TCS",
+        "Wipro"
+      ],
+      "problem_statement": "Implement a FIFO queue using only stack operations: push, pop, peek and empty.",
+      "description": "Follow-up: amortized O(1) per operation.",
+      "constraints": [
+        "1 <= x <= 9",
+        "Up to 100 operations",
+        "pop/peek sirf non-empty queue par"
+      ],
+      "test_cases": [
+        {
+          "input": "push(1), push(2), peek(), pop(), empty()",
+          "output": "peek = 1, pop = 1, empty = false",
+          "explanation": "FIFO order"
+        }
+      ],
+      "theory": "Do stacks: input aur output. push input me. pop/peek par output khali ho to input ka saara data output me transfer karo (order ulta ho jata hai, jo queue ke liye sahi hai).",
+      "brute_force": {
+        "approach": "Har push par saara data do stacks me ulat-palat karke naya element 'neeche' rakho.",
+        "time": "push O(n), pop/peek O(1)",
+        "space": "O(n)",
+        "code_cpp": "class MyQueue{ stack<int> in, out; public: void push(int x){ while(!in.empty()){ out.push(in.top()); in.pop(); } in.push(x); while(!out.empty()){ in.push(out.top()); out.pop(); } } int pop(){ int x = in.top(); in.pop(); return x; } int peek(){ return in.top(); } bool empty(){ return in.empty(); } };"
+      },
+      "optimized": {
+        "approach": "Lazy transfer (amortized O(1)).",
+        "time": "Amortized O(1)",
+        "space": "O(n)",
+        "code_cpp": "class MyQueue{ stack<int> in, out; void transfer(){ if(out.empty()) while(!in.empty()){ out.push(in.top()); in.pop(); } } public: void push(int x){ in.push(x); } int pop(){ transfer(); int x = out.top(); out.pop(); return x; } int peek(){ transfer(); return out.top(); } bool empty(){ return in.empty() && out.empty(); } };"
+      },
+      "explanation": "Har element zyada se zyada ek baar in se out me jata hai, isliye n operations ka total kaam O(n). Transfer tabhi karo jab out khali ho, warna queue ka order toot jata hai.",
+      "edge_cases": [
+        "Pop after pushes",
+        "Interleaved push and pop",
+        "Peek on non-empty"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/implement-queue-using-stacks/",
+          "problem_id": "LC 232",
+          "title": "Implement Queue using Stacks"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/queue-using-stack/1",
+          "title": "Queue using Stack"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/queue-using-stack_799482",
+          "title": "Queue Using Stack"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/implement-queue-using-stack",
+          "title": "implement queue using stack"
+        }
+      ]
+    },
+    {
+      "id": "L3-021",
+      "level": 3,
+      "topic": "Queue",
+      "title": "Number of Recent Calls",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "For each ping at time t (strictly increasing), return the number of requests that happened in the inclusive range [t - 3000, t] (including the current one).",
+      "description": "Original problem class RecentCounter hai; yahan sequence of pings ka output nikalte hain.",
+      "constraints": [
+        "1 <= t <= 1e9",
+        "Strictly increasing t",
+        "Up to 1e4 pings"
+      ],
+      "test_cases": [
+        {
+          "input": "[1,100,3001,3002]",
+          "output": "[1,2,3,3]",
+          "explanation": "3002 par 1 expire ho gaya"
+        }
+      ],
+      "theory": "Queue me times rakho. Naya time push; front me jo t - 3000 se purane hain unhe pop; queue ka size answer.",
+      "brute_force": {
+        "approach": "Har ping par pichhle saare pings count karo jo window me hain.",
+        "time": "O(n^2)",
+        "space": "O(n)",
+        "code_cpp": "vector<int> recentCalls(const vector<int>& t){ vector<int> r; for(size_t i = 0; i < t.size(); i++){ int c = 0; for(size_t j = 0; j <= i; j++) if(t[j] >= t[i] - 3000) c++; r.push_back(c); } return r; }"
+      },
+      "optimized": {
+        "approach": "Queue with expiry.",
+        "time": "O(n) amortized",
+        "space": "O(window)",
+        "code_cpp": "vector<int> recentCalls(const vector<int>& t){ deque<int> q; vector<int> r; for(int x : t){ q.push_back(x); while(q.front() < x - 3000) q.pop_front(); r.push_back(q.size()); } return r; }"
+      },
+      "explanation": "Times increasing hain, isliye sabse purane pings hamesha front me hote hain. Ye sliding window ka queue version hai.",
+      "edge_cases": [
+        "Pings within one window",
+        "Gap larger than 3000",
+        "Single ping"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/number-of-recent-calls/",
+          "problem_id": "LC 933",
+          "title": "Number of Recent Calls"
+        }
+      ]
+    },
+    {
+      "id": "L3-022",
+      "level": 3,
+      "topic": "Monotonic Deque",
+      "title": "Longest Continuous Subarray With Absolute Diff <= Limit",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Google",
+        "Amazon",
+        "Microsoft",
+        "Infosys",
+        "Flipkart"
+      ],
+      "problem_statement": "Given an array and a limit, return the size of the longest non-empty subarray such that the absolute difference between any two elements is at most limit.",
+      "description": "Condition = (max - min of subarray) <= limit.",
+      "constraints": [
+        "1 <= n <= 1e5",
+        "1 <= a[i] <= 1e9",
+        "0 <= limit <= 1e9"
+      ],
+      "test_cases": [
+        {
+          "input": "[8,2,4,7], limit=4",
+          "output": "2",
+          "explanation": "[2,4] ya [4,7]"
+        },
+        {
+          "input": "[10,1,2,4,7,2], limit=5",
+          "output": "4",
+          "explanation": "[2,4,7,2]"
+        },
+        {
+          "input": "[4,2,2,2,4,4,2,2], limit=0",
+          "output": "3",
+          "explanation": "[2,2,2] ya [4,4]"
+        }
+      ],
+      "theory": "Variable window + do monotonic deques (max aur min). max - min > limit ho to l badhao aur jo indices window se bahar gaye unhe deque front se hatao.",
+      "brute_force": {
+        "approach": "Har start se extend, running max/min track, limit todte hi break.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "int longestSubarrayLimit(const vector<int>& a, int limit){ int n = a.size(), best = 0; for(int i = 0; i < n; i++){ int mx = a[i], mn = a[i]; for(int j = i; j < n; j++){ mx = max(mx, a[j]); mn = min(mn, a[j]); if(mx - mn > limit) break; best = max(best, j - i + 1); } } return best; }"
+      },
+      "optimized": {
+        "approach": "Sliding window + two monotonic deques.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "int longestSubarrayLimit(const vector<int>& a, int limit){ deque<int> mx, mn; int l = 0, best = 0; for(int r = 0; r < (int)a.size(); r++){ while(!mx.empty() && a[mx.back()] <= a[r]) mx.pop_back(); mx.push_back(r); while(!mn.empty() && a[mn.back()] >= a[r]) mn.pop_back(); mn.push_back(r); while(a[mx.front()] - a[mn.front()] > limit){ l++; if(mx.front() < l) mx.pop_front(); if(mn.front() < l) mn.pop_front(); } best = max(best, r - l + 1); } return best; }"
+      },
+      "explanation": "Deque ke front me window ka max/min O(1) me milta hai. Ye Sliding Window Maximum (L2-008) aur Variable Window pattern ka combination hai.",
+      "edge_cases": [
+        "limit = 0",
+        "Large limit (whole array)",
+        "Strictly increasing"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/",
+          "problem_id": "LC 1438",
+          "title": "Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/longest-contiguous-subarray-with-absolute-diff-bounded-by-a-limit_977250",
+          "title": "Longest Contiguous Subarray With Absolute Diff Bounded by a Limit"
+        }
+      ]
+    },
+    {
+      "id": "L3-023",
+      "level": 3,
+      "topic": "Monotonic Deque",
+      "title": "Shortest Subarray with Sum at Least K",
+      "difficulty": "Hard",
+      "company_tags": [
+        "Google",
+        "Amazon",
+        "Microsoft",
+        "Facebook",
+        "Flipkart",
+        "Infosys"
+      ],
+      "problem_statement": "Given an integer array (may contain negatives) and k, return the length of the shortest non-empty subarray with sum at least k, or -1 if none exists.",
+      "description": "Negatives ki wajah se simple sliding window kaam nahi karta.",
+      "constraints": [
+        "1 <= n <= 1e5",
+        "-1e5 <= a[i] <= 1e5",
+        "1 <= k <= 1e9"
+      ],
+      "test_cases": [
+        {
+          "input": "[1], k=1",
+          "output": "1",
+          "explanation": "Single"
+        },
+        {
+          "input": "[1,2], k=4",
+          "output": "-1",
+          "explanation": "Max sum 3"
+        },
+        {
+          "input": "[2,-1,2], k=3",
+          "output": "3",
+          "explanation": "Poora array"
+        }
+      ],
+      "theory": "Prefix sums + monotonic increasing deque of indices. Front se: pre[i] - pre[front] >= k ho to length update aur front pop (aage koi chhota nahi dega). Back se: pre[back] >= pre[i] ho to pop (i behtar start hai).",
+      "brute_force": {
+        "approach": "Har start se extend, sum >= k par length update aur break.",
+        "time": "O(n^2)",
+        "space": "O(1)",
+        "code_cpp": "int shortestSubarray(const vector<int>& a, int k){ int n = a.size(), best = INT_MAX; for(int i = 0; i < n; i++){ long long s = 0; for(int j = i; j < n; j++){ s += a[j]; if(s >= k){ best = min(best, j - i + 1); break; } } } return best == INT_MAX ? -1 : best; }"
+      },
+      "optimized": {
+        "approach": "Prefix sum + monotonic deque.",
+        "time": "O(n)",
+        "space": "O(n)",
+        "code_cpp": "int shortestSubarray(const vector<int>& a, int k){ int n = a.size(); vector<long long> pre(n + 1, 0); for(int i = 0; i < n; i++) pre[i+1] = pre[i] + a[i]; deque<int> dq; int best = INT_MAX; for(int i = 0; i <= n; i++){ while(!dq.empty() && pre[i] - pre[dq.front()] >= k){ best = min(best, i - dq.front()); dq.pop_front(); } while(!dq.empty() && pre[dq.back()] >= pre[i]) dq.pop_back(); dq.push_back(i); } return best == INT_MAX ? -1 : best; }"
+      },
+      "explanation": "Dono pops ka reason: front pop ke baad us start se aage koi chhota answer nahi (i badhta hai); back pop isliye ki chhote prefix wala naya index purane bade prefix se hamesha behtar start hai. Ye hard problem Prefix Sum, Deque aur Sliding Window ka mix hai.",
+      "edge_cases": [
+        "No valid subarray",
+        "Negatives in the middle",
+        "Single element >= k"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/",
+          "problem_id": "LC 862",
+          "title": "Shortest Subarray with Sum at Least K"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/shortest-subarray-with-sum-at-least-k_975374",
+          "title": "Shortest subarray with sum at least K"
+        }
+      ]
+    },
+    {
+      "id": "L3-024",
+      "level": 3,
+      "topic": "Queue (BFS)",
+      "title": "Rotting Oranges",
+      "difficulty": "Medium",
+      "company_tags": [
+        "Amazon",
+        "Google",
+        "Microsoft",
+        "Facebook",
+        "Flipkart",
+        "Infosys",
+        "TCS"
+      ],
+      "problem_statement": "A grid has 0 (empty), 1 (fresh orange), 2 (rotten orange). Every minute, fresh oranges 4-directionally adjacent to a rotten one become rotten. Return the minimum minutes until no fresh orange remains, or -1 if impossible.",
+      "description": "Multiple rotten oranges ek saath spread karte hain.",
+      "constraints": [
+        "1 <= rows, cols <= 10",
+        "grid[i][j] in {0, 1, 2}"
+      ],
+      "test_cases": [
+        {
+          "input": "[[2,1,1],[1,1,0],[0,1,1]]",
+          "output": "4",
+          "explanation": "4 minute"
+        },
+        {
+          "input": "[[2,1,1],[0,1,1],[1,0,1]]",
+          "output": "-1",
+          "explanation": "Neeche left wala fresh kabhi rot nahi hoga"
+        },
+        {
+          "input": "[[0,2]]",
+          "output": "0",
+          "explanation": "Koi fresh nahi"
+        }
+      ],
+      "theory": "Multi-source BFS: saare rotten cells ek saath queue me. Level-by-level spread; har level ek minute. Fresh count 0 hone par minutes return, warna -1.",
+      "brute_force": {
+        "approach": "Har minute poora grid scan karke naye rotten cells nikalo (simulation).",
+        "time": "O((R*C) * minutes)",
+        "space": "O(R*C)",
+        "code_cpp": "int orangesRotting(vector<vector<int>> g){ int R = g.size(), C = g[0].size(), minutes = 0; int dr[4] = {1, -1, 0, 0}, dc[4] = {0, 0, 1, -1}; for(;;){ vector<pair<int,int>> toRot; for(int i = 0; i < R; i++) for(int j = 0; j < C; j++) if(g[i][j] == 1){ for(int d = 0; d < 4; d++){ int nr = i + dr[d], nc = j + dc[d]; if(nr >= 0 && nr < R && nc >= 0 && nc < C && g[nr][nc] == 2){ toRot.push_back({i, j}); break; } } } if(toRot.empty()) break; for(auto& p : toRot) g[p.first][p.second] = 2; minutes++; } for(int i = 0; i < R; i++) for(int j = 0; j < C; j++) if(g[i][j] == 1) return -1; return minutes; }"
+      },
+      "optimized": {
+        "approach": "Multi-source BFS with queue.",
+        "time": "O(R * C)",
+        "space": "O(R * C)",
+        "code_cpp": "int orangesRotting(vector<vector<int>> g){ int R = g.size(), C = g[0].size(), fresh = 0; queue<pair<int,int>> q; for(int i = 0; i < R; i++) for(int j = 0; j < C; j++){ if(g[i][j] == 2) q.push({i, j}); else if(g[i][j] == 1) fresh++; } int dr[4] = {1, -1, 0, 0}, dc[4] = {0, 0, 1, -1}, minutes = 0; while(!q.empty() && fresh > 0){ int sz = q.size(); while(sz--){ auto [r, c] = q.front(); q.pop(); for(int d = 0; d < 4; d++){ int nr = r + dr[d], nc = c + dc[d]; if(nr >= 0 && nr < R && nc >= 0 && nc < C && g[nr][nc] == 1){ g[nr][nc] = 2; fresh--; q.push({nr, nc}); } } } minutes++; } return fresh ? -1 : minutes; }"
+      },
+      "explanation": "BFS ka level = time. Har cell queue me ek hi baar aata hai (visited ko rotten mark karke), isliye O(R*C). Ye graph BFS (Level 5) ka pehla taste hai.",
+      "edge_cases": [
+        "No fresh oranges",
+        "No rotten oranges",
+        "Isolated fresh orange"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/rotting-oranges/",
+          "problem_id": "LC 994",
+          "title": "Rotting Oranges"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/rotten-oranges2536/1",
+          "title": "Rotten Oranges"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/rotting-oranges_701655",
+          "title": "Rotting Oranges"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/rotten-oranges",
+          "title": "rotten oranges"
+        }
+      ]
+    },
+    {
+      "id": "L3-025",
+      "level": 3,
+      "topic": "Queue (Design)",
+      "title": "Implement Stack using Queues",
+      "difficulty": "Easy",
+      "company_tags": [
+        "Amazon",
+        "Microsoft",
+        "Google",
+        "Bloomberg",
+        "Infosys",
+        "TCS",
+        "Wipro"
+      ],
+      "problem_statement": "Implement a LIFO stack using only queue operations: push, pop, top and empty.",
+      "description": "Queue FIFO hai, isliye LIFO banane ke liye elements ko rotate karna padta hai.",
+      "constraints": [
+        "1 <= x <= 9",
+        "Up to 100 operations",
+        "pop/top sirf non-empty stack par"
+      ],
+      "test_cases": [
+        {
+          "input": "push(1), push(2), top(), pop(), empty()",
+          "output": "top = 2, pop = 2, empty = false",
+          "explanation": "LIFO order"
+        }
+      ],
+      "theory": "Ek hi queue: push ke baad pehle (size - 1) elements ko front se nikalke back me daalo. Isse naya element front me aa jata hai, to pop/top O(1).",
+      "brute_force": {
+        "approach": "Do queues: pop par n-1 elements doosri queue me, aakhri nikalo aur queues swap.",
+        "time": "push O(1), pop/top O(n)",
+        "space": "O(n)",
+        "code_cpp": "class MyStack{ queue<int> q1, q2; public: void push(int x){ q1.push(x); } int pop(){ while(q1.size() > 1){ q2.push(q1.front()); q1.pop(); } int x = q1.front(); q1.pop(); swap(q1, q2); return x; } int top(){ int x = pop(); push(x); return x; } bool empty(){ return q1.empty(); } };"
+      },
+      "optimized": {
+        "approach": "Single queue with rotation on push.",
+        "time": "push O(n), pop/top O(1)",
+        "space": "O(n)",
+        "code_cpp": "class MyStack{ queue<int> q; public: void push(int x){ q.push(x); for(size_t i = 1; i < q.size(); i++){ q.push(q.front()); q.pop(); } } int pop(){ int x = q.front(); q.pop(); return x; } int top(){ return q.front(); } bool empty(){ return q.empty(); } };"
+      },
+      "explanation": "Dono approaches me ek operation O(n) hi rahta hai (queue se LIFO ke liye ye unavoidable hai), par single queue me extra queue nahi lagti aur top/pop simple hote hain. Interview me 'trade-off: push heavy ya pop heavy' bolna accha hai.",
+      "edge_cases": [
+        "Pop from single element",
+        "Alternating push/pop",
+        "Top without pop"
+      ],
+      "external_links": [
+        {
+          "platform": "leetcode",
+          "label": "LeetCode",
+          "url": "https://leetcode.com/problems/implement-stack-using-queues/",
+          "problem_id": "LC 225",
+          "title": "Implement Stack using Queues"
+        },
+        {
+          "platform": "gfg",
+          "label": "GFG",
+          "url": "https://www.geeksforgeeks.org/problems/stack-using-queue/1",
+          "title": "Stack using Queue"
+        },
+        {
+          "platform": "coding_ninjas",
+          "label": "Coding Ninjas",
+          "url": "https://www.naukri.com/code360/problem-details/stack-using-queue_795152",
+          "title": "Stack using queue"
+        },
+        {
+          "platform": "a2z",
+          "label": "Striver A2Z",
+          "url": "https://takeuforward.org/practice/dsa/implement-stack-using-queue",
+          "title": "implement stack using queue"
+        }
+      ]
+    }
+  ]
+}

@@ -3420,5 +3420,1059 @@
       "url": "https://www.naukri.com/code360/problem-details/ninja-s-game_1264945",
       "title": "Increasing Triplet Subsequence"
     }
+  ],
+  "L3-001": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-parentheses/",
+      "problem_id": "LC 20",
+      "title": "Valid Parentheses"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/parenthesis-checker2744/1",
+      "title": "Parenthesis Checker"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/valid-parenthesis_795104",
+      "title": "Valid Parentheses"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/VLDPRTHS",
+      "problem_id": "VLDPRTHS",
+      "title": "Valid Parentheses"
+    }
+  ],
+  "L3-002": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/min-stack/",
+      "problem_id": "LC 155",
+      "title": "Min Stack"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/get-minimum-element-from-stack/1",
+      "title": "Get Min from Stack"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/min-stack_3843991",
+      "title": "Min Stack"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/implement-min-stack",
+      "title": "implement min stack"
+    }
+  ],
+  "L3-003": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/",
+      "problem_id": "LC 1047",
+      "title": "Remove All Adjacent Duplicates In String"
+    }
+  ],
+  "L3-004": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-remove-to-make-valid-parentheses/",
+      "problem_id": "LC 1249",
+      "title": "Minimum Remove to Make Valid Parentheses"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/print-valid-string_3164683",
+      "title": "Minimum Remove to Make Valid Parentheses"
+    }
+  ],
+  "L3-005": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-valid-parentheses/",
+      "problem_id": "LC 32",
+      "title": "Longest Valid Parentheses"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-valid-parentheses5657/1",
+      "title": "Longest Valid Parentheses Substring"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-valid-parentheses_1089563",
+      "title": "Longest Valid Parentheses"
+    }
+  ],
+  "L3-006": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/evaluate-reverse-polish-notation/",
+      "problem_id": "LC 150",
+      "title": "Evaluate Reverse Polish Notation"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/evaluation-of-postfix-expression1735/1",
+      "title": "Postfix Evaluation"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/evaluate-reverse-polish-notation_3189126",
+      "title": "Evaluate Reverse Polish Notation"
+    }
+  ],
+  "L3-007": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/decode-string/",
+      "problem_id": "LC 394",
+      "title": "Decode String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/decode-the-string2444/1",
+      "title": "Decode the String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/decode-string_696319",
+      "title": "Decode String"
+    }
+  ],
+  "L3-008": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/basic-calculator-ii/",
+      "problem_id": "LC 227",
+      "title": "Basic Calculator II"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/my-calculator_2195367",
+      "title": "Basic Calculator Il"
+    }
+  ],
+  "L3-009": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/simplify-path/",
+      "problem_id": "LC 71",
+      "title": "Simplify Path"
+    }
+  ],
+  "L3-010": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/asteroid-collision/",
+      "problem_id": "LC 735",
+      "title": "Asteroid Collision"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/asteroid-collision_977232",
+      "title": "Asteroid Collision"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/asteroid-collision",
+      "title": "asteroid collision"
+    }
+  ],
+  "L3-011": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/next-greater-element-i/",
+      "problem_id": "LC 496",
+      "title": "Next Greater Element I"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/next-greater-element-i_3651446",
+      "title": "Next Greater Element - I"
+    }
+  ],
+  "L3-012": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/next-greater-element-ii/",
+      "problem_id": "LC 503",
+      "title": "Next Greater Element II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/next-greater-element/1",
+      "title": "Next Greater in Circular Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/next-greater-element-ii_6212757",
+      "title": "Next Greater Element II"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/next-greater-element---2",
+      "title": "next greater element   2"
+    }
+  ],
+  "L3-013": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/daily-temperatures/",
+      "problem_id": "LC 739",
+      "title": "Daily Temperatures"
+    }
+  ],
+  "L3-014": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/online-stock-span/",
+      "problem_id": "LC 901",
+      "title": "Online Stock Span"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/stock-span-problem-1587115621/1",
+      "title": "Stock Span Problem"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/span-of-ninja-coin_1475049",
+      "title": "Online Stock Span"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/stock-span-problem",
+      "title": "stock span problem"
+    }
+  ],
+  "L3-015": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-k-digits/",
+      "problem_id": "LC 402",
+      "title": "Remove K Digits"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/remove-k-digits/1",
+      "title": "Smallest with K Digits Removal"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/remove-k-digits_1461221",
+      "title": "Remove K Digits"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/remove-k-digits",
+      "title": "remove k digits"
+    }
+  ],
+  "L3-016": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-duplicate-letters/",
+      "problem_id": "LC 316",
+      "title": "Remove Duplicate Letters"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/lexicographically-smallest-subsequence-of-distinct-characters_1461489",
+      "title": "Day 24 : Lexicographically Smallest Subsequence of Distinct Characters."
+    }
+  ],
+  "L3-017": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sum-of-subarray-minimums/",
+      "problem_id": "LC 907",
+      "title": "Sum of Subarray Minimums"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sum-of-subarray-minimum/1",
+      "title": "Sum of Subarray Minimums"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/sum-of-the-minimum-values-in-subarrays_1473824",
+      "title": "Sum of the minimum values in subarrays"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sum-of-subarray-minimums",
+      "title": "sum of subarray minimums"
+    }
+  ],
+  "L3-018": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/largest-rectangle-in-histogram/",
+      "problem_id": "LC 84",
+      "title": "Largest Rectangle in Histogram"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/maximum-rectangular-area-in-a-histogram-1587115620/1",
+      "title": "Histogram Max Rectangular Area"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/largest-rectangle-in-a-histogram_1058184",
+      "title": "Largest rectangle in a histogram"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/largest-rectangle-in-a-histogram",
+      "title": "largest rectangle in a histogram"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/PREP22",
+      "problem_id": "PREP22",
+      "title": "Largest Rectangle in Histogram"
+    }
+  ],
+  "L3-019": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximal-rectangle/",
+      "problem_id": "LC 85",
+      "title": "Maximal Rectangle"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/max-rectangle/1",
+      "title": "Max  Rectangle"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-size-rectangle-sub-matrix-with-all-1-s_893017",
+      "title": "Maximum Size Rectangle Sub-matrix With All 1's"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/maximum-rectangles",
+      "title": "maximum rectangles"
+    }
+  ],
+  "L3-020": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/implement-queue-using-stacks/",
+      "problem_id": "LC 232",
+      "title": "Implement Queue using Stacks"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/queue-using-stack/1",
+      "title": "Queue using Stack"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/queue-using-stack_799482",
+      "title": "Queue Using Stack"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/implement-queue-using-stack",
+      "title": "implement queue using stack"
+    }
+  ],
+  "L3-021": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/number-of-recent-calls/",
+      "problem_id": "LC 933",
+      "title": "Number of Recent Calls"
+    }
+  ],
+  "L3-022": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-continuous-subarray-with-absolute-diff-less-than-or-equal-to-limit/",
+      "problem_id": "LC 1438",
+      "title": "Longest Continuous Subarray With Absolute Diff Less Than or Equal to Limit"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-contiguous-subarray-with-absolute-diff-bounded-by-a-limit_977250",
+      "title": "Longest Contiguous Subarray With Absolute Diff Bounded by a Limit"
+    }
+  ],
+  "L3-023": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/shortest-subarray-with-sum-at-least-k/",
+      "problem_id": "LC 862",
+      "title": "Shortest Subarray with Sum at Least K"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/shortest-subarray-with-sum-at-least-k_975374",
+      "title": "Shortest subarray with sum at least K"
+    }
+  ],
+  "L3-024": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/rotting-oranges/",
+      "problem_id": "LC 994",
+      "title": "Rotting Oranges"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/rotten-oranges2536/1",
+      "title": "Rotten Oranges"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/rotting-oranges_701655",
+      "title": "Rotting Oranges"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/rotten-oranges",
+      "title": "rotten oranges"
+    }
+  ],
+  "L3-025": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/implement-stack-using-queues/",
+      "problem_id": "LC 225",
+      "title": "Implement Stack using Queues"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/stack-using-queue/1",
+      "title": "Stack using Queue"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/stack-using-queue_795152",
+      "title": "Stack using queue"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/implement-stack-using-queue",
+      "title": "implement stack using queue"
+    }
+  ],
+  "L3-026": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-linked-list/",
+      "problem_id": "LC 206",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-a-linked-list/1",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-the-singly-linked-list_799897",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-a-ll",
+      "title": "reverse a ll"
+    }
+  ],
+  "L3-027": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/middle-of-the-linked-list/",
+      "problem_id": "LC 876",
+      "title": "Middle of the Linked List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/finding-middle-element-in-a-linked-list/1",
+      "title": "Middle of Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/middle-of-linked-list_973250",
+      "title": "Middle Of Linked List"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-middle-of-linked-list",
+      "title": "find middle of linked list"
+    }
+  ],
+  "L3-028": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/linked-list-cycle/",
+      "problem_id": "LC 141",
+      "title": "Linked List Cycle"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/detect-loop-in-linked-list/1",
+      "title": "Detect Loop in Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/cycle-detection-in-a-singly-linked-list_628974",
+      "title": "Cycle Detection in a Singly Linked List"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/detect-a-loop-in-ll",
+      "title": "detect a loop in ll"
+    }
+  ],
+  "L3-029": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/linked-list-cycle-ii/",
+      "problem_id": "LC 142",
+      "title": "Linked List Cycle II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-the-first-node-of-loop-in-linked-list--170645/1",
+      "title": "First Node of Loop in Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/detect-the-first-node-of-the-loop_1112628",
+      "title": "Linked List Cycle II"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-the-starting-point-in-ll",
+      "title": "find the starting point in ll"
+    }
+  ],
+  "L3-030": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/merge-two-sorted-lists/",
+      "problem_id": "LC 21",
+      "title": "Merge Two Sorted Lists"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/merge-two-sorted-linked-lists/1",
+      "title": "Merge Two Sorted Linked Lists"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/merge-two-sorted-linked-lists_800332",
+      "title": "Merge Two Sorted Linked Lists"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/merge-sorted-lists-",
+      "title": "merge sorted lists"
+    }
+  ],
+  "L3-031": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-nth-node-from-end-of-list/",
+      "problem_id": "LC 19",
+      "title": "Remove Nth Node From End of List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/delete-kth-node-from-end-in-linked-list_799912",
+      "title": "Delete Kth Node From End"
+    }
+  ],
+  "L3-032": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-list/",
+      "problem_id": "LC 83",
+      "title": "Remove Duplicates from Sorted List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/remove-duplicate-element-from-sorted-linked-list/1",
+      "title": "Remove Duplicates in Sorted Linked List"
+    }
+  ],
+  "L3-033": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-list-ii/",
+      "problem_id": "LC 82",
+      "title": "Remove Duplicates from Sorted List II"
+    }
+  ],
+  "L3-034": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/palindrome-linked-list/",
+      "problem_id": "LC 234",
+      "title": "Palindrome Linked List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/check-if-linked-list-is-pallindrome/1",
+      "title": "Palindrome Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/palindrom-linked-list_799352",
+      "title": "Palindrome Linked List"
+    }
+  ],
+  "L3-035": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/intersection-of-two-linked-lists/",
+      "problem_id": "LC 160",
+      "title": "Intersection of Two Linked Lists"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/intersection-point-in-y-shapped-linked-lists/1",
+      "title": "Intersection in Y Shaped Lists"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/intersection-of-linked-list_630457",
+      "title": "Intersection of Two Linked Lists"
+    }
+  ],
+  "L3-036": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/add-two-numbers/",
+      "problem_id": "LC 2",
+      "title": "Add Two Numbers"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/add-two-numbers-as-linked-lists_1170520",
+      "title": "Add Two Numbers"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/add-two-numbers-in-ll",
+      "title": "add two numbers in ll"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/ADDTWOLL",
+      "problem_id": "ADDTWOLL",
+      "title": "Add Two Numbers (Linked List)"
+    }
+  ],
+  "L3-037": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/odd-even-linked-list/",
+      "problem_id": "LC 328",
+      "title": "Odd Even Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/odd-and-even-positioned-linked-list-nodes_1229404",
+      "title": "Odd and even positioned linked list nodes"
+    }
+  ],
+  "L3-038": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reorder-list/",
+      "problem_id": "LC 143",
+      "title": "Reorder List"
+    }
+  ],
+  "L3-039": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/rotate-list/",
+      "problem_id": "LC 61",
+      "title": "Rotate List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/rotate-linked-list_920454",
+      "title": "Rotate Linked List"
+    }
+  ],
+  "L3-040": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/swap-nodes-in-pairs/",
+      "problem_id": "LC 24",
+      "title": "Swap Nodes in Pairs"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/pairwise-swap-elements-of-a-linked-list-by-swapping-data/1",
+      "title": "Pairwise Swap in Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/pair-swap_759396",
+      "title": "Swap Nodes in Pairs"
+    }
+  ],
+  "L3-041": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-nodes-in-k-group/",
+      "problem_id": "LC 25",
+      "title": "Reverse Nodes in k-Group"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-list-in-k-groups_983644",
+      "title": "Reverse List In K Groups"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-ll-in-group-of-given-size-k",
+      "title": "reverse ll in group of given size k"
+    }
+  ],
+  "L3-042": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-linked-list-ii/",
+      "problem_id": "LC 92",
+      "title": "Reverse Linked List II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-a-sublist-of-a-linked-list/1",
+      "title": "Reverse Sublist of Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-a-sublist-of-linked-list_1092613",
+      "title": "Reverse a Sublist of Linked List"
+    }
+  ],
+  "L3-043": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/partition-list/",
+      "problem_id": "LC 86",
+      "title": "Partition List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/partition-list_1235224",
+      "title": "Partition List"
+    }
+  ],
+  "L3-044": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sort-list/",
+      "problem_id": "LC 148",
+      "title": "Sort List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sort-a-linked-list/1",
+      "title": "Merge Sort for Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/mergesort-linked-list_630514",
+      "title": "MergeSort  Linked List"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sort-ll",
+      "title": "sort ll"
+    }
+  ],
+  "L3-045": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-linked-list-elements/",
+      "problem_id": "LC 203",
+      "title": "Remove Linked List Elements"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/delete-keys-in-a-linked-list/1",
+      "title": "Delete All Occurrences in a Linked list"
+    }
+  ],
+  "L3-046": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/merge-k-sorted-lists/",
+      "problem_id": "LC 23",
+      "title": "Merge k Sorted Lists"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/merge-k-sorted-linked-lists/1",
+      "title": "Merge K Sorted Linked Lists"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/merge-k-sorted-lists_992772",
+      "title": "Merge k sorted lists"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/merge-k-sorted-lists",
+      "title": "merge k sorted lists"
+    }
+  ],
+  "L3-047": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/copy-list-with-random-pointer/",
+      "problem_id": "LC 138",
+      "title": "Copy List with Random Pointer"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/clone-a-linked-list-with-next-and-random-pointer/1",
+      "title": "Clone List with Next and Random"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/clone-linked-list-with-random-pointer_873376",
+      "title": "Copy List with Random Pointer"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/clone-a-ll-with-random-and-next-pointer",
+      "title": "clone a ll with random and next pointer"
+    }
+  ],
+  "L3-048": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/lru-cache/",
+      "problem_id": "LC 146",
+      "title": "LRU Cache"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/lru-cache/1",
+      "title": "LRU Cache"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/lru-cache-implementation_670276",
+      "title": "LRU Cache Implementation"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/lru-cache",
+      "title": "lru cache"
+    }
+  ],
+  "L3-049": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/add-two-numbers-ii/",
+      "problem_id": "LC 445",
+      "title": "Add Two Numbers II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/add-two-numbers-represented-by-linked-lists/1",
+      "title": "Add Number Linked Lists"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/add-two-linked-lists_799487",
+      "title": "Add Two Numbers As Linked Lists ll"
+    }
+  ],
+  "L3-050": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/delete-the-middle-node-of-a-linked-list/",
+      "problem_id": "LC 2095",
+      "title": "Delete the Middle Node of a Linked List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/delete-middle-of-linked-list/1",
+      "title": "Delete Middle of Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/delete-middle-node_763267",
+      "title": "Delete Middle Node"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/delete-the-middle-node-in-ll",
+      "title": "delete the middle node in ll"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/DELMIDLL",
+      "problem_id": "DELMIDLL",
+      "title": "Delete the Middle Node of a Linked List"
+    }
   ]
 }
