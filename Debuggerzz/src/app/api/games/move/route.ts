@@ -182,7 +182,7 @@ export async function POST(req: Request) {
         updated_at: new Date().toISOString()
       })
       .eq('id', gameId)
-      .select('id, game_type, status, mode, difficulty, target_wins, host_id, guest_id, winner_id, is_draw, current_turn, host_symbol, guest_symbol, host_ready, guest_ready, state, updated_at')
+      .select('id, game_type, status, mode, difficulty, target_wins, host_id, guest_id, winner_id, current_turn, host_symbol, guest_symbol, host_ready, guest_ready, state, updated_at')
       .single();
 
     const moveInsertPromise = pendingMoveData

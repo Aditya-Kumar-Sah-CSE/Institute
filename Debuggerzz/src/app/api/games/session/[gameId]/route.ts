@@ -22,7 +22,7 @@ export async function GET(
     const { data: session, error } = await adminSb
       .from('game_sessions')
       .select(`
-        id, game_type, status, mode, difficulty, target_wins, host_id, guest_id, winner_id, is_draw, current_turn, host_symbol, guest_symbol, host_ready, guest_ready, state, created_at, updated_at,
+        id, game_type, status, mode, difficulty, target_wins, host_id, guest_id, winner_id, current_turn, host_symbol, guest_symbol, host_ready, guest_ready, state, created_at, updated_at,
         host:profiles!host_id(id, name, avatar_url),
         guest:profiles!guest_id(id, name, avatar_url)
       `)
@@ -30,6 +30,7 @@ export async function GET(
       .single();
 
     if (error || !session) {
+      if (error) console.error('Load game session error:', error);
       return NextResponse.json({ error: 'Game session not found' }, { status: 404 });
     }
 
