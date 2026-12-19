@@ -347,6 +347,71 @@ export default function RPSGameRoomPage() {
             </div>
           </div>
 
+          {/* MATCH RESULT BANNER ABOVE ARENA */}
+          {isMatchComplete && (() => {
+            const didWin = session.winner_id === currentUserId;
+            const didLose = Boolean(session.winner_id && !didWin);
+            const bannerClass = didWin
+              ? 'game-result-banner game-result-banner--win'
+              : didLose
+              ? 'game-result-banner game-result-banner--loss'
+              : 'game-result-banner game-result-banner--draw';
+            const confettiPieces = [
+              { tx: '-110px', ty: '-55px', rot: '-140deg', bg: '#22c55e', delay: '0s' },
+              { tx: '-75px', ty: '-72px', rot: '120deg', bg: '#facc15', delay: '0.04s' },
+              { tx: '-35px', ty: '-68px', rot: '-90deg', bg: '#06b6d4', delay: '0.02s' },
+              { tx: '38px', ty: '-70px', rot: '160deg', bg: '#ec4899', delay: '0.05s' },
+              { tx: '80px', ty: '-62px', rot: '-180deg', bg: '#22c55e', delay: '0.03s' },
+              { tx: '115px', ty: '-48px', rot: '140deg', bg: '#facc15', delay: '0.06s' },
+              { tx: '-95px', ty: '36px', rot: '95deg', bg: '#a855f7', delay: '0.04s' },
+              { tx: '95px', ty: '38px', rot: '-110deg', bg: '#06b6d4', delay: '0.05s' },
+            ];
+            return (
+              <div className={bannerClass}>
+                {didWin && (
+                  <div className="game-celebration-burst" aria-hidden="true">
+                    {confettiPieces.map((p, i) => (
+                      <span
+                        key={i}
+                        className="game-confetti-piece"
+                        style={{
+                          background: p.bg,
+                          animationDelay: p.delay,
+                          ['--tx' as any]: p.tx,
+                          ['--ty' as any]: p.ty,
+                          ['--rot' as any]: p.rot,
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 6 }}>
+                  <Trophy size={26} color={didWin ? '#facc15' : didLose ? '#ef4444' : '#f59e0b'} />
+                  <h2 style={{ fontSize: '20px', fontWeight: 950, color: didWin ? '#22c55e' : didLose ? '#f87171' : '#fbbf24', margin: 0 }}>
+                    {didWin ? '🎉 YOU WIN!' : didLose ? 'YOU LOST!' : '🤝 MATCH DRAW!'}
+                  </h2>
+                </div>
+                <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 14px 0' }}>
+                  {didWin ? 'Victory! Play another Best of 3?' : didLose ? 'Opponent won this match — run it back!' : 'Match tied!'}
+                </p>
+                <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                  <button
+                    onClick={handleRematch}
+                    style={{ background: 'linear-gradient(135deg, #a855f7, #ec4899)', border: 'none', color: '#fff', padding: '10px 18px', borderRadius: 10, fontWeight: 900, fontSize: '13px', cursor: 'pointer' }}
+                  >
+                    REMATCH
+                  </button>
+                  <Link
+                    href="/games"
+                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '10px 18px', borderRadius: 10, fontWeight: 700, fontSize: '13px', display: 'inline-block', textDecoration: 'none' }}
+                  >
+                    Back to Lobby
+                  </Link>
+                </div>
+              </div>
+            );
+          })()}
+
           {/* SIMULTANEOUS MOVE REVEAL & CLASH ARENA */}
           <div style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 24, padding: 32, textAlign: 'center', marginBottom: 24, minHeight: 200, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
             {state.movesRevealed && state.history?.length > 0 ? (
@@ -416,34 +481,6 @@ export default function RPSGameRoomPage() {
                 <span style={{ fontSize: '42px' }}>✂️</span>
                 <span style={{ fontSize: '13px', fontWeight: 900, color: '#fff' }}>SCISSORS</span>
               </button>
-            </div>
-          )}
-
-          {/* MATCH COMPLETE OVERLAY */}
-          {isMatchComplete && (
-            <div style={{ background: 'rgba(15, 23, 42, 0.9)', border: '1px solid rgba(168,85,247,0.4)', borderRadius: 24, padding: 32, textAlign: 'center', marginBottom: 24 }}>
-              <Trophy size={48} color="#facc15" style={{ margin: '0 auto 12px auto' }} />
-              <h2 style={{ fontSize: '24px', fontWeight: 950, color: '#fff', margin: '0 0 6px 0' }}>
-                MATCH CONCLUDED!
-              </h2>
-              <p style={{ fontSize: '14px', fontWeight: 800, color: session.winner_id === currentUserId ? '#10b981' : session.winner_id ? '#ef4444' : '#f59e0b', marginBottom: 20 }}>
-                {session.winner_id === currentUserId ? '🏆 YOU VICTORY!' : session.winner_id ? 'OPPONENT WON THE MATCH' : 'MATCH DRAW!'}
-              </p>
-
-              <div style={{ display: 'flex', gap: 12, justifyContent: 'center' }}>
-                <button
-                  onClick={handleRematch}
-                  style={{ background: 'linear-gradient(135deg, #a855f7, #ec4899)', border: 'none', color: '#fff', padding: '12px 20px', borderRadius: 12, fontWeight: 900, fontSize: '13px', cursor: 'pointer' }}
-                >
-                  REMATCH
-                </button>
-                <Link
-                  href="/games"
-                  style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', color: '#fff', padding: '12px 20px', borderRadius: 12, fontWeight: 700, fontSize: '13px', display: 'inline-block' }}
-                >
-                  Back to Lobby
-                </Link>
-              </div>
             </div>
           )}
 
