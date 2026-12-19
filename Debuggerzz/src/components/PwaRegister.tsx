@@ -50,7 +50,7 @@ export default function PwaRegister() {
 
     const registerSw = () => {
       navigator.serviceWorker
-        .register('/sw.js')
+        .register('/sw.js', { updateViaCache: 'none' })
         .then((reg) => {
           // Check if worker is already waiting
           if (reg.waiting) {

@@ -1,8 +1,22 @@
-const CACHE_VERSION = 'debuggerzz-v4';
+const CACHE_VERSION = 'debuggerzz-v5';
 const CACHE_STATIC = `debuggerzz-static-${CACHE_VERSION}`;
 const CACHE_COURSE = `debuggerzz-course-${CACHE_VERSION}`;
 const CACHE_MEDIA = `debuggerzz-media-${CACHE_VERSION}`;
 const ALLOWED_CACHES = [CACHE_STATIC, CACHE_COURSE, CACHE_MEDIA];
+const MAX_MEDIA_ENTRIES = 60;
+const MAX_STATIC_ENTRIES = 45;
+
+async function trimCache(cacheName, maxEntries) {
+  try {
+    const cache = await caches.open(cacheName);
+    const keys = await cache.keys();
+    if (keys.length > maxEntries) {
+      await Promise.all(keys.slice(0, keys.length - maxEntries).map((key) => cache.delete(key)));
+    }
+  } catch {
+    // Ignore cache trim failures
+  }
+}
 
 // Pre-cache core shell resources on install for sub-300ms instant open
 const SHELL_ASSETS = [
@@ -42,7 +56,10 @@ self.addEventListener('install', (event) => {
       cache.addAll(SHELL_ASSETS).catch((e) => console.warn('PWA Pre-cache warning:', e))
     )
   );
-  self.skipWaiting();
+  // Only skipWaiting immediately on first install; let PwaUpdateToast prompt for updates
+  if (!self.registration.active) {
+    self.skipWaiting();
+  }
 });
 
 self.addEventListener('activate', (event) => {
@@ -148,6 +165,7 @@ self.addEventListener('fetch', (event) => {
           if (networkRes && networkRes.status === 200) {
             const cache = await caches.open(CACHE_STATIC);
             cache.put(event.request, networkRes.clone());
+            trimCache(CACHE_STATIC, MAX_STATIC_ENTRIES);
           }
           return networkRes;
         } catch {
@@ -221,36 +239,30 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 7. Course Content APIs -> Stale-While-Revalidate
+  // 7. Course Content APIs -> Network-First with Offline Cache Fallback (prevents stale lesson progress)
   if (url.pathname.startsWith('/api/courses') || url.pathname.startsWith('/api/lessons')) {
     event.respondWith(
-      caches.open(CACHE_COURSE).then((cache) => {
-        return cache.match(event.request).then((cachedResponse) => {
-          const fetchPromise = fetch(event.request).then((networkResponse) => {
-            if (networkResponse && networkResponse.status === 200) {
-              cache.put(event.request, networkResponse.clone());
-            }
-            return networkResponse;
-          }).catch((err) => {
-            console.warn('SW course content fetch failed:', err);
-            return null;
-          });
-
+      caches.open(CACHE_COURSE).then(async (cache) => {
+        try {
+          const networkResponse = await fetch(event.request);
+          if (networkResponse && networkResponse.status === 200) {
+            cache.put(event.request, networkResponse.clone());
+          }
+          return networkResponse;
+        } catch {
+          const cachedResponse = await cache.match(event.request);
           if (cachedResponse) return cachedResponse;
-          return fetchPromise.then((res) => {
-            if (res) return res;
-            return new Response(JSON.stringify({ error: 'Offline' }), {
-              status: 503,
-              headers: { 'Content-Type': 'application/json' },
-            });
+          return new Response(JSON.stringify({ error: 'Offline' }), {
+            status: 503,
+            headers: { 'Content-Type': 'application/json' },
           });
-        });
+        }
       })
     );
     return;
   }
 
-  // 8. Static Media, Fonts, Images & Game Bird Sprites -> Stale-While-Revalidate
+  // 8. Static Media, Fonts, Images & Game Bird Sprites -> Stale-While-Revalidate (bounded)
   const isImageOrFont =
     url.pathname.match(/\.(png|jpg|jpeg|svg|webp|gif|ico|woff|woff2|ttf|eot)$/i) ||
     url.pathname.includes('/storage/v1/object/public/') ||
@@ -269,6 +281,7 @@ self.addEventListener('fetch', (event) => {
               (networkResponse.type === 'basic' || networkResponse.type === 'cors')
             ) {
               cache.put(event.request, networkResponse.clone());
+              trimCache(CACHE_MEDIA, MAX_MEDIA_ENTRIES);
             }
             return networkResponse;
           }).catch(() => null);

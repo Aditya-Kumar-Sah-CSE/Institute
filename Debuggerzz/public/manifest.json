@@ -12,8 +12,8 @@
     "browser"
   ],
   "orientation": "any",
-  "background_color": "#f8fafc",
-  "theme_color": "#f8fafc",
+  "background_color": "#090909",
+  "theme_color": "#090909",
   "categories": [
     "education",
     "productivity"
@@ -83,9 +83,9 @@
     },
     {
       "name": "Multiplayer Games",
-      "short_name": "Arena Hub",
+      "short_name": "Games Hub",
       "description": "Tic-Tac-Toe & Rock Paper Scissors Multiplayer",
-      "url": "/games/tic-tac-toe",
+      "url": "/games",
       "icons": [
         {
           "src": "/icon-192x192.png",
