@@ -201,7 +201,7 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
           </div>
         </div>
 
-        <form onSubmit={handleImport} style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', width: '100%' }}>
+        <form onSubmit={handleImport} className="problem-hub-import-form" style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', width: '100%' }}>
           <input
             type="text"
             value={importProblemId}
@@ -215,8 +215,8 @@ export default function ProblemHubClient({ userId: _userId }: { userId?: string 
             }
             disabled={importing}
             style={{
-              flex: '1 1 240px',
-              minWidth: '200px',
+              flex: '1 1 220px',
+              minWidth: 0,
               height: '42px',
               background: 'var(--input)',
               border: '1px solid var(--border)',

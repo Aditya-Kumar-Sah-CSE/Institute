@@ -251,7 +251,7 @@ export default function GoalsClient() {
   }
 
   return (
-    <div style={{ padding: '24px 32px', maxWidth: '1000px', margin: '0 auto', color: 'var(--text-main)' }}>
+    <div className="goals-page-container">
       <header style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '24px', flexWrap: 'wrap', gap: '16px' }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: '16px', width: '100%' }}>
           <Link href="/dashboard" style={{ display: 'grid', placeItems: 'center', width: '38px', height: '38px', borderRadius: '10px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--glass-border)', color: 'var(--text-muted)', textDecoration: 'none', flexShrink: 0 }} title="Back to Dashboard">
@@ -316,7 +316,7 @@ export default function GoalsClient() {
             </div>
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px', marginBottom: '16px' }}>
+          <div className="goals-analytics-grid">
             <div style={{ padding: '10px 12px', borderRadius: '8px', background: 'rgba(255,255,255,0.03)', border: '1px solid var(--glass-border)' }}>
               <div style={{ fontSize: '11px', color: 'var(--text-muted)' }}>Today</div>
               <div style={{ fontSize: '20px', fontWeight: 800, color: '#22c55e' }}>

@@ -913,17 +913,19 @@ export default function SheetDetailClient({
 
       {/* Enrollment Gate — shown when student doesn't have access */}
       {!hasAccess && (
-        <div style={{
-          background: 'rgba(20,20,25,0.6)',
-          border: '1px solid var(--glass-border)',
-          borderRadius: 'var(--radius-lg)',
-          padding: '32px',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          textAlign: 'center',
-          gap: '16px',
-        }}>
+        <div
+          className="sheet-enrollment-gate"
+          style={{
+            background: 'rgba(20,20,25,0.6)',
+            border: '1px solid var(--glass-border)',
+            borderRadius: 'var(--radius-lg)',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            textAlign: 'center',
+            gap: '16px',
+          }}
+        >
           {enrollmentAccess === 'restricted' ? (
             <>
               <div style={{

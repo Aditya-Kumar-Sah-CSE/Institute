@@ -565,3 +565,15 @@
   }
 }
 
+@media (max-width: 480px) {
+  .compiler-layout {
+    margin-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+    overflow-x: clip !important;
+  }
+
+  .compiler-editor-stage {
+    min-height: 300px !important;
+    height: 50vh !important;
+  }
+}
+

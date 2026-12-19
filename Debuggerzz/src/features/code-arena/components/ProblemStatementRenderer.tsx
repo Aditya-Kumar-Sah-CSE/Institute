@@ -395,7 +395,7 @@ const PROBLEM_STATEMENT_STYLES = `
     top: 0;
     right: 0;
     bottom: 0;
-    width: 380px;
+    width: min(380px, 100%);
     max-width: 100%;
     background: rgba(11, 15, 25, 0.96);
     backdrop-filter: blur(12px);

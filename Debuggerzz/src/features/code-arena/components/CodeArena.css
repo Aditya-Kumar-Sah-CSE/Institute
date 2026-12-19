@@ -6772,3 +6772,156 @@
     padding: 6px !important;
   }
 }
+
+/* ==========================================================================
+   Code Arena All-Pages Mobile Responsive Suite (320px - 640px)
+   Desktop (> 640px) remains unchanged.
+   ========================================================================== */
+.goals-page-container {
+  padding: 24px 32px;
+  max-width: 1000px;
+  margin: 0 auto;
+  color: var(--text-main);
+}
+
+.goals-analytics-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.sheet-enrollment-gate {
+  padding: 32px;
+}
+
+@media screen and (max-width: 640px) {
+  .code-arena-page,
+  .code-arena-page-container,
+  .code-arena-workspace-container,
+  .code-arena-profile-page,
+  .sheet-detail-container,
+  .sheets-list-container,
+  .problem-hub-container,
+  .goals-page-container {
+    max-width: 100% !important;
+    min-width: 0 !important;
+    overflow-x: clip !important;
+    box-sizing: border-box !important;
+  }
+
+  .goals-page-container {
+    padding: 12px 10px calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .goals-page-container header h1 {
+    font-size: 1.25rem !important;
+    line-height: 1.25 !important;
+  }
+
+  .goals-analytics-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .code-arena-profile-page {
+    padding: 10px 8px calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .sheet-detail-container,
+  .sheets-list-container,
+  .problem-hub-container {
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+    padding-bottom: calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .sheet-enrollment-gate {
+    padding: 18px 14px !important;
+  }
+
+  .sheets-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+
+  .sheet-card-item {
+    min-width: 0 !important;
+    padding: 14px !important;
+  }
+
+  /* Sheet problem rows: clean vertical stack with wrapping platform icons */
+  .problem-row-item,
+  .row-problem-item {
+    flex-direction: column !important;
+    align-items: stretch !important;
+    gap: 10px !important;
+    padding: 12px !important;
+    min-width: 0 !important;
+  }
+
+  .row-item-left {
+    width: 100% !important;
+    min-width: 0 !important;
+    align-items: flex-start !important;
+  }
+
+  .row-problem-meta {
+    min-width: 0 !important;
+    flex: 1 1 auto !important;
+  }
+
+  .row-problem-title {
+    word-break: break-word !important;
+    line-height: 1.35 !important;
+  }
+
+  .row-tags-group {
+    flex-wrap: wrap !important;
+    gap: 4px !important;
+    margin-top: 6px !important;
+    max-width: 100% !important;
+  }
+
+  .row-item-right {
+    width: 100% !important;
+    justify-content: space-between !important;
+    flex-wrap: wrap !important;
+    gap: 8px !important;
+    padding-top: 6px !important;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+  }
+
+  .row-item-right > div {
+    flex-wrap: wrap !important;
+    gap: 6px !important;
+  }
+
+  .problem-hub-import-form {
+    flex-direction: column !important;
+    align-items: stretch !important;
+  }
+
+  .problem-hub-import-form > input,
+  .problem-hub-import-form > button {
+    width: 100% !important;
+    flex: 0 0 auto !important;
+    justify-content: center !important;
+  }
+
+  .battle-complete-card {
+    padding: 18px 14px !important;
+  }
+}
+
+@media screen and (max-width: 480px) {
+  .goals-page-container {
+    padding: 10px 8px calc(88px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+
+  .row-item-right > div > a:last-child,
+  .row-item-right > div > button:last-child {
+    flex: 1 1 auto !important;
+    justify-content: center !important;
+  }
+}
