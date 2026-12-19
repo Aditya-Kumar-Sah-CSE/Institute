@@ -50,13 +50,14 @@ export async function POST(req: Request) {
       }, { status: 400 });
     }
 
-    // Update guest assignment & status to ready
+    // Update guest assignment & start playing immediately (skip redundant ready room)
     const { data: updated, error: updateErr } = await adminSb
       .from('game_sessions')
       .update({
         guest_id: user.id,
-        status: 'ready',
-        guest_ready: false,
+        status: 'playing',
+        host_ready: true,
+        guest_ready: true,
         updated_at: new Date().toISOString()
       })
       .eq('id', gameId)

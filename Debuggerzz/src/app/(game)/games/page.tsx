@@ -3,7 +3,7 @@
 import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Gamepad2, Bot, Users, Trophy, Flame, Play, Plus, RefreshCw, Award, ArrowLeft, Zap, Crown, Target, Swords, Star, TrendingUp, Clock } from 'lucide-react';
+import { Gamepad2, Bot, Users, Trophy, Flame, RefreshCw, Award, ArrowLeft, Zap, Swords, TrendingUp, Clock } from 'lucide-react';
 import '@/features/games/components/Games.css';
 
 interface UserStats {
@@ -26,14 +26,8 @@ export default function GamesLobbyPage() {
   const [stats, setStats] = useState<UserStats | null>(null);
   const [recentMatches, setRecentMatches] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-
-  // Modal State
-  const [showCreateModal, setShowCreateModal] = useState(false);
-  const [selectedGameType, setSelectedGameType] = useState<'rock_paper_scissors' | 'tic_tac_toe'>('rock_paper_scissors');
-  const [selectedMode, setSelectedMode] = useState<'bot' | 'friend'>('bot');
-  const [selectedDifficulty, setSelectedDifficulty] = useState<'easy' | 'medium' | 'hard'>('medium');
-  const [selectedTargetWins, setSelectedTargetWins] = useState<number>(3);
-  const [creating, setCreating] = useState(false);
+  const [launchingKey, setLaunchingKey] = useState<string | null>(null);
+  const [launchError, setLaunchError] = useState<string | null>(null);
 
   const fetchLobbyData = async () => {
     try {
@@ -55,38 +49,35 @@ export default function GamesLobbyPage() {
     fetchLobbyData();
   }, []);
 
-  const handleCreateGame = async () => {
+  const quickLaunch = async (gameType: 'rock_paper_scissors' | 'tic_tac_toe', mode: 'bot' | 'friend') => {
+    const key = `${gameType}:${mode}`;
+    if (launchingKey) return;
     try {
-      setCreating(true);
+      setLaunchingKey(key);
+      setLaunchError(null);
       const res = await fetch('/api/games/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          gameType: selectedGameType,
-          mode: selectedMode,
-          difficulty: selectedDifficulty,
-          targetWins: selectedTargetWins
-        })
+          gameType,
+          mode,
+          difficulty: 'medium',
+          targetWins: 3,
+        }),
       });
       const data = await res.json();
       if (data.success && data.gameId) {
-        const routePrefix = selectedGameType === 'rock_paper_scissors' ? '/games/rock-paper-scissors' : '/games/tic-tac-toe';
+        const routePrefix = gameType === 'rock_paper_scissors' ? '/games/rock-paper-scissors' : '/games/tic-tac-toe';
         router.push(`${routePrefix}/${data.gameId}`);
       } else {
-        alert(data.error || 'Failed to create game session');
+        setLaunchError(data.error || 'Failed to create game session');
       }
     } catch (e) {
       console.error('Error creating game:', e);
-      alert('Network error while creating game');
+      setLaunchError('Network error while creating game');
     } finally {
-      setCreating(false);
+      setLaunchingKey(null);
     }
-  };
-
-  const openCreateFor = (type: 'rock_paper_scissors' | 'tic_tac_toe', mode: 'bot' | 'friend') => {
-    setSelectedGameType(type);
-    setSelectedMode(mode);
-    setShowCreateModal(true);
   };
 
   const totalWins = stats ? (stats.rps_wins || 0) + (stats.ttt_wins || 0) : 0;
@@ -100,16 +91,8 @@ export default function GamesLobbyPage() {
         <ArrowLeft size={14} /> Back to Dashboard
       </Link>
 
-      {/* ═══════════ PREMIUM HERO ═══════════ */}
+      {/* ═══════════ COMPACT HERO ═══════════ */}
       <div className="premium-hero">
-        <div className="premium-hero-particles" aria-hidden="true">
-          <div className="particle particle-1" />
-          <div className="particle particle-2" />
-          <div className="particle particle-3" />
-          <div className="particle particle-4" />
-          <div className="particle particle-5" />
-          <div className="particle particle-6" />
-        </div>
         <div className="premium-hero-glow" />
         <div className="premium-hero-content">
           <div className="premium-hero-badge">
@@ -119,19 +102,22 @@ export default function GamesLobbyPage() {
           </div>
           <h1 className="premium-hero-title">Multiplayer Games Hub</h1>
           <p className="premium-hero-subtitle">
-            Challenge strategic AI bots or play real-time multiplayer matches with friends.
+            Pick a game and play in 1 click — instant AI bot or shareable 1v1 friend match.
           </p>
           <div className="premium-hero-actions">
-            <button className="hero-cta-primary" onClick={() => openCreateFor('tic_tac_toe', 'friend')}>
-              <Zap size={16} /> Quick 1v1 Match
+            <button className="hero-cta-primary" onClick={() => quickLaunch('tic_tac_toe', 'bot')} disabled={Boolean(launchingKey)}>
+              <Zap size={16} /> {launchingKey === 'tic_tac_toe:bot' ? 'Starting...' : 'Quick Tic-Tac-Toe'}
             </button>
-            <button className="hero-cta-secondary" onClick={() => setShowCreateModal(true)}>
-              <Plus size={16} /> Custom Game
+            <button className="hero-cta-secondary" onClick={() => quickLaunch('rock_paper_scissors', 'bot')} disabled={Boolean(launchingKey)}>
+              <Bot size={16} /> {launchingKey === 'rock_paper_scissors:bot' ? 'Starting...' : 'Quick RPS vs Bot'}
             </button>
             <Link href="/code-arena/game" className="hero-cta-secondary">
               🦅 Mascot Sky Breaker
             </Link>
           </div>
+          {launchError && (
+            <p style={{ marginTop: 12, color: '#f87171', fontSize: 13, fontWeight: 700 }}>{launchError}</p>
+          )}
         </div>
       </div>
 
@@ -195,11 +181,10 @@ export default function GamesLobbyPage() {
           <div className="pgc-glow pgc-glow-purple" />
           <div className="pgc-header">
             <span className="pgc-badge" style={{ background: 'rgba(168,85,247,0.15)', color: '#c084fc', borderColor: 'rgba(168,85,247,0.3)' }}>
-              <Flame size={12} /> BATTLE ROYALE
+              <Flame size={12} /> BEST OF 3
             </span>
           </div>
 
-          {/* Animated Preview - RPS */}
           <div className="pgc-preview rps-preview">
             <div className="rps-preview-emoji rps-anim-1">🪨</div>
             <div className="rps-preview-emoji rps-anim-2">📄</div>
@@ -208,7 +193,7 @@ export default function GamesLobbyPage() {
 
           <h3 className="pgc-title">Rock Paper Scissors</h3>
           <p className="pgc-desc">
-            Classic strategy clash. Play single or multi-round matches with adaptive pattern-tracking AI or real-time friends.
+            Fast Best-of-3 clash against adaptive AI or a friend via instant link.
           </p>
 
           {stats && (
@@ -225,11 +210,19 @@ export default function GamesLobbyPage() {
           )}
 
           <div className="pgc-actions">
-            <button className="pgc-btn pgc-btn-primary pgc-btn-purple" onClick={() => openCreateFor('rock_paper_scissors', 'bot')}>
-              <Bot size={14} /> VS BOT
+            <button
+              className="pgc-btn pgc-btn-primary pgc-btn-purple"
+              onClick={() => quickLaunch('rock_paper_scissors', 'bot')}
+              disabled={Boolean(launchingKey)}
+            >
+              <Bot size={14} /> {launchingKey === 'rock_paper_scissors:bot' ? 'STARTING...' : 'VS BOT'}
             </button>
-            <button className="pgc-btn pgc-btn-outline pgc-btn-purple-outline" onClick={() => openCreateFor('rock_paper_scissors', 'friend')}>
-              <Users size={14} /> VS FRIEND
+            <button
+              className="pgc-btn pgc-btn-outline pgc-btn-purple-outline"
+              onClick={() => quickLaunch('rock_paper_scissors', 'friend')}
+              disabled={Boolean(launchingKey)}
+            >
+              <Users size={14} /> {launchingKey === 'rock_paper_scissors:friend' ? 'STARTING...' : 'VS FRIEND'}
             </button>
           </div>
         </div>
@@ -239,11 +232,10 @@ export default function GamesLobbyPage() {
           <div className="pgc-glow pgc-glow-cyan" />
           <div className="pgc-header">
             <span className="pgc-badge" style={{ background: 'rgba(6,182,212,0.15)', color: '#06b6d4', borderColor: 'rgba(6,182,212,0.3)' }}>
-              <Bot size={12} /> MINIMAX ENGINE
+              <Bot size={12} /> 1V1 NEON GRID
             </span>
           </div>
 
-          {/* Animated Preview - TTT Grid */}
           <div className="pgc-preview ttt-preview-mini">
             <div className="ttt-mini-grid">
               {[0,1,2,3,4,5,6,7,8].map(i => (
@@ -260,7 +252,7 @@ export default function GamesLobbyPage() {
 
           <h3 className="pgc-title">Tic-Tac-Toe</h3>
           <p className="pgc-desc">
-            3x3 Neon Grid. Test your mind against our unbeatable Minimax AI or send an instant invite link to duel a friend.
+            Classic 3x3 grid duel against smart AI or a friend with instant live sync.
           </p>
 
           {stats && (
@@ -277,76 +269,39 @@ export default function GamesLobbyPage() {
           )}
 
           <div className="pgc-actions">
-            <button className="pgc-btn pgc-btn-primary pgc-btn-pink" onClick={() => openCreateFor('tic_tac_toe', 'bot')}>
-              <Bot size={14} /> VS BOT
+            <button
+              className="pgc-btn pgc-btn-primary pgc-btn-pink"
+              onClick={() => quickLaunch('tic_tac_toe', 'bot')}
+              disabled={Boolean(launchingKey)}
+            >
+              <Bot size={14} /> {launchingKey === 'tic_tac_toe:bot' ? 'STARTING...' : 'VS BOT'}
             </button>
-            <button className="pgc-btn pgc-btn-outline pgc-btn-cyan-outline" onClick={() => openCreateFor('tic_tac_toe', 'friend')}>
-              <Users size={14} /> VS FRIEND
+            <button
+              className="pgc-btn pgc-btn-outline pgc-btn-cyan-outline"
+              onClick={() => quickLaunch('tic_tac_toe', 'friend')}
+              disabled={Boolean(launchingKey)}
+            >
+              <Users size={14} /> {launchingKey === 'tic_tac_toe:friend' ? 'STARTING...' : 'VS FRIEND'}
             </button>
-            <Link href="/games/tic-tac-toe" className="pgc-btn pgc-btn-outline pgc-btn-cyan-outline" style={{ flexBasis: '100%' }}>
-              ✨ Open Tic-Tac-Toe Arena Landing →
-            </Link>
           </div>
         </div>
       </div>
 
-      {/* ═══════════ LEADERBOARD TEASER ═══════════ */}
-      <div className="premium-leaderboard-teaser">
-        <div className="leaderboard-teaser-header">
-          <h3 className="premium-section-title"><Crown size={20} /> Leaderboard</h3>
-        </div>
-        <div className="leaderboard-teaser-content">
-          <div className="leaderboard-row leaderboard-row-gold">
-            <span className="leaderboard-rank">🥇</span>
-            <div className="leaderboard-avatar leaderboard-avatar-gold">
-              <Star size={14} />
-            </div>
-            <div className="leaderboard-info">
-              <span className="leaderboard-name">Top Player</span>
-              <span className="leaderboard-detail">{totalWins > 0 ? `${totalWins} Victories` : 'Start playing!'}</span>
-            </div>
-            <span className="leaderboard-score">{totalWins > 0 ? totalWins : '—'}</span>
-          </div>
-          <div className="leaderboard-row leaderboard-row-silver">
-            <span className="leaderboard-rank">🥈</span>
-            <div className="leaderboard-avatar leaderboard-avatar-silver">
-              <Target size={14} />
-            </div>
-            <div className="leaderboard-info">
-              <span className="leaderboard-name">Challenger</span>
-              <span className="leaderboard-detail">Invite friends to compete</span>
-            </div>
-            <span className="leaderboard-score">—</span>
-          </div>
-          <div className="leaderboard-row leaderboard-row-bronze">
-            <span className="leaderboard-rank">🥉</span>
-            <div className="leaderboard-avatar leaderboard-avatar-bronze">
-              <Zap size={14} />
-            </div>
-            <div className="leaderboard-info">
-              <span className="leaderboard-name">Rising Star</span>
-              <span className="leaderboard-detail">More players coming soon</span>
-            </div>
-            <span className="leaderboard-score">—</span>
-          </div>
-        </div>
-      </div>
-
-      {/* ═══════════ LIVE MATCH FEED ═══════════ */}
+      {/* ═══════════ RECENT MATCHES ═══════════ */}
       <div className="premium-match-feed">
         <div className="match-feed-header">
           <h3 className="premium-section-title">
             <RefreshCw size={18} className="match-feed-icon" /> Recent Matches
           </h3>
-          <button onClick={fetchLobbyData} className="match-feed-refresh">
-            Refresh
+          <button onClick={fetchLobbyData} className="match-feed-refresh" disabled={loading}>
+            {loading ? 'Loading...' : 'Refresh'}
           </button>
         </div>
 
         {recentMatches.length === 0 ? (
           <div className="match-feed-empty">
             <Gamepad2 size={28} />
-            <p>No matches yet. Jump into a game to start your record!</p>
+            <p>No matches yet. Click VS BOT or VS FRIEND above to start!</p>
           </div>
         ) : (
           <div className="match-feed-list">
@@ -372,7 +327,7 @@ export default function GamesLobbyPage() {
                     href={isRPS ? `/games/rock-paper-scissors/${m.id}` : `/games/tic-tac-toe/${m.id}`}
                     className="match-feed-item-link"
                   >
-                    View →
+                    {m.status === 'playing' || m.status === 'waiting' ? 'Resume →' : 'View →'}
                   </Link>
                 </div>
               );
@@ -380,110 +335,6 @@ export default function GamesLobbyPage() {
           </div>
         )}
       </div>
-
-      {/* ═══════════ CREATE GAME MODAL ═══════════ */}
-      {showCreateModal && (
-        <div className="game-modal-overlay" onClick={(e) => e.target === e.currentTarget && setShowCreateModal(false)}>
-          <div className="game-modal-content premium-modal">
-            <div className="premium-modal-header">
-              <div className="premium-modal-icon">
-                <Play size={20} />
-              </div>
-              <h3 className="premium-modal-title">Create Game Session</h3>
-            </div>
-
-            {/* Game Type Selector */}
-            <div className="premium-modal-section">
-              <label className="premium-modal-label">GAME TYPE</label>
-              <div className="premium-modal-btn-row">
-                <button
-                  onClick={() => setSelectedGameType('rock_paper_scissors')}
-                  className={`premium-modal-option ${selectedGameType === 'rock_paper_scissors' ? 'pmo-active pmo-cyan' : ''}`}
-                >
-                  🪨 Rock Paper Scissors
-                </button>
-                <button
-                  onClick={() => setSelectedGameType('tic_tac_toe')}
-                  className={`premium-modal-option ${selectedGameType === 'tic_tac_toe' ? 'pmo-active pmo-pink' : ''}`}
-                >
-                  ❌ Tic-Tac-Toe
-                </button>
-              </div>
-            </div>
-
-            {/* Mode Selector */}
-            <div className="premium-modal-section">
-              <label className="premium-modal-label">MODE</label>
-              <div className="premium-modal-btn-row">
-                <button
-                  onClick={() => setSelectedMode('bot')}
-                  className={`premium-modal-option ${selectedMode === 'bot' ? 'pmo-active pmo-purple' : ''}`}
-                >
-                  <Bot size={14} /> VS Bot
-                </button>
-                <button
-                  onClick={() => setSelectedMode('friend')}
-                  className={`premium-modal-option ${selectedMode === 'friend' ? 'pmo-active pmo-purple' : ''}`}
-                >
-                  <Users size={14} /> VS Friend
-                </button>
-              </div>
-            </div>
-
-            {/* Difficulty Selector (Bot Mode) */}
-            {selectedMode === 'bot' && (
-              <div className="premium-modal-section">
-                <label className="premium-modal-label">BOT DIFFICULTY</label>
-                <div className="premium-modal-btn-row premium-modal-btn-row-3">
-                  {(['easy', 'medium', 'hard'] as const).map(diff => (
-                    <button
-                      key={diff}
-                      onClick={() => setSelectedDifficulty(diff)}
-                      className={`premium-modal-option ${selectedDifficulty === diff ? 'pmo-active pmo-sky' : ''}`}
-                    >
-                      {diff.toUpperCase()}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* Target Wins Selector (RPS) */}
-            {selectedGameType === 'rock_paper_scissors' && (
-              <div className="premium-modal-section">
-                <label className="premium-modal-label">MATCH LENGTH</label>
-                <div className="premium-modal-btn-row premium-modal-btn-row-3">
-                  {[1, 3, 5].map(wins => (
-                    <button
-                      key={wins}
-                      onClick={() => setSelectedTargetWins(wins)}
-                      className={`premium-modal-option ${selectedTargetWins === wins ? 'pmo-active pmo-amber' : ''}`}
-                    >
-                      Best of {wins}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="premium-modal-actions">
-              <button
-                onClick={handleCreateGame}
-                disabled={creating}
-                className="premium-modal-launch"
-              >
-                <Zap size={16} /> {creating ? 'Creating...' : 'LAUNCH GAME'}
-              </button>
-              <button
-                onClick={() => setShowCreateModal(false)}
-                className="premium-modal-cancel"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

@@ -1,46 +1,60 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
-import { useParams, useRouter } from 'next/navigation';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { useParams } from 'next/navigation';
 import Link from 'next/link';
 import { createClient } from '@/lib/supabase/client';
-import { Copy, Share2, ArrowLeft, RefreshCw, Trophy, AlertTriangle, Users, Bot, CheckCircle2 } from 'lucide-react';
+import { Copy, ArrowLeft, RefreshCw, Trophy, AlertTriangle, Users, CheckCircle2 } from 'lucide-react';
 import '@/features/games/components/Games.css';
 
 type RPSMove = 'rock' | 'paper' | 'scissors';
 
 export default function RPSGameRoomPage() {
   const params = useParams();
-  const router = useRouter();
   const gameId = params.gameId as string;
 
   const [session, setSession] = useState<any>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittingMove, setSubmittingMove] = useState(false);
+  const [joining, setJoining] = useState(false);
 
   // Realtime & Countdown State
-  const [countdown, setCountdown] = useState<number | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
-  const supabase = createClient();
+  const supabase = useMemo(() => createClient(), []);
   const channelRef = useRef<any>(null);
 
+  const mergeSessionPatch = useCallback((patch: any) => {
+    setSession((prev: any) => {
+      if (!prev) return patch;
+      return {
+        ...prev,
+        ...patch,
+        host: patch.host || prev.host,
+        guest: patch.guest || prev.guest,
+      };
+    });
+  }, []);
+
   // Fetch session
-  const fetchSession = async () => {
+  const fetchSession = useCallback(async () => {
     try {
-      const res = await fetch(`/api/games/session/${gameId}`);
+      const res = await fetch(`/api/games/session/${gameId}`, { cache: 'no-store' });
       const data = await res.json();
       if (data.success) {
-        setSession(data.session);
+        mergeSessionPatch(data.session);
+        setErrorMsg(null);
       } else {
-        alert(data.error || 'Game not found');
+        setErrorMsg(data.error || 'Game session not found');
       }
     } catch (e) {
       console.error('Fetch session error', e);
+      setErrorMsg('Failed to load game session');
     } finally {
       setLoading(false);
     }
-  };
+  }, [gameId, mergeSessionPatch]);
 
   useEffect(() => {
     // 1. Get current auth user
@@ -50,15 +64,25 @@ export default function RPSGameRoomPage() {
 
     fetchSession();
 
-    // 2. Subscribe to Supabase Realtime Broadcast channel
-    const channel = supabase.channel(`game_room_${gameId}`)
+    // 2. Subscribe to Supabase Realtime Broadcast + DB row fallback
+    const channel = supabase
+      .channel(`game_room_${gameId}`, {
+        config: { broadcast: { self: false, ack: false } },
+      })
       .on('broadcast', { event: 'state_update' }, (payload) => {
         if (payload.payload?.session) {
-          setSession(payload.payload.session);
+          mergeSessionPatch(payload.payload.session);
         } else {
           fetchSession();
         }
       })
+      .on(
+        'postgres_changes',
+        { event: 'UPDATE', schema: 'public', table: 'game_sessions', filter: `id=eq.${gameId}` },
+        () => {
+          fetchSession();
+        }
+      )
       .subscribe();
 
     channelRef.current = channel;
@@ -68,7 +92,7 @@ export default function RPSGameRoomPage() {
         supabase.removeChannel(channelRef.current);
       }
     };
-  }, [gameId]);
+  }, [gameId, supabase, fetchSession, mergeSessionPatch]);
 
   // Broadcast helper
   const broadcastUpdate = (updatedSession: any) => {
@@ -181,9 +205,12 @@ export default function RPSGameRoomPage() {
     return (
       <div className="games-lobby-container" style={{ textAlign: 'center', padding: 60 }}>
         <AlertTriangle size={36} color="#ef4444" style={{ margin: '0 auto 16px auto' }} />
-        <h3 style={{ fontSize: '20px', color: '#fff' }}>Game Room Not Found</h3>
-        <Link href="/games" style={{ color: '#00f0ff', fontSize: '13px', marginTop: 12, display: 'inline-block' }}>
-          Back to Lobby
+        <h3 style={{ fontSize: '20px', color: '#fff', marginBottom: 8 }}>Game Room Not Found</h3>
+        <p style={{ fontSize: '13px', color: '#94a3b8', marginBottom: 16 }}>
+          {errorMsg || 'This game session does not exist or has expired.'}
+        </p>
+        <Link href="/games" style={{ color: '#00f0ff', fontSize: '13px', fontWeight: 700, display: 'inline-block' }}>
+          ← Back to Games
         </Link>
       </div>
     );
@@ -218,23 +245,55 @@ export default function RPSGameRoomPage() {
       {session.status === 'waiting' && !isBot && (
         <div style={{ background: 'rgba(15, 23, 42, 0.8)', border: '1px dashed rgba(0, 240, 255, 0.4)', borderRadius: 24, padding: 32, textAlign: 'center', marginBottom: 24 }}>
           <Users size={36} color="#00f0ff" style={{ margin: '0 auto 12px auto' }} />
-          <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#fff', margin: '0 0 6px 0' }}>Waiting for Friend to Join...</h3>
-          <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px 0' }}>Share this unique invite link with your opponent</p>
+          {!isHost && !session.guest_id ? (
+            <>
+              <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#fff', margin: '0 0 6px 0' }}>{hostName} invited you!</h3>
+              <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px 0' }}>Click below to join and start playing immediately</p>
+              <button
+                onClick={async () => {
+                  try {
+                    setJoining(true);
+                    const res = await fetch('/api/games/join', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ gameId }),
+                    });
+                    const data = await res.json();
+                    if (data.success && data.session) {
+                      mergeSessionPatch(data.session);
+                      broadcastUpdate(data.session);
+                    }
+                  } finally {
+                    setJoining(false);
+                  }
+                }}
+                disabled={joining}
+                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', border: 'none', color: '#fff', padding: '12px 28px', borderRadius: 12, fontWeight: 900, fontSize: '14px', cursor: 'pointer' }}
+              >
+                {joining ? 'Joining...' : 'Join & Play Now'}
+              </button>
+            </>
+          ) : (
+            <>
+              <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#fff', margin: '0 0 6px 0' }}>Waiting for Friend to Join...</h3>
+              <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px 0' }}>Share this invite link — match starts as soon as they join</p>
 
-          <div style={{ display: 'flex', gap: 8, maxWidth: 440, margin: '0 auto' }}>
-            <input
-              type="text"
-              readOnly
-              value={`${typeof window !== 'undefined' ? window.location.origin : ''}/games/rock-paper-scissors/invite/${gameId}`}
-              style={{ flex: 1, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#00f0ff', fontSize: '11px' }}
-            />
-            <button
-              onClick={copyInviteLink}
-              style={{ background: 'linear-gradient(135deg, #00f0ff, #3b82f6)', border: 'none', color: '#fff', padding: '10px 16px', borderRadius: 10, fontWeight: 800, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
-            >
-              {copiedLink ? <CheckCircle2 size={14} /> : <Copy size={14} />} {copiedLink ? 'COPIED!' : 'COPY'}
-            </button>
-          </div>
+              <div style={{ display: 'flex', gap: 8, maxWidth: 440, margin: '0 auto' }}>
+                <input
+                  type="text"
+                  readOnly
+                  value={`${typeof window !== 'undefined' ? window.location.origin : ''}/games/rock-paper-scissors/invite/${gameId}`}
+                  style={{ flex: 1, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#00f0ff', fontSize: '11px' }}
+                />
+                <button
+                  onClick={copyInviteLink}
+                  style={{ background: 'linear-gradient(135deg, #00f0ff, #3b82f6)', border: 'none', color: '#fff', padding: '10px 16px', borderRadius: 10, fontWeight: 800, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6 }}
+                >
+                  {copiedLink ? <CheckCircle2 size={14} /> : <Copy size={14} />} {copiedLink ? 'COPIED!' : 'COPY'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 

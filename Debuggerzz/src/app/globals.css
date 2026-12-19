@@ -210,6 +210,18 @@ small, .caption {
   }
 }
 
+.global-polls-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--space-lg);
+  min-width: 0;
+}
+@media (min-width: 768px) {
+  .global-polls-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
 /* === Dashboard Statistics Grid === */
 .dashboard-stats-grid {
   display: grid;

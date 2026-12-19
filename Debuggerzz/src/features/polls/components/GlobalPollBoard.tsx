@@ -97,14 +97,7 @@ export default function GlobalPollBoard({
           </p>
         </Card>
       ) : (
-        <div 
-          style={{ 
-            display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 380px), 1fr))', 
-            gap: 'var(--space-lg)', 
-            minWidth: 0 
-          }}
-        >
+        <div className="global-polls-grid">
           {filteredPolls.map((poll) => (
             <GlobalPollCard 
               key={poll.id} 

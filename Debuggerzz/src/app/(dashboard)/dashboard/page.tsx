@@ -1,6 +1,5 @@
 import { createClient, getUser } from '@/lib/supabase/server';
 import { getNotices } from '@/features/notices/actions';
-import { getDashboardPolls } from '@/features/courses/actions/polls';
 import { getGlobalPolls } from '@/features/polls/actions';
 import { resolveBattleStatus } from '@/features/code-arena/utils/battleUtils';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
@@ -277,7 +276,6 @@ async function DeferredActivityHub({
 
   const [
     globalPolls,
-    coursePollsRes,
     globalNotices,
     courseNoticesRes,
     battlesRes,
@@ -286,7 +284,6 @@ async function DeferredActivityHub({
     totalBadgesRes,
   ] = await Promise.all([
     getGlobalPolls({ activeOnly: true, limit: 50 }),
-    courseIds.length > 0 ? getDashboardPolls(courseIds) : Promise.resolve({ data: [] as any[] }),
     getNotices(50),
     courseIds.length > 0
       ? supabase
@@ -315,9 +312,6 @@ async function DeferredActivityHub({
   ]);
 
   const activeGlobalPollsCount = (globalPolls || []).filter(
-    (poll: any) => !poll.expires_at || new Date(poll.expires_at) >= now
-  ).length;
-  const activeCoursePollsCount = ((coursePollsRes as any)?.data || []).filter(
     (poll: any) => !poll.expires_at || new Date(poll.expires_at) >= now
   ).length;
 
@@ -350,7 +344,7 @@ async function DeferredActivityHub({
         }))}
       />
       <DashboardCompanionHub
-        activePollsCount={activeGlobalPollsCount + activeCoursePollsCount}
+        activePollsCount={activeGlobalPollsCount}
         noticesCount={globalNoticesCount + courseNoticesCount}
         leaderboardRank={leaderboardRank}
         activeBattlesCount={activeBattlesCount}

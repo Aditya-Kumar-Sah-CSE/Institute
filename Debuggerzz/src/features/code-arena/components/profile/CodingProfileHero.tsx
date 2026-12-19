@@ -3,7 +3,7 @@
 import React from 'react';
 import Image from 'next/image';
 import Link from 'next/link';
-import { User, Flame, CheckCircle2, TerminalSquare, Swords, Calendar, Share2, Check } from 'lucide-react';
+import { User, Flame, CheckCircle2, Calendar, Share2, Check } from 'lucide-react';
 import type { Profile } from '@/types';
 import { buildProfileLinks, type ExternalAccountLike } from '@/features/code-arena/lib/profileLinks';
 import PlatformBrandIcon from './PlatformBrandIcon';
@@ -106,7 +106,7 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
     return gridWeeks;
   }, [selectedPeriod, dailyActivity]);
 
-  const handleShare = () => {
+  const handleShareProfile = () => {
     if (!profile) return;
     const shareUrl = `${window.location.origin}/code-arena/profile?id=${profile.id}`;
     navigator.clipboard.writeText(shareUrl).then(() => {
@@ -186,7 +186,7 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
             )}
           </div>
 
-          {profileLinks.length > 0 ? (
+          {(profileLinks.length > 0 || profile?.id) ? (
             <div className="hero-social-links" aria-label="Connected social and coding profiles">
               {profileLinks.map((link) => (
                 <a
@@ -201,6 +201,22 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
                   <PlatformBrandIcon tone={link.tone} size={15} />
                 </a>
               ))}
+              {profile?.id ? (
+                <button
+                  type="button"
+                  onClick={handleShareProfile}
+                  className="hero-social-icon-btn"
+                  aria-label={copied ? 'Profile link copied' : 'Share profile link'}
+                  title={copied ? 'Copied!' : 'Share Profile'}
+                  style={
+                    copied
+                      ? { borderColor: '#22c55e', color: '#22c55e', background: 'rgba(34, 197, 94, 0.14)', cursor: 'pointer' }
+                      : { cursor: 'pointer' }
+                  }
+                >
+                  {copied ? <Check size={15} /> : <Share2 size={15} />}
+                </button>
+              ) : null}
             </div>
           ) : null}
         </div>
@@ -363,38 +379,13 @@ export default function CodingProfileHero({ profile, codeforcesConnected, leetCo
         }
       `}</style>
       
-      <div className="profile-hero-actions">
-        {isOwnProfile ? (
-          <>
-            <button
-              type="button"
-              onClick={handleShare}
-              className="hero-action-btn secondary"
-              style={{
-                background: copied ? 'rgba(34, 197, 94, 0.15)' : undefined,
-                borderColor: copied ? '#22c55e' : undefined,
-                color: copied ? '#22c55e' : undefined,
-                cursor: 'pointer',
-              }}
-            >
-              {copied ? <Check size={13} /> : <Share2 size={13} />}
-              {copied ? 'Copied!' : 'Share Profile'}
-            </button>
-            <Link href="/code-arena/problems" className="hero-action-btn primary">
-              <TerminalSquare size={13} />
-              Problem Hub
-            </Link>
-            <Link href="/code-arena" className="hero-action-btn secondary">
-              <Swords size={13} />
-              Coding Battles
-            </Link>
-          </>
-        ) : (
+      {!isOwnProfile && (
+        <div className="profile-hero-actions">
           <Link href="/code-arena/profile" className="hero-action-btn primary">
             Back to My Profile
           </Link>
-        )}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

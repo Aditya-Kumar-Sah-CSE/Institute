@@ -10,12 +10,42 @@ import './DashboardAlertMarquee.css';
 
 interface Notice { id: string; title: string; content?: string | null }
 interface Battle { id: string; title: string; status: string; start_time: string | null; end_time: string | null }
-interface AlertItem { id: string; label: string; detail: string; href: string; external?: boolean; kind: 'contest' | 'battle' | 'notice' }
+interface AlertItem { id: string; label: string; detail: string; href: string; external?: boolean; kind: 'contest' | 'battle' | 'notice'; accentColor?: string }
 
 const platforms: Record<string, string> = {
   CODECHEF: 'CodeChef', CODEFORCES: 'Codeforces', LEETCODE: 'LeetCode',
   GEEKSFORGEEKS: 'GeeksforGeeks', CODE360: 'Code360',
 };
+
+function formatContestBadge(startTime: number, now: number): { text: string; color: string } {
+  if (startTime <= now) {
+    return { text: 'Join', color: '#ef4444' };
+  }
+  const startDate = new Date(startTime);
+  const nowDate = new Date(now);
+  const isToday =
+    startDate.getFullYear() === nowDate.getFullYear() &&
+    startDate.getMonth() === nowDate.getMonth() &&
+    startDate.getDate() === nowDate.getDate();
+
+  if (isToday) {
+    const timeText = startDate.toLocaleTimeString('en-US', {
+      hour: 'numeric',
+      minute: '2-digit',
+      hour12: true,
+    });
+    return { text: timeText, color: '#eab308' };
+  }
+
+  const dateTimeText = startDate.toLocaleString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  });
+  return { text: dateTimeText, color: '#22c55e' };
+}
 
 function makeItems(contests: UnifiedContest[], battles: Battle[], notices: Notice[], now: number): AlertItem[] {
   const contestItems = contests
@@ -26,14 +56,18 @@ function makeItems(contests: UnifiedContest[], battles: Battle[], notices: Notic
       return aLive !== bLive ? (aLive ? -1 : 1) : (aLive ? a.endTime - b.endTime : a.startTime - b.startTime);
     })
     .slice(0, 10)
-    .map((contest) => ({
-      id: `contest:${contest.id}`,
-      label: `${contest.startTime <= now ? 'Live contest' : 'Upcoming contest'} · ${platforms[contest.platform] || contest.platform}`,
-      detail: contest.title,
-      href: contest.registerUrl,
-      external: true,
-      kind: 'contest' as const,
-    }));
+    .map((contest) => {
+      const badge = formatContestBadge(contest.startTime, now);
+      return {
+        id: `contest:${contest.id}`,
+        label: `${badge.text} · ${platforms[contest.platform] || contest.platform}`,
+        detail: contest.title,
+        href: contest.registerUrl,
+        external: true,
+        kind: 'contest' as const,
+        accentColor: badge.color,
+      };
+    });
 
   const battleItems = battles
     .filter((battle) => ['LIVE', 'UPCOMING', 'LOBBY', 'SCHEDULED'].includes(battle.status))
@@ -127,8 +161,19 @@ export default function DashboardAlertMarquee({
         <div className="dashboard-alert-marquee-track">
           {repeated.map((item, index) => {
             const content = <>
-              {item.kind === 'battle' ? <Swords size={14} /> : item.kind === 'notice' ? <BellRing size={14} /> : <span className="dashboard-alert-marquee-dot" />}
-              <strong>{item.label}</strong><span>{item.detail}</span><ChevronRight size={13} />
+              {item.kind === 'battle' ? (
+                <Swords size={14} />
+              ) : item.kind === 'notice' ? (
+                <BellRing size={14} />
+              ) : (
+                <span
+                  className="dashboard-alert-marquee-dot"
+                  style={item.accentColor ? { background: item.accentColor, boxShadow: `0 0 8px ${item.accentColor}` } : undefined}
+                />
+              )}
+              <strong style={item.accentColor ? { color: item.accentColor } : undefined}>{item.label}</strong>
+              <span>{item.detail}</span>
+              <ChevronRight size={13} />
             </>;
             return item.external ? (
               <a key={`${item.id}:${index}`} className="dashboard-alert-marquee-item" href={item.href} target="_blank" rel="noreferrer" aria-hidden={index >= items.length} tabIndex={index >= items.length ? -1 : undefined}>{content}</a>

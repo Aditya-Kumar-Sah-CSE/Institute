@@ -14,7 +14,9 @@ export default function TTTGameRoomPage() {
   const [session, setSession] = useState<any>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittingMove, setSubmittingMove] = useState(false);
+  const [joining, setJoining] = useState(false);
   const [copiedLink, setCopiedLink] = useState(false);
 
   const supabase = useMemo(() => createClient(), []);
@@ -38,11 +40,13 @@ export default function TTTGameRoomPage() {
       const data = await res.json();
       if (data.success) {
         mergeSessionPatch(data.session);
+        setErrorMsg(null);
       } else {
-        alert(data.error || 'Game not found');
+        setErrorMsg(data.error || 'Game session not found');
       }
     } catch (e) {
       console.error(e);
+      setErrorMsg('Failed to load game session');
     } finally {
       setLoading(false);
     }
@@ -253,9 +257,12 @@ export default function TTTGameRoomPage() {
     return (
       <div className="games-lobby-container" style={{ textAlign: 'center', padding: 60 }}>
         <AlertTriangle size={36} color="#ef4444" style={{ margin: '0 auto 16px auto' }} />
-        <h3 style={{ fontSize: '20px', color: '#fff' }}>Game Room Not Found</h3>
-        <Link href="/games" style={{ color: '#06b6d4', fontSize: '13px', marginTop: 12, display: 'inline-block' }}>
-          Back to Lobby
+        <h3 style={{ fontSize: '20px', color: '#fff', marginBottom: 8 }}>Game Room Not Found</h3>
+        <p style={{ fontSize: '13px', color: '#94a3b8', marginBottom: 16 }}>
+          {errorMsg || 'This game session does not exist or has expired.'}
+        </p>
+        <Link href="/games" style={{ color: '#06b6d4', fontSize: '13px', fontWeight: 700, display: 'inline-block' }}>
+          ← Back to Games
         </Link>
       </div>
     );
@@ -295,7 +302,7 @@ export default function TTTGameRoomPage() {
     <div className="games-lobby-container" style={{ maxWidth: 650 }}>
       {/* Top Bar */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
-        <Link href="/games/tic-tac-toe" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#94a3b8', fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}>
+        <Link href="/games" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#94a3b8', fontSize: '12px', fontWeight: 700, textDecoration: 'none' }}>
           <ArrowLeft size={14} /> Exit Arena
         </Link>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
@@ -312,24 +319,56 @@ export default function TTTGameRoomPage() {
       {session.status === 'waiting' && !isBot && (
         <div style={{ background: 'rgba(15, 23, 42, 0.8)', border: '1px dashed rgba(6, 182, 212, 0.4)', borderRadius: 24, padding: 32, textAlign: 'center', marginBottom: 24 }}>
           <Users size={36} color="#06b6d4" style={{ margin: '0 auto 12px auto' }} />
-          <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#fff', margin: '0 0 6px 0' }}>Waiting for Opponent...</h3>
-          <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px 0' }}>Share this invite link to start playing</p>
+          {!isHost && !session.guest_id ? (
+            <>
+              <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#fff', margin: '0 0 6px 0' }}>{hostName} invited you!</h3>
+              <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px 0' }}>Click below to join and start playing immediately</p>
+              <button
+                onClick={async () => {
+                  try {
+                    setJoining(true);
+                    const res = await fetch('/api/games/join', {
+                      method: 'POST',
+                      headers: { 'Content-Type': 'application/json' },
+                      body: JSON.stringify({ gameId }),
+                    });
+                    const data = await res.json();
+                    if (data.success && data.session) {
+                      mergeSessionPatch(data.session);
+                      broadcastUpdate(data.session);
+                    }
+                  } finally {
+                    setJoining(false);
+                  }
+                }}
+                disabled={joining}
+                style={{ background: 'linear-gradient(135deg, #10b981, #059669)', border: 'none', color: '#fff', padding: '12px 28px', borderRadius: 12, fontWeight: 900, fontSize: '14px', cursor: 'pointer' }}
+              >
+                {joining ? 'Joining...' : 'Join & Play Now'}
+              </button>
+            </>
+          ) : (
+            <>
+              <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#fff', margin: '0 0 6px 0' }}>Waiting for Opponent...</h3>
+              <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px 0' }}>Share this invite link — match starts as soon as they join</p>
 
-          <div style={{ display: 'flex', gap: 8, maxWidth: 440, margin: '0 auto' }}>
-            <input
-              type="text"
-              readOnly
-              value={`${typeof window !== 'undefined' ? window.location.origin : ''}/games/tic-tac-toe/invite/${gameId}`}
-              style={{ flex: 1, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#06b6d4', fontSize: '11px' }}
-            />
-            <button
-              onClick={shareInviteLink}
-              style={{ background: 'linear-gradient(135deg, #06b6d4, #ec4899)', border: 'none', color: '#fff', padding: '10px 16px', borderRadius: 10, fontWeight: 800, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
-            >
-              {copiedLink ? <CheckCircle2 size={14} /> : typeof navigator !== 'undefined' && 'share' in navigator ? <Share2 size={14} /> : <Copy size={14} />}
-              {copiedLink ? 'COPIED!' : 'SHARE / COPY'}
-            </button>
-          </div>
+              <div style={{ display: 'flex', gap: 8, maxWidth: 440, margin: '0 auto' }}>
+                <input
+                  type="text"
+                  readOnly
+                  value={`${typeof window !== 'undefined' ? window.location.origin : ''}/games/tic-tac-toe/invite/${gameId}`}
+                  style={{ flex: 1, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#06b6d4', fontSize: '11px' }}
+                />
+                <button
+                  onClick={shareInviteLink}
+                  style={{ background: 'linear-gradient(135deg, #06b6d4, #ec4899)', border: 'none', color: '#fff', padding: '10px 16px', borderRadius: 10, fontWeight: 800, fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}
+                >
+                  {copiedLink ? <CheckCircle2 size={14} /> : typeof navigator !== 'undefined' && 'share' in navigator ? <Share2 size={14} /> : <Copy size={14} />}
+                  {copiedLink ? 'COPIED!' : 'SHARE / COPY'}
+                </button>
+              </div>
+            </>
+          )}
         </div>
       )}
 

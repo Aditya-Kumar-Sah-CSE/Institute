@@ -8,6 +8,41 @@ export async function GET(request: Request) {
   if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
   const { searchParams } = new URL(request.url);
+  const daysParam = searchParams.get('days');
+
+  if (daysParam) {
+    const days = Math.min(90, Math.max(1, Number.parseInt(daysParam, 10) || 7));
+    const endDate = new Date();
+    const startDate = new Date(endDate);
+    startDate.setDate(endDate.getDate() - (days - 1));
+    const startStr = startDate.toISOString().split('T')[0];
+
+    const { data, error } = await supabase
+      .from('daily_routine_completions')
+      .select('completed_date, task_id, status')
+      .eq('user_id', user.id)
+      .gte('completed_date', startStr)
+      .eq('status', 'completed');
+
+    if (error) return NextResponse.json({ error: error.message }, { status: 400 });
+
+    const countsByDate = new Map<string, number>();
+    for (const row of data || []) {
+      const d = String((row as any).completed_date || '').slice(0, 10);
+      if (d) countsByDate.set(d, (countsByDate.get(d) || 0) + 1);
+    }
+
+    const series: { date: string; count: number }[] = [];
+    for (let i = 0; i < days; i++) {
+      const cur = new Date(startDate);
+      cur.setDate(startDate.getDate() + i);
+      const key = cur.toISOString().split('T')[0];
+      series.push({ date: key, count: countsByDate.get(key) || 0 });
+    }
+
+    return NextResponse.json({ days: series });
+  }
+
   const dateStr = searchParams.get('date') || new Date().toISOString().split('T')[0];
 
   const { data, error } = await supabase

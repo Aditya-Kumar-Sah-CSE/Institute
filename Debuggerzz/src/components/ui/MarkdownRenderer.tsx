@@ -79,12 +79,18 @@ export default function MarkdownRenderer({ content, compact = false }: MarkdownR
                 </p>
               );
             },
+            pre({ children }: any) {
+              return <>{children}</>;
+            },
             code({ node, inline, className, children, ...props }: any) {
               const match = /language-(\w+)/.exec(className || '');
               const lang = match ? match[1] : '';
-              const codeString = String(children).replace(/\n$/, '');
+              const rawCode = String(children);
+              const codeString = rawCode.replace(/\n$/, '');
+              // react-markdown v10 omits `inline`; treat single-line code without a language class as inline <code>
+              const isBlock = inline === false || Boolean(match) || rawCode.includes('\n');
 
-              if (!inline) {
+              if (isBlock) {
                 return <CodeBlockWrapper language={lang} code={codeString} />;
               }
 

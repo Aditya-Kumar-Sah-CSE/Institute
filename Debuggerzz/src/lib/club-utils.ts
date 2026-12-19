@@ -134,15 +134,11 @@ export function sanitizeClubPhotoUrl(raw: unknown, maxWidth = 720): string | nul
   return null;
 }
 
-/** Returns true when a URL is safe to pass through Next.js Image Optimization (`/\_next/image`). */
+/** Returns true when a URL is safe to pass through Next.js Image Optimization (`/\_next/image`) without upstream NAT64/private-IP blocks. */
 export function isOptimizableImageUrl(src?: string | null): boolean {
   if (typeof src !== 'string') return false;
   const trimmed = src.trim();
   if (!trimmed) return false;
-  if (trimmed.startsWith('/') && !trimmed.startsWith('//')) return true;
-  return (
-    /^https:\/\/[a-z0-9-]+\.supabase\.co\/storage\/v1\/object\/public\//i.test(trimmed) ||
-    /^https:\/\/lh3\.googleusercontent\.com\//i.test(trimmed)
-  );
+  return trimmed.startsWith('/') && !trimmed.startsWith('//');
 }
 

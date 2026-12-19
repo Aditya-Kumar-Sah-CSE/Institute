@@ -797,28 +797,6 @@ const curriculum = [
           )
       `;
 
-      const pollRows = await tx`
-        INSERT INTO public.course_polls (course_id, created_by, question, is_multiple_choice)
-        VALUES (
-          ${courseId},
-          ${CREATOR_ID},
-          'Which JavaScript Mastery track are you focusing on this week?',
-          false
-        )
-        RETURNING id
-      `;
-      const pollId = pollRows[0].id;
-      for (const opt of [
-        'Phase 1–2: Foundations, Closures & Arrays (Weeks 1–3)',
-        'Phase 3–4: ES6+, DOM & Async Projects (Weeks 4–8)',
-        'Phase 5: Node REST API & JS DSA Patterns (Weeks 9–10)',
-        'Part C & D: 593 Interview Q&As + 150 MCQs (Weeks 11–12)'
-      ]) {
-        await tx`
-          INSERT INTO public.course_poll_options (poll_id, option_text) VALUES (${pollId}, ${opt})
-        `;
-      }
-
       const statsRows = await tx`
         SELECT
           (SELECT count(*)::int FROM public.lessons WHERE course_id = ${courseId}) as lc,
