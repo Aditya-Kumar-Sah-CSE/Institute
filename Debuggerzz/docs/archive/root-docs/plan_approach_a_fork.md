@@ -101,7 +101,7 @@ In the new project folder (`d:\TechPlatform\institute_name\.env.local`), replace
 NEXT_PUBLIC_SUPABASE_URL=https://YOUR_NEW_PROJECT.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your_new_anon_key
 SUPABASE_SERVICE_ROLE_KEY=your_new_service_role_key
-DATABASE_URL=postgresql://postgres:YOUR_PASSWORD@db.YOUR_NEW_PROJECT.supabase.co:5432/postgres
+DATABASE_URL=postgresql://<USER>:<PASSWORD>@<HOST>:<PORT>/<DB>
 ```
 
 ### Step 2.4 — Create the first Admin user

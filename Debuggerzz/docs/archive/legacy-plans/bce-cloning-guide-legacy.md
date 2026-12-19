@@ -34,7 +34,7 @@ You need a fresh database for BCE Institute so its data does not mix with other 
    NEXT_PUBLIC_SUPABASE_URL=https://<NEW_PROJECT_REF>.supabase.co
    NEXT_PUBLIC_SUPABASE_ANON_KEY=<NEW_ANON_KEY>
    SUPABASE_SERVICE_ROLE_KEY=<NEW_SERVICE_ROLE_KEY>
-   DATABASE_URL=postgresql://postgres:<NEW_PASSWORD>@db.<NEW_PROJECT_REF>.supabase.co:5432/postgres
+   DATABASE_URL=postgresql://<USER>:<PASSWORD>@<HOST>:<PORT>/<DB>
    
    # Change port if 3000/3001/3002 is occupied
    NEXT_PUBLIC_SITE_URL=http://localhost:3003 

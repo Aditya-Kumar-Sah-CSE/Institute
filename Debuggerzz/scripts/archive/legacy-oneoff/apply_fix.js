@@ -1,5 +1,5 @@
 const { Client } = require('pg');
-const client = new Client({ connectionString: 'postgresql://postgres:4.H2ygYDM&8S6i!@db.myubfyfnovlvlzvglryv.supabase.co:5432/postgres' });
+const client = new Client({ connectionString: (process.env.DATABASE_URL || (() => { throw new Error('DATABASE_URL env var is required'); })()) });
 async function apply() {
   await client.connect();
   const sql = `

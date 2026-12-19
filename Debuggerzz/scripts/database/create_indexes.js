@@ -1,7 +1,7 @@
 const postgres = require('postgres');
 
 async function main() {
-  const connectionString = 'postgresql://postgres:isckSmkT1KRrwvc1@db.nhkszidluzphwyixkktg.supabase.co:5432/postgres';
+  const connectionString = (process.env.DATABASE_URL || (() => { throw new Error('DATABASE_URL env var is required'); })());
   const sql = postgres(connectionString);
 
   try {
