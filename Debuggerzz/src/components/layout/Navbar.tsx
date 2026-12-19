@@ -36,7 +36,6 @@ const ITEM_GROUPS: Record<string, string> = {
 
   'Compiler': 'Compilers & Labs',
   'Node & Python Hub': 'Compilers & Labs',
-  'SQL Lab': 'Compilers & Labs',
   'SQL Editor': 'Compilers & Labs',
   
   'Mascot Sky Breaker': 'Games',
@@ -258,7 +257,6 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
     menuItems.push({ href: '/dashboard/sql-editor', label: 'SQL Editor', icon: 'Database' });
     menuItems.push({ href: '/code-arena/compiler', label: 'Compiler', icon: 'Code' });
     menuItems.push({ href: '/node', label: 'Node & Python Hub', icon: 'Code' });
-    menuItems.push({ href: '/lab', label: 'SQL Lab', icon: 'Database' });
     menuItems.push({ href: '/courses', label: 'Courses', icon: 'Courses' });
     menuItems.push({ href: '/profile', label: 'Profile', icon: 'Profile' });
     menuItems.push({ href: '/settings', label: 'Settings', icon: 'Settings' });

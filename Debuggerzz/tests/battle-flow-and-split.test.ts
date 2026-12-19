@@ -21,7 +21,6 @@ test('01. Sidebar and Navbar separate the compiler/lab tools into Compilers & La
   for (const toolLabel of [
     'Compiler',
     'Node & Python Hub',
-    'SQL Lab',
     'SQL Editor',
   ]) {
     assert.match(

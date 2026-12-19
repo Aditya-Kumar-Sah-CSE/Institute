@@ -38,7 +38,6 @@ const ITEM_GROUPS: Record<string, string> = {
 
   'Compiler': 'Compilers & Labs',
   'Node & Python Hub': 'Compilers & Labs',
-  'SQL Lab': 'Compilers & Labs',
   'SQL Editor': 'Compilers & Labs',
   
   'Mascot Sky Breaker': 'Games',

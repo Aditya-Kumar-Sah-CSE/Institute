@@ -69,7 +69,6 @@ export const NAV_ITEMS = [
   { label: 'Coding Sheets', href: '/code-arena/sheets', icon: 'Submissions' },
   { label: 'Compiler', href: '/code-arena/compiler', icon: 'Code' },
   { label: 'Node & Python Hub', href: '/node', icon: 'Code' },
-  { label: 'SQL Lab', href: '/lab', icon: 'Database' },
   { label: 'Mascot Sky Breaker', href: '/code-arena/game', icon: 'Game' },
   { label: 'SQL Editor', href: '/dashboard/sql-editor', icon: 'Database' },
   { label: 'Leaderboard', href: '/leaderboard', icon: 'Leaderboard' },
