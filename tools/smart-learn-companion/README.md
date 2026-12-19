@@ -4,15 +4,15 @@ This is a local-only companion process. The Next.js client never receives OS cre
 
 ## Start
 
-From `D:\Institute`:
+From the repository root (`smart-learn`):
 
 ```powershell
-$env:SMART_LEARN_WORKSPACE = 'D:\Institute\BCE'
-$env:SMART_LEARN_COMPANION_TOKEN = '<same-random-token-used-by-the-BCE-server>'
+$env:SMART_LEARN_WORKSPACE = (Resolve-Path '.\Debuggerzz').Path
+$env:SMART_LEARN_COMPANION_TOKEN = '<same-random-token-used-by-the-Debuggerzz-server>'
 npm run companion
 ```
 
-Set the same `SMART_LEARN_COMPANION_TOKEN` and `SMART_LEARN_COMPANION_URL=http://127.0.0.1:43127` in `BCE/.env.local`, then restart Next.js.
+Set the same `SMART_LEARN_COMPANION_TOKEN` and `SMART_LEARN_COMPANION_URL=http://127.0.0.1:43127` in `Debuggerzz/.env.local`, then restart Next.js.
 
 ## Current safety boundary
 

@@ -1,5 +1,5 @@
-$src = "d:\Institute\institute1"
-$dst = "d:\Institute\BCE"
+$src = Join-Path $PSScriptRoot "institute1"
+$dst = Join-Path $PSScriptRoot "Debuggerzz"
 
 # Copy page.tsx and Landing.css
 Copy-Item -Path "$src\src\app\page.tsx"          -Destination "$dst\src\app\page.tsx" -Force
@@ -21,4 +21,4 @@ Copy-Item -Path "$src\public\images\why_this.png" -Destination "$dst\public\imag
 # Also grab the smart_learning logo
 Copy-Item -Path "$src\public\images\smart_learning logo.png" -Destination "$dst\public\images\smart_learning logo.png" -Force
 
-Write-Host "BCE Landing Sync complete!"
+Write-Host "Debuggerzz Landing Sync complete!"

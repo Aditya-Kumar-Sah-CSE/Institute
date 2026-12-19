@@ -1,6 +1,6 @@
 {
-  "buildCommand": "npm --prefix BCE run build",
-  "installCommand": "npm --prefix BCE install",
+  "buildCommand": "npm --prefix Debuggerzz run build",
+  "installCommand": "npm --prefix Debuggerzz install",
   "framework": "nextjs",
   "crons": [
     {

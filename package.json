@@ -3,10 +3,10 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
-    "dev": "npm --prefix BCE run dev",
-    "build": "npm --prefix BCE run build",
-    "start": "npm --prefix BCE run start",
-    "lint": "npm --prefix BCE run lint",
+    "dev": "npm --prefix Debuggerzz run dev",
+    "build": "npm --prefix Debuggerzz run build",
+    "start": "npm --prefix Debuggerzz run start",
+    "lint": "npm --prefix Debuggerzz run lint",
     "companion": "node tools/smart-learn-companion/companion.js"
   }
 }

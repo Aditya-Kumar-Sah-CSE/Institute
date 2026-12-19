@@ -1,2 +1,43 @@
+# Environment files (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Vercel & local tool state
 .vercel
-.env*
+.smart-learn/
+Microsoft/
+
+# Git worktrees
+.wt-*/
+
+# Dependencies & build outputs
+node_modules/
+.next/
+out/
+build/
+coverage/
+*.tsbuildinfo
+next-env.d.ts
+
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Logs, archives & OS/IDE noise
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+.pnpm-debug.log*
+*.zip
+*.pem
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
