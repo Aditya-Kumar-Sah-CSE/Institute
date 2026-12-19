@@ -27,7 +27,6 @@ async function ensurePyodideReady() {
       'httpx',
       'bcrypt',
       'sqlite3',
-      'pytest',
       'anyio',
       'micropip',
     ]);
@@ -38,7 +37,7 @@ import micropip
 await micropip.install(['pyjwt', 'python-multipart', 'email-validator', 'passlib'])
 `);
 
-    emitStatus('configuring', 'Configuring virtual /workspace, JWT env & TestClient ASGI bridge...');
+    emitStatus('configuring', 'Configuring virtual /workspace, JWT env & threadless ASGI bridge...');
     await pyodide.runPythonAsync(`
 import asyncio
 import contextlib
@@ -87,6 +86,81 @@ def _smartlearn_asyncio_run(coro, **kwargs):
 
 asyncio.run = _smartlearn_asyncio_run
 
+# Patch Starlette/AnyIO threadpool helpers so sync FastAPI routes (def root():) run inline in Pyodide without threads
+import anyio.to_thread as _anyio_to_thread
+import starlette.concurrency as _starlette_concurrency
+
+async def _pyodide_run_sync(func, *args, limiter=None, abandon_on_cancel=False, cancellable=False):
+    return func(*args)
+
+async def _pyodide_run_in_threadpool(func, *args, **kwargs):
+    return func(*args, **kwargs)
+
+async def _pyodide_iterate_in_threadpool(iterator):
+    for item in iterator:
+        yield item
+
+_anyio_to_thread.run_sync = _pyodide_run_sync
+_starlette_concurrency.run_in_threadpool = _pyodide_run_in_threadpool
+_starlette_concurrency.iterate_in_threadpool = _pyodide_iterate_in_threadpool
+
+# Threadless TestClient shim for Pyodide so TestClient(app) works in Verify Tests
+import functools as _functools
+import httpx as _httpx
+import fastapi.testclient as _fastapi_tc
+import starlette.testclient as _starlette_tc
+
+class _PyodideTestClient:
+    def __init__(self, app, base_url='http://testserver', raise_server_exceptions=True, root_path='', **kwargs):
+        self.app = app
+        self.base_url = base_url
+        self.raise_server_exceptions = raise_server_exceptions
+        self.headers = {}
+        self.cookies = _httpx.Cookies()
+        self._lifespan_cm = None
+
+    def __enter__(self):
+        lifespan_ctx = getattr(getattr(self.app, 'router', None), 'lifespan_context', None)
+        if lifespan_ctx is not None:
+            self._lifespan_cm = lifespan_ctx(self.app)
+            _smartlearn_asyncio_run(self._lifespan_cm.__aenter__())
+        return self
+
+    def __exit__(self, *args):
+        if self._lifespan_cm is not None:
+            try:
+                _smartlearn_asyncio_run(self._lifespan_cm.__aexit__(*args))
+            finally:
+                self._lifespan_cm = None
+
+    def request(self, method, url, **kwargs):
+        async def _do():
+            transport = _httpx.ASGITransport(
+                app=self.app,
+                raise_app_exceptions=self.raise_server_exceptions,
+            )
+            async with _httpx.AsyncClient(
+                transport=transport,
+                base_url=self.base_url,
+                headers=self.headers,
+                cookies=self.cookies,
+            ) as client:
+                res = await client.request(method, url, **kwargs)
+                self.cookies.update(client.cookies)
+                return res
+        return _smartlearn_asyncio_run(_do())
+
+    def get(self, url, **kwargs): return self.request('GET', url, **kwargs)
+    def post(self, url, **kwargs): return self.request('POST', url, **kwargs)
+    def put(self, url, **kwargs): return self.request('PUT', url, **kwargs)
+    def patch(self, url, **kwargs): return self.request('PATCH', url, **kwargs)
+    def delete(self, url, **kwargs): return self.request('DELETE', url, **kwargs)
+    def options(self, url, **kwargs): return self.request('OPTIONS', url, **kwargs)
+    def head(self, url, **kwargs): return self.request('HEAD', url, **kwargs)
+
+_fastapi_tc.TestClient = _PyodideTestClient
+_starlette_tc.TestClient = _PyodideTestClient
+
 os.makedirs('/workspace', exist_ok=True)
 os.chdir('/workspace')
 if '/workspace' not in sys.path:
@@ -96,6 +170,7 @@ os.environ.setdefault('JWT_SECRET', 'smartlearn-dev-jwt-secret-change-me-32b')
 
 _ACTIVE_SERVER = {
     'client': None,
+    'lifespan': None,
     'app': None,
     'code_hash': None,
     'file': 'main.py',
@@ -109,14 +184,21 @@ def _apply_env(env_vars):
             else:
                 os.environ[str(k)] = str(v)
 
-def _close_active_client():
+async def _close_active_client():
     client = _ACTIVE_SERVER.get('client')
     if client is not None:
         try:
-            client.__exit__(None, None, None)
+            await client.aclose()
+        except Exception:
+            pass
+    lifespan = _ACTIVE_SERVER.get('lifespan')
+    if lifespan is not None:
+        try:
+            await lifespan.__aexit__(None, None, None)
         except Exception:
             pass
     _ACTIVE_SERVER['client'] = None
+    _ACTIVE_SERVER['lifespan'] = None
     _ACTIVE_SERVER['app'] = None
 
 def _find_fastapi_app(ns):
@@ -129,8 +211,11 @@ def _find_fastapi_app(ns):
     return None
 
 def _snapshot_sqlite_dbs():
+    db_files = sorted(Path('/workspace').glob('*.db'))
+    if not db_files:
+        return []
     tables_info = []
-    for p in sorted(Path('/workspace').glob('*.db')):
+    for p in db_files:
         db_name = p.name
         conn = None
         try:
@@ -193,8 +278,8 @@ def _sl_run_script(code, env_vars=None):
         'dbTables': _snapshot_sqlite_dbs(),
     })
 
-def _sl_start_server(code, filename='main.py', env_vars=None, reset_db=False):
-    from fastapi.testclient import TestClient
+async def _sl_start_server(code, filename='main.py', env_vars=None, reset_db=False):
+    import httpx
     _apply_env(env_vars)
     if reset_db:
         for p in Path('/workspace').glob('*.db'):
@@ -202,7 +287,7 @@ def _sl_start_server(code, filename='main.py', env_vars=None, reset_db=False):
                 p.unlink()
             except Exception:
                 pass
-    _close_active_client()
+    await _close_active_client()
     out = io.StringIO()
     err = io.StringIO()
     t0 = time.perf_counter()
@@ -217,12 +302,20 @@ def _sl_start_server(code, filename='main.py', env_vars=None, reset_db=False):
                     'stderr': err.getvalue() + '\\nNo FastAPI instance (e.g. app = FastAPI()) found in code.',
                     'elapsedMs': round((time.perf_counter() - t0) * 1000, 2),
                 })
-            client = TestClient(app)
-            client.__enter__()
+            lifespan_cm = None
+            lifespan_ctx = getattr(getattr(app, 'router', None), 'lifespan_context', None)
+            if lifespan_ctx is not None:
+                lifespan_cm = lifespan_ctx(app)
+                await lifespan_cm.__aenter__()
+            client = httpx.AsyncClient(
+                transport=httpx.ASGITransport(app=app),
+                base_url='http://testserver',
+            )
             _ACTIVE_SERVER['client'] = client
+            _ACTIVE_SERVER['lifespan'] = lifespan_cm
             _ACTIVE_SERVER['app'] = app
             _ACTIVE_SERVER['file'] = filename
-            spec_res = client.get('/openapi.json')
+            spec_res = await client.get('/openapi.json')
             openapi_spec = spec_res.json() if spec_res.status_code == 200 else app.openapi()
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
         return json.dumps({
@@ -236,7 +329,7 @@ def _sl_start_server(code, filename='main.py', env_vars=None, reset_db=False):
             'elapsedMs': elapsed_ms,
         })
     except Exception:
-        _close_active_client()
+        await _close_active_client()
         traceback.print_exc(file=err)
         return json.dumps({
             'ok': False,
@@ -245,7 +338,7 @@ def _sl_start_server(code, filename='main.py', env_vars=None, reset_db=False):
             'elapsedMs': round((time.perf_counter() - t0) * 1000, 2),
         })
 
-def _sl_request(req_json):
+async def _sl_request(req_json):
     req = json.loads(req_json)
     client = _ACTIVE_SERVER.get('client')
     if client is None:
@@ -269,7 +362,7 @@ def _sl_request(req_json):
 
     t0 = time.perf_counter()
     try:
-        res = client.request(method, url, **kwargs)
+        res = await client.request(method, url, **kwargs)
         elapsed_ms = round((time.perf_counter() - t0) * 1000, 2)
         resp_headers = {k: v for k, v in res.headers.items()}
         body_text = res.text
@@ -292,7 +385,7 @@ def _sl_request(req_json):
             'redirectLocation': resp_headers.get('location'),
             'url': str(res.url),
             'elapsedMs': elapsed_ms,
-            'dbTables': _snapshot_sqlite_dbs(),
+            'dbTables': _snapshot_sqlite_dbs() if method in ('POST', 'PUT', 'PATCH', 'DELETE') else [],
         })
     except Exception as exc:
         return json.dumps({
@@ -397,7 +490,7 @@ self.onmessage = async (event) => {
 
     if (action === 'startServer') {
       const fn = py.globals.get('_sl_start_server');
-      resultJson = fn(
+      resultJson = await fn(
         payload.code || '',
         payload.filename || 'main.py',
         payload.envVars ? py.toPy(payload.envVars) : null,
@@ -409,12 +502,13 @@ self.onmessage = async (event) => {
 
     if (action === 'request') {
       const fn = py.globals.get('_sl_request');
-      resultJson = fn(JSON.stringify(payload || {}));
+      resultJson = await fn(JSON.stringify(payload || {}));
       self.postMessage({ id, ok: true, result: JSON.parse(resultJson) });
       return;
     }
 
     if (action === 'verifyTests') {
+      await py.loadPackage(['pytest']);
       const fn = py.globals.get('_sl_verify_tests');
       resultJson = fn(
         payload.code || '',

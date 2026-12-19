@@ -4,9 +4,9 @@ import logging
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
 
-from fastapi.testclient import TestClient
 import httpx
 import jwt
+import pytest
 
 from app.core.config import Settings
 from app.core.dependencies import clear_profile_cache
@@ -473,193 +473,193 @@ def _build_test_app():
     return app, settings, conn, ids
 
 
-def test_all_28_endpoints_contracts_auth_and_validation():
+@pytest.mark.asyncio
+async def test_all_28_endpoints_contracts_auth_and_validation():
     app, settings, conn, ids = _build_test_app()
-    client = TestClient(app)
-
     tok_student = _make_jwt(ids["student"], "student@example.com", settings)
     tok_inst = _make_jwt(ids["instructor"], "inst@example.com", settings)
     tok_admin = _make_jwt(ids["admin"], "admin@example.com", settings)
 
-    # 1-10: Public & Read endpoints
-    assert client.get("/api/v1/health").status_code == 200
-    assert client.get("/api/v1/health/ready").json()["data"]["status"] == "ready"
-    lb = client.get("/api/v1/platform/leaderboard?limit=10&cursor_xp=200")
-    assert lb.status_code == 200 and len(lb.json()["data"]) == 1
-    assert client.get("/api/v1/courses/catalog?difficulty=beginner").status_code == 200
-    assert client.get(f"/api/v1/courses/{ids['pub_course']}").status_code == 200
-    # Unpublished draft course hidden from anonymous & student (404), visible to instructor/admin (200)
-    assert client.get(f"/api/v1/courses/{ids['draft_course']}").status_code == 404
-    assert (
-        client.get(
-            f"/api/v1/courses/{ids['draft_course']}",
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        # 1-10: Public & Read endpoints
+        assert (await client.get("/api/v1/health")).status_code == 200
+        assert (await client.get("/api/v1/health/ready")).json()["data"]["status"] == "ready"
+        lb = await client.get("/api/v1/platform/leaderboard?limit=10&cursor_xp=200")
+        assert lb.status_code == 200 and len(lb.json()["data"]) == 1
+        assert (await client.get("/api/v1/courses/catalog?difficulty=beginner")).status_code == 200
+        assert (await client.get(f"/api/v1/courses/{ids['pub_course']}")).status_code == 200
+        # Unpublished draft course hidden from anonymous & student (404), visible to instructor/admin (200)
+        assert (await client.get(f"/api/v1/courses/{ids['draft_course']}")).status_code == 404
+        assert (
+            await client.get(
+                f"/api/v1/courses/{ids['draft_course']}",
+                headers={"Authorization": f"Bearer {tok_student}"},
+            )
+        ).status_code == 404
+        assert (
+            await client.get(
+                f"/api/v1/courses/{ids['draft_course']}",
+                headers={"Authorization": f"Bearer {tok_inst}"},
+            )
+        ).status_code == 200
+        assert (await client.get("/api/v1/code/sheets")).status_code == 200
+        assert (await client.get("/api/v1/lab/templates")).status_code == 200
+        assert (await client.get("/api/v1/runtimes/capabilities")).status_code == 200
+        assert (await client.get("/api/v1/runtimes/templates")).status_code == 200
+        glb = await client.get("/api/v1/games/leaderboard?limit=5")
+        assert glb.status_code == 200 and glb.json()["data"][0]["score"] == 1200
+
+        # 11-28: Protected endpoints (student / instructor / admin + workspace CRUD + games + notifications)
+        assert (await client.get("/api/v1/platform/me", headers={"Authorization": f"Bearer {tok_student}"})).status_code == 200
+        assert (
+            await client.get("/api/v1/platform/dashboard", headers={"Authorization": f"Bearer {tok_student}"})
+        ).status_code == 200
+        assert (
+            await client.post(
+                f"/api/v1/courses/{ids['pub_course']}/lessons/{ids['lesson']}/complete",
+                headers={"Authorization": f"Bearer {tok_student}"},
+            )
+        ).status_code == 200
+        assert (
+            await client.get("/api/v1/code/problems?q=sum&difficulty=EASY", headers={"Authorization": f"Bearer {tok_student}"})
+        ).status_code == 200
+        assert (
+            await client.get(
+                f"/api/v1/code/problems/{ids['pub_problem']}",
+                headers={"Authorization": f"Bearer {tok_student}"},
+            )
+        ).status_code == 200
+        assert (
+            await client.get("/api/v1/code/submissions", headers={"Authorization": f"Bearer {tok_student}"})
+        ).status_code == 200
+
+        # /code/execute blocks server JS and executes Python through pooled HTTPX sandbox
+        exec_js = await client.post(
+            "/api/v1/code/execute",
+            json={"language": "javascript", "code": "console.log(1)"},
             headers={"Authorization": f"Bearer {tok_student}"},
-        ).status_code
-        == 404
-    )
-    assert (
-        client.get(
-            f"/api/v1/courses/{ids['draft_course']}",
-            headers={"Authorization": f"Bearer {tok_inst}"},
-        ).status_code
-        == 200
-    )
-    assert client.get("/api/v1/code/sheets").status_code == 200
-    assert client.get("/api/v1/lab/templates").status_code == 200
-    assert client.get("/api/v1/runtimes/capabilities").status_code == 200
-    assert client.get("/api/v1/runtimes/templates").status_code == 200
-    glb = client.get("/api/v1/games/leaderboard?limit=5")
-    assert glb.status_code == 200 and glb.json()["data"][0]["score"] == 1200
+        )
+        assert exec_js.status_code == 200
+        assert exec_js.json()["data"]["status"] == "UNSUPPORTED_SERVER_RUNTIME"
 
-    # 11-28: Protected endpoints (student / instructor / admin + workspace CRUD + games + notifications)
-    assert client.get("/api/v1/platform/me", headers={"Authorization": f"Bearer {tok_student}"}).status_code == 200
-    assert (
-        client.get("/api/v1/platform/dashboard", headers={"Authorization": f"Bearer {tok_student}"}).status_code
-        == 200
-    )
-    assert (
-        client.post(
-            f"/api/v1/courses/{ids['pub_course']}/lessons/{ids['lesson']}/complete",
+        exec_py = await client.post(
+            "/api/v1/code/execute",
+            json={"language": "python", "code": "print('ok')"},
             headers={"Authorization": f"Bearer {tok_student}"},
-        ).status_code
-        == 200
-    )
-    assert (
-        client.get("/api/v1/code/problems?q=sum&difficulty=EASY", headers={"Authorization": f"Bearer {tok_student}"}).status_code
-        == 200
-    )
-    assert (
-        client.get(
-            f"/api/v1/code/problems/{ids['pub_problem']}",
+        )
+        assert exec_py.status_code == 200
+        assert exec_py.json()["data"]["status"] == "SUCCESS"
+        assert exec_py.json()["data"]["stdout"] == "ok\n"
+
+        # Admin routes: instructor denied (403), admin allowed (200)
+        assert (
+            await client.get("/api/v1/admin/overview-stats", headers={"Authorization": f"Bearer {tok_inst}"})
+        ).status_code == 403
+        assert (
+            await client.get("/api/v1/admin/overview-stats", headers={"Authorization": f"Bearer {tok_admin}"})
+        ).status_code == 200
+        users_res = await client.get("/api/v1/admin/users?limit=10&offset=0", headers={"Authorization": f"Bearer {tok_admin}"})
+        assert users_res.status_code == 200 and len(users_res.json()["data"]) == 5
+        role_res = await client.patch(
+            f"/api/v1/admin/users/{ids['other']}/role",
+            json={"role": "instructor", "status": "active"},
+            headers={"Authorization": f"Bearer {tok_admin}"},
+        )
+        assert role_res.status_code == 200 and len(conn.audit_rows) == 1
+
+        # Lab SQL questions decode JSONB strings into native Python arrays cleanly
+        sql_res = await client.get("/api/v1/lab/sql-questions", headers={"Authorization": f"Bearer {tok_student}"})
+        assert sql_res.status_code == 200
+        assert sql_res.json()["data"][0]["options"] == ["SELECT *", "SELECT name"]
+        assert sql_res.json()["data"][0]["basic_concepts"] == ["SELECT", "FROM"]
+
+        # Runtimes workspace CRUD (PUT file + dir -> directory normalization -> GET -> DELETE -> missing 404)
+        put_res = await client.put(
+            "/api/v1/runtimes/workspace/files",
+            json={"path": "src/app.py", "kind": "file", "content": "print(1)"},
             headers={"Authorization": f"Bearer {tok_student}"},
-        ).status_code
-        == 200
-    )
-    assert (
-        client.get("/api/v1/code/submissions", headers={"Authorization": f"Bearer {tok_student}"}).status_code == 200
-    )
+        )
+        assert put_res.status_code == 200
+        put_dir = await client.put(
+            "/api/v1/runtimes/workspace/files",
+            json={"path": "src/pkg", "kind": "dir", "content": ""},
+            headers={"Authorization": f"Bearer {tok_student}"},
+        )
+        assert put_dir.status_code == 200 and put_dir.json()["data"]["kind"] == "directory"
+        get_ws = await client.get("/api/v1/runtimes/workspace/files", headers={"Authorization": f"Bearer {tok_student}"})
+        assert get_ws.status_code == 200 and any(x["path"] == "src/app.py" for x in get_ws.json()["data"])
+        del_ws = await client.delete(
+            "/api/v1/runtimes/workspace/files?path=src/app.py",
+            headers={"Authorization": f"Bearer {tok_student}"},
+        )
+        assert del_ws.status_code == 200
+        del_missing = await client.delete(
+            "/api/v1/runtimes/workspace/files?path=src/app.py",
+            headers={"Authorization": f"Bearer {tok_student}"},
+        )
+        assert del_missing.status_code == 404
 
-    # /code/execute blocks server JS and executes Python through pooled HTTPX sandbox
-    exec_js = client.post(
-        "/api/v1/code/execute",
-        json={"language": "javascript", "code": "console.log(1)"},
-        headers={"Authorization": f"Bearer {tok_student}"},
-    )
-    assert exec_js.status_code == 200
-    assert exec_js.json()["data"]["status"] == "UNSUPPORTED_SERVER_RUNTIME"
+        # Games stats + bot session uses DB-valid 'playing' status
+        gs = await client.get("/api/v1/games/stats", headers={"Authorization": f"Bearer {tok_student}"})
+        assert gs.status_code == 200 and gs.json()["data"]["stats"]["rps_wins"] == 3
+        gpost = await client.post(
+            "/api/v1/games/sessions",
+            json={"game_type": "rock_paper_scissors", "mode": "bot", "difficulty": "easy", "target_wins": 3},
+            headers={"Authorization": f"Bearer {tok_student}"},
+        )
+        assert gpost.status_code == 201 and gpost.json()["data"]["status"] == "playing"
 
-    exec_py = client.post(
-        "/api/v1/code/execute",
-        json={"language": "python", "code": "print('ok')"},
-        headers={"Authorization": f"Bearer {tok_student}"},
-    )
-    assert exec_py.status_code == 200
-    assert exec_py.json()["data"]["status"] == "SUCCESS"
-    assert exec_py.json()["data"]["stdout"] == "ok\n"
+        # Notifications list + mark read
+        nlist = await client.get(
+            "/api/v1/notifications?unread_only=true", headers={"Authorization": f"Bearer {tok_student}"}
+        )
+        assert nlist.status_code == 200 and len(nlist.json()["data"]) == 1
+        npatch = await client.patch(
+            f"/api/v1/notifications/{ids['notif']}/read",
+            headers={"Authorization": f"Bearer {tok_student}"},
+        )
+        assert npatch.status_code == 200 and npatch.json()["data"]["is_read"] is True
 
-    # Admin routes: instructor denied (403), admin allowed (200)
-    assert (
-        client.get("/api/v1/admin/overview-stats", headers={"Authorization": f"Bearer {tok_inst}"}).status_code == 403
-    )
-    assert (
-        client.get("/api/v1/admin/overview-stats", headers={"Authorization": f"Bearer {tok_admin}"}).status_code == 200
-    )
-    users_res = client.get("/api/v1/admin/users?limit=10&offset=0", headers={"Authorization": f"Bearer {tok_admin}"})
-    assert users_res.status_code == 200 and len(users_res.json()["data"]) == 5
-    role_res = client.patch(
-        f"/api/v1/admin/users/{ids['other']}/role",
-        json={"role": "instructor", "status": "active"},
-        headers={"Authorization": f"Bearer {tok_admin}"},
-    )
-    assert role_res.status_code == 200 and len(conn.audit_rows) == 1
-
-    # Lab SQL questions decode JSONB strings into native Python arrays cleanly
-    sql_res = client.get("/api/v1/lab/sql-questions", headers={"Authorization": f"Bearer {tok_student}"})
-    assert sql_res.status_code == 200
-    assert sql_res.json()["data"][0]["options"] == ["SELECT *", "SELECT name"]
-    assert sql_res.json()["data"][0]["basic_concepts"] == ["SELECT", "FROM"]
-
-    # Runtimes workspace CRUD (PUT file + dir -> directory normalization -> GET -> DELETE -> missing 404)
-    put_res = client.put(
-        "/api/v1/runtimes/workspace/files",
-        json={"path": "src/app.py", "kind": "file", "content": "print(1)"},
-        headers={"Authorization": f"Bearer {tok_student}"},
-    )
-    assert put_res.status_code == 200
-    put_dir = client.put(
-        "/api/v1/runtimes/workspace/files",
-        json={"path": "src/pkg", "kind": "dir", "content": ""},
-        headers={"Authorization": f"Bearer {tok_student}"},
-    )
-    assert put_dir.status_code == 200 and put_dir.json()["data"]["kind"] == "directory"
-    get_ws = client.get("/api/v1/runtimes/workspace/files", headers={"Authorization": f"Bearer {tok_student}"})
-    assert get_ws.status_code == 200 and any(x["path"] == "src/app.py" for x in get_ws.json()["data"])
-    del_ws = client.delete(
-        "/api/v1/runtimes/workspace/files?path=src/app.py",
-        headers={"Authorization": f"Bearer {tok_student}"},
-    )
-    assert del_ws.status_code == 200
-    del_missing = client.delete(
-        "/api/v1/runtimes/workspace/files?path=src/app.py",
-        headers={"Authorization": f"Bearer {tok_student}"},
-    )
-    assert del_missing.status_code == 404
-
-    # Games stats + bot session uses DB-valid 'playing' status
-    gs = client.get("/api/v1/games/stats", headers={"Authorization": f"Bearer {tok_student}"})
-    assert gs.status_code == 200 and gs.json()["data"]["stats"]["rps_wins"] == 3
-    gpost = client.post(
-        "/api/v1/games/sessions",
-        json={"game_type": "rock_paper_scissors", "mode": "bot", "difficulty": "easy", "target_wins": 3},
-        headers={"Authorization": f"Bearer {tok_student}"},
-    )
-    assert gpost.status_code == 201 and gpost.json()["data"]["status"] == "playing"
-
-    # Notifications list + mark read
-    nlist = client.get(
-        "/api/v1/notifications?unread_only=true", headers={"Authorization": f"Bearer {tok_student}"}
-    )
-    assert nlist.status_code == 200 and len(nlist.json()["data"]) == 1
-    npatch = client.patch(
-        f"/api/v1/notifications/{ids['notif']}/read",
-        headers={"Authorization": f"Bearer {tok_student}"},
-    )
-    assert npatch.status_code == 200 and npatch.json()["data"]["is_read"] is True
-
-    # Invalid UUID / query bounds -> 422
-    assert client.get("/api/v1/courses/not-a-uuid").status_code == 422
-    assert client.get("/api/v1/platform/leaderboard?limit=999").status_code == 422
+        # Invalid UUID / query bounds -> 422
+        assert (await client.get("/api/v1/courses/not-a-uuid")).status_code == 422
+        assert (await client.get("/api/v1/platform/leaderboard?limit=999")).status_code == 422
 
 
-def test_500_preserves_request_id_headers_and_sanitizes_internal_errors(capsys):
+@pytest.mark.asyncio
+async def test_500_preserves_request_id_headers_and_sanitizes_internal_errors(capsys):
     app, _settings, conn, _ids = _build_test_app()
     conn.raise_on_leaderboard = True
-    client = TestClient(app, raise_server_exceptions=False)
 
-    res = client.get(
-        "/api/v1/platform/leaderboard",
-        headers={
-            "X-Request-Id": "req-trace-preserve-500",
-            "X-Correlation-Id": "corr-trace-preserve-500",
-        },
-    )
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app, raise_app_exceptions=False),
+        base_url="http://testserver",
+    ) as client:
+        res = await client.get(
+            "/api/v1/platform/leaderboard",
+            headers={
+                "X-Request-Id": "req-trace-preserve-500",
+                "X-Correlation-Id": "corr-trace-preserve-500",
+            },
+        )
 
-    assert res.status_code == 500
-    body = res.json()
-    assert body["error"]["code"] == "INTERNAL_ERROR"
-    assert body["requestId"] == "req-trace-preserve-500"
-    assert "postgresql://" not in json.dumps(body)
-    assert res.headers.get("x-request-id") == "req-trace-preserve-500"
-    assert res.headers.get("x-correlation-id") == "corr-trace-preserve-500"
-    assert res.headers.get("x-process-time-ms") is not None
-    assert res.headers.get("x-content-type-options") == "nosniff"
-    assert res.headers.get("x-frame-options") == "DENY"
+        assert res.status_code == 500
+        body = res.json()
+        assert body["error"]["code"] == "INTERNAL_ERROR"
+        assert body["requestId"] == "req-trace-preserve-500"
+        assert "postgresql://" not in json.dumps(body)
+        assert res.headers.get("x-request-id") == "req-trace-preserve-500"
+        assert res.headers.get("x-correlation-id") == "corr-trace-preserve-500"
+        assert res.headers.get("x-process-time-ms") is not None
+        assert res.headers.get("x-content-type-options") == "nosniff"
+        assert res.headers.get("x-frame-options") == "DENY"
 
-    # Malformed CRLF/short trace IDs must be replaced with valid UUIDs
-    bad_res = client.get("/api/v1/health", headers={"X-Request-Id": "bad\r\nid"})
-    assert bad_res.status_code == 200
-    assert UUID(bad_res.headers["x-request-id"])
-    assert bad_res.json()["requestId"] == bad_res.headers["x-request-id"]
+        # Malformed CRLF/short trace IDs must be replaced with valid UUIDs
+        bad_res = await client.get("/api/v1/health", headers={"X-Request-Id": "bad\r\nid"})
+        assert bad_res.status_code == 200
+        assert UUID(bad_res.headers["x-request-id"])
+        assert bad_res.json()["requestId"] == bad_res.headers["x-request-id"]
 
     # Structured exception log preserves top-level request_id without leaking connection string text
     captured = capsys.readouterr().out
@@ -670,23 +670,25 @@ def test_500_preserves_request_id_headers_and_sanitizes_internal_errors(capsys):
     assert "postgresql://" not in captured
 
 
-def test_unconfigured_database_degraded_and_fail_closed_behavior():
+@pytest.mark.asyncio
+async def test_unconfigured_database_degraded_and_fail_closed_behavior():
     clear_profile_cache()
     settings = Settings(app_env="test", DATABASE_URL="")
     app = create_app(settings)
-    # Attach a mock httpx client so TestClient works cleanly without lifespan network calls
+    # Attach a mock httpx client so AsyncClient works cleanly without lifespan network calls
     app.state.http_client._client = httpx.AsyncClient()
-    client = TestClient(app)
-
-    ready = client.get("/api/v1/health/ready")
-    assert ready.status_code == 200
-    assert ready.json()["data"]["status"] == "degraded"
-    assert ready.json()["data"]["database"] == "unconfigured"
-    root_health = client.get("/health")
-    assert root_health.status_code == 200
-    assert root_health.json() == {"status": "ok"}
-    root_ready = client.get("/ready")
-    assert root_ready.status_code == 503
-    assert root_ready.json() == {"status": "unready"}
-    assert "database" not in root_ready.json()
-    assert client.get("/api/v1/platform/leaderboard").json()["data"] == []
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        ready = await client.get("/api/v1/health/ready")
+        assert ready.status_code == 200
+        assert ready.json()["data"]["status"] == "degraded"
+        assert ready.json()["data"]["database"] == "unconfigured"
+        root_health = await client.get("/health")
+        assert root_health.status_code == 200
+        assert root_health.json() == {"status": "ok"}
+        root_ready = await client.get("/ready")
+        assert root_ready.status_code == 503
+        assert root_ready.json() == {"status": "unready"}
+        assert "database" not in root_ready.json()
+        assert (await client.get("/api/v1/platform/leaderboard")).json()["data"] == []

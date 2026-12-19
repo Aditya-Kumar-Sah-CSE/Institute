@@ -2,8 +2,9 @@ import datetime as dt
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
 
-from fastapi.testclient import TestClient
+import httpx
 import jwt
+import pytest
 
 from app.core.config import Settings
 from app.core.dependencies import clear_profile_cache
@@ -211,87 +212,93 @@ def _setup_test_app():
     }
 
 
-def test_health_headers_and_phase_a_public_routes():
+@pytest.mark.asyncio
+async def test_health_headers_and_phase_a_public_routes():
     app, _, _ = _setup_test_app()
-    client = TestClient(app)
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        r_health = await client.get("/api/v1/health")
+        assert r_health.status_code == 200
+        assert r_health.headers.get("x-request-id")
+        assert r_health.headers.get("x-process-time-ms")
+        assert r_health.headers.get("x-content-type-options") == "nosniff"
+        assert r_health.json()["data"]["status"] == "ok"
 
-    r_health = client.get("/api/v1/health")
-    assert r_health.status_code == 200
-    assert r_health.headers.get("x-request-id")
-    assert r_health.headers.get("x-process-time-ms")
-    assert r_health.headers.get("x-content-type-options") == "nosniff"
-    assert r_health.json()["data"]["status"] == "ok"
+        r_ready = await client.get("/api/v1/health/ready")
+        assert r_ready.status_code == 200
+        assert r_ready.json()["data"]["database"] == "connected"
 
-    r_ready = client.get("/api/v1/health/ready")
-    assert r_ready.status_code == 200
-    assert r_ready.json()["data"]["database"] == "connected"
+        r_lb = await client.get("/api/v1/platform/leaderboard?limit=10")
+        assert r_lb.status_code == 200
+        assert len(r_lb.json()["data"]) == 2
+        assert r_lb.json()["data"][1]["name"] == "Student B"
+        # Must never expose student email addresses publicly
+        assert "email" not in r_lb.json()["data"][0]
 
-    r_lb = client.get("/api/v1/platform/leaderboard?limit=10")
-    assert r_lb.status_code == 200
-    assert len(r_lb.json()["data"]) == 2
-    assert r_lb.json()["data"][1]["name"] == "Student B"
-    # Must never expose student email addresses publicly
-    assert "email" not in r_lb.json()["data"][0]
-
-    r_courses = client.get("/api/v1/courses/catalog")
-    assert r_courses.status_code == 200
-    assert r_courses.json()["data"][0]["title"] == "FastAPI & Python Backend Mastery"
+        r_courses = await client.get("/api/v1/courses/catalog")
+        assert r_courses.status_code == 200
+        assert r_courses.json()["data"][0]["title"] == "FastAPI & Python Backend Mastery"
 
 
-def test_rbac_and_idor_enforcement():
+@pytest.mark.asyncio
+async def test_rbac_and_idor_enforcement():
     app, settings, ids = _setup_test_app()
-    client = TestClient(app)
-
     tok_a = _issue_hs256(ids["student_a"], "a@example.com", settings)
     tok_b = _issue_hs256(ids["student_b"], "b@example.com", settings)
     tok_admin = _issue_hs256(ids["admin"], "admin@example.com", settings)
 
-    # Unauthenticated protected calls blocked
-    assert client.get("/api/v1/platform/me").status_code == 401
-    assert client.get("/api/v1/admin/overview-stats").status_code == 401
-    assert client.get("/api/v1/code/problems").status_code == 401
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        # Unauthenticated protected calls blocked
+        assert (await client.get("/api/v1/platform/me")).status_code == 401
+        assert (await client.get("/api/v1/admin/overview-stats")).status_code == 401
+        assert (await client.get("/api/v1/code/problems")).status_code == 401
 
-    # Student authenticated /me succeeds; student /admin blocked with 403
-    me_res = client.get("/api/v1/platform/me", headers={"Authorization": f"Bearer {tok_a}"})
-    assert me_res.status_code == 200
-    assert me_res.json()["data"]["xp"] == 420
-    assert me_res.json()["data"]["role"] == "student"
+        # Student authenticated /me succeeds; student /admin blocked with 403
+        me_res = await client.get("/api/v1/platform/me", headers={"Authorization": f"Bearer {tok_a}"})
+        assert me_res.status_code == 200
+        assert me_res.json()["data"]["xp"] == 420
+        assert me_res.json()["data"]["role"] == "student"
 
-    admin_denied = client.get("/api/v1/admin/overview-stats", headers={"Authorization": f"Bearer {tok_a}"})
-    assert admin_denied.status_code == 403
-    assert admin_denied.json()["error"]["code"] == "FORBIDDEN"
+        admin_denied = await client.get("/api/v1/admin/overview-stats", headers={"Authorization": f"Bearer {tok_a}"})
+        assert admin_denied.status_code == 403
+        assert admin_denied.json()["error"]["code"] == "FORBIDDEN"
 
-    # Admin role allowed
-    admin_ok = client.get("/api/v1/admin/overview-stats", headers={"Authorization": f"Bearer {tok_admin}"})
-    assert admin_ok.status_code == 200
-    assert admin_ok.json()["data"]["total_users"] == 3
+        # Admin role allowed
+        admin_ok = await client.get("/api/v1/admin/overview-stats", headers={"Authorization": f"Bearer {tok_admin}"})
+        assert admin_ok.status_code == 200
+        assert admin_ok.json()["data"]["total_users"] == 3
 
-    # IDOR defense: Student B cannot fetch Student A's unpublished draft problem (404), Author A and Admin can (200)
-    idor_blocked = client.get(
-        f"/api/v1/code/problems/{ids['priv_prob']}",
-        headers={"Authorization": f"Bearer {tok_b}"},
-    )
-    assert idor_blocked.status_code == 404
+        # IDOR defense: Student B cannot fetch Student A's unpublished draft problem (404), Author A and Admin can (200)
+        idor_blocked = await client.get(
+            f"/api/v1/code/problems/{ids['priv_prob']}",
+            headers={"Authorization": f"Bearer {tok_b}"},
+        )
+        assert idor_blocked.status_code == 404
 
-    author_ok = client.get(
-        f"/api/v1/code/problems/{ids['priv_prob']}",
-        headers={"Authorization": f"Bearer {tok_a}"},
-    )
-    assert author_ok.status_code == 200
+        author_ok = await client.get(
+            f"/api/v1/code/problems/{ids['priv_prob']}",
+            headers={"Authorization": f"Bearer {tok_a}"},
+        )
+        assert author_ok.status_code == 200
 
-    admin_prob_ok = client.get(
-        f"/api/v1/code/problems/{ids['priv_prob']}",
-        headers={"Authorization": f"Bearer {tok_admin}"},
-    )
-    assert admin_prob_ok.status_code == 200
+        admin_prob_ok = await client.get(
+            f"/api/v1/code/problems/{ids['priv_prob']}",
+            headers={"Authorization": f"Bearer {tok_admin}"},
+        )
+        assert admin_prob_ok.status_code == 200
 
 
-def test_rate_limit_triggers_429():
+@pytest.mark.asyncio
+async def test_rate_limit_triggers_429():
     app, _, _ = _setup_test_app()
-    client = TestClient(app)
-
-    # Leaderboard endpoint rate limit is 60/min -> 61st call returns 429
-    codes = [client.get("/api/v1/platform/leaderboard").status_code for _ in range(61)]
-    assert codes[:60] == [200] * 60
-    assert codes[60] == 429
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        # Leaderboard endpoint rate limit is 60/min -> 61st call returns 429
+        codes = [(await client.get("/api/v1/platform/leaderboard")).status_code for _ in range(61)]
+        assert codes[:60] == [200] * 60
+        assert codes[60] == 429
 

@@ -87,7 +87,15 @@ interface GuidedCourseWorkspaceProps {
 }
 
 type RightTab = 'console' | 'preview' | 'docs' | 'terminal' | 'analysis';
-type MobilePane = 'curriculum' | 'lesson' | 'workspace';
+type MobilePane = 'curriculum' | 'lesson' | 'editor' | 'output';
+type WorkspaceFocusMode = 'full' | 'learning' | 'coding' | 'output';
+
+function formatCompactLessonTitle(index: number, rawTitle: string): string {
+  const cleaned = String(rawTitle || '')
+    .replace(/^\d+[\.\)\-:]\s*/, '')
+    .trim();
+  return `L${index + 1} · ${cleaned || rawTitle}`;
+}
 type EditorRuntimeMode = 'javascript' | 'browser_js' | 'html' | 'python' | 'fastapi';
 
 function getOfficialJsDoc(lessonTitle: string, stepTitle: string, stepSummary: string): { label: string; url: string } {
@@ -541,16 +549,18 @@ export default function GuidedCourseWorkspace({
 
   const [viewMode, setViewMode] = useState<'guided' | 'classic'>('guided');
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(true);
+  const [sidebarCompact, setSidebarCompact] = useState<boolean>(false);
   const [mobilePane, setMobilePane] = useState<MobilePane>('lesson');
   const [editorReady, setEditorReady] = useState<boolean>(false);
   const [showDoubtsDrawer, setShowDoubtsDrawer] = useState<boolean>(false);
   const [isDarkTheme, setIsDarkTheme] = useState<boolean>(true);
+  const [focusMode, setFocusMode] = useState<WorkspaceFocusMode>('full');
 
   useEffect(() => {
     if (editorReady) return;
     const isCompactViewport = typeof window !== 'undefined' && window.matchMedia('(max-width: 1080px)').matches;
     if (isCompactViewport) {
-      if (mobilePane === 'workspace') {
+      if (mobilePane === 'editor' || mobilePane === 'output') {
         setEditorReady(true);
       }
       return;
@@ -579,76 +589,108 @@ export default function GuidedCourseWorkspace({
     }
   }, [courseId, courseTitle, lesson.id, lesson.title, lesson.week_number]);
 
-  // 2 Vertical Resizers (Left Sidebar <-> Center, Center <-> Right) + 1 Horizontal Resizer (Editor <-> Output/Terminal/AI/Preview)
+  // 4-Panel Architecture with 3 Vertical Draggable Resizers:
+  // p1: Curriculum <-> Learning | p2: Learning <-> Editor | p3: Editor <-> Output
   const bodyGridRef = useRef<HTMLDivElement>(null);
-  const rightPaneRef = useRef<HTMLElement>(null);
-  const [leftSidebarPx, setLeftSidebarPx] = useState<number>(265);
-  const [rightPanePct, setRightPanePct] = useState<number>(46);
-  const [outputPanePct, setOutputPanePct] = useState<number>(46);
-  const [activeResizer, setActiveResizer] = useState<'left' | 'right' | 'bottom' | null>(null);
+  const [leftSidebarPx, setLeftSidebarPx] = useState<number>(190);
+  const [editorPanePct, setEditorPanePct] = useState<number>(30);
+  const [outputPanePct, setOutputPanePct] = useState<number>(26);
+  const [activeResizer, setActiveResizer] = useState<'p1' | 'p2' | 'p3' | null>(null);
+
+  const leftSidebarPxRef = useRef(leftSidebarPx);
+  const editorPanePctRef = useRef(editorPanePct);
+  const outputPanePctRef = useRef(outputPanePct);
+
+  useEffect(() => {
+    leftSidebarPxRef.current = leftSidebarPx;
+    editorPanePctRef.current = editorPanePct;
+    outputPanePctRef.current = outputPanePct;
+  }, [leftSidebarPx, editorPanePct, outputPanePct]);
 
   useEffect(() => {
     try {
-      const savedLeft = parseFloat(localStorage.getItem('bce:gcw-left-px') || '');
-      if (savedLeft >= 200 && savedLeft <= 440) setLeftSidebarPx(savedLeft);
-      const savedRight = parseFloat(localStorage.getItem('bce:gcw-right-pct') || '');
-      if (savedRight >= 26 && savedRight <= 68) setRightPanePct(savedRight);
-      const savedOut = parseFloat(localStorage.getItem('bce:gcw-output-pct') || '');
-      if (savedOut >= 22 && savedOut <= 78) setOutputPanePct(savedOut);
+      const savedLeft = parseFloat(localStorage.getItem('bce:gcw-p1-px') || '');
+      if (savedLeft >= 140 && savedLeft <= 360) setLeftSidebarPx(savedLeft);
+      const savedEd = parseFloat(localStorage.getItem('bce:gcw-p3-pct') || '');
+      if (savedEd >= 18 && savedEd <= 58) setEditorPanePct(savedEd);
+      const savedOut = parseFloat(localStorage.getItem('bce:gcw-p4-pct') || '');
+      if (savedOut >= 18 && savedOut <= 58) setOutputPanePct(savedOut);
     } catch {}
+  }, []);
+
+  const resetWorkspaceLayout = useCallback(() => {
+    setSidebarOpen(true);
+    setSidebarCompact(false);
+    setFocusMode('full');
+    setLeftSidebarPx(190);
+    setEditorPanePct(30);
+    setOutputPanePct(26);
+    try {
+      localStorage.setItem('bce:gcw-p1-px', '190');
+      localStorage.setItem('bce:gcw-p3-pct', '30');
+      localStorage.setItem('bce:gcw-p4-pct', '26');
+    } catch {}
+  }, []);
+
+  // Keyboard shortcuts for focus modes (Alt+1 Learning, Alt+2 Coding, Alt+3 Output, Alt+0 Full)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (!e.altKey || e.ctrlKey || e.metaKey) return;
+      if (e.key === '1') { e.preventDefault(); setFocusMode('learning'); }
+      else if (e.key === '2') { e.preventDefault(); setFocusMode('coding'); }
+      else if (e.key === '3') { e.preventDefault(); setFocusMode('output'); }
+      else if (e.key === '0') { e.preventDefault(); setFocusMode('full'); }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
   useEffect(() => {
     if (!activeResizer) return;
-    const handleMove = (clientX: number, clientY: number) => {
-      if (activeResizer === 'bottom') {
-        if (!rightPaneRef.current) return;
-        const rect = rightPaneRef.current.getBoundingClientRect();
-        if (rect.height <= 0) return;
-        const fromBottom = rect.bottom - clientY;
-        const pct = Math.min(78, Math.max(22, (fromBottom / rect.height) * 100));
-        setOutputPanePct(Number(pct.toFixed(2)));
-        return;
-      }
-
+    const handleMove = (clientX: number) => {
       if (!bodyGridRef.current) return;
       const rect = bodyGridRef.current.getBoundingClientRect();
       if (rect.width <= 0) return;
 
-      if (activeResizer === 'left') {
-        const nextPx = Math.round(Math.min(440, Math.max(200, clientX - rect.left)));
+      if (activeResizer === 'p1') {
+        const nextPx = Math.round(Math.min(360, Math.max(140, clientX - rect.left)));
         setLeftSidebarPx(nextPx);
-      } else if (activeResizer === 'right') {
+      } else if (activeResizer === 'p3') {
         const fromRight = rect.right - clientX;
-        const pct = Math.min(68, Math.max(26, (fromRight / rect.width) * 100));
-        setRightPanePct(Number(pct.toFixed(2)));
+        const pct = Math.min(58, Math.max(18, (fromRight / rect.width) * 100));
+        setOutputPanePct(Number(pct.toFixed(2)));
+      } else if (activeResizer === 'p2') {
+        const fromRightTotal = rect.right - clientX;
+        const totalRightPct = (fromRightTotal / rect.width) * 100;
+        const nextEditorPct = Math.min(58, Math.max(18, totalRightPct - outputPanePctRef.current));
+        setEditorPanePct(Number(nextEditorPct.toFixed(2)));
       }
     };
 
-    const onMouseMove = (e: MouseEvent) => handleMove(e.clientX, e.clientY);
+    const onPointerMove = (e: PointerEvent) => handleMove(e.clientX);
     const onTouchMove = (e: TouchEvent) => {
-      if (e.touches[0]) handleMove(e.touches[0].clientX, e.touches[0].clientY);
+      if (e.touches[0]) handleMove(e.touches[0].clientX);
     };
     const onEnd = () => {
       setActiveResizer(null);
       try {
-        localStorage.setItem('bce:gcw-left-px', String(leftSidebarPx));
-        localStorage.setItem('bce:gcw-right-pct', String(rightPanePct));
-        localStorage.setItem('bce:gcw-output-pct', String(outputPanePct));
+        localStorage.setItem('bce:gcw-p1-px', String(leftSidebarPxRef.current));
+        localStorage.setItem('bce:gcw-p3-pct', String(editorPanePctRef.current));
+        localStorage.setItem('bce:gcw-p4-pct', String(outputPanePctRef.current));
       } catch {}
     };
 
-    window.addEventListener('mousemove', onMouseMove);
-    window.addEventListener('mouseup', onEnd);
-    window.addEventListener('touchmove', onTouchMove);
+    window.addEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onEnd);
+    window.addEventListener('touchmove', onTouchMove, { passive: true });
     window.addEventListener('touchend', onEnd);
     return () => {
-      window.removeEventListener('mousemove', onMouseMove);
-      window.removeEventListener('mouseup', onEnd);
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onEnd);
       window.removeEventListener('touchmove', onTouchMove);
       window.removeEventListener('touchend', onEnd);
     };
-  }, [activeResizer, leftSidebarPx, rightPanePct, outputPanePct]);
+  }, [activeResizer]);
 
   useEffect(() => {
     const syncTheme = () => {
@@ -764,6 +806,80 @@ export default function GuidedCourseWorkspace({
   const editorCode = codeByStep[activeStep.id] ?? defaultCodeForStep;
   const isPythonOrFastApiMode = editorLang === 'python' || editorLang === 'fastapi' || isPythonCourse;
   const canRenderWebPreview = !isPythonOrFastApiMode && hasDomCode(editorCode, editorLang);
+
+  // Pre-warm Pyodide FastAPI runtime in the background for Python/FastAPI lessons
+  useEffect(() => {
+    if (!isPythonOrFastApiMode) return;
+    const timer = window.setTimeout(() => {
+      fastApiRuntime.warmup();
+    }, 600);
+    return () => window.clearTimeout(timer);
+  }, [isPythonOrFastApiMode]);
+
+  // Keep /swagger-docs new-tab bridge alive whenever the FastAPI server is running
+  useEffect(() => {
+    if (!fastApiServerRunning) return;
+    const channel = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('debuggerzz-swagger-bridge') : null;
+    const handledIds = new Set<string>();
+
+    const handleBridgeRequest = async (msg: any, replyTarget?: Window | null) => {
+      if (!msg || msg.type !== 'swagger-request' || !msg.id) return;
+      if (handledIds.has(msg.id)) return;
+      handledIds.add(msg.id);
+      if (handledIds.size > 200) handledIds.clear();
+
+      const sendReply = (payload: Record<string, unknown>) => {
+        if (channel) channel.postMessage(payload);
+        if (replyTarget && typeof replyTarget.postMessage === 'function') {
+          replyTarget.postMessage(payload, window.location.origin);
+        }
+      };
+
+      try {
+        const res = await fastApiRuntime.request({
+          method: String(msg.method || 'GET'),
+          url: String(msg.url || '/'),
+          headers: (msg.headers && typeof msg.headers === 'object') ? msg.headers : {},
+          rawBody: typeof msg.rawBody === 'string' ? msg.rawBody : undefined,
+        });
+        sendReply({
+          type: 'swagger-response',
+          id: msg.id,
+          statusCode: res.statusCode ?? (res.ok ? 200 : 500),
+          reasonPhrase: res.reasonPhrase || '',
+          headers: res.headers || { 'content-type': 'application/json' },
+          body: res.ok ? (res.body ?? '') : JSON.stringify({ detail: res.error || 'Request failed' }),
+        });
+        if (res.statusCode) {
+          setConsoleOut((prev) => `${prev}${prev && !prev.endsWith('\n') ? '\n' : ''}INFO:     127.0.0.1 - "${String(msg.method || 'GET').toUpperCase()} ${msg.url} HTTP/1.1" ${res.statusCode} ${res.reasonPhrase || ''} (${res.elapsedMs}ms) [Swagger Tab]\n`);
+        }
+      } catch (err: any) {
+        sendReply({
+          type: 'swagger-response',
+          id: msg.id,
+          statusCode: 500,
+          headers: { 'content-type': 'application/json' },
+          body: JSON.stringify({ detail: err?.message || 'Bridge execution error' }),
+        });
+      }
+    };
+
+    const onWindowMessage = (ev: MessageEvent) => {
+      if (ev.origin === window.location.origin && ev.data?.type === 'swagger-request') {
+        void handleBridgeRequest(ev.data, ev.source as Window | null);
+      }
+    };
+    window.addEventListener('message', onWindowMessage);
+    if (channel) {
+      channel.onmessage = (ev) => {
+        void handleBridgeRequest(ev.data, null);
+      };
+    }
+    return () => {
+      window.removeEventListener('message', onWindowMessage);
+      if (channel) channel.close();
+    };
+  }, [fastApiServerRunning]);
 
   // Sync editor mode cleanly on step transition
   useEffect(() => {
@@ -909,7 +1025,7 @@ export default function GuidedCourseWorkspace({
       setVerifyResult(null);
       setRightTab(isFastApi ? 'docs' : 'console');
       setFastApiServerRunning(false);
-      setMobilePane('workspace');
+      setMobilePane('editor');
       return;
     }
 
@@ -932,7 +1048,7 @@ export default function GuidedCourseWorkspace({
       setRightTab('console');
       setPreviewSrcDoc('');
     }
-    setMobilePane('workspace');
+    setMobilePane('editor');
   };
 
   const handleStartFastApiServer = async (resetDb = false) => {
@@ -992,7 +1108,7 @@ export default function GuidedCourseWorkspace({
 
   const handleRunCommandInTerminal = (cmd: string) => {
     setRightTab('terminal');
-    setMobilePane('workspace');
+    setMobilePane('output');
     const id = ++cmdSeqRef.current;
     setTimeout(() => {
       setTerminalCmdQueue({ id, command: cmd });
@@ -1213,11 +1329,10 @@ export default function GuidedCourseWorkspace({
   const defaultCodeLanguage = isPythonCourse ? 'python' : 'javascript';
   const definitionText = activeStep.definition || activeStep.summary;
   const keywords = activeStep.keywords && activeStep.keywords.length > 0 ? activeStep.keywords : [];
-  const resizerStateClass =
-    activeResizer === 'bottom' ? 'is-h-resizing' : activeResizer ? 'is-resizing' : '';
+  const resizerStateClass = activeResizer ? 'is-resizing' : '';
 
   return (
-    <div className={`gcw-shell ${resizerStateClass}`} data-mobile-pane={mobilePane}>
+    <div className={`gcw-shell ${resizerStateClass}`} data-mobile-pane={mobilePane} data-focus-mode={focusMode}>
       {/* ── TOP PROGRESS & STATUS BAR ── */}
       <header className="gcw-topbar">
         <div className="gcw-topbar-left">
@@ -1228,14 +1343,14 @@ export default function GuidedCourseWorkspace({
             type="button"
             className="gcw-icon-btn"
             onClick={() => setSidebarOpen(o => !o)}
-            title="Toggle Curriculum Syllabus"
+            title="Toggle Curriculum Panel"
           >
             {sidebarOpen ? <PanelLeftClose size={15} /> : <PanelLeftOpen size={15} />}
-            <span>Syllabus</span>
+            <span>Curriculum</span>
           </button>
           <div className="gcw-course-crumb">
             <span className="gcw-course-crumb-sub">
-              Week {lesson.week_number || 1} • Lesson {currentLessonIdx + 1}/{allLessons.length}
+              W{lesson.week_number || 1} • L{currentLessonIdx + 1}/{allLessons.length}
             </span>
             <span className="gcw-course-crumb-title" title={lesson.title}>
               {lesson.title}
@@ -1246,7 +1361,7 @@ export default function GuidedCourseWorkspace({
         <div className="gcw-progress-cluster">
           <div className="gcw-progress-item">
             <div className="gcw-progress-meta">
-              <span>Course Progress</span>
+              <span>Course</span>
               <span>{completedSet.size}/{allLessons.length} ({coursePct}%)</span>
             </div>
             <div className="gcw-progress-track">
@@ -1257,8 +1372,8 @@ export default function GuidedCourseWorkspace({
 
           <div className="gcw-progress-item">
             <div className="gcw-progress-meta">
-              <span>Lesson Parts</span>
-              <span>Step {activeStepIdx + 1}/{steps.length} ({stepPct}%)</span>
+              <span>Lesson</span>
+              <span>{activeStepIdx + 1}/{steps.length} ({stepPct}%)</span>
             </div>
             <div className="gcw-progress-track">
               <div className="gcw-progress-fill step-fill" style={{ width: `${stepPct}%` }} />
@@ -1273,7 +1388,7 @@ export default function GuidedCourseWorkspace({
             target="_blank"
             rel="noopener noreferrer"
             className="gcw-icon-btn is-accent"
-            title={`Official JavaScript Docs (${officialDoc.url})`}
+            title={`Official Docs (${officialDoc.url})`}
           >
             <BookOpen size={13} />
             <span>{officialDoc.label}</span>
@@ -1309,6 +1424,148 @@ export default function GuidedCourseWorkspace({
         </div>
       </header>
 
+      {/* ── UNIFIED TOP WORKSPACE TOOLBAR (Tools + Focus Modes + Reset) ── */}
+      <div className="gcw-workspace-toolbar" role="toolbar" aria-label="Workspace Tools and Focus Modes">
+        <div className="gcw-toolbar-group">
+          <button
+            type="button"
+            className={`gcw-tool-tab ${focusMode === 'coding' ? 'is-active' : ''}`}
+            onClick={() => {
+              if (focusMode === 'learning' || focusMode === 'output') setFocusMode('full');
+              setMobilePane('editor');
+            }}
+            title="Focus Code Editor"
+          >
+            <Code2 size={13} /> Code Editor
+          </button>
+          {isPythonOrFastApiMode ? (
+            <>
+              <button
+                type="button"
+                className={`gcw-tool-tab ${rightTab === 'docs' ? 'is-active' : ''}`}
+                onClick={() => {
+                  setRightTab('docs');
+                  if (focusMode === 'learning' || focusMode === 'coding') setFocusMode('full');
+                  setMobilePane('output');
+                }}
+              >
+                <Globe size={13} /> Swagger /docs
+                {fastApiServerRunning && <span style={{ fontSize: '10px', color: '#10b981' }}>●</span>}
+              </button>
+              {fastApiServerRunning && fastApiOpenApi && (
+                <button
+                  type="button"
+                  className="gcw-tool-tab"
+                  title="Open real Swagger UI in a new tab"
+                  onClick={async () => {
+                    const { openStandaloneSwaggerTab } = await import('./FastApiDocsStudio');
+                    openStandaloneSwaggerTab(fastApiOpenApi);
+                  }}
+                >
+                  <ExternalLink size={12} /> Open /docs
+                </button>
+              )}
+            </>
+          ) : (
+            <button
+              type="button"
+              className={`gcw-tool-tab ${rightTab === 'preview' ? 'is-active' : ''}`}
+              onClick={() => {
+                setRightTab('preview');
+                if (focusMode === 'learning' || focusMode === 'coding') setFocusMode('full');
+                setMobilePane('output');
+                if (hasDomCode(editorCode, editorLang) && !hasBlockingModalCalls(editorCode)) {
+                  setPreviewSrcDoc(buildLiveHtmlDocument(editorCode, editorLang));
+                  setPreviewKey(k => k + 1);
+                }
+              }}
+            >
+              <Globe size={13} /> Web Preview
+            </button>
+          )}
+          <button
+            type="button"
+            className={`gcw-tool-tab ${rightTab === 'console' ? 'is-active' : ''}`}
+            onClick={() => {
+              setRightTab('console');
+              if (focusMode === 'learning' || focusMode === 'coding') setFocusMode('full');
+              setMobilePane('output');
+            }}
+          >
+            <Terminal size={13} /> Console
+            {execTimeMs !== null && (
+              <span style={{ fontSize: '10px', color: 'var(--accent-success)' }}>({execTimeMs}ms)</span>
+            )}
+          </button>
+          <button
+            type="button"
+            className={`gcw-tool-tab ${rightTab === 'terminal' ? 'is-active' : ''}`}
+            onClick={() => {
+              setRightTab('terminal');
+              if (focusMode === 'learning' || focusMode === 'coding') setFocusMode('full');
+              setMobilePane('output');
+            }}
+          >
+            <Terminal size={13} /> Smart Terminal
+          </button>
+          <button
+            type="button"
+            className={`gcw-tool-tab ${rightTab === 'analysis' ? 'is-active' : ''}`}
+            onClick={() => {
+              if (focusMode === 'learning' || focusMode === 'coding') setFocusMode('full');
+              setMobilePane('output');
+              if (!aiAnalysis[activeStep.id] && !aiLoading) handleAnalyzeTopic();
+              else setRightTab('analysis');
+            }}
+          >
+            <Bot size={13} /> AI Analysis
+          </button>
+        </div>
+
+        <div className="gcw-toolbar-group gcw-focus-group">
+          <button
+            type="button"
+            className={`gcw-focus-btn ${focusMode === 'learning' ? 'is-active' : ''}`}
+            onClick={() => setFocusMode(m => (m === 'learning' ? 'full' : 'learning'))}
+            title="Learning Focus (Alt+1)"
+          >
+            Learning Focus
+          </button>
+          <button
+            type="button"
+            className={`gcw-focus-btn ${focusMode === 'coding' ? 'is-active' : ''}`}
+            onClick={() => setFocusMode(m => (m === 'coding' ? 'full' : 'coding'))}
+            title="Coding Focus (Alt+2)"
+          >
+            Coding Focus
+          </button>
+          <button
+            type="button"
+            className={`gcw-focus-btn ${focusMode === 'output' ? 'is-active' : ''}`}
+            onClick={() => setFocusMode(m => (m === 'output' ? 'full' : 'output'))}
+            title="Output Focus (Alt+3)"
+          >
+            Output Focus
+          </button>
+          <button
+            type="button"
+            className={`gcw-focus-btn ${focusMode === 'full' ? 'is-active' : ''}`}
+            onClick={() => setFocusMode('full')}
+            title="Full 4-Panel Workspace (Alt+0)"
+          >
+            Full
+          </button>
+          <button
+            type="button"
+            className="gcw-focus-btn"
+            onClick={resetWorkspaceLayout}
+            title="Reset all panel widths and focus"
+          >
+            <RotateCcw size={11} /> Reset Layout
+          </button>
+        </div>
+      </div>
+
       {/* Mobile Pane Switcher */}
       <div className="gcw-mobile-switcher">
         <button
@@ -1317,7 +1574,7 @@ export default function GuidedCourseWorkspace({
           style={{ justifyContent: 'center' }}
           onClick={() => setMobilePane('curriculum')}
         >
-          Weeks ({allLessons.length})
+          Curriculum
         </button>
         <button
           type="button"
@@ -1325,15 +1582,23 @@ export default function GuidedCourseWorkspace({
           style={{ justifyContent: 'center' }}
           onClick={() => setMobilePane('lesson')}
         >
-          Step {activeStepIdx + 1}/{steps.length}
+          Learning
         </button>
         <button
           type="button"
-          className={`gcw-icon-btn ${mobilePane === 'workspace' ? 'is-accent' : ''}`}
+          className={`gcw-icon-btn ${mobilePane === 'editor' ? 'is-accent' : ''}`}
           style={{ justifyContent: 'center' }}
-          onClick={() => setMobilePane('workspace')}
+          onClick={() => setMobilePane('editor')}
         >
-          {isPythonCourse ? 'IDE & /docs' : 'IDE & Preview'}
+          Editor
+        </button>
+        <button
+          type="button"
+          className={`gcw-icon-btn ${mobilePane === 'output' ? 'is-accent' : ''}`}
+          style={{ justifyContent: 'center' }}
+          onClick={() => setMobilePane('output')}
+        >
+          Output
         </button>
       </div>
 
@@ -1347,14 +1612,25 @@ export default function GuidedCourseWorkspace({
         </div>
       )}
 
-      {/* ── MAIN 3-PANE WORKSPACE WITH 3 DRAGGABLE SLIDERS ── */}
+      {/* ── MAIN 4-PANEL WORKSPACE WITH 3 DRAGGABLE DIVIDERS ── */}
       <div ref={bodyGridRef} className={`gcw-body-grid ${sidebarOpen ? '' : 'sidebar-collapsed'}`}>
-        {/* PANE 1: LEFT SIDEBAR */}
+        {/* PANEL 1: COURSE CURRICULUM */}
         {sidebarOpen && (
           <>
-            <aside className="gcw-left-sidebar" style={{ width: `${leftSidebarPx}px` }}>
-              <div className="gcw-sidebar-heading">
-                Course Modules • {courseTitle}
+            <aside
+              className={`gcw-left-sidebar ${sidebarCompact ? 'is-compact' : ''}`}
+              style={{ width: `${sidebarCompact ? 54 : leftSidebarPx}px` }}
+            >
+              <div className="gcw-sidebar-header-row">
+                {!sidebarCompact && <span className="gcw-sidebar-heading">Curriculum</span>}
+                <button
+                  type="button"
+                  className="gcw-compact-toggle"
+                  onClick={() => setSidebarCompact(c => !c)}
+                  title={sidebarCompact ? 'Expand curriculum labels' : 'Compact icon mode'}
+                >
+                  {sidebarCompact ? <PanelLeftOpen size={13} /> : <PanelLeftClose size={13} />}
+                </button>
               </div>
               {weeks.map(([weekNum, weekLessons]) => {
                 const isOpen = !!expandedWeeks[weekNum];
@@ -1364,22 +1640,29 @@ export default function GuidedCourseWorkspace({
                     <button
                       type="button"
                       className="gcw-week-header"
-                      onClick={() => setExpandedWeeks(prev => ({ ...prev, [weekNum]: !prev[weekNum] }))}
+                      title={`Week ${weekNum} (${doneInWeek}/${weekLessons.length} completed)`}
+                      onClick={() => {
+                        if (sidebarCompact) setSidebarCompact(false);
+                        setExpandedWeeks(prev => ({ ...prev, [weekNum]: !prev[weekNum] }));
+                      }}
                     >
-                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
-                        {isOpen ? <ChevronDown size={14} /> : <ChevronRight size={14} />}
-                        Week {weekNum}
+                      <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
+                        {!sidebarCompact && (isOpen ? <ChevronDown size={13} /> : <ChevronRight size={13} />)}
+                        <strong>W{weekNum}</strong>
                       </span>
-                      <span style={{ fontSize: '10.5px', color: doneInWeek === weekLessons.length ? 'var(--accent-success)' : 'var(--text-muted)' }}>
-                        {doneInWeek}/{weekLessons.length}
-                      </span>
+                      {!sidebarCompact && (
+                        <span style={{ fontSize: '10.5px', color: doneInWeek === weekLessons.length ? 'var(--accent-success)' : 'var(--text-muted)' }}>
+                          {doneInWeek}/{weekLessons.length}
+                        </span>
+                      )}
                     </button>
 
-                    {isOpen && (
+                    {!sidebarCompact && isOpen && (
                       <div className="gcw-week-lessons">
-                        {weekLessons.map(wl => {
+                        {weekLessons.map((wl, wIdx) => {
                           const isCur = wl.id === lesson.id;
                           const isWLCompleted = completedSet.has(wl.id);
+                          const compactTitle = formatCompactLessonTitle(wIdx, wl.title);
                           return (
                             <div key={wl.id}>
                               <Link
@@ -1387,9 +1670,9 @@ export default function GuidedCourseWorkspace({
                                 className={`gcw-lesson-link ${isCur ? 'is-active' : ''}`}
                                 title={wl.title}
                               >
-                                <span style={{ flex: 1, minWidth: 0 }}>{wl.title}</span>
+                                <span style={{ flex: 1, minWidth: 0 }}>{compactTitle}</span>
                                 {isWLCompleted && (
-                                  <CheckCircle2 size={13} style={{ color: 'var(--accent-success)', flexShrink: 0, marginTop: '2px' }} />
+                                  <CheckCircle2 size={12} style={{ color: 'var(--accent-success)', flexShrink: 0, marginTop: '2px' }} />
                                 )}
                               </Link>
 
@@ -1403,6 +1686,7 @@ export default function GuidedCourseWorkspace({
                                         key={st.id}
                                         type="button"
                                         className={`gcw-substep-btn ${isStActive ? 'is-active' : ''}`}
+                                        title={st.badge}
                                         onClick={() => {
                                           setActiveStepIdx(idx);
                                           setMobilePane('lesson');
@@ -1410,18 +1694,18 @@ export default function GuidedCourseWorkspace({
                                       >
                                         <span className="gcw-substep-label">
                                           {st.kind === 'task' ? (
-                                            <Code2 size={12} style={{ flexShrink: 0, marginTop: '2px' }} />
+                                            <Code2 size={11} style={{ flexShrink: 0, marginTop: '2px' }} />
                                           ) : st.kind === 'assignment' ? (
-                                            <FolderGit2 size={12} style={{ flexShrink: 0, marginTop: '2px' }} />
+                                            <FolderGit2 size={11} style={{ flexShrink: 0, marginTop: '2px' }} />
                                           ) : st.kind.startsWith('interview') ? (
-                                            <HelpCircle size={12} style={{ flexShrink: 0, marginTop: '2px' }} />
+                                            <HelpCircle size={11} style={{ flexShrink: 0, marginTop: '2px' }} />
                                           ) : (
-                                            <BookOpen size={12} style={{ flexShrink: 0, marginTop: '2px' }} />
+                                            <BookOpen size={11} style={{ flexShrink: 0, marginTop: '2px' }} />
                                           )}
                                           <span>{idx + 1}. {st.badge}</span>
                                         </span>
                                         {isStDone && (
-                                          <CheckCircle2 size={11} style={{ color: 'var(--accent-success)', flexShrink: 0, marginTop: '2px' }} />
+                                          <CheckCircle2 size={10} style={{ color: 'var(--accent-success)', flexShrink: 0, marginTop: '2px' }} />
                                         )}
                                       </button>
                                     );
@@ -1437,22 +1721,24 @@ export default function GuidedCourseWorkspace({
                 );
               })}
             </aside>
+            {/* DIVIDER 1: Curriculum <-> Learning Content */}
             <div
               role="separator"
               aria-orientation="vertical"
-              title="Drag to resize Syllabus width (double-click to reset)"
-              className={`gcw-resizer ${activeResizer === 'left' ? 'is-active' : ''}`}
-              onMouseDown={(e) => { e.preventDefault(); setActiveResizer('left'); }}
-              onTouchStart={() => setActiveResizer('left')}
+              title="Drag to resize Curriculum width (double-click to reset)"
+              className={`gcw-resizer ${activeResizer === 'p1' ? 'is-active' : ''}`}
+              onPointerDown={(e) => { e.preventDefault(); setActiveResizer('p1'); }}
+              onTouchStart={() => setActiveResizer('p1')}
               onDoubleClick={() => {
-                setLeftSidebarPx(265);
-                try { localStorage.setItem('bce:gcw-left-px', '265'); } catch {}
+                setSidebarCompact(false);
+                setLeftSidebarPx(190);
+                try { localStorage.setItem('bce:gcw-p1-px', '190'); } catch {}
               }}
             />
           </>
         )}
 
-        {/* PANE 2: CENTER LESSON — HEADING, KEYWORDS, DEFINITION, SYNTAX, MULTIPLE EXAMPLES, TEST CASES */}
+        {/* PANEL 2: LEARNING CONTENT */}
         <section className="gcw-center-pane">
           <div className="gcw-center-scroll">
             <div className="gcw-step-badge-row">
@@ -1863,22 +2149,22 @@ export default function GuidedCourseWorkspace({
           </div>
         </section>
 
-        {/* SLIDER 2: Vertical Resizer between Center Pane & Right IDE Pane */}
+        {/* DIVIDER 2: Learning Content <-> Code Editor */}
         <div
           role="separator"
           aria-orientation="vertical"
-          title="Drag to resize Lesson / IDE width (double-click to reset)"
-          className={`gcw-resizer ${activeResizer === 'right' ? 'is-active' : ''}`}
-          onMouseDown={(e) => { e.preventDefault(); setActiveResizer('right'); }}
-          onTouchStart={() => setActiveResizer('right')}
+          title="Drag to resize Learning / Editor width (double-click to reset)"
+          className={`gcw-resizer gcw-resizer-p2 ${activeResizer === 'p2' ? 'is-active' : ''}`}
+          onPointerDown={(e) => { e.preventDefault(); setActiveResizer('p2'); }}
+          onTouchStart={() => setActiveResizer('p2')}
           onDoubleClick={() => {
-            setRightPanePct(46);
-            try { localStorage.setItem('bce:gcw-right-pct', '46'); } catch {}
+            setEditorPanePct(30);
+            try { localStorage.setItem('bce:gcw-p3-pct', '30'); } catch {}
           }}
         />
 
-        {/* PANE 3: RIGHT SMART LEARN IDE + HORIZONTAL SLIDER + SWAGGER /DOCS / TERMINAL / AI */}
-        <section ref={rightPaneRef} className="gcw-right-pane" style={{ width: `${rightPanePct}%` }}>
+        {/* PANEL 3: CODE EDITOR */}
+        <section className="gcw-editor-pane" style={{ width: `${editorPanePct}%` }}>
           <div className="gcw-editor-toolbar">
             <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
               <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--accent-primary)', display: 'inline-flex', alignItems: 'center', gap: '4px' }}>
@@ -1996,78 +2282,25 @@ export default function GuidedCourseWorkspace({
               </div>
             )}
           </div>
+        </section>
 
-          {/* SLIDER 3: Horizontal Resizer (Up/Down) between Editor & Output / Swagger / Terminal / AI */}
-          <div
-            role="separator"
-            aria-orientation="horizontal"
-            title="Drag up or down to resize Terminal / Docs / Preview height (double-click to reset)"
-            className={`gcw-h-resizer ${activeResizer === 'bottom' ? 'is-active' : ''}`}
-            onMouseDown={(e) => { e.preventDefault(); setActiveResizer('bottom'); }}
-            onTouchStart={() => setActiveResizer('bottom')}
-            onDoubleClick={() => {
-              setOutputPanePct(46);
-              try { localStorage.setItem('bce:gcw-output-pct', '46'); } catch {}
-            }}
-          />
+        {/* DIVIDER 3: Code Editor <-> Execution & Output */}
+        <div
+          role="separator"
+          aria-orientation="vertical"
+          title="Drag to resize Editor / Output width (double-click to reset)"
+          className={`gcw-resizer gcw-resizer-p3 ${activeResizer === 'p3' ? 'is-active' : ''}`}
+          onPointerDown={(e) => { e.preventDefault(); setActiveResizer('p3'); }}
+          onTouchStart={() => setActiveResizer('p3')}
+          onDoubleClick={() => {
+            setOutputPanePct(26);
+            try { localStorage.setItem('bce:gcw-p4-pct', '26'); } catch {}
+          }}
+        />
 
-          <div className="gcw-output-pane" style={{ height: `${outputPanePct}%` }}>
-            <div className="gcw-output-tabs">
-              {isPythonOrFastApiMode && (
-                <button
-                  type="button"
-                  className={`gcw-output-tab ${rightTab === 'docs' ? 'is-active' : ''}`}
-                  onClick={() => setRightTab('docs')}
-                >
-                  <Globe size={13} /> Swagger /docs
-                  {fastApiServerRunning && <span style={{ fontSize: '10px', color: '#10b981' }}>●</span>}
-                </button>
-              )}
-              <button
-                type="button"
-                className={`gcw-output-tab ${rightTab === 'console' ? 'is-active' : ''}`}
-                onClick={() => setRightTab('console')}
-              >
-                <Terminal size={13} /> Console Output
-                {execTimeMs !== null && rightTab === 'console' && (
-                  <span style={{ fontSize: '10px', color: 'var(--accent-success)' }}>({execTimeMs}ms)</span>
-                )}
-              </button>
-              {!isPythonOrFastApiMode && (
-                <button
-                  type="button"
-                  className={`gcw-output-tab ${rightTab === 'preview' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setRightTab('preview');
-                    if (hasDomCode(editorCode, editorLang) && !hasBlockingModalCalls(editorCode)) {
-                      setPreviewSrcDoc(buildLiveHtmlDocument(editorCode, editorLang));
-                      setPreviewKey(k => k + 1);
-                    }
-                  }}
-                >
-                  <Globe size={13} /> Web Preview
-                </button>
-              )}
-              <button
-                type="button"
-                className={`gcw-output-tab ${rightTab === 'terminal' ? 'is-active' : ''}`}
-                onClick={() => setRightTab('terminal')}
-              >
-                <Terminal size={13} /> Smart Terminal
-              </button>
-              <button
-                type="button"
-                className={`gcw-output-tab ${rightTab === 'analysis' ? 'is-active' : ''}`}
-                onClick={() => {
-                  if (!aiAnalysis[activeStep.id] && !aiLoading) handleAnalyzeTopic();
-                  else setRightTab('analysis');
-                }}
-              >
-                <Bot size={13} /> AI Topic Analysis
-              </button>
-            </div>
-
-            <div className="gcw-output-body">
+        {/* PANEL 4: EXECUTION & OUTPUT */}
+        <section className="gcw-output-pane" style={{ width: `${outputPanePct}%` }}>
+          <div className="gcw-output-body">
               {syncMessage && (
                 <div style={{ fontSize: '11.5px', padding: '5px 8px', background: 'var(--interactive-selected)', color: 'var(--accent-primary)', borderRadius: '6px', fontWeight: 600 }}>
                   {syncMessage}
@@ -2326,7 +2559,6 @@ export default function GuidedCourseWorkspace({
                   )}
                 </div>
               )}
-            </div>
           </div>
         </section>
       </div>

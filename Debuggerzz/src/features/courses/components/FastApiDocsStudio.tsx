@@ -91,38 +91,13 @@ function buildSampleValue(spec: Record<string, any>, rawSchema: any, propName = 
   return 'string';
 }
 
-function buildStandaloneSwaggerHtml(spec: Record<string, any>): string {
-  const safeTitle = String(spec?.info?.title || 'FastAPI Docs').replace(/</g, '&lt;');
-  const specJson = JSON.stringify(spec).replace(/<\/script>/gi, '<\\/script>');
-  return `<!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8" />
-  <title>${safeTitle} — Swagger UI</title>
-  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui.css" />
-  <style>
-    body { margin: 0; background: #fafafa; font-family: system-ui, sans-serif; }
-    .topbar-banner { background: #0f172a; color: #e2e8f0; padding: 10px 20px; font-size: 13px; display: flex; justify-content: space-between; align-items: center; }
-    .topbar-banner code { color: #38bdf8; }
-  </style>
-</head>
-<body>
-  <div class="topbar-banner">
-    <span><strong>${safeTitle}</strong> · Interactive OpenAPI Schema Preview</span>
-    <span>Live endpoint calls run inside your Debuggerzz IDE Workspace</span>
-  </div>
-  <div id="swagger-ui"></div>
-  <script src="https://cdn.jsdelivr.net/npm/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
-  <script>
-    window.ui = SwaggerUIBundle({
-      spec: ${specJson},
-      dom_id: '#swagger-ui',
-      presets: [SwaggerUIBundle.presets.apis],
-      layout: 'BaseLayout'
-    });
-  </script>
-</body>
-</html>`;
+export function openStandaloneSwaggerTab(spec: Record<string, any>): void {
+  try {
+    localStorage.setItem('debuggerzz:swagger-spec', JSON.stringify(spec));
+  } catch {
+    // ignore storage quota errors
+  }
+  window.open('/swagger-docs', '_blank');
 }
 
 export default function FastApiDocsStudio({
@@ -357,11 +332,7 @@ export default function FastApiDocsStudio({
 
   const handleOpenStandaloneDocs = () => {
     if (!openapi) return;
-    const html = buildStandaloneSwaggerHtml(openapi);
-    const blob = new Blob([html], { type: 'text/html;charset=utf-8' });
-    const url = URL.createObjectURL(blob);
-    window.open(url, '_blank');
-    setTimeout(() => URL.revokeObjectURL(url), 60000);
+    openStandaloneSwaggerTab(openapi);
   };
 
   if (!serverRunning || !openapi) {

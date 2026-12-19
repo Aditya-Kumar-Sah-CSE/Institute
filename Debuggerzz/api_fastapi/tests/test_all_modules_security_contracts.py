@@ -2,8 +2,9 @@ import datetime as dt
 from contextlib import asynccontextmanager
 from uuid import UUID, uuid4
 
-from fastapi.testclient import TestClient
+import httpx
 import jwt
+import pytest
 
 from app.core.config import Settings
 from app.core.dependencies import clear_profile_cache
@@ -271,155 +272,159 @@ def _make_fixture():
     }
 
 
-def test_dashboard_courses_notifications_and_lab_contracts():
+@pytest.mark.asyncio
+async def test_dashboard_courses_notifications_and_lab_contracts():
     app, settings, _conn, ids = _make_fixture()
-    client = TestClient(app)
-
     tok_s1 = _issue_jwt(ids["student"], "student1@example.com", settings)
     tok_s2 = _issue_jwt(ids["other"], "student2@example.com", settings)
 
-    # Parallel dashboard summary
-    dash = client.get("/api/v1/platform/dashboard", headers={"Authorization": f"Bearer {tok_s1}"})
-    assert dash.status_code == 200
-    assert dash.json()["data"]["enrolled_courses_count"] == 2
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        # Parallel dashboard summary
+        dash = await client.get("/api/v1/platform/dashboard", headers={"Authorization": f"Bearer {tok_s1}"})
+        assert dash.status_code == 200
+        assert dash.json()["data"]["enrolled_courses_count"] == 2
 
-    # Notification IDOR: student2 cannot mark student1's notification read
-    idor_notif = client.patch(
-        f"/api/v1/notifications/{ids['notif_id']}/read",
-        headers={"Authorization": f"Bearer {tok_s2}"},
-    )
-    assert idor_notif.status_code == 404
+        # Notification IDOR: student2 cannot mark student1's notification read
+        idor_notif = await client.patch(
+            f"/api/v1/notifications/{ids['notif_id']}/read",
+            headers={"Authorization": f"Bearer {tok_s2}"},
+        )
+        assert idor_notif.status_code == 404
 
-    ok_notif = client.patch(
-        f"/api/v1/notifications/{ids['notif_id']}/read",
-        headers={"Authorization": f"Bearer {tok_s1}"},
-    )
-    assert ok_notif.status_code == 200
+        ok_notif = await client.patch(
+            f"/api/v1/notifications/{ids['notif_id']}/read",
+            headers={"Authorization": f"Bearer {tok_s1}"},
+        )
+        assert ok_notif.status_code == 200
 
-    # Transactional lesson completion idempotency
-    first_done = client.post(
-        f"/api/v1/courses/{ids['course_id']}/lessons/{ids['lesson_id']}/complete",
-        headers={"Authorization": f"Bearer {tok_s1}"},
-    )
-    assert first_done.status_code == 200
-    assert first_done.json()["data"]["awarded_xp"] == 30
-    assert first_done.json()["data"]["already_completed"] is False
+        # Transactional lesson completion idempotency
+        first_done = await client.post(
+            f"/api/v1/courses/{ids['course_id']}/lessons/{ids['lesson_id']}/complete",
+            headers={"Authorization": f"Bearer {tok_s1}"},
+        )
+        assert first_done.status_code == 200
+        assert first_done.json()["data"]["awarded_xp"] == 30
+        assert first_done.json()["data"]["already_completed"] is False
 
-    repeat_done = client.post(
-        f"/api/v1/courses/{ids['course_id']}/lessons/{ids['lesson_id']}/complete",
-        headers={"Authorization": f"Bearer {tok_s1}"},
-    )
-    assert repeat_done.status_code == 200
-    assert repeat_done.json()["data"]["awarded_xp"] == 0
-    assert repeat_done.json()["data"]["already_completed"] is True
+        repeat_done = await client.post(
+            f"/api/v1/courses/{ids['course_id']}/lessons/{ids['lesson_id']}/complete",
+            headers={"Authorization": f"Bearer {tok_s1}"},
+        )
+        assert repeat_done.status_code == 200
+        assert repeat_done.json()["data"]["awarded_xp"] == 0
+        assert repeat_done.json()["data"]["already_completed"] is True
 
-    # SQL questions never expose solution_sql or correct_answer
-    sql_res = client.get("/api/v1/lab/sql-questions", headers={"Authorization": f"Bearer {tok_s1}"})
-    assert sql_res.status_code == 200
-    assert "solution_sql" not in sql_res.json()["data"][0]
-    assert "correct_answer" not in sql_res.json()["data"][0]
+        # SQL questions never expose solution_sql or correct_answer
+        sql_res = await client.get("/api/v1/lab/sql-questions", headers={"Authorization": f"Bearer {tok_s1}"})
+        assert sql_res.status_code == 200
+        assert "solution_sql" not in sql_res.json()["data"][0]
+        assert "correct_answer" not in sql_res.json()["data"][0]
 
-    # Public sheets never expose enrollment_passcode
-    sheets_res = client.get("/api/v1/code/sheets")
-    assert sheets_res.status_code == 200
-    assert "enrollment_passcode" not in sheets_res.json()["data"][0]
+        # Public sheets never expose enrollment_passcode
+        sheets_res = await client.get("/api/v1/code/sheets")
+        assert sheets_res.status_code == 200
+        assert "enrollment_passcode" not in sheets_res.json()["data"][0]
 
 
-def test_runtimes_path_traversal_and_strict_games_and_admin_immutability():
+@pytest.mark.asyncio
+async def test_runtimes_path_traversal_and_strict_games_and_admin_immutability():
     app, settings, conn, ids = _make_fixture()
-    client = TestClient(app)
-
     tok_s1 = _issue_jwt(ids["student"], "student1@example.com", settings)
     tok_admin = _issue_jwt(ids["admin"], "admin@example.com", settings)
 
-    # Path traversal defense on workspace file writes
-    bad_path = client.put(
-        "/api/v1/runtimes/workspace/files",
-        json={"path": "../../etc/passwd", "kind": "file", "content": "x"},
-        headers={"Authorization": f"Bearer {tok_s1}"},
-    )
-    assert bad_path.status_code == 400
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://testserver"
+    ) as client:
+        # Path traversal defense on workspace file writes
+        bad_path = await client.put(
+            "/api/v1/runtimes/workspace/files",
+            json={"path": "../../etc/passwd", "kind": "file", "content": "x"},
+            headers={"Authorization": f"Bearer {tok_s1}"},
+        )
+        assert bad_path.status_code == 400
 
-    ok_file = client.put(
-        "/api/v1/runtimes/workspace/files",
-        json={"path": "api/main.py", "kind": "file", "content": "print('ok')"},
-        headers={"Authorization": f"Bearer {tok_s1}"},
-    )
-    assert ok_file.status_code == 200
-    assert ok_file.json()["data"]["path"] == "api/main.py"
+        ok_file = await client.put(
+            "/api/v1/runtimes/workspace/files",
+            json={"path": "api/main.py", "kind": "file", "content": "print('ok')"},
+            headers={"Authorization": f"Bearer {tok_s1}"},
+        )
+        assert ok_file.status_code == 200
+        assert ok_file.json()["data"]["path"] == "api/main.py"
 
-    # Strict schema rejects host_id spoofing attempt via ConfigDict(extra='forbid')
-    spoof_game = client.post(
-        "/api/v1/games/sessions",
-        json={"game_type": "tic_tac_toe", "mode": "bot", "host_id": str(ids["other"])},
-        headers={"Authorization": f"Bearer {tok_s1}"},
-    )
-    assert spoof_game.status_code == 422
+        # Strict schema rejects host_id spoofing attempt via ConfigDict(extra='forbid')
+        spoof_game = await client.post(
+            "/api/v1/games/sessions",
+            json={"game_type": "tic_tac_toe", "mode": "bot", "host_id": str(ids["other"])},
+            headers={"Authorization": f"Bearer {tok_s1}"},
+        )
+        assert spoof_game.status_code == 422
 
-    ok_game = client.post(
-        "/api/v1/games/sessions",
-        json={"game_type": "tic_tac_toe", "mode": "bot", "difficulty": "hard", "target_wins": 3},
-        headers={"Authorization": f"Bearer {tok_s1}"},
-    )
-    assert ok_game.status_code == 201
-    assert ok_game.json()["data"]["host_id"] == str(ids["student"])
+        ok_game = await client.post(
+            "/api/v1/games/sessions",
+            json={"game_type": "tic_tac_toe", "mode": "bot", "difficulty": "hard", "target_wins": 3},
+            headers={"Authorization": f"Bearer {tok_s1}"},
+        )
+        assert ok_game.status_code == 201
+        assert ok_game.json()["data"]["host_id"] == str(ids["student"])
 
-    # Admin cannot escalate user to super_admin (422 strict enum) & cannot mutate platform owner / root_admin alias (403)
-    owner_demote = client.patch(
-        f"/api/v1/admin/users/{ids['owner']}/role",
-        json={"role": "student"},
-        headers={"Authorization": f"Bearer {tok_admin}"},
-    )
-    assert owner_demote.status_code == 403
-    assert owner_demote.json()["error"]["code"] == "FORBIDDEN_SUPER_ADMIN_IMMUTABLE"
+        # Admin cannot escalate user to super_admin (422 strict enum) & cannot mutate platform owner / root_admin alias (403)
+        owner_demote = await client.patch(
+            f"/api/v1/admin/users/{ids['owner']}/role",
+            json={"role": "student"},
+            headers={"Authorization": f"Bearer {tok_admin}"},
+        )
+        assert owner_demote.status_code == 403
+        assert owner_demote.json()["error"]["code"] == "FORBIDDEN_SUPER_ADMIN_IMMUTABLE"
 
-    root_demote = client.patch(
-        f"/api/v1/admin/users/{ids['root']}/role",
-        json={"role": "student"},
-        headers={"Authorization": f"Bearer {tok_admin}"},
-    )
-    assert root_demote.status_code == 403
-    assert root_demote.json()["error"]["code"] == "FORBIDDEN_SUPER_ADMIN_IMMUTABLE"
+        root_demote = await client.patch(
+            f"/api/v1/admin/users/{ids['root']}/role",
+            json={"role": "student"},
+            headers={"Authorization": f"Bearer {tok_admin}"},
+        )
+        assert root_demote.status_code == 403
+        assert root_demote.json()["error"]["code"] == "FORBIDDEN_SUPER_ADMIN_IMMUTABLE"
 
-    # Admin updates normal student role and audit log records it
-    promote = client.patch(
-        f"/api/v1/admin/users/{ids['other']}/role",
-        json={"role": "instructor", "status": "active"},
-        headers={"Authorization": f"Bearer {tok_admin}"},
-    )
-    assert promote.status_code == 200
-    assert promote.json()["data"]["role"] == "instructor"
-    assert len(conn.audit_inserts) == 1
+        # Admin updates normal student role and audit log records it
+        promote = await client.patch(
+            f"/api/v1/admin/users/{ids['other']}/role",
+            json={"role": "instructor", "status": "active"},
+            headers={"Authorization": f"Bearer {tok_admin}"},
+        )
+        assert promote.status_code == 200
+        assert promote.json()["data"]["role"] == "instructor"
+        assert len(conn.audit_inserts) == 1
 
-    # Regular admin cannot escalate to developer/admin or mutate self
-    dev_escalate = client.patch(
-        f"/api/v1/admin/users/{ids['other']}/role",
-        json={"role": "developer"},
-        headers={"Authorization": f"Bearer {tok_admin}"},
-    )
-    assert dev_escalate.status_code == 403
-    assert dev_escalate.json()["error"]["code"] == "FORBIDDEN"
+        # Regular admin cannot escalate to developer/admin or mutate self
+        dev_escalate = await client.patch(
+            f"/api/v1/admin/users/{ids['other']}/role",
+            json={"role": "developer"},
+            headers={"Authorization": f"Bearer {tok_admin}"},
+        )
+        assert dev_escalate.status_code == 403
+        assert dev_escalate.json()["error"]["code"] == "FORBIDDEN"
 
-    self_mutate = client.patch(
-        f"/api/v1/admin/users/{ids['admin']}/role",
-        json={"role": "student"},
-        headers={"Authorization": f"Bearer {tok_admin}"},
-    )
-    assert self_mutate.status_code == 403
-    assert self_mutate.json()["error"]["code"] == "FORBIDDEN_SELF_MUTATION"
+        self_mutate = await client.patch(
+            f"/api/v1/admin/users/{ids['admin']}/role",
+            json={"role": "student"},
+            headers={"Authorization": f"Bearer {tok_admin}"},
+        )
+        assert self_mutate.status_code == 403
+        assert self_mutate.json()["error"]["code"] == "FORBIDDEN_SELF_MUTATION"
 
-    # Public routes tolerate stale/invalid bearer tokens instead of failing with 401
-    stale_catalog = client.get(
-        "/api/v1/courses/catalog",
-        headers={"Authorization": "Bearer invalid.jwt.token"},
-    )
-    assert stale_catalog.status_code == 200
+        # Public routes tolerate stale/invalid bearer tokens instead of failing with 401
+        stale_catalog = await client.get(
+            "/api/v1/courses/catalog",
+            headers={"Authorization": "Bearer invalid.jwt.token"},
+        )
+        assert stale_catalog.status_code == 200
 
-    # Protected routes still strictly reject stale/invalid tokens
-    stale_me = client.get(
-        "/api/v1/platform/me",
-        headers={"Authorization": "Bearer invalid.jwt.token"},
-    )
-    assert stale_me.status_code == 401
-    assert stale_me.json()["error"]["code"] == "INVALID_TOKEN"
+        # Protected routes still strictly reject stale/invalid tokens
+        stale_me = await client.get(
+            "/api/v1/platform/me",
+            headers={"Authorization": "Bearer invalid.jwt.token"},
+        )
+        assert stale_me.status_code == 401
+        assert stale_me.json()["error"]["code"] == "INVALID_TOKEN"
 

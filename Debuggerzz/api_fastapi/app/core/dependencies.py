@@ -92,7 +92,11 @@ async def _verify_request_token(
         request.state._verified_user = None
         return None
     import asyncio
-    verified = await asyncio.to_thread(verifier.verify_token, token)
+    try:
+        verified = await asyncio.to_thread(verifier.verify_token, token)
+    except RuntimeError:
+        # Thread-restricted runtimes (e.g. WebAssembly/Pyodide) cannot spawn worker threads.
+        verified = verifier.verify_token(token)
     request.state._verified_user = verified
     return verified
 

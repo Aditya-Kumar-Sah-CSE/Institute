@@ -133,7 +133,7 @@ export async function updateSession(request: NextRequest) {
     'games', 'settings', 'verify', 'verify-email',
     // Misc root pages & static metadata endpoints
     'admission', 'pwa-start', 'contact', 'institution-not-found', 'institution-disabled',
-    'privacy', 'terms', 'student', 'polls', 'robots.txt', 'sitemap.xml',
+    'privacy', 'terms', 'student', 'polls', 'swagger-docs', 'robots.txt', 'sitemap.xml',
     'manifest.json', 'sw.js', 'workers',
   ];
   if (!tenantSlug && firstPathSegment && !reservedPaths.includes(firstPathSegment)) {
@@ -184,7 +184,7 @@ export async function updateSession(request: NextRequest) {
   );
 
   // Public routes and public/self-authenticated API routes that don't require middleware session gating
-  const publicRoutes = ['/', '/login', '/signup', '/verify-email', '/apply-instructor', '/forgot-password', '/reset-password', '/privacy', '/terms', '/pwa-start'];
+  const publicRoutes = ['/', '/login', '/signup', '/verify-email', '/apply-instructor', '/forgot-password', '/reset-password', '/privacy', '/terms', '/pwa-start', '/swagger-docs'];
   const isPublicApi =
     pathname === '/api/health' ||
     pathname === '/api/v1' ||
