@@ -177,6 +177,8 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
       </Suspense>
 
       <div className="dashboard-stats-grid dashboard-stats-grid--cards">
+        <DashboardContestCard />
+
         <DashboardCardSuspense>
           <AsyncDashboardCourseCard summaryPromise={courseSummaryPromise} />
         </DashboardCardSuspense>
@@ -184,8 +186,6 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
         <DashboardCardSuspense>
           <AsyncDashboardSheetsCard summaryPromise={sheetSummaryPromise} />
         </DashboardCardSuspense>
-
-        <DashboardContestCard />
 
         <DashboardCardSuspense>
           <DashboardGoalSection userId={user.id} />

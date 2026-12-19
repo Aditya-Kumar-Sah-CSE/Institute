@@ -148,7 +148,7 @@ export default function DashboardAlertMarquee({
   const items = useMemo(() => makeItems(contests, battles, notices, now), [contests, battles, notices, now]);
   if (items.length === 0) return (
     <section className="dashboard-alert-marquee" aria-label="Live updates">
-      <div className="dashboard-alert-marquee-label"><BellRing size={15} /> Live updates</div>
+      <div className="dashboard-alert-marquee-label" aria-label="Live updates"><BellRing size={15} /> <span className="dashboard-alert-marquee-label-text">Live updates</span></div>
       <div className="dashboard-alert-marquee-window dashboard-alert-marquee-empty">You're all caught up.</div>
     </section>
   );
@@ -156,7 +156,7 @@ export default function DashboardAlertMarquee({
 
   return (
     <section className="dashboard-alert-marquee" aria-label="Live platform announcements">
-      <div className="dashboard-alert-marquee-label"><BellRing size={15} /> Live updates</div>
+      <div className="dashboard-alert-marquee-label" aria-label="Live updates"><BellRing size={15} /> <span className="dashboard-alert-marquee-label-text">Live updates</span></div>
       <div className="dashboard-alert-marquee-window">
         <div className="dashboard-alert-marquee-track">
           {repeated.map((item, index) => {
