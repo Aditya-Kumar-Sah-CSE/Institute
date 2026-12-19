@@ -780,23 +780,6 @@ const curriculum = [
         `;
       }
 
-      await tx`
-        INSERT INTO public.course_notices (course_id, created_by, title, content)
-        VALUES
-          (
-            ${courseId},
-            ${CREATOR_ID},
-            'Welcome to JavaScript Mastery Workbook (12-Week LMS Plan)',
-            'Follow the structured workbook flow: work through Weeks 1 to 12 in order, run every live example and Step 1–3 task yourself before checking solutions, then master Week 11’s 593 Interview Q&As and all 150 Course MCQs.'
-          ),
-          (
-            ${courseId},
-            ${CREATOR_ID},
-            'GitHub Portfolio Rule (Projects 1 to 12)',
-            'Deploy at least 3 polished projects (such as Expense Tracker, Debounced Search, and the Node + Express REST API) to GitHub with clear READMEs and submit them in the Assignments tab!'
-          )
-      `;
-
       const statsRows = await tx`
         SELECT
           (SELECT count(*)::int FROM public.lessons WHERE course_id = ${courseId}) as lc,

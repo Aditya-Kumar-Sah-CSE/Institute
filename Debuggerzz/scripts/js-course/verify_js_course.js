@@ -75,8 +75,8 @@ const sql = postgres(env.DATABASE_URL, { max: 1 });
   const [pollsCount] = await sql`SELECT count(*)::int as c FROM public.course_polls WHERE course_id = ${course.id}`;
   const [instCount] = await sql`SELECT count(*)::int as c FROM public.course_instructors WHERE course_id = ${course.id}`;
 
-  assert.strictEqual(noticesCount.c, 2);
-  assert.strictEqual(pollsCount.c, 1);
+  assert.strictEqual(noticesCount.c, 0);
+  assert.strictEqual(pollsCount.c, 0);
   assert.strictEqual(instCount.c, 1);
 
   console.log('VERIFICATION PASSED:', JSON.stringify({
