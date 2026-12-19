@@ -231,6 +231,7 @@ export default function RPSGameRoomPage() {
 
   return (
     <div className="games-lobby-container" style={{ maxWidth: 700 }}>
+      <h1 className="sr-only">Rock Paper Scissors Match</h1>
       {/* Top Header */}
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20 }}>
         <Link href="/games" style={{ display: 'flex', alignItems: 'center', gap: 6, color: '#94a3b8', fontSize: '12px', fontWeight: 700 }}>
@@ -338,7 +339,7 @@ export default function RPSGameRoomPage() {
               <span style={{ fontSize: '11px', fontWeight: 900, color: '#a855f7', background: 'rgba(168,85,247,0.15)', padding: '2px 8px', borderRadius: 8 }}>
                 ROUND {state.round || 1}
               </span>
-              <span style={{ fontSize: '11px', color: '#64748b', display: 'block', marginTop: 4 }}>First to {session.target_wins}</span>
+              <span style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginTop: 4 }}>First to {session.target_wins}</span>
             </div>
 
             <div style={{ textAlign: 'center' }}>
@@ -347,109 +348,112 @@ export default function RPSGameRoomPage() {
             </div>
           </div>
 
-          {/* MATCH RESULT BANNER ABOVE ARENA */}
-          {isMatchComplete && (() => {
-            const didWin = session.winner_id === currentUserId;
-            const didLose = Boolean(session.winner_id && !didWin);
-            const bannerClass = didWin
-              ? 'game-result-banner game-result-banner--win'
-              : didLose
-              ? 'game-result-banner game-result-banner--loss'
-              : 'game-result-banner game-result-banner--draw';
-            const confettiPieces = [
-              { tx: '-110px', ty: '-55px', rot: '-140deg', bg: '#22c55e', delay: '0s' },
-              { tx: '-75px', ty: '-72px', rot: '120deg', bg: '#facc15', delay: '0.04s' },
-              { tx: '-35px', ty: '-68px', rot: '-90deg', bg: '#06b6d4', delay: '0.02s' },
-              { tx: '38px', ty: '-70px', rot: '160deg', bg: '#ec4899', delay: '0.05s' },
-              { tx: '80px', ty: '-62px', rot: '-180deg', bg: '#22c55e', delay: '0.03s' },
-              { tx: '115px', ty: '-48px', rot: '140deg', bg: '#facc15', delay: '0.06s' },
-              { tx: '-95px', ty: '36px', rot: '95deg', bg: '#a855f7', delay: '0.04s' },
-              { tx: '95px', ty: '38px', rot: '-110deg', bg: '#06b6d4', delay: '0.05s' },
-            ];
-            return (
-              <div className={bannerClass}>
-                {didWin && (
-                  <div className="game-celebration-burst" aria-hidden="true">
-                    {confettiPieces.map((p, i) => (
-                      <span
-                        key={i}
-                        className="game-confetti-piece"
-                        style={{
-                          background: p.bg,
-                          animationDelay: p.delay,
-                          ['--tx' as any]: p.tx,
-                          ['--ty' as any]: p.ty,
-                          ['--rot' as any]: p.rot,
-                        }}
-                      />
-                    ))}
-                  </div>
-                )}
-                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 6 }}>
-                  <Trophy size={26} color={didWin ? '#facc15' : didLose ? '#ef4444' : '#f59e0b'} />
-                  <h2 style={{ fontSize: '20px', fontWeight: 950, color: didWin ? '#22c55e' : didLose ? '#f87171' : '#fbbf24', margin: 0 }}>
-                    {didWin ? '🎉 YOU WIN!' : didLose ? 'YOU LOST!' : '🤝 MATCH DRAW!'}
-                  </h2>
-                </div>
-                <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 14px 0' }}>
-                  {didWin ? 'Victory! Play another Best of 3?' : didLose ? 'Opponent won this match — run it back!' : 'Match tied!'}
-                </p>
-                <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-                  <button
-                    onClick={handleRematch}
-                    style={{ background: 'linear-gradient(135deg, #a855f7, #ec4899)', border: 'none', color: '#fff', padding: '10px 18px', borderRadius: 10, fontWeight: 900, fontSize: '13px', cursor: 'pointer' }}
-                  >
-                    REMATCH
-                  </button>
-                  <Link
-                    href="/games"
-                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.12)', color: '#fff', padding: '10px 18px', borderRadius: 10, fontWeight: 700, fontSize: '13px', display: 'inline-block', textDecoration: 'none' }}
-                  >
-                    Back to Lobby
-                  </Link>
-                </div>
-              </div>
-            );
-          })()}
+          {/* FIXED ARENA STAGE WITH Z-INDEX RESULT OVERLAY */}
+          <div className="game-board-stage" style={{ marginBottom: 24 }}>
+            <div style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 24, padding: 32, textAlign: 'center', minHeight: 200, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
+              {state.movesRevealed && state.history?.length > 0 ? (
+                <div>
+                  <span style={{ fontSize: '11px', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase' }}>ROUND RESULT</span>
+                  <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 32, margin: '20px 0' }}>
+                    <div style={{ textAlign: 'center' }}>
+                      <span style={{ fontSize: '48px', display: 'block' }}>
+                        {state.history[state.history.length - 1].hostMove === 'rock' ? '🪨' : state.history[state.history.length - 1].hostMove === 'paper' ? '📄' : '✂️'}
+                      </span>
+                      <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700 }}>{hostName}</span>
+                    </div>
 
-          {/* SIMULTANEOUS MOVE REVEAL & CLASH ARENA */}
-          <div style={{ background: 'rgba(15, 23, 42, 0.6)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 24, padding: 32, textAlign: 'center', marginBottom: 24, minHeight: 200, display: 'flex', flexDirection: 'column', justifyContent: 'center', alignItems: 'center' }}>
-            {state.movesRevealed && state.history?.length > 0 ? (
-              <div>
-                <span style={{ fontSize: '11px', fontWeight: 800, color: '#94a3b8', textTransform: 'uppercase' }}>ROUND RESULT</span>
-                <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 32, margin: '20px 0' }}>
-                  <div style={{ textAlign: 'center' }}>
-                    <span style={{ fontSize: '48px', display: 'block' }}>
-                      {state.history[state.history.length - 1].hostMove === 'rock' ? '🪨' : state.history[state.history.length - 1].hostMove === 'paper' ? '📄' : '✂️'}
-                    </span>
-                    <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700 }}>{hostName}</span>
+                    <span style={{ fontSize: '20px', fontWeight: 900, color: '#f59e0b' }}>VS</span>
+
+                    <div style={{ textAlign: 'center' }}>
+                      <span style={{ fontSize: '48px', display: 'block' }}>
+                        {state.history[state.history.length - 1].guestMove === 'rock' ? '🪨' : state.history[state.history.length - 1].guestMove === 'paper' ? '📄' : '✂️'}
+                      </span>
+                      <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700 }}>{guestName}</span>
+                    </div>
                   </div>
 
-                  <span style={{ fontSize: '20px', fontWeight: 900, color: '#f59e0b' }}>VS</span>
-
-                  <div style={{ textAlign: 'center' }}>
-                    <span style={{ fontSize: '48px', display: 'block' }}>
-                      {state.history[state.history.length - 1].guestMove === 'rock' ? '🪨' : state.history[state.history.length - 1].guestMove === 'paper' ? '📄' : '✂️'}
-                    </span>
-                    <span style={{ fontSize: '11px', color: '#94a3b8', fontWeight: 700 }}>{guestName}</span>
+                  <div style={{ fontSize: '16px', fontWeight: 900, color: state.history[state.history.length - 1].result === 'host_win' ? '#00f0ff' : state.history[state.history.length - 1].result === 'guest_win' ? '#ec4899' : '#f59e0b' }}>
+                    {state.history[state.history.length - 1].result === 'host_win' ? `${hostName} Wins Round!` : state.history[state.history.length - 1].result === 'guest_win' ? `${guestName} Wins Round!` : 'Round Draw!'}
                   </div>
                 </div>
-
-                <div style={{ fontSize: '16px', fontWeight: 900, color: state.history[state.history.length - 1].result === 'host_win' ? '#00f0ff' : state.history[state.history.length - 1].result === 'guest_win' ? '#ec4899' : '#f59e0b' }}>
-                  {state.history[state.history.length - 1].result === 'host_win' ? `${hostName} Wins Round!` : state.history[state.history.length - 1].result === 'guest_win' ? `${guestName} Wins Round!` : 'Round Draw!'}
+              ) : myMove ? (
+                <div>
+                  <span style={{ fontSize: '14px', fontWeight: 800, color: '#10b981' }}>✓ Move Submitted!</span>
+                  <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: 6 }}>Waiting for opponent move...</p>
                 </div>
-              </div>
-            ) : myMove ? (
-              <div>
-                <span style={{ fontSize: '14px', fontWeight: 800, color: '#10b981' }}>✓ Move Submitted!</span>
-                <p style={{ fontSize: '12px', color: '#94a3b8', marginTop: 6 }}>Waiting for opponent move...</p>
-              </div>
-            ) : (
-              <div>
-                <span style={{ fontSize: '14px', fontWeight: 900, color: '#fff' }}>SELECT YOUR MOVE</span>
-                <span style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginTop: 4 }}>Both players choose simultaneously</span>
-              </div>
-            )}
+              ) : (
+                <div>
+                  <span style={{ fontSize: '14px', fontWeight: 900, color: '#fff' }}>SELECT YOUR MOVE</span>
+                  <span style={{ fontSize: '11px', color: '#94a3b8', display: 'block', marginTop: 4 }}>Both players choose simultaneously</span>
+                </div>
+              )}
+            </div>
+
+            {isMatchComplete && (() => {
+              const didWin = session.winner_id === currentUserId;
+              const didLose = Boolean(session.winner_id && !didWin);
+              const bannerClass = didWin
+                ? 'game-result-banner game-result-banner--win'
+                : didLose
+                ? 'game-result-banner game-result-banner--loss'
+                : 'game-result-banner game-result-banner--draw';
+              const confettiPieces = [
+                { tx: '-110px', ty: '-55px', rot: '-140deg', bg: '#22c55e', delay: '0s' },
+                { tx: '-75px', ty: '-72px', rot: '120deg', bg: '#facc15', delay: '0.04s' },
+                { tx: '-35px', ty: '-68px', rot: '-90deg', bg: '#06b6d4', delay: '0.02s' },
+                { tx: '38px', ty: '-70px', rot: '160deg', bg: '#ec4899', delay: '0.05s' },
+                { tx: '80px', ty: '-62px', rot: '-180deg', bg: '#22c55e', delay: '0.03s' },
+                { tx: '115px', ty: '-48px', rot: '140deg', bg: '#facc15', delay: '0.06s' },
+                { tx: '-95px', ty: '36px', rot: '95deg', bg: '#a855f7', delay: '0.04s' },
+                { tx: '95px', ty: '38px', rot: '-110deg', bg: '#06b6d4', delay: '0.05s' },
+              ];
+              return (
+                <div className="game-result-overlay" role="dialog" aria-label="Match result">
+                  <div className={bannerClass}>
+                    {didWin && (
+                      <div className="game-celebration-burst" aria-hidden="true">
+                        {confettiPieces.map((p, i) => (
+                          <span
+                            key={i}
+                            className="game-confetti-piece"
+                            style={{
+                              background: p.bg,
+                              animationDelay: p.delay,
+                              ['--tx' as any]: p.tx,
+                              ['--ty' as any]: p.ty,
+                              ['--rot' as any]: p.rot,
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 10, marginBottom: 6 }}>
+                      <Trophy size={26} color={didWin ? '#facc15' : didLose ? '#ef4444' : '#f59e0b'} />
+                      <h2 style={{ fontSize: '20px', fontWeight: 950, color: didWin ? '#22c55e' : didLose ? '#f87171' : '#fbbf24', margin: 0 }}>
+                        {didWin ? '🎉 YOU WIN!' : didLose ? 'YOU LOST!' : '🤝 MATCH DRAW!'}
+                      </h2>
+                    </div>
+                    <p style={{ fontSize: '12px', color: '#cbd5e1', margin: '0 0 14px 0' }}>
+                      {didWin ? 'Victory! Play another Best of 3?' : didLose ? 'Opponent won this match — run it back!' : 'Match tied!'}
+                    </p>
+                    <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+                      <button
+                        onClick={handleRematch}
+                        style={{ background: 'linear-gradient(135deg, #a855f7, #ec4899)', border: 'none', color: '#fff', padding: '10px 18px', borderRadius: 10, fontWeight: 900, fontSize: '13px', cursor: 'pointer' }}
+                      >
+                        REMATCH
+                      </button>
+                      <Link
+                        href="/games"
+                        style={{ background: 'rgba(255,255,255,0.08)', border: '1px solid rgba(255,255,255,0.16)', color: '#fff', padding: '10px 18px', borderRadius: 10, fontWeight: 700, fontSize: '13px', display: 'inline-block', textDecoration: 'none' }}
+                      >
+                        Back to Lobby
+                      </Link>
+                    </div>
+                  </div>
+                </div>
+              );
+            })()}
           </div>
 
           {/* CHOICE CARDS SELECTION GRID */}
@@ -487,7 +491,7 @@ export default function RPSGameRoomPage() {
           {/* Forfeit Option */}
           {session.status === 'playing' && (
             <div style={{ textAlign: 'center' }}>
-              <button onClick={handleForfeit} style={{ fontSize: '11px', color: '#ef4444', background: 'none', border: 'none', cursor: 'pointer' }}>
+              <button onClick={handleForfeit} style={{ fontSize: '11px', color: '#f87171', background: 'none', border: 'none', cursor: 'pointer' }}>
                 Forfeit Match
               </button>
             </div>

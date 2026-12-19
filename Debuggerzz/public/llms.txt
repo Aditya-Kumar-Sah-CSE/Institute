@@ -1,0 +1,18 @@
+# Debuggerzz
+
+> Debuggerzz (Smart Learn) is an interactive coding education, DSA practice, live coding battle, and multiplayer arcade platform.
+
+## Core Features
+- Interactive Courses & In-Browser Coding Workspace
+- Coding Arena & Problem Hub
+- Live Coding Battles with Real-Time Leaderboards
+- Daily Routine & Goal Analytics
+- Multiplayer Arcade (Tic-Tac-Toe, Rock Paper Scissors)
+
+## Public Pages
+- [Home](https://institute-ashen.vercel.app/)
+- [Login](https://institute-ashen.vercel.app/login)
+- [Courses](https://institute-ashen.vercel.app/courses)
+- [Code Arena](https://institute-ashen.vercel.app/code-arena)
+- [Games Hub](https://institute-ashen.vercel.app/games)
+

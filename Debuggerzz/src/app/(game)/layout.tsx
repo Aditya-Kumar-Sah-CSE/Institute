@@ -14,9 +14,9 @@ export default async function GameLayout({
   }
 
   return (
-    <>
+    <main>
       {children}
       <Analytics />
-    </>
+    </main>
   );
 }
