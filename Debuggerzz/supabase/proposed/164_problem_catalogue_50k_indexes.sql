@@ -1,5 +1,6 @@
 -- Proposed Migration 164: Problem Catalogue 50,000+ Scalability Indexes & RLS Initplan
--- STATUS: PROPOSED ONLY — DO NOT APPLY TO PRODUCTION WITHOUT STAGING EXPLAIN ANALYZE VERIFICATION.
+-- STATUS: APPLIED via CONCURRENTLY statements + atomic RLS policy transaction on 2026-12-20.
+-- Kept under supabase/proposed/ to avoid numbering collision with reconciled migrations 160-163.
 -- NOTE: For live tables with 50k+ rows, run CREATE INDEX CONCURRENTLY statements individually
 --       outside a transaction block in psql/Supabase SQL Editor to avoid write locks.
 

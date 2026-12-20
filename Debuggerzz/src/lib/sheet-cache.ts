@@ -3,6 +3,7 @@ import { createClient } from '@supabase/supabase-js';
 import { unstable_cache, revalidateTag } from 'next/cache';
 import { gzipSync } from 'node:zlib';
 import { enrichProblemWithExternalLinks } from '@/features/code-arena/utils/externalLinksServer';
+import { invalidateSheetCatalogueCount } from '@/lib/sheet-problems-query';
 
 const MEM_CACHE_MAX = 80;
 
@@ -377,6 +378,7 @@ export async function getCachedSheetCommunityData(
 }
 
 export function invalidateSheetCache(sheetId: string, slug?: string | null) {
+  invalidateSheetCatalogueCount(sheetId);
   for (const key of cacheState.mem.keys()) {
     if (
       key.includes(sheetId) ||
