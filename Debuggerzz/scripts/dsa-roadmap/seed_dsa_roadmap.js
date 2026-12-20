@@ -31,7 +31,7 @@ if (!DATABASE_URL || !SUPABASE_URL || !SERVICE_KEY) {
 const SHEET_SLUG = 'dsa-company-roadmap-520';
 const SHEET_TITLE = 'DSA for Freshers: Company Roadmap (Levels 1–5)';
 const SHEET_DESCRIPTION =
-  'Complete 5-Level Structured DSA Mastery Roadmap (490+ curated problems for TCS Digital, Infosys, Wipro, Cognizant, Capgemini & Product Companies). Level 1 (90 Foundation problems) & Level 2 (100 Core Patterns problems) — 190 problems active with Hinglish Theory Modules, Brute Force vs Optimized C++17 solutions, interactive Test Cases, Level Revision Cheat Sheets & Full Arena IDE.';
+  'Complete 5-Level Structured DSA Mastery Roadmap (490+ curated problems for TCS Digital, Infosys, Wipro, Cognizant, Capgemini & Product Companies). Level 1 (90 Foundation), Level 2 (100 Core Patterns) & Level 3 Parts 1–2 (50 Data Structures: Stack, Monotonic Stack, Queue/Deque & Linked List) — 240 problems active with Hinglish Theory Modules, Brute Force vs Optimized C++17 solutions, interactive Test Cases, verified multi-platform links & Full Arena IDE.';
 const CREATOR_USER_ID = 'd175f6b1-ef9d-428a-8a26-14365a624ae9';
 
 const ROADMAP_BLUEPRINT = [
@@ -126,6 +126,8 @@ function normalizeContractType(cppType) {
 function parseCppSignatureFromSnippet(code) {
   if (!code) return null;
   const cleaned = code.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, '');
+  if (/^\s*class\s+(?!Solution\b)\w+/.test(cleaned)) return null;
+  if (/\b(?:ListNode|RNode)\s*\*/.test(cleaned)) return null;
   const fnRegex =
     /(?:^|[}\n;])\s*(?:inline\s+)?((?:long\s+long|unsigned\s+int|uint32_t|bool|int|double|float|void|char|string|vector<\s*vector<[^>{};]+>\s*>|vector<[^>{};]+>))\s+([a-zA-Z_]\w*)\s*\(([^)]*)\)\s*\{/g;
 
@@ -292,6 +294,34 @@ function formatTestCaseForHarness(prob, tc, sig) {
 }
 
 function mapSignatureForStarter(prob, sig) {
+  const rawCode = prob.optimized?.code_cpp || prob.brute_force?.code_cpp || '';
+  const classMatch = rawCode.match(/^\s*class\s+(?!Solution\b)([A-Za-z_]\w*)/);
+  if (classMatch && !sig) {
+    const cls = classMatch[1];
+    return {
+      cpp17: `#include <bits/stdc++.h>\nusing namespace std;\n\nclass ${cls} {\npublic:\n    ${cls}() {\n        // ${prob.title}\n    }\n};`,
+      python: `class ${cls}:\n    def __init__(self):\n        # ${prob.title}\n        pass`,
+      java: `import java.util.*;\n\nclass ${cls} {\n    public ${cls}() {\n        // ${prob.title}\n    }\n}`,
+      javascript: `class ${cls} {\n    constructor() {\n        // ${prob.title}\n    }\n}`,
+      c: `#include <stdio.h>\n\nint main(void) {\n    // ${prob.title}\n    return 0;\n}`,
+    };
+  }
+
+  const usesRNode = /\bRNode\b/.test(rawCode);
+  const usesListNode = /\bListNode\b/.test(rawCode);
+  if ((usesListNode || usesRNode) && !sig) {
+    const nodeHeader = usesRNode
+      ? `struct RNode {\n    int val;\n    RNode* next;\n    RNode* random;\n    RNode(int x = 0) : val(x), next(nullptr), random(nullptr) {}\n};\n\n`
+      : `struct ListNode {\n    int val;\n    ListNode* next;\n    ListNode(int x = 0) : val(x), next(nullptr) {}\n};\n\n`;
+    return {
+      cpp17: `#include <bits/stdc++.h>\nusing namespace std;\n\n${nodeHeader}class Solution {\npublic:\n    // ${prob.title}\n};`,
+      python: `class Solution:\n    # ${prob.title}\n    pass`,
+      java: `import java.util.*;\n\nclass Solution {\n    // ${prob.title}\n}`,
+      javascript: `/**\n * ${prob.title}\n */\n`,
+      c: `#include <stdio.h>\n\nint main(void) {\n    // ${prob.title}\n    return 0;\n}`,
+    };
+  }
+
   const fnName = sig?.name || 'solve';
   const cppRet = sig?.rawRet || 'void';
   const cppParams = sig?.rawParamsStr || '';
@@ -747,8 +777,7 @@ async function run() {
       sheetId = existing[0].id;
       await pgSql`
         UPDATE public.coding_sheets
-        SET title = ${SHEET_TITLE},
-            description = ${SHEET_DESCRIPTION},
+        SET description = ${SHEET_DESCRIPTION},
             sheet_type = 'DSA',
             is_public = true,
             enrollment_access = 'public',
