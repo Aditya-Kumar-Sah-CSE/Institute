@@ -9,13 +9,16 @@ import AptitudeSheetDetailClient from '@/features/code-arena/components/aptitude
 import { fetchAptitudeUserProgress } from '@/features/code-arena/data/aptitudeSheetTypes';
 import TcsPrepSheetDetailClient from '@/features/code-arena/components/tcs-prep/TcsPrepSheetDetailClient';
 import { fetchTcsUserProgressAndAttempts } from '@/features/code-arena/data/tcsPrepTypes';
-import { getSolvedStatusMap } from '@/lib/coding-platforms/solved-matcher';
 import { getSheetReviewsData } from '@/features/code-arena/actions/sheet-reviews';
 import {
   getCachedAuthenticatedSheetCurriculum,
   getCachedSheetCommunityData,
   getSheetServiceClient,
 } from '@/lib/sheet-cache';
+import {
+  DEFAULT_PROBLEMS_PAGE_SIZE,
+  fetchSheetProblemsPage,
+} from '@/lib/sheet-problems-query';
 
 function mapCommunityStats(rawStats: any, currentUserId: string) {
   const totalSolversCount = Number(rawStats?.total_solvers || 0);
@@ -279,14 +282,32 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
     );
   }
 
-  // 2. Fetch linked problems + supplemental roadmap levels + user enrollment + community stats in parallel
+  // 2. Fetch ONLY the first 20 lean problems + roadmap levels + enrollment + community stats + user solved breakdown in parallel
+  const metaTotal =
+    typeof (sheet.metadata as any)?.total_count === 'number'
+      ? (sheet.metadata as any).total_count
+      : null;
+
   const [
-    curriculum,
+    initialProblemsPage,
+    { data: roadmapLevels },
     { data: enrollment },
     { enrollmentsData, enrollmentsCount, statsRaw },
     sheetReviewsData,
+    { data: userAcceptedSubs },
   ] = await Promise.all([
-    getCachedAuthenticatedSheetCurriculum(sheet.id, 'DSA'),
+    fetchSheetProblemsPage({
+      supabase,
+      sheetId: sheet.id,
+      userId: user.id,
+      knownTotalCount: metaTotal,
+      filters: { page: 1, limit: DEFAULT_PROBLEMS_PAGE_SIZE, includeCount: true },
+    }),
+    supabase
+      .from('coding_sheet_roadmap_levels')
+      .select('id, level_number, title, subtitle, description, target_problem_count, is_unlocked, theory_modules, revision_data, meta')
+      .eq('sheet_id', sheet.id)
+      .order('level_number', { ascending: true }),
     supabase
       .from('coding_sheet_enrollments')
       .select('id')
@@ -295,14 +316,48 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
       .maybeSingle(),
     getCachedSheetCommunityData(sheet.id, 'DSA', canEditSheet),
     getSheetReviewsData(sheet.id, user.id),
+    supabase
+      .from('coding_submissions')
+      .select('problem_id')
+      .eq('student_id', user.id)
+      .eq('status', 'ACCEPTED')
+      .limit(500),
   ]);
 
-  const problems = curriculum.problems || [];
-  const roadmapLevels = curriculum.roadmapLevels || [];
-
-  const solvedStatusMap = await getSolvedStatusMap(supabase, user.id, problems);
-  const solvedProblemIds = Object.keys(solvedStatusMap).filter(id => solvedStatusMap[id].isSolved);
+  const problems = initialProblemsPage.items as any[];
+  const solvedStatusMap = initialProblemsPage.solved_status_map;
+  const pageSolvedIds = Object.keys(solvedStatusMap).filter((pid) => solvedStatusMap[pid].isSolved);
   const isEnrolled = Boolean(enrollment);
+
+  // Compute exact overall & per-level solved counts strictly from the user's accepted submissions
+  // (never scans all 50,000 sheet problems!)
+  const userAcceptedIds = Array.from(
+    new Set((userAcceptedSubs || []).map((s: any) => String(s.problem_id)).filter(Boolean))
+  );
+  const levelSolvedCounts: Record<number, number> = {};
+  let overallUserSolvedIds: string[] = [...pageSolvedIds];
+
+  if (userAcceptedIds.length > 0) {
+    const { data: solvedInSheet } = await supabase
+      .from('coding_sheet_problems')
+      .select('problem_id, coding_problems!inner(external_problem_id, tags)')
+      .eq('sheet_id', sheet.id)
+      .in('problem_id', userAcceptedIds.slice(0, 300));
+
+    const solvedSet = new Set<string>(pageSolvedIds);
+    for (const row of (solvedInSheet || []) as any[]) {
+      solvedSet.add(String(row.problem_id));
+      const cp = row.coding_problems;
+      const lvlTag = (cp?.tags || []).find((t: string) => /^Level\s+\d+$/i.test(t));
+      const lvlNum = lvlTag
+        ? Number(String(lvlTag).replace(/\D+/g, ''))
+        : Number((String(cp?.external_problem_id || '').match(/^L(\d+)-/i) || [])[1]);
+      if (lvlNum > 0) {
+        levelSolvedCounts[lvlNum] = (levelSolvedCounts[lvlNum] || 0) + 1;
+      }
+    }
+    overallUserSolvedIds = Array.from(solvedSet);
+  }
 
   const enrolledStudents = (enrollmentsData || []).map((e: any) => ({
     id: e.profiles?.id || e.user_id,
@@ -314,8 +369,8 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
 
   let { totalSolversCount: uniqueSolversCount, totalSolvedSum, leaderboardList: solversLeaderboard } = mapCommunityStats(statsRaw, user.id);
 
-  // Merge current user's external solved count into leaderboard
-  const currentUserSolvedCount = solvedProblemIds.length;
+  // Merge current user's solved count into leaderboard
+  const currentUserSolvedCount = overallUserSolvedIds.length;
   const existingEntry = solversLeaderboard.find((s: any) => s.id === user.id);
   if (existingEntry) {
     if (currentUserSolvedCount > existingEntry.solvedCount) {
@@ -349,7 +404,7 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
     <Suspense fallback={<div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading Sheet Details…</div>}>
       <SheetDetailClient
         sheet={{ ...sheet, problems }}
-        solvedProblemIds={solvedProblemIds}
+        solvedProblemIds={overallUserSolvedIds}
         solvedStatusMap={solvedStatusMap}
         isInstructor={canEditSheet}
         currentUser={user}
@@ -363,6 +418,9 @@ export default async function SheetDetailPage({ params }: { params: Promise<{ id
         isEnrolled={isEnrolled}
         reviewsData={sheetReviewsData}
         roadmapLevels={(roadmapLevels || []) as any}
+        initialProblemsPage={initialProblemsPage as any}
+        initialTotalCount={initialProblemsPage.total_count ?? problems.length}
+        initialLevelSolvedCounts={levelSolvedCounts}
       />
     </Suspense>
   );

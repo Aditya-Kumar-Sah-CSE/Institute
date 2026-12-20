@@ -1,13 +1,20 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo, useRef } from 'react';
 import Link from 'next/link';
-import { 
-  Trophy, ArrowLeft, BookOpen, CheckCircle2, Circle, 
+import {
+  Trophy, ArrowLeft, BookOpen, CheckCircle2, Circle,
   ExternalLink, Code2, ArrowRight, Award, Play, Pencil, Users,
   Lock, Shield, Globe, KeyRound, AlertCircle, Video, FileText, Share2, Check, BarChart2, Search, Image,
-  RefreshCw, RotateCcw, Eye, Copy, ChevronLeft, ChevronRight, Star, Edit3
+  RefreshCw, RotateCcw, Eye, Copy, ChevronLeft, ChevronRight, Star, Edit3, X
 } from 'lucide-react';
+import {
+  useSheetProblemsQuery,
+  useDebouncedValue,
+  fetchProblemSolutionCached,
+  invalidateSheetSolutionCache,
+  type SheetCatalogueResponse,
+} from '../hooks/useSheetProblemsQuery';
 import Card from '@/components/ui/Card';
 import { useRouter } from 'next/navigation';
 import CreateSheetWizard from './CreateSheetWizard';
@@ -38,6 +45,7 @@ type Problem = {
   tags?: string[];
   order_index: number;
   youtube_url?: string | null;
+  has_text_solution?: boolean;
   text_solution?: string | null;
   metadata?: Record<string, any> | null;
 };
@@ -79,6 +87,9 @@ export default function SheetDetailClient({
   isEnrolled: initialIsEnrolled = false,
   reviewsData,
   roadmapLevels = [],
+  initialProblemsPage,
+  initialTotalCount,
+  initialLevelSolvedCounts,
 }: {
   sheet: Sheet;
   solvedProblemIds: string[];
@@ -95,6 +106,9 @@ export default function SheetDetailClient({
   isEnrolled?: boolean;
   reviewsData?: any;
   roadmapLevels?: RoadmapLevel[];
+  initialProblemsPage?: SheetCatalogueResponse;
+  initialTotalCount?: number;
+  initialLevelSolvedCounts?: Record<number, number>;
 }) {
   const router = useRouter();
   const [showRoadmapTheoryModal, setShowRoadmapTheoryModal] = useState(false);
@@ -130,9 +144,15 @@ export default function SheetDetailClient({
   const [showReviewsModal, setShowReviewsModal] = useState(false);
   const [isHeaderCollapsed, setIsHeaderCollapsed] = useState(false);
 
-  // 10 problems per page pagination
+  // 20 problems per page pagination + server-side search/filter state
   const [currentProblemPage, setCurrentProblemPage] = useState(1);
-  const PROBLEMS_PER_PAGE = 10;
+  const PROBLEMS_PER_PAGE = 20;
+  const serverPaginated = Boolean(initialProblemsPage);
+  const [problemSearch, setProblemSearch] = useState('');
+  const debouncedProblemSearch = useDebouncedValue(problemSearch, 350);
+  const [difficultyFilter, setDifficultyFilter] = useState<'ALL' | 'EASY' | 'MEDIUM' | 'HARD'>('ALL');
+  const [statusFilter, setStatusFilter] = useState<'all' | 'solved' | 'unsolved'>('all');
+  const problemsSectionRef = useRef<HTMLElement | null>(null);
 
   const filteredSolvers = solversLeaderboard.filter(s =>
     s.name.toLowerCase().includes(solverSearch.toLowerCase())
@@ -157,7 +177,7 @@ export default function SheetDetailClient({
       solved: solvedProblemIds.includes(p.id)
     }));
 
-    const totalProbs = sheet.problems?.length || 0;
+    const totalProbs = initialTotalCount ?? sheet.problems?.length ?? 0;
     const solvedProbs = solvedProblemIds.length;
     const pct = totalProbs > 0 ? Math.round((solvedProbs / totalProbs) * 100) : 0;
 
@@ -181,7 +201,7 @@ export default function SheetDetailClient({
       },
       availableActions: ['open_problem', 'search_youtube', 'filter_problems']
     });
-  }, [sheet, solvedProblemIds, setLiveContext]);
+  }, [sheet, solvedProblemIds, initialTotalCount, setLiveContext]);
 
   const handleCopyShareLink = async () => {
     const shareUrl = `${window.location.origin}/share/sheet/${sheet.slug || sheet.id}`;
@@ -210,6 +230,7 @@ export default function SheetDetailClient({
   // Modals for YT Video and Text Solution
   const [activeVideoProblem, setActiveVideoProblem] = useState<Problem | null>(null);
   const [activeSolutionProblem, setActiveSolutionProblem] = useState<Problem | null>(null);
+  const [loadingSolution, setLoadingSolution] = useState(false);
   const [editProblem, setEditProblem] = useState<Problem | null>(null);
 
   // Last Solution Modal State
@@ -300,8 +321,10 @@ export default function SheetDetailClient({
   }, []);
 
   const problems = sheet.problems || [];
-  const totalProblems = problems.length;
-  const solvedProblems = problems.filter(p => solvedProblemIds.includes(p.id)).length;
+  const totalProblems = initialTotalCount ?? problems.length;
+  const solvedProblems = serverPaginated
+    ? solvedProblemIds.length
+    : problems.filter(p => solvedProblemIds.includes(p.id)).length;
   const progressPct = totalProblems > 0 ? Math.round((solvedProblems / totalProblems) * 100) : 0;
   const isCompleted = progressPct === 100 && totalProblems > 0;
 
@@ -323,6 +346,64 @@ export default function SheetDetailClient({
   const canEdit = isInstructor || isCreator;
   // Instructors/admins and creators bypass enrollment gate
   const hasAccess = canEdit || isEnrolled || enrollmentAccess === 'public';
+
+  const queryParams = useMemo(
+    () => ({
+      page: currentProblemPage,
+      limit: PROBLEMS_PER_PAGE,
+      q: debouncedProblemSearch,
+      difficulty: difficultyFilter === 'ALL' ? '' : difficultyFilter,
+      topic: selectedTopicFilter === 'ALL' ? '' : selectedTopicFilter,
+      level: selectedLevelFilter,
+      status: statusFilter,
+    }),
+    [currentProblemPage, debouncedProblemSearch, difficultyFilter, selectedTopicFilter, selectedLevelFilter, statusFilter]
+  );
+
+  const {
+    data: serverPageData,
+    isLoading: isLoadingPage,
+    isFetching: isFetchingPage,
+    error: pageFetchError,
+    prefetch: prefetchProblemsPage,
+    refetch: refetchProblemsPage,
+    patchLocalProblem,
+  } = useSheetProblemsQuery({
+    sheetId: sheet.id,
+    params: queryParams,
+    initialData: initialProblemsPage,
+    enabled: serverPaginated && hasAccess,
+  });
+
+  // Reset to page 1 when search changes
+  const prevSearchRef = useRef(debouncedProblemSearch);
+  useEffect(() => {
+    if (prevSearchRef.current !== debouncedProblemSearch) {
+      prevSearchRef.current = debouncedProblemSearch;
+      setCurrentProblemPage(1);
+    }
+  }, [debouncedProblemSearch]);
+
+  // Prefetch next page in background after current page finishes loading
+  useEffect(() => {
+    if (!serverPaginated || !hasAccess || !serverPageData?.has_next_page) return;
+    const t = setTimeout(() => {
+      prefetchProblemsPage({
+        ...queryParams,
+        page: currentProblemPage + 1,
+        cursor: null,
+      });
+    }, 180);
+    return () => clearTimeout(t);
+  }, [serverPaginated, hasAccess, serverPageData?.has_next_page, queryParams, currentProblemPage, prefetchProblemsPage]);
+
+  const effectiveSolvedMap: SolvedStatusMap = useMemo(
+    () => ({
+      ...solvedStatusMap,
+      ...(serverPageData?.solved_status_map || {}),
+    }),
+    [solvedStatusMap, serverPageData?.solved_status_map]
+  );
 
   useEffect(() => {
     if (!canEdit || typeof window === 'undefined') return;
@@ -346,22 +427,49 @@ export default function SheetDetailClient({
     setActiveVideoProblem(problem);
   };
 
-  const handleReadSolution = (problem: Problem) => {
+  const handleReadSolution = async (problem: Problem) => {
     setActiveSolutionProblem(problem);
+    if (!problem.text_solution && (problem.has_text_solution || serverPaginated)) {
+      setLoadingSolution(true);
+      try {
+        const detail = await fetchProblemSolutionCached(sheet.id, problem.id);
+        setActiveSolutionProblem((prev) =>
+          prev && prev.id === problem.id
+            ? { ...prev, text_solution: detail.text_solution, youtube_url: detail.youtube_url ?? prev.youtube_url }
+            : prev
+        );
+      } catch {
+        // Modal gracefully shows fallback message
+      } finally {
+        setLoadingSolution(false);
+      }
+    }
   };
 
-  const handleEditSolution = (problem: Problem) => {
+  const handleEditSolution = async (problem: Problem) => {
     setEditProblem(problem);
     setEditProblemTitle(problem.title || '');
     setEditProblemDifficulty(problem.difficulty || 'Medium');
     setEditYoutubeUrl(problem.youtube_url || '');
     setEditSolutionText(problem.text_solution || '');
+    if (!problem.text_solution && (problem.has_text_solution || serverPaginated)) {
+      try {
+        const detail = await fetchProblemSolutionCached(sheet.id, problem.id);
+        setEditYoutubeUrl((prev) => prev || detail.youtube_url || '');
+        setEditSolutionText(detail.text_solution || '');
+      } catch {
+        // Keep current fields editable
+      }
+    }
   };
 
   const handleSaveProblemSolution = async () => {
     if (!editProblem) return;
     setSavingSolution(true);
     try {
+      const nextTitle = editProblemTitle.trim() || editProblem.title;
+      const nextYoutube = editYoutubeUrl.trim();
+      const nextSol = editSolutionText.trim();
       const res = await fetch(`/api/coding/sheets/${sheet.id}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -369,10 +477,10 @@ export default function SheetDetailClient({
           editTarget: 'dsa_problem',
           questionData: {
             id: editProblem.id,
-            title: editProblemTitle.trim() || editProblem.title,
+            title: nextTitle,
             difficulty: editProblemDifficulty,
-            youtube_url: editYoutubeUrl.trim(),
-            text_solution: editSolutionText.trim(),
+            youtube_url: nextYoutube,
+            text_solution: nextSol,
           },
         }),
       });
@@ -380,6 +488,13 @@ export default function SheetDetailClient({
       if (!res.ok || !json.success) {
         alert(json.error?.message || 'Failed to save problem.');
       } else {
+        invalidateSheetSolutionCache(sheet.id, editProblem.id);
+        patchLocalProblem(editProblem.id, {
+          title: nextTitle,
+          difficulty: editProblemDifficulty,
+          youtube_url: nextYoutube || null,
+          has_text_solution: Boolean(nextSol),
+        });
         setEditProblem(null);
         router.refresh();
       }
@@ -1007,26 +1122,61 @@ export default function SheetDetailClient({
 
       {/* Problems Checklist — only shown when user has access */}
       {hasAccess && (() => {
-        const filteredProblems = problems.filter((p) => {
-          if (selectedLevelFilter !== 'ALL' && getProblemLevelNumber(p) !== selectedLevelFilter) {
-            return false;
-          }
-          if (selectedTopicFilter !== 'ALL') {
-            const topicMatch = (p.tags || []).some((t) =>
-              t.toLowerCase().includes(selectedTopicFilter.toLowerCase())
-            );
-            if (!topicMatch) return false;
-          }
-          return true;
-        });
+        const localFilteredProblems = serverPaginated
+          ? []
+          : problems.filter((p) => {
+              if (selectedLevelFilter !== 'ALL' && getProblemLevelNumber(p) !== selectedLevelFilter) {
+                return false;
+              }
+              if (selectedTopicFilter !== 'ALL') {
+                const topicMatch = (p.tags || []).some((t) =>
+                  t.toLowerCase().includes(selectedTopicFilter.toLowerCase())
+                );
+                if (!topicMatch) return false;
+              }
+              if (difficultyFilter !== 'ALL' && String(p.difficulty || '').toUpperCase() !== difficultyFilter) {
+                return false;
+              }
+              if (debouncedProblemSearch.trim()) {
+                const q = debouncedProblemSearch.trim().toLowerCase();
+                if (!p.title.toLowerCase().includes(q) && !String(p.external_problem_id || '').toLowerCase().includes(q)) {
+                  return false;
+                }
+              }
+              if (statusFilter !== 'all') {
+                const solved = (effectiveSolvedMap[p.id]?.isSolved) ?? solvedProblemIds.includes(p.id);
+                if (statusFilter === 'solved' && !solved) return false;
+                if (statusFilter === 'unsolved' && solved) return false;
+              }
+              return true;
+            });
 
-        const totalProblemPages = Math.max(1, Math.ceil(filteredProblems.length / PROBLEMS_PER_PAGE));
+        const totalFilteredCount = serverPaginated
+          ? (serverPageData?.total_count ?? totalProblems)
+          : localFilteredProblems.length;
+        const totalProblemPages = Math.max(1, Math.ceil(totalFilteredCount / PROBLEMS_PER_PAGE));
         const safePage = Math.min(currentProblemPage, totalProblemPages);
         const startProblemIdx = (safePage - 1) * PROBLEMS_PER_PAGE;
-        const pagedProblems = filteredProblems.slice(startProblemIdx, startProblemIdx + PROBLEMS_PER_PAGE);
+        const pagedProblems: Problem[] = serverPaginated
+          ? ((serverPageData?.items || []) as Problem[])
+          : localFilteredProblems.slice(startProblemIdx, startProblemIdx + PROBLEMS_PER_PAGE);
+        const hasNextPage = serverPaginated
+          ? Boolean(serverPageData?.has_next_page)
+          : safePage < totalProblemPages;
+
+        const goToPage = (nextPage: number) => {
+          const clamped = Math.max(1, Math.min(nextPage, totalProblemPages));
+          setCurrentProblemPage(clamped);
+          if (problemsSectionRef.current) {
+            const top = problemsSectionRef.current.getBoundingClientRect().top;
+            if (top < 0) {
+              problemsSectionRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }
+          }
+        };
 
         return (
-          <section className="arena-problems-section" style={{ marginTop: '8px' }}>
+          <section ref={problemsSectionRef} className="arena-problems-section" style={{ marginTop: '8px' }}>
             {roadmapLevels.length > 0 && (
               <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px', marginBottom: '14px', padding: '12px 14px', borderRadius: '10px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--glass-border)' }}>
                 <button
@@ -1047,11 +1197,17 @@ export default function SheetDetailClient({
                     color: selectedLevelFilter === 'ALL' ? 'var(--primary)' : 'var(--muted-foreground)',
                   }}
                 >
-                  All Active ({problems.length})
+                  All Active ({totalProblems})
                 </button>
                 {roadmapLevels.map((lvl) => {
-                  const lvlProbs = problems.filter((p) => getProblemLevelNumber(p) === lvl.level_number);
-                  const lvlSolved = lvlProbs.filter((p) => (solvedStatusMap[p.id]?.isSolved) ?? solvedProblemIds.includes(p.id)).length;
+                  const lvlCount = serverPaginated
+                    ? lvl.target_problem_count
+                    : problems.filter((p) => getProblemLevelNumber(p) === lvl.level_number).length || lvl.target_problem_count;
+                  const lvlSolved = serverPaginated
+                    ? (initialLevelSolvedCounts?.[lvl.level_number] || 0)
+                    : problems
+                        .filter((p) => getProblemLevelNumber(p) === lvl.level_number)
+                        .filter((p) => (effectiveSolvedMap[p.id]?.isSolved) ?? solvedProblemIds.includes(p.id)).length;
                   const isActive = selectedLevelFilter === lvl.level_number;
                   return (
                     <button
@@ -1084,7 +1240,7 @@ export default function SheetDetailClient({
                       {!lvl.is_unlocked && <Lock size={11} />}
                       <span>L{lvl.level_number}: {lvl.title}</span>
                       <span style={{ fontSize: '10.5px', opacity: 0.8 }}>
-                        {lvl.is_unlocked ? `(${lvlSolved}/${lvlProbs.length || lvl.target_problem_count})` : '(Soon)'}
+                        {lvl.is_unlocked ? `(${lvlSolved}/${lvlCount})` : '(Soon)'}
                       </span>
                     </button>
                   );
@@ -1114,8 +1270,111 @@ export default function SheetDetailClient({
               </div>
             )}
 
-            <h3 className="split-sect-title" style={{ fontSize: 'var(--text-md)', fontWeight: 800, marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <span>Problems List ({filteredProblems.length})</span>
+            {/* Server-side debounced search & filter bar */}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px', alignItems: 'center', marginBottom: '14px' }}>
+              <div style={{ position: 'relative', flex: '1 1 220px', minWidth: 0 }}>
+                <Search size={14} style={{ position: 'absolute', left: '10px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)', pointerEvents: 'none' }} />
+                <input
+                  type="text"
+                  value={problemSearch}
+                  onChange={(e) => setProblemSearch(e.target.value)}
+                  placeholder="Search problems by title or ID (e.g. L3-001)..."
+                  aria-label="Search problems"
+                  style={{
+                    width: '100%',
+                    height: '36px',
+                    padding: problemSearch ? '0 30px 0 32px' : '0 12px 0 32px',
+                    borderRadius: '8px',
+                    background: 'var(--secondary)',
+                    border: '1px solid var(--border)',
+                    color: 'var(--foreground)',
+                    fontSize: '12.5px',
+                    outline: 'none',
+                  }}
+                />
+                {problemSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setProblemSearch('')}
+                    aria-label="Clear search"
+                    style={{
+                      position: 'absolute',
+                      right: '8px',
+                      top: '50%',
+                      transform: 'translateY(-50%)',
+                      background: 'transparent',
+                      border: 'none',
+                      color: 'var(--text-muted)',
+                      cursor: 'pointer',
+                      padding: 0,
+                      display: 'grid',
+                      placeItems: 'center',
+                    }}
+                  >
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+
+              <select
+                value={difficultyFilter}
+                onChange={(e) => {
+                  setDifficultyFilter(e.target.value as 'ALL' | 'EASY' | 'MEDIUM' | 'HARD');
+                  setCurrentProblemPage(1);
+                }}
+                aria-label="Filter by difficulty"
+                style={{
+                  height: '36px',
+                  padding: '0 10px',
+                  borderRadius: '8px',
+                  background: 'var(--secondary)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--foreground)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <option value="ALL">All Difficulties</option>
+                <option value="EASY">Easy</option>
+                <option value="MEDIUM">Medium</option>
+                <option value="HARD">Hard</option>
+              </select>
+
+              <select
+                value={statusFilter}
+                onChange={(e) => {
+                  setStatusFilter(e.target.value as 'all' | 'solved' | 'unsolved');
+                  setCurrentProblemPage(1);
+                }}
+                aria-label="Filter by completion status"
+                style={{
+                  height: '36px',
+                  padding: '0 10px',
+                  borderRadius: '8px',
+                  background: 'var(--secondary)',
+                  border: '1px solid var(--border)',
+                  color: 'var(--foreground)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: 'pointer',
+                }}
+              >
+                <option value="all">All Status</option>
+                <option value="solved">Solved</option>
+                <option value="unsolved">Unsolved</option>
+              </select>
+            </div>
+
+            <h3 className="split-sect-title" style={{ fontSize: 'var(--text-md)', fontWeight: 800, marginBottom: '16px', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <span>
+                Problems List ({totalFilteredCount})
+                {isFetchingPage && !isLoadingPage && (
+                  <span style={{ marginLeft: '8px', fontSize: '11px', color: 'var(--primary)', fontWeight: 600 }}>
+                    Updating…
+                  </span>
+                )}
+              </span>
               {totalProblemPages > 1 && (
                 <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-muted)' }}>
                   Page {safePage} of {totalProblemPages}
@@ -1123,10 +1382,36 @@ export default function SheetDetailClient({
               )}
             </h3>
 
-            <div className="practice-rows-list">
+            {pageFetchError && (
+              <div style={{ padding: '12px 14px', marginBottom: '12px', borderRadius: '8px', border: '1px solid rgba(239,68,68,0.35)', background: 'rgba(239,68,68,0.08)', display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                <span style={{ fontSize: '12.5px', color: '#f87171' }}>Could not load problems: {pageFetchError}</span>
+                <button
+                  type="button"
+                  onClick={refetchProblemsPage}
+                  style={{ padding: '5px 12px', borderRadius: '6px', background: 'var(--primary)', color: 'var(--primary-foreground)', border: 'none', fontSize: '12px', fontWeight: 700, cursor: 'pointer' }}
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+
+            <div className="practice-rows-list" style={{ opacity: isFetchingPage && !isLoadingPage ? 0.7 : 1, transition: 'opacity 150ms ease' }}>
+              {isLoadingPage && pagedProblems.length === 0 ? (
+                Array.from({ length: 6 }).map((_, sIdx) => (
+                  <div
+                    key={`skel-${sIdx}`}
+                    className="problem-row-item"
+                    style={{ minHeight: '72px', background: 'rgba(255,255,255,0.025)', border: '1px solid var(--border)', borderRadius: '10px', opacity: 0.7 }}
+                  />
+                ))
+              ) : pagedProblems.length === 0 ? (
+                <div style={{ padding: '28px 16px', textAlign: 'center', color: 'var(--text-muted)', borderRadius: '10px', border: '1px solid var(--border)', background: 'rgba(255,255,255,0.02)' }}>
+                  No problems match your current filters.
+                </div>
+              ) : null}
               {pagedProblems.map((problem) => {
                 const overallIndex = problem.order_index >= 0 ? problem.order_index + 1 : 1;
-                const status = solvedStatusMap[problem.id];
+                const status = effectiveSolvedMap[problem.id];
                 const isSolved = status ? status.isSolved : solvedProblemIds.includes(problem.id);
                 const sources = status?.sources || (isSolved ? ['ARENA'] : []);
 
@@ -1252,8 +1537,8 @@ export default function SheetDetailClient({
                           </button>
                         )}
 
-                        {/* Text Solution button if present */}
-                        {problem.text_solution && (
+                        {/* Text Solution button if present (lazy-loaded on click) */}
+                        {(problem.has_text_solution ?? Boolean(problem.text_solution)) && (
                           <button
                             type="button"
                             onClick={() => handleReadSolution(problem)}
@@ -1354,13 +1639,13 @@ export default function SheetDetailClient({
               return (
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginTop: '16px', padding: '12px 16px', background: 'rgba(20, 20, 25, 0.4)', borderRadius: '12px', border: '1px solid var(--glass-border)', maxWidth: '100%' }}>
                   <div style={{ fontSize: '12px', color: 'var(--text-muted)', fontWeight: 600 }}>
-                    Showing <strong style={{ color: 'var(--text-main)' }}>{startProblemIdx + 1}–{Math.min(startProblemIdx + PROBLEMS_PER_PAGE, filteredProblems.length)}</strong> of <strong style={{ color: 'var(--neon-cyan)' }}>{filteredProblems.length}</strong> problems
+                    Showing <strong style={{ color: 'var(--text-main)' }}>{totalFilteredCount === 0 ? 0 : startProblemIdx + 1}–{Math.min(startProblemIdx + pagedProblems.length, totalFilteredCount)}</strong> of <strong style={{ color: 'var(--neon-cyan)' }}>{totalFilteredCount}</strong> problems
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', maxWidth: '100%', overflowX: 'auto' }}>
                     <button
                       type="button"
-                      onClick={() => setCurrentProblemPage(prev => Math.max(prev - 1, 1))}
+                      onClick={() => goToPage(safePage - 1)}
                       disabled={safePage === 1}
                       style={{
                         display: 'inline-flex',
@@ -1394,7 +1679,12 @@ export default function SheetDetailClient({
                         <button
                           key={pNum}
                           type="button"
-                          onClick={() => setCurrentProblemPage(pNum)}
+                          onClick={() => goToPage(pNum)}
+                          onMouseEnter={() => {
+                            if (serverPaginated && pNum !== safePage) {
+                              prefetchProblemsPage({ ...queryParams, page: pNum, cursor: null });
+                            }
+                          }}
                           style={{
                             minWidth: '32px',
                             height: '32px',
@@ -1415,21 +1705,26 @@ export default function SheetDetailClient({
 
                     <button
                       type="button"
-                      onClick={() => setCurrentProblemPage(prev => Math.min(prev + 1, totalProblemPages))}
-                      disabled={safePage === totalProblemPages}
+                      onClick={() => goToPage(safePage + 1)}
+                      onMouseEnter={() => {
+                        if (serverPaginated && hasNextPage) {
+                          prefetchProblemsPage({ ...queryParams, page: safePage + 1, cursor: null });
+                        }
+                      }}
+                      disabled={!hasNextPage}
                       style={{
                         display: 'inline-flex',
                         alignItems: 'center',
                         gap: '4px',
                         padding: '6px 12px',
                         borderRadius: '8px',
-                        background: safePage === totalProblemPages ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.06)',
+                        background: !hasNextPage ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.06)',
                         border: '1px solid var(--glass-border)',
-                        color: safePage === totalProblemPages ? 'var(--text-muted)' : 'var(--text-main)',
+                        color: !hasNextPage ? 'var(--text-muted)' : 'var(--text-main)',
                         fontSize: '12px',
                         fontWeight: 700,
-                        cursor: safePage === totalProblemPages ? 'not-allowed' : 'pointer',
-                        opacity: safePage === totalProblemPages ? 0.5 : 1,
+                        cursor: !hasNextPage ? 'not-allowed' : 'pointer',
+                        opacity: !hasNextPage ? 0.5 : 1,
                       }}
                     >
                       Next <ChevronRight size={14} />
@@ -1524,7 +1819,11 @@ export default function SheetDetailClient({
         size="lg"
       >
         <div style={{ maxHeight: 'calc(80vh - 120px)', overflowY: 'auto', paddingRight: '8px' }}>
-          {activeSolutionProblem?.text_solution ? (
+          {loadingSolution ? (
+            <p style={{ color: 'var(--text-muted)', textAlign: 'center', padding: '24px 0' }}>
+              Loading solution…
+            </p>
+          ) : activeSolutionProblem?.text_solution ? (
             <MarkdownRenderer content={activeSolutionProblem.text_solution} />
           ) : (
             <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center', padding: '20px 0' }}>
