@@ -2,8 +2,9 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import dynamic from 'next/dynamic';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, Trophy, Search, Brain, BookOpen, PlayCircle, Check, Copy, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Trophy, Search, Brain, BookOpen, PlayCircle, Check, Copy, ExternalLink, Download } from 'lucide-react';
 import { useSmartAgentLauncher } from '@/features/analytics/context/SmartAgentShellContext';
 import SpotifyConnect from './SpotifyConnect';
 import FocusTimer from './FocusTimer';
@@ -11,6 +12,8 @@ import UserAvatar from '@/components/shared/UserAvatar';
 import type { ProblemData } from './ProblemStatementRenderer';
 import { generateChatGPTPrompt } from './ProblemStatementRenderer';
 import Modal from '@/components/ui/Modal';
+
+const ImportProblemModal = dynamic(() => import('./ImportProblemModal'), { ssr: false });
 
 interface PracticeArenaHeaderProps {
   problem: ProblemData;
@@ -28,6 +31,7 @@ export default function PracticeArenaHeader({
   const router = useRouter();
   const smartAgentSession = useSmartAgentLauncher();
   const [isGptModalOpen, setIsGptModalOpen] = useState(false);
+  const [isImportOpen, setIsImportOpen] = useState(false);
   const [promptText, setPromptText] = useState('');
   const [copied, setCopied] = useState(false);
 
@@ -142,6 +146,17 @@ export default function PracticeArenaHeader({
             <span>Ask Debuggerzz AI</span>
           </button>
 
+          {/* Import Next Problem Button */}
+          <button
+            type="button"
+            onClick={() => setIsImportOpen(true)}
+            className="header-action-btn btn-ask-chatgpt"
+            title="Import another problem from Codeforces, LeetCode, CodeChef, or GFG"
+          >
+            <Download size={13} style={{ color: 'var(--primary)' }} />
+            <span>Import Next</span>
+          </button>
+
           {/* Text Solution button if available */}
           {problem.text_solution && (
             <button
@@ -240,6 +255,13 @@ export default function PracticeArenaHeader({
           </div>
         </div>
       </Modal>
+
+      {isImportOpen && (
+        <ImportProblemModal
+          isOpen={isImportOpen}
+          onClose={() => setIsImportOpen(false)}
+        />
+      )}
     </>
   );
 }
