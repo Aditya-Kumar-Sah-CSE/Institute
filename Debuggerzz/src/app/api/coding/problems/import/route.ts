@@ -48,6 +48,51 @@ export async function POST(request: Request) {
 
     // User requirement: Do NOT save imported problems into Supabase! Store in client device storage instead.
     if (!persist) {
+      // Read-only DB cache check first so already-stored full statements (e.g. archived CF problems) are reused immediately
+      const { data: existingCached } = await supabase
+        .from('coding_problems')
+        .select('id, title, slug, description, difficulty, tags, constraints, input_format, output_format, explanation, source_type, external_platform, external_problem_id, external_url, time_limit_ms, memory_limit_mb, supported_languages, signature, starter_code, examples, hints, follow_up, is_premium, metadata')
+        .eq('external_platform', externalPlatform)
+        .eq('external_problem_id', externalProblemId)
+        .maybeSingle();
+
+      const hasFullCachedStatement =
+        Boolean(existingCached?.description) &&
+        !String(existingCached?.description || '').includes('Solve Codeforces Problem') &&
+        !String(existingCached?.description || '').includes('Solve LeetCode Problem') &&
+        (existingCached?.metadata as any)?.statement_source !== 'official_api_only';
+
+      if (existingCached && hasFullCachedStatement) {
+        const { data: cachedSamples } = await supabase
+          .from('coding_problem_test_cases')
+          .select('id, input, expected_output, is_hidden, sample_name, order_index')
+          .eq('problem_id', existingCached.id)
+          .eq('is_hidden', false)
+          .order('order_index', { ascending: true });
+
+        return NextResponse.json({
+          success: true,
+          data: {
+            problem: {
+              ...existingCached,
+              statement: existingCached.description,
+              starterCode: existingCached.starter_code || {},
+              samples: (cachedSamples || []).map((ex: any, idx: number) => ({
+                input: ex.input,
+                expected_output: ex.expected_output,
+                output: ex.expected_output,
+                sample_name: ex.sample_name || `Sample #${idx + 1}`,
+                order_index: idx,
+              })),
+              isLocal: true,
+            },
+            testCases: cachedSamples || [],
+            isLocal: true,
+            isCached: true,
+          },
+        });
+      }
+
       let externalProblem;
       try {
         externalProblem = await fetchExternalProblem(input, platformHint);
@@ -133,6 +178,12 @@ export async function POST(request: Request) {
       .eq('external_problem_id', externalProblemId)
       .maybeSingle();
 
+    const hasValidCachedStatement =
+      Boolean(cachedProblem?.description) &&
+      !cachedProblem!.description.includes('Solve Codeforces Problem') &&
+      !cachedProblem!.description.includes('Solve LeetCode Problem') &&
+      (cachedProblem!.metadata as any)?.statement_source !== 'official_api_only';
+
     if (cachedProblem) {
       // Fetch sample test cases for cached problem
       const { data: samples } = await supabase
@@ -144,9 +195,7 @@ export async function POST(request: Request) {
 
       const isLc = cachedProblem.source_type === 'LEETCODE' || cachedProblem.external_platform === 'LEETCODE';
       const isIncomplete =
-        !cachedProblem.description ||
-        cachedProblem.description.includes('Solve Codeforces Problem') ||
-        cachedProblem.description.includes('Solve LeetCode Problem') ||
+        !hasValidCachedStatement ||
         (samples || []).length === 0 ||
         (isLc && (!cachedProblem.starter_code || Object.keys(cachedProblem.starter_code || {}).length === 0));
 
@@ -178,6 +227,29 @@ export async function POST(request: Request) {
         },
         { status: 502 }
       );
+    }
+
+    // Never overwrite a valid cached full statement with metadata-only official API fallback
+    if (
+      cachedProblem &&
+      hasValidCachedStatement &&
+      (externalProblem.metadata as any)?.statement_source === 'official_api_only'
+    ) {
+      const { data: samples } = await supabase
+        .from('coding_problem_test_cases')
+        .select('id, input, expected_output, is_hidden, sample_name, order_index')
+        .eq('problem_id', cachedProblem.id)
+        .eq('is_hidden', false)
+        .order('order_index', { ascending: true });
+
+      return NextResponse.json({
+        success: true,
+        data: {
+          problem: cachedProblem,
+          testCases: samples || [],
+          isCached: true,
+        },
+      });
     }
 
     // 4. Save/Upsert into Database

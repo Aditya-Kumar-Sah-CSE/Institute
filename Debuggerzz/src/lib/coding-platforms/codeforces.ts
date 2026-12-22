@@ -1,19 +1,172 @@
 import type { CodingPlatformAdapter, ExternalProblem, PlatformProblemIdentifier } from './types';
-import { execSync } from 'child_process';
 
-function cleanHtml(html: string): string {
-  if (!html) return '';
-  return html
-    .replace(/<script\b[^<]*(?:(?!<\/script>)<[^<]*)*<\/script>/gi, '')
-    .replace(/<style\b[^<]*(?:(?!<\/style>)<[^<]*)*<\/style>/gi, '')
-    .replace(/on\w+="[^"]*"/gi, '')
-    .replace(/on\w+='[^']*'/gi, '')
-    .replace(/href="javascript:[^"]*"/gi, 'href="#"')
-    .trim();
+export interface CodeforcesApiProblemMeta {
+  contestId: number;
+  index: string;
+  name: string;
+  rating?: number;
+  points?: number;
+  tags: string[];
+  contestName?: string;
+  contestPhase?: string;
+  source: 'problemset' | 'contest';
 }
 
-function stripTags(html: string): string {
-  return html.replace(/<[^>]*>/g, '').trim();
+const PROBLEMSET_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const STANDINGS_CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes for active/recent contests
+const g = globalThis as unknown as {
+  __cfProblemsetCache?: {
+    data: Map<string, CodeforcesApiProblemMeta>;
+    expiresAt: number;
+    inFlight?: Promise<Map<string, CodeforcesApiProblemMeta>>;
+  };
+  __cfContestCache?: Map<string, { data: Map<string, CodeforcesApiProblemMeta>; expiresAt: number }>;
+};
+if (!g.__cfContestCache) g.__cfContestCache = new Map();
+
+function escapeHtml(str: string): string {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+async function fetchJsonWithTimeout(url: string, timeoutMs = 10000): Promise<any> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    // Official Codeforces JSON API — never spoof browser headers or bypass anti-bot protections.
+    // Use cache: 'no-store' because problemset.problems (~2.3 MB) exceeds Next.js's 2 MB fetch cache limit.
+    const res = await fetch(url, {
+      cache: 'no-store',
+      headers: {
+        Accept: 'application/json',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
+      signal: controller.signal,
+    });
+    if (!res.ok) {
+      throw new Error(`Codeforces API returned HTTP ${res.status}.`);
+    }
+    return await res.json();
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function getProblemsetIndex(): Promise<Map<string, CodeforcesApiProblemMeta>> {
+  const now = Date.now();
+  const cached = g.__cfProblemsetCache;
+  if (cached && cached.data.size > 0 && now < cached.expiresAt) {
+    return cached.data;
+  }
+  if (cached?.inFlight) return cached.inFlight;
+
+  const pending = (async () => {
+    const json = await fetchJsonWithTimeout('https://codeforces.com/api/problemset.problems', 12000);
+    if (json?.status !== 'OK' || !Array.isArray(json?.result?.problems)) {
+      throw new Error(json?.comment || 'Codeforces problemset API unavailable.');
+    }
+    const map = new Map<string, CodeforcesApiProblemMeta>();
+    for (const p of json.result.problems) {
+      if (!p?.contestId || !p?.index) continue;
+      const key = `${p.contestId}${String(p.index).toUpperCase()}`;
+      map.set(key, {
+        contestId: Number(p.contestId),
+        index: String(p.index).toUpperCase(),
+        name: String(p.name || key),
+        rating: typeof p.rating === 'number' ? p.rating : undefined,
+        points: typeof p.points === 'number' ? p.points : undefined,
+        tags: Array.isArray(p.tags) ? p.tags : [],
+        source: 'problemset',
+      });
+    }
+    g.__cfProblemsetCache = { data: map, expiresAt: Date.now() + PROBLEMSET_CACHE_TTL_MS };
+    return map;
+  })();
+
+  g.__cfProblemsetCache = {
+    data: cached?.data || new Map(),
+    expiresAt: cached?.expiresAt || 0,
+    inFlight: pending,
+  };
+
+  try {
+    return await pending;
+  } catch (err) {
+    if (g.__cfProblemsetCache) g.__cfProblemsetCache.inFlight = undefined;
+    if (cached?.data && cached.data.size > 0) return cached.data;
+    throw err;
+  }
+}
+
+async function getContestProblemsIndex(contestId: string): Promise<Map<string, CodeforcesApiProblemMeta>> {
+  const now = Date.now();
+  const hit = g.__cfContestCache!.get(contestId);
+  if (hit && now < hit.expiresAt) return hit.data;
+
+  // Non-gym contest standings require an anonymous GET with NO extra parameters.
+  const json = await fetchJsonWithTimeout(
+    `https://codeforces.com/api/contest.standings?contestId=${encodeURIComponent(contestId)}`,
+    10000
+  );
+  if (json?.status !== 'OK' || !Array.isArray(json?.result?.problems)) {
+    return new Map();
+  }
+
+  const contestName = String(json.result.contest?.name || '').trim() || undefined;
+  const contestPhase = String(json.result.contest?.phase || '').trim() || undefined;
+  const map = new Map<string, CodeforcesApiProblemMeta>();
+  for (const p of json.result.problems) {
+    if (!p?.index) continue;
+    const idx = String(p.index).toUpperCase();
+    map.set(`${contestId}${idx}`, {
+      contestId: Number(p.contestId || contestId),
+      index: idx,
+      name: String(p.name || `${contestId}${idx}`),
+      rating: typeof p.rating === 'number' ? p.rating : undefined,
+      points: typeof p.points === 'number' ? p.points : undefined,
+      tags: Array.isArray(p.tags) ? p.tags : [],
+      contestName,
+      contestPhase,
+      source: 'contest',
+    });
+  }
+
+  if (g.__cfContestCache!.size > 60) {
+    const oldest = g.__cfContestCache!.keys().next().value;
+    if (oldest !== undefined) g.__cfContestCache!.delete(oldest);
+  }
+  g.__cfContestCache!.set(contestId, { data: map, expiresAt: now + STANDINGS_CACHE_TTL_MS });
+  return map;
+}
+
+export async function lookupCodeforcesProblemMeta(
+  contestId: string,
+  problemIndex: string
+): Promise<CodeforcesApiProblemMeta | null> {
+  const key = `${contestId}${problemIndex.toUpperCase()}`;
+
+  // 1. Check finished problemset archive via cached official API
+  try {
+    const index = await getProblemsetIndex();
+    const found = index.get(key);
+    if (found) return found;
+  } catch (err) {
+    console.warn('Codeforces problemset API lookup failed, trying contest.standings:', err);
+  }
+
+  // 2. Fallback to official contest.standings for active/recent contests (e.g. live Div. 3 rounds)
+  try {
+    const contestIndex = await getContestProblemsIndex(contestId);
+    const found = contestIndex.get(key);
+    if (found) return found;
+  } catch (err) {
+    console.warn(`Codeforces contest.standings lookup failed for contest ${contestId}:`, err);
+  }
+
+  return null;
 }
 
 export const codeforcesAdapter: CodingPlatformAdapter = {
@@ -26,7 +179,9 @@ export const codeforcesAdapter: CodingPlatformAdapter = {
     // Match URLs:
     // https://codeforces.com/problemset/problem/4/A
     // https://codeforces.com/contest/4/problem/A
-    const urlMatch = trimmed.match(/codeforces\.com\/(?:problemset\/problem|contest)\/(\d+)\/(?:problem\/)?([A-Za-z][A-Za-z0-9]*)/i);
+    const urlMatch = trimmed.match(
+      /codeforces\.com\/(?:problemset\/problem|contest)\/(\d+)\/(?:problem\/)?([A-Za-z][A-Za-z0-9]*)/i
+    );
     if (urlMatch) {
       return {
         platform: 'CODEFORCES',
@@ -56,180 +211,75 @@ export const codeforcesAdapter: CodingPlatformAdapter = {
       throw new Error('Invalid Codeforces identifier. Use format like 4A or problem URL.');
     }
 
-    const externalId = `${contestId}${problemIndex}`;
-    const officialUrl = `https://codeforces.com/problemset/problem/${contestId}/${problemIndex}`;
-    const contestUrl = `https://codeforces.com/contest/${contestId}/problem/${problemIndex}`;
+    const externalId = `${contestId}${problemIndex.toUpperCase()}`;
+    const meta = await lookupCodeforcesProblemMeta(contestId, problemIndex);
 
-    // 1. Fetch metadata from official API
-    let meta: { name?: string; rating?: number; tags?: string[] } = {};
-    try {
-      const apiController = new AbortController();
-      const apiTimeoutId = setTimeout(() => apiController.abort(), 8000);
-      const apiRes = await fetch('https://codeforces.com/api/problemset.problems', {
-        headers: { 'User-Agent': 'BCE-Code-Arena/1.0' },
-        next: { revalidate: 3600 },
-        signal: apiController.signal,
-      });
-      clearTimeout(apiTimeoutId);
-      if (apiRes.ok) {
-        const json = await apiRes.json();
-        if (json.status === 'OK' && json.result?.problems) {
-          const found = json.result.problems.find(
-            (p: any) => String(p.contestId) === String(contestId) && p.index.toUpperCase() === problemIndex.toUpperCase()
-          );
-          if (found) {
-            meta = {
-              name: found.name,
-              rating: found.rating,
-              tags: found.tags || [],
-            };
-          }
-        }
-      }
-    } catch (e) {
-      console.warn('Codeforces API metadata fetch failed, proceeding with HTML parser:', e);
+    if (!meta) {
+      throw new Error(
+        `Codeforces problem ${externalId} was not found via the official Codeforces API. Verify the contest ID and problem index (e.g. 4A, 1985B).`
+      );
     }
 
-    // 2. Fetch public problem HTML page for statement & samples with realistic browser headers
-    let htmlContent = '';
-    const browserHeaders = {
-      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-      'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8',
-      'Accept-Language': 'en-US,en;q=0.9',
-      'Referer': 'https://codeforces.com/problemset',
-    };
+    const isFinishedArchive = meta.source === 'problemset' || meta.contestPhase === 'FINISHED';
+    const officialUrl = isFinishedArchive
+      ? `https://codeforces.com/problemset/problem/${contestId}/${problemIndex.toUpperCase()}`
+      : `https://codeforces.com/contest/${contestId}/problem/${problemIndex.toUpperCase()}`;
 
-    try {
-      const curlCmd = process.platform === 'win32' ? 'curl.exe' : 'curl';
-      
-      const cmd = `${curlCmd} -s -g -L -m 8 -H "User-Agent: ${browserHeaders['User-Agent']}" -H "Accept: ${browserHeaders['Accept']}" -H "Accept-Language: ${browserHeaders['Accept-Language']}" -H "Referer: ${browserHeaders['Referer']}" "${officialUrl}"`;
-      try {
-        htmlContent = execSync(cmd, { encoding: 'utf8', timeout: 8000 });
-      } catch (err) {
-        console.warn('Official CF page curl error:', err);
-      }
-
-      // Check if blocked by Cloudflare (403 or empty or "Just a moment...")
-      if (!htmlContent || htmlContent.includes('Just a moment...') || htmlContent.includes('503 Service')) {
-        console.warn('CF official page blocked or unavailable, falling back to contest URL...');
-        const contestCmd = `${curlCmd} -s -g -L -m 8 -H "User-Agent: ${browserHeaders['User-Agent']}" -H "Accept: ${browserHeaders['Accept']}" -H "Accept-Language: ${browserHeaders['Accept-Language']}" -H "Referer: ${browserHeaders['Referer']}" "${contestUrl}"`;
-        try {
-          htmlContent = execSync(contestCmd, { encoding: 'utf8', timeout: 8000 });
-        } catch (err) {
-          console.warn('Contest CF page curl error:', err);
-        }
-      }
-    } catch (e) {
-      console.warn('Codeforces HTML page fetch failed:', e);
-    }
-
-    let statement = '';
-    let inputFormat = '';
-    let outputFormat = '';
-    let constraints = '';
-    let explanation = '';
-    const examples: { input: string; output: string }[] = [];
-
-    if (htmlContent) {
-      // Title if not found from API
-      if (!meta.name) {
-        const titleMatch = htmlContent.match(/<div class="title">\s*[A-Z0-9]+\.\s*([^<]+)<\/div>/i) ||
-                           htmlContent.match(/<div class="title">\s*([^<]+)<\/div>/i);
-        if (titleMatch) meta.name = titleMatch[1].trim();
-      }
-
-      // Time limit & memory limit constraints
-      const timeMatch = htmlContent.match(/<div class="time-limit">[\s\S]*?<div class="property-title">time limit per test<\/div>([\s\S]*?)<\/div>/i) ||
-                        htmlContent.match(/time limit per test<\/div>([^<]+)/i);
-      const memMatch = htmlContent.match(/<div class="memory-limit">[\s\S]*?<div class="property-title">memory limit per test<\/div>([\s\S]*?)<\/div>/i) ||
-                       htmlContent.match(/memory limit per test<\/div>([^<]+)/i);
-
-      const timeLimitStr = timeMatch ? timeMatch[1].replace(/<[^>]*>/g, '').trim() : '2.0 seconds';
-      const memLimitStr = memMatch ? memMatch[1].replace(/<[^>]*>/g, '').trim() : '256 megabytes';
-      constraints = `Time Limit: ${timeLimitStr}\nMemory Limit: ${memLimitStr}`;
-
-      // Problem Statement
-      const statementMatch = htmlContent.match(/<div class="header">[\s\S]*?<\/div>([\s\S]*?)<div class="input-specification">/i) ||
-                             htmlContent.match(/<div class="header">[\s\S]*?<\/div>([\s\S]*?)(?:<div class="input-specification">|<div class="sample-tests">|<div class="sample-test">)/i) ||
-                             htmlContent.match(/<div class="problem-statement">([\s\S]*?)(?:<div class="input-specification">|<div class="sample-tests">|<div class="sample-test">|$)/i);
-      if (statementMatch) {
-        let stmtHtml = statementMatch[1];
-        // Strip the entire header section if present to avoid duplicating limits
-        stmtHtml = stmtHtml.replace(/<div class="header">[\s\S]*?<\/div>\s*(?=<div>|<div class="legend">|<div class="input-specification">|<div class="sample-tests">|<div class="sample-test">|<p>)/i, '');
-        statement = cleanHtml(stmtHtml);
-      }
-
-      // Input & Output Format
-      const inputMatch = htmlContent.match(/<div class="input-specification">([\s\S]*?)<\/div>\s*<div class="output-specification">/i);
-      if (inputMatch) {
-        inputFormat = cleanHtml(inputMatch[1].replace(/<div class="section-title">[\s\S]*?<\/div>/i, ''));
-      }
-
-      const outputMatch = htmlContent.match(/<div class="output-specification">([\s\S]*?)<\/div>\s*(?:<div class="sample-tests">|<div class="sample-test">)/i) ||
-                          htmlContent.match(/<div class="output-specification">([\s\S]*?)<\/div>/i);
-      if (outputMatch) {
-        outputFormat = cleanHtml(outputMatch[1].replace(/<div class="section-title">[\s\S]*?<\/div>/i, ''));
-      }
-
-      // Sample Test Cases
-      const sampleRegex = /<div class="input">[\s\S]*?<pre>([\s\S]*?)<\/pre>[\s\S]*?<div class="output">[\s\S]*?<pre>([\s\S]*?)<\/pre>/gi;
-      let match;
-      while ((match = sampleRegex.exec(htmlContent)) !== null) {
-        const rawIn = match[1]
-          .replace(/<div class="test-example-line[^"]*">([\s\S]*?)<\/div>/gi, '$1\n')
-          .replace(/<br\s*\/?>/gi, '\n');
-        const rawOut = match[2]
-          .replace(/<div class="test-example-line[^"]*">([\s\S]*?)<\/div>/gi, '$1\n')
-          .replace(/<br\s*\/?>/gi, '\n');
-        const sampleIn = stripTags(rawIn);
-        const sampleOut = stripTags(rawOut);
-        if (sampleIn || sampleOut) {
-          examples.push({ input: sampleIn, output: sampleOut });
-        }
-      }
-
-      // Note / Explanation
-      const noteMatch = htmlContent.match(/<div class="note">([\s\S]*?)<\/div>\s*(?:<div class="author">|$)/i) ||
-                        htmlContent.match(/<div class="note">([\s\S]*?)<\/div>\s*$/i);
-      if (noteMatch) {
-        explanation = cleanHtml(noteMatch[1].replace(/<div class="section-title">[\s\S]*?<\/div>/i, ''));
-      }
-    }
-
-    const title = meta.name || `Codeforces Problem ${externalId}`;
-    if (!statement) {
-      statement = `<p>Solve Codeforces Problem <strong>${externalId} — ${title}</strong>.</p><p><a href="${officialUrl}" target="_blank" rel="noopener noreferrer">View original problem on Codeforces</a></p>`;
-    }
-
-    const rating = meta.rating || 800;
+    const rating = meta.rating;
     let difficulty: 'EASY' | 'MEDIUM' | 'HARD' = 'EASY';
-    if (rating >= 1900) difficulty = 'HARD';
-    else if (rating >= 1300) difficulty = 'MEDIUM';
+    if (typeof rating === 'number') {
+      if (rating >= 1900) difficulty = 'HARD';
+      else if (rating >= 1300) difficulty = 'MEDIUM';
+    } else if (typeof meta.points === 'number') {
+      if (meta.points >= 1750) difficulty = 'HARD';
+      else if (meta.points >= 1000) difficulty = 'MEDIUM';
+    }
+
+    const infoBits: string[] = [];
+    if (meta.contestName) infoBits.push(`Contest: ${escapeHtml(meta.contestName)}`);
+    if (meta.contestPhase) infoBits.push(`Status: ${escapeHtml(meta.contestPhase)}`);
+    if (typeof meta.rating === 'number') infoBits.push(`Rating: ${meta.rating}`);
+    if (typeof meta.points === 'number') infoBits.push(`Points: ${meta.points}`);
+
+    // Codeforces' official REST API exposes metadata only; its HTML problem pages are gated by Cloudflare.
+    // We intentionally do not spoof headers or bypass anti-bot verification.
+    const statement = [
+      `<p><strong>${escapeHtml(externalId)} — ${escapeHtml(meta.name)}</strong>${infoBits.length ? `<br/><span>${infoBits.join(' · ')}</span>` : ''}</p>`,
+      `<p>Codeforces does not include full problem statements or sample test cases in its public REST API, and its HTML problem pages are protected by Cloudflare verification. Open the official link below to read the statement and samples, then code and test your solution here with custom input.</p>`,
+      `<p><a href="${officialUrl}" target="_blank" rel="noopener noreferrer">Open ${escapeHtml(externalId)} on Codeforces ↗</a></p>`,
+    ].join('');
 
     const starterCode: Record<string, string> = {
-      cpp17: `#include <iostream>\nusing namespace std;\n\nint main() {\n    ios_base::sync_with_stdio(false);\n    cin.tie(NULL);\n    // Write solution for Codeforces ${externalId}\n    return 0;\n}`,
-      c: `#include <stdio.h>\n\nint main(void) {\n    // Write solution for Codeforces ${externalId}\n    return 0;\n}`,
-      java: `import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write solution for Codeforces ${externalId}\n    }\n}`,
-      python: `import sys\n\ndef solve():\n    input = sys.stdin.read\n    # Write solution for Codeforces ${externalId}\n\nif __name__ == '__main__':\n    solve()\n`,
-      javascript: `'use strict';\nconst fs = require('fs');\n\nfunction main() {\n    const input = fs.readFileSync(0, 'utf-8');\n    // Write solution for Codeforces ${externalId}\n}\n\nmain();\n`,
+      cpp17: `#include <iostream>\nusing namespace std;\n\nint main() {\n    ios_base::sync_with_stdio(false);\n    cin.tie(NULL);\n    // Write solution for Codeforces ${externalId} (${meta.name})\n    return 0;\n}`,
+      c: `#include <stdio.h>\n\nint main(void) {\n    // Write solution for Codeforces ${externalId} (${meta.name})\n    return 0;\n}`,
+      java: `import java.util.Scanner;\n\npublic class Main {\n    public static void main(String[] args) {\n        Scanner sc = new Scanner(System.in);\n        // Write solution for Codeforces ${externalId} (${meta.name})\n    }\n}`,
+      python: `import sys\n\ndef solve():\n    input = sys.stdin.read\n    # Write solution for Codeforces ${externalId} (${meta.name})\n\nif __name__ == '__main__':\n    solve()\n`,
+      javascript: `'use strict';\nconst fs = require('fs');\n\nfunction main() {\n    const input = fs.readFileSync(0, 'utf-8');\n    // Write solution for Codeforces ${externalId} (${meta.name})\n}\n\nmain();\n`,
     };
 
     return {
       platform: 'CODEFORCES',
       externalId,
       slug: externalId.toLowerCase(),
-      title: `${externalId} — ${title}`,
+      title: `${externalId} — ${meta.name}`,
       statement,
-      constraints: constraints || 'Standard Codeforces limits (2.0s, 256MB)',
-      inputFormat: inputFormat || 'Standard stdin',
-      outputFormat: outputFormat || 'Standard stdout',
-      examples,
-      explanation: explanation || null,
+      constraints: 'See official Codeforces page for exact time/memory limits.',
+      inputFormat: 'Standard stdin (see official Codeforces page)',
+      outputFormat: 'Standard stdout (see official Codeforces page)',
+      examples: [],
+      explanation: null,
       difficulty,
-      rating,
-      tags: meta.tags || ['codeforces', 'competitive-programming'],
+      rating: rating ?? 800,
+      tags: meta.tags.length > 0 ? meta.tags : ['codeforces', 'competitive-programming'],
       officialUrl,
       starterCode,
+      metadata: {
+        statement_source: 'official_api_only',
+        contest_name: meta.contestName || null,
+        contest_phase: meta.contestPhase || null,
+        points: meta.points ?? null,
+        rating: meta.rating ?? null,
+      },
     };
   },
 };
