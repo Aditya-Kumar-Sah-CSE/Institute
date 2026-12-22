@@ -4,12 +4,12 @@ import { validateContract, ExecutionCapturedState } from './lib/contractValidato
 import { executeCodeResiliently } from './execution-engine';
 
 const WANDBOX_COMPILERS: Record<string, string> = {
-  cpp17: 'gcc-head',
-  cpp: 'gcc-head',
-  c: 'gcc-head-c',
+  cpp17: 'gcc-13.2.0',
+  cpp: 'gcc-13.2.0',
+  c: 'gcc-13.2.0-c',
   java: 'openjdk-jdk-21+35',
-  python: 'cpython-3.12.7',
-  python3: 'cpython-3.12.7',
+  python: 'cpython-3.13.18',
+  python3: 'cpython-3.13.18',
   javascript: 'nodejs-20.17.0',
   js: 'nodejs-20.17.0',
 };
@@ -279,9 +279,9 @@ export const judgeService: JudgeService = {
       signature
     );
 
-    if (firstResult.status === 'COMPILATION_ERROR') {
+    if (firstResult.status === 'COMPILATION_ERROR' || firstResult.status === 'SYSTEM_ERROR') {
       return {
-        status: 'COMPILATION_ERROR',
+        status: firstResult.status,
         passedTests: 0,
         totalTests: testCases.length,
         compilerOutput: firstResult.stderr,
@@ -334,7 +334,8 @@ export const judgeService: JudgeService = {
       totalTests: testCases.length,
       executionTimeMs: maxExecTime > 0 ? maxExecTime : totalTime,
       memoryUsedMb: maxMem > 0 ? maxMem : undefined,
-      compilerOutput: allResults.map(r => r.stderr || '').filter(Boolean).join('\n') || undefined,
+      compilerOutput:
+        Array.from(new Set(allResults.map(r => (r.stderr || '').trim()).filter(Boolean))).join('\n') || undefined,
       runtimeOutput: JSON.stringify(allResults),
     };
   },
