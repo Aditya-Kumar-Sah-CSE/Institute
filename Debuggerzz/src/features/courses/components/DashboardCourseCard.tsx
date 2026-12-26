@@ -56,12 +56,14 @@ export default function DashboardCourseCard({ initialSummary }: { initialSummary
   return (
     <Card variant="glass" padding="lg" className="stat-card dashboard-primary-card dashboard-course-card">
       <div className="dashboard-primary-header">
-        <div className="stat-card-icon dashboard-primary-icon">
+        <Link href="/courses" className="stat-card-icon dashboard-primary-icon dashboard-primary-icon-link" aria-label="Open Courses">
           <img src="https://api.iconify.design/fluent-emoji-flat/graduation-cap.svg" alt="" width={38} height={38} />
-        </div>
+        </Link>
         <div className="dashboard-primary-heading">
           <div className="dashboard-primary-title-row">
-            <h2 className="dashboard-primary-title">Course</h2>
+            <h2 className="dashboard-primary-title">
+              <Link href="/courses" className="dashboard-primary-title-link">Course</Link>
+            </h2>
             <span className="dashboard-primary-category">{initialSummary?.category || 'Course overview'}</span>
           </div>
           <p className="dashboard-primary-name" title={activeCourseTitle}>{activeCourseTitle}</p>

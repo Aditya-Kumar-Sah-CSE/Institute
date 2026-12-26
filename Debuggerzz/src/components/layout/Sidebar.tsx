@@ -65,25 +65,23 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [deferredPrompt, setDeferredPrompt] = useState<any>(null);
   const [isInstallable, setIsInstallable] = useState(false);
-  const [isCollapsed, setIsCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(true);
   const [isNavWrapped, setIsNavWrapped] = useState(false);
   const [activeGroup, setActiveGroup] = useState<string | null>(null);
-
-  useEffect(() => {
-    // Keep desktop sidebar open by default each load; on narrow mobile screens avoid covering the viewport
-    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
-      setIsCollapsed(true);
-    }
-  }, []);
 
   useEffect(() => {
     if (isCollapsed) {
       document.documentElement.style.setProperty('--sidebar-width', '0px');
       document.body.classList.add('sidebar-is-collapsed');
+      document.body.classList.remove('sidebar-is-open');
     } else {
       document.documentElement.style.removeProperty('--sidebar-width');
       document.body.classList.remove('sidebar-is-collapsed');
+      document.body.classList.add('sidebar-is-open');
     }
+    return () => {
+      document.body.classList.remove('sidebar-is-open');
+    };
   }, [isCollapsed]);
 
   useEffect(() => {
@@ -98,7 +96,9 @@ export default function Sidebar({ profile, isAdmin = false, roleView, isSuperAdm
   }, []);
 
   const handleNavClick = () => {
-    // Keep sidebar open on desktop (>768px) for continuous navigation, matching Instructor Panel
+    if (typeof window !== 'undefined' && window.innerWidth <= 768) {
+      setIsCollapsed(true);
+    }
   };
 
   useEffect(() => {

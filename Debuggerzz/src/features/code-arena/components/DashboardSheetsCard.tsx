@@ -28,12 +28,14 @@ export default function DashboardSheetsCard({ initialSummary }: { initialSummary
   return (
     <Card variant="glass" padding="lg" className="stat-card dashboard-primary-card dashboard-sheets-card">
       <div className="dashboard-primary-header">
-        <div className="stat-card-icon dashboard-primary-icon">
+        <Link href="/code-arena/sheets" className="stat-card-icon dashboard-primary-icon dashboard-primary-icon-link" aria-label="Open Coding Sheets">
           <img src="https://api.iconify.design/fluent-color/book-open-24.svg" alt="" width={38} height={38} />
-        </div>
+        </Link>
         <div className="dashboard-primary-heading">
           <div className="dashboard-primary-title-row">
-            <h2 className="dashboard-primary-title">Sheets</h2>
+            <h2 className="dashboard-primary-title">
+              <Link href="/code-arena/sheets" className="dashboard-primary-title-link">Sheets</Link>
+            </h2>
             <span className="dashboard-primary-category">{initialSummary.dataUnavailable ? 'Data unavailable' : `${initialSummary.availableSheets} available`}</span>
           </div>
           <p className="dashboard-primary-name" title={initialSummary.sheetTitle || undefined}>{initialSummary.sheetTitle || (initialSummary.dataUnavailable ? 'Progress is temporarily unavailable' : 'Coding practice sheets')}</p>

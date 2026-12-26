@@ -277,12 +277,14 @@ export default function AddGoalDashboardCard({
     <>
       <Card variant="glass" padding="lg" className="stat-card dashboard-primary-card dashboard-routine-card">
         <div className="dashboard-primary-header">
-          <div className="stat-card-icon dashboard-primary-icon">
+          <Link href="/code-arena/goals" className="stat-card-icon dashboard-primary-icon dashboard-primary-icon-link" aria-label="Open Routine">
             <img src="https://api.iconify.design/fluent-color/clock-24.svg" alt="" width={38} height={38} />
-          </div>
+          </Link>
           <div className="dashboard-primary-heading">
             <div className="dashboard-primary-title-row">
-              <h2 className="dashboard-primary-title">Routine</h2>
+              <h2 className="dashboard-primary-title">
+                <Link href="/code-arena/goals" className="dashboard-primary-title-link">Routine</Link>
+              </h2>
               <span className={`dashboard-routine-status dashboard-routine-status--${routineStatus.toLowerCase()}`}>
                 {routineStatus}
               </span>

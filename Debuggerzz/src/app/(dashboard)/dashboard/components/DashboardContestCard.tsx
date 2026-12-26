@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import Link from 'next/link';
 import Card from '@/components/ui/Card';
 import { ChevronLeft, ChevronRight, Clock3, ExternalLink } from 'lucide-react';
 import type { UnifiedContest } from '@/app/api/coding/contests/route';
@@ -135,16 +136,18 @@ export default function DashboardContestCard() {
   return (
     <Card variant="default" padding="md" className="dashboard-contest-card dashboard-primary-card stat-card stat-card--centered">
       <div className="dashboard-primary-header contest-card-header">
-        <div className="stat-card-icon dashboard-primary-icon" style={{ background: 'transparent', borderRadius: 0 }}>
+        <Link href="/code-arena" className="stat-card-icon dashboard-primary-icon dashboard-primary-icon-link" aria-label="Open Contests" style={{ background: 'transparent', borderRadius: 0 }}>
           {contest ? (
             <img src={PLATFORM_LOGOS[contest.platform]} alt={`${PLATFORM_NAMES[contest.platform]} logo`} width={38} height={38} style={{ objectFit: 'contain' }} />
           ) : (
             <Clock3 size={24} aria-label="Contest" />
           )}
-        </div>
+        </Link>
         <div className="dashboard-primary-heading">
           <div className="dashboard-primary-title-row">
-            <h2 className="dashboard-primary-title">Contests</h2>
+            <h2 className="dashboard-primary-title">
+              <Link href="/code-arena" className="dashboard-primary-title-link">Contests</Link>
+            </h2>
             {contest && <span className="dashboard-primary-category">{PLATFORM_NAMES[contest.platform]}</span>}
           </div>
           {contest && <p className="dashboard-primary-name contest-card-title" title={contest.title}>{contestTitleLabel}</p>}
