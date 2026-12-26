@@ -15,6 +15,13 @@ import { getBatchSheetRatingStats } from '../actions/sheet-reviews';
 import { useLivePageContext } from '@/features/analytics/context/LivePageContext';
 import './CodeArena.css';
 import ProgressBarMascot from '@/components/shared/ProgressBarMascot';
+import {
+  SHEET_LEVELS,
+  SHEET_LEVEL_ORDER,
+  getSheetLevel,
+  sortSheetsByLevel,
+  type SheetLevelNumber,
+} from '../lib/sheetLevels';
 
 type CodingSheet = {
   id: string;
@@ -44,8 +51,9 @@ export default function SheetsListClient({
   enrolledSheetIds: string[];
   sqlSolvedCountBySheet?: Record<string, number>;
 }) {
-  const [sheets, setSheets] = useState<CodingSheet[]>(initialSheets);
+  const [sheets, setSheets] = useState<CodingSheet[]>(() => sortSheetsByLevel(initialSheets));
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLevel, setSelectedLevel] = useState<'ALL' | SheetLevelNumber>('ALL');
   const [showWizard, setShowWizard] = useState(false);
   const [copiedSheetId, setCopiedSheetId] = useState<string | null>(null);
   // Sheet ratings & Live Context state
@@ -182,10 +190,271 @@ export default function SheetsListClient({
     }
   };
 
-  const filteredSheets = sheets.filter(s => 
-    s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
-    (s.description || '').toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  const sortedSheets = sortSheetsByLevel(sheets);
+  const filteredSheets = sortedSheets.filter(s => {
+    const matchesSearch =
+      s.title.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (s.description || '').toLowerCase().includes(searchQuery.toLowerCase());
+    if (!matchesSearch) return false;
+    if (selectedLevel === 'ALL') return true;
+    return getSheetLevel(s) === selectedLevel;
+  });
+
+  const levelCounts: Record<SheetLevelNumber, number> = { 1: 0, 2: 0, 3: 0, 4: 0 };
+  for (const s of sortedSheets) {
+    levelCounts[getSheetLevel(s)] += 1;
+  }
+
+  const groupedSections = SHEET_LEVEL_ORDER
+    .filter((lvl) => selectedLevel === 'ALL' || selectedLevel === lvl)
+    .map((lvl) => ({
+      meta: SHEET_LEVELS[lvl],
+      items: filteredSheets.filter((s) => getSheetLevel(s) === lvl),
+    }))
+    .filter((sec) => sec.items.length > 0);
+
+  const renderSheetCard = (sheet: CodingSheet) => {
+    const problemsList = sheet.coding_sheet_problems || [];
+    const isSpecialSheet = sheet.sheet_type === 'SQL' || sheet.sheet_type === 'ROADMAP' || sheet.sheet_type === 'APTITUDE' || sheet.sheet_type === 'TCS_PREP';
+    const totalProblems = isSpecialSheet
+      ? (sheet.metadata?.total_count || (sheet.sheet_type === 'TCS_PREP' ? 1427 : sheet.sheet_type === 'APTITUDE' ? 1139 : sheet.sheet_type === 'SQL' ? 530 : 90))
+      : problemsList.length;
+    const solvedProblems = isSpecialSheet
+      ? (sqlSolvedCountBySheet[sheet.id] || 0)
+      : problemsList.filter(p => solvedProblemIds.includes(p.problem_id)).length;
+    const progressPct = totalProblems > 0 ? Math.round((solvedProblems / totalProblems) * 100) : 0;
+    const isCompleted = progressPct === 100 && totalProblems > 0;
+    const isEnrolled = enrolledIds.includes(sheet.id);
+    const canManage = isInstructor || Boolean(currentUserId && sheet.created_by === currentUserId);
+    const showEnroll = !canManage && !isEnrolled;
+    const levelMeta = SHEET_LEVELS[getSheetLevel(sheet)];
+
+    return (
+      <div
+        key={sheet.id}
+        className="sheet-card-item"
+        style={{
+          border: isCompleted ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid var(--glass-border)',
+          boxShadow: isCompleted ? '0 0 15px rgba(34, 197, 94, 0.1)' : 'none',
+        }}
+      >
+        {/* Completion Ribbon badge */}
+        {isCompleted && (
+          <div style={{ position: 'absolute', top: '12px', right: '12px', color: '#22c55e', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', fontWeight: 'bold', background: 'rgba(34, 197, 94, 0.1)', padding: '2px 8px', borderRadius: '10px' }}>
+            <Award size={12} /> SHEET DONE
+          </div>
+        )}
+
+        {/* Access type badge */}
+        {!isCompleted && sheet.enrollment_access && sheet.enrollment_access !== 'public' && (
+          <div style={{
+            position: 'absolute', top: '12px', right: '12px',
+            display: 'flex', alignItems: 'center', gap: '4px',
+            fontSize: '10px', fontWeight: 'bold',
+            padding: '2px 8px', borderRadius: '10px',
+            color: sheet.enrollment_access === 'restricted' ? '#facc15' : '#f87171',
+            background: sheet.enrollment_access === 'restricted' ? 'rgba(250,204,21,0.08)' : 'rgba(248,113,113,0.08)',
+          }}>
+            {sheet.enrollment_access === 'restricted' ? <Shield size={11} /> : <Lock size={11} />}
+            {sheet.enrollment_access === 'restricted' ? 'PASSCODE' : 'PRIVATE'}
+          </div>
+        )}
+
+        <div>
+          <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 800, margin: '0 0 8px 0', paddingRight: isCompleted || (sheet.enrollment_access && sheet.enrollment_access !== 'public') ? '90px' : '0' }}>{sheet.title}</h3>
+          <p className="text-secondary" style={{ fontSize: 'var(--text-xs)', margin: '0 0 16px 0', lineClamp: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
+            {sheet.description || 'Practice curated coding questions.'}
+          </p>
+
+          {/* Progress tracker bar — only show when enrolled */}
+          {isEnrolled && totalProblems > 0 && (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
+              <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 'bold' }}>
+                <span style={{ color: 'var(--text-secondary)' }}>PROGRESS</span>
+                <span style={{ color: isCompleted ? 'var(--primary)' : 'var(--accent-primary)' }}>{progressPct}% ({solvedProblems}/{totalProblems})</span>
+              </div>
+              <div style={{ position: 'relative', width: '100%', height: '6px', background: 'var(--secondary)', borderRadius: '3px', overflow: 'visible', marginTop: '4px' }}>
+                <div 
+                  style={{ 
+                    width: `${progressPct}%`, 
+                    height: '100%', 
+                    background: isCompleted ? 'var(--primary)' : 'var(--accent-primary)',
+                    borderRadius: '3px',
+                    transition: 'width 0.4s ease'
+                  }} 
+                />
+                <ProgressBarMascot percent={progressPct} />
+              </div>
+            </div>
+          )}
+
+          {/* Metadata Row: Level, Problem count & Rating badge */}
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  fontSize: '10px',
+                  fontWeight: 800,
+                  color: levelMeta.color,
+                  background: levelMeta.bg,
+                  border: `1px solid ${levelMeta.border}`,
+                  padding: '2px 7px',
+                  borderRadius: '8px',
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {levelMeta.shortLabel} · {levelMeta.label}
+              </span>
+              {sheet.sheet_type === 'SQL' && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
+                  <Database size={11} /> SQL + MCQ
+                </span>
+              )}
+              {sheet.sheet_type === 'APTITUDE' && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
+                  <Calculator size={11} /> Aptitude • 29 Chapters
+                </span>
+              )}
+              {sheet.sheet_type === 'TCS_PREP' && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.28)', padding: '2px 7px', borderRadius: '8px' }}>
+                  <Trophy size={11} /> TCS Prep · 13 Mocks
+                </span>
+              )}
+              {sheet.sheet_type === 'ROADMAP' && (
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
+                  <Layers size={11} /> Levels 1–5 Roadmap
+                </span>
+              )}
+              {totalProblems > 0 && (
+                <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 8px', borderRadius: '8px' }}>
+                  {sheet.sheet_type === 'ROADMAP'
+                    ? `${totalProblems} / ${sheet.metadata?.planned_total_count || 520} problems`
+                    : `${totalProblems} ${sheet.sheet_type === 'SQL' || sheet.sheet_type === 'APTITUDE' || sheet.sheet_type === 'TCS_PREP' ? 'questions' : 'problems'}`}
+                </span>
+              )}
+            </div>
+
+            {/* Rating Badge */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: 'rgba(245, 158, 11, 0.08)', padding: '2px 8px', borderRadius: '8px', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
+              <Star size={11} style={{ color: '#f59e0b', fill: '#f59e0b' }} />
+              <span style={{ fontSize: '11px', fontWeight: 800, color: '#fbbf24' }}>
+                {sheetRatings[sheet.id]?.totalReviews > 0 ? sheetRatings[sheet.id].averageRating.toFixed(1) : 'New'}
+              </span>
+              <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
+                ({sheetRatings[sheet.id]?.totalReviews || 0})
+              </span>
+            </div>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+          {showEnroll ? (
+            <button
+              type="button"
+              onClick={() => handleEnrollClick(sheet)}
+              className="btn btn-sm"
+              style={{
+                flex: 1,
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: '6px',
+                height: '36px',
+                background: 'var(--primary)',
+                color: 'var(--primary-foreground)',
+                border: 'none',
+                borderRadius: '8px',
+                fontSize: '13px',
+                fontWeight: 700,
+                cursor: 'pointer',
+              }}
+            >
+              <UserPlus size={14} /> Enroll
+            </button>
+          ) : (
+            <Link
+              href={`/code-arena/sheets/${sheet.id}`}
+              className="btn btn-secondary btn-sm"
+              style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', height: '36px' }}
+            >
+              View Sheet <ChevronRight size={14} />
+            </Link>
+          )}
+
+          <button
+            type="button"
+            onClick={(e) => handleShareSheet(sheet, e)}
+            style={{
+              width: '36px',
+              height: '36px',
+              borderRadius: '6px',
+              background: copiedSheetId === sheet.id ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255, 255, 255, 0.05)',
+              border: copiedSheetId === sheet.id ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid rgba(255, 255, 255, 0.08)',
+              color: copiedSheetId === sheet.id ? '#4ade80' : '#94a3b8',
+              cursor: 'pointer',
+              display: 'grid',
+              placeItems: 'center',
+              transition: 'all 0.2s',
+            }}
+            title={copiedSheetId === sheet.id ? 'Link Copied!' : 'Share Public Link'}
+          >
+            {copiedSheetId === sheet.id ? <Check size={15} /> : <Share2 size={15} />}
+          </button>
+
+          {canManage && (
+            <Link
+              href={`/code-arena/sheets/${sheet.id}?edit=1`}
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '6px',
+                background: 'var(--subtle-green)',
+                border: '1px solid var(--border)',
+                color: 'var(--primary)',
+                display: 'grid',
+                placeItems: 'center',
+                textDecoration: 'none',
+              }}
+              title="Edit Sheet Name, Details & Questions"
+            >
+              <Pencil size={15} />
+            </Link>
+          )}
+
+          {canManage && (
+            <button
+              onClick={() => handleDeleteSheet(sheet.id)}
+              style={{
+                width: '36px',
+                height: '36px',
+                borderRadius: '6px',
+                background: 'rgba(239, 68, 68, 0.08)',
+                border: '1px solid rgba(239, 68, 68, 0.2)',
+                color: 'rgba(239, 68, 68, 0.8)',
+                cursor: 'pointer',
+                display: 'grid',
+                placeItems: 'center',
+                transition: 'all 0.2s',
+              }}
+              onMouseEnter={(e) => {
+                e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)';
+                e.currentTarget.style.borderColor = '#ef4444';
+              }}
+              onMouseLeave={(e) => {
+                e.currentTarget.style.background = 'rgba(239, 68, 68, 0.08)';
+                e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.2)';
+              }}
+              title="Delete Sheet"
+            >
+              <Trash2 size={15} />
+            </button>
+          )}
+        </div>
+      </div>
+    );
+  };
 
   return (
     <div className="code-arena-page" style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-lg)', paddingBottom: '5.5rem' }}>
@@ -237,7 +506,52 @@ export default function SheetsListClient({
         </div>
       </div>
 
-      {/* Sheets Cards Grid */}
+      {/* Level 1-4 Filter Pills */}
+      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: '8px' }}>
+        <button
+          type="button"
+          onClick={() => setSelectedLevel('ALL')}
+          style={{
+            padding: '6px 12px',
+            borderRadius: '999px',
+            fontSize: '12px',
+            fontWeight: 700,
+            cursor: 'pointer',
+            border: selectedLevel === 'ALL' ? '1px solid var(--primary)' : '1px solid var(--border)',
+            background: selectedLevel === 'ALL' ? 'var(--subtle-green)' : 'var(--secondary)',
+            color: selectedLevel === 'ALL' ? 'var(--primary)' : 'var(--muted-foreground)',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          All Levels ({sortedSheets.length})
+        </button>
+        {SHEET_LEVEL_ORDER.map((lvl) => {
+          const meta = SHEET_LEVELS[lvl];
+          const active = selectedLevel === lvl;
+          return (
+            <button
+              key={lvl}
+              type="button"
+              onClick={() => setSelectedLevel(lvl)}
+              style={{
+                padding: '6px 12px',
+                borderRadius: '999px',
+                fontSize: '12px',
+                fontWeight: 700,
+                cursor: 'pointer',
+                border: active ? `1px solid ${meta.border}` : '1px solid var(--border)',
+                background: active ? meta.bg : 'var(--secondary)',
+                color: active ? meta.color : 'var(--muted-foreground)',
+                whiteSpace: 'nowrap',
+              }}
+            >
+              {meta.shortLabel} · {meta.label} ({levelCounts[lvl]})
+            </button>
+          );
+        })}
+      </div>
+
+      {/* Grouped Sheets by Level 1 → 4 */}
       {filteredSheets.length === 0 ? (
         <Card variant="glass" style={{ textAlign: 'center', padding: '3rem 2rem' }}>
           <BookOpen size={36} className="text-muted" style={{ marginBottom: '12px' }} />
@@ -252,233 +566,51 @@ export default function SheetsListClient({
           )}
         </Card>
       ) : (
-        <div className="sheets-grid">
-          {filteredSheets.map((sheet) => {
-            const problemsList = sheet.coding_sheet_problems || [];
-            const isSpecialSheet = sheet.sheet_type === 'SQL' || sheet.sheet_type === 'ROADMAP' || sheet.sheet_type === 'APTITUDE' || sheet.sheet_type === 'TCS_PREP';
-            const totalProblems = isSpecialSheet
-              ? (sheet.metadata?.total_count || (sheet.sheet_type === 'TCS_PREP' ? 1427 : sheet.sheet_type === 'APTITUDE' ? 1139 : sheet.sheet_type === 'SQL' ? 530 : 90))
-              : problemsList.length;
-            const solvedProblems = isSpecialSheet
-              ? (sqlSolvedCountBySheet[sheet.id] || 0)
-              : problemsList.filter(p => solvedProblemIds.includes(p.problem_id)).length;
-            const progressPct = totalProblems > 0 ? Math.round((solvedProblems / totalProblems) * 100) : 0;
-            const isCompleted = progressPct === 100 && totalProblems > 0;
-            const isEnrolled = enrolledIds.includes(sheet.id);
-            const canManage = isInstructor || Boolean(currentUserId && sheet.created_by === currentUserId);
-            // Creators & instructors always get direct access (no enroll needed)
-            const showEnroll = !canManage && !isEnrolled;
-
-            return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-xl)' }}>
+          {groupedSections.map(({ meta, items }) => (
+            <section key={meta.level} style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
               <div
-                key={sheet.id}
-                className="sheet-card-item"
                 style={{
-                  border: isCompleted ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid var(--glass-border)',
-                  boxShadow: isCompleted ? '0 0 15px rgba(34, 197, 94, 0.1)' : 'none',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '8px',
+                  paddingBottom: '8px',
+                  borderBottom: `1px solid ${meta.border}`,
                 }}
               >
-                {/* Completion Ribbon badge */}
-                {isCompleted && (
-                  <div style={{ position: 'absolute', top: '12px', right: '12px', color: '#22c55e', display: 'flex', alignItems: 'center', gap: '4px', fontSize: '10px', fontWeight: 'bold', background: 'rgba(34, 197, 94, 0.1)', padding: '2px 8px', borderRadius: '10px' }}>
-                    <Award size={12} /> SHEET DONE
-                  </div>
-                )}
-
-                {/* Access type badge */}
-                {!isCompleted && sheet.enrollment_access && sheet.enrollment_access !== 'public' && (
-                  <div style={{
-                    position: 'absolute', top: '12px', right: '12px',
-                    display: 'flex', alignItems: 'center', gap: '4px',
-                    fontSize: '10px', fontWeight: 'bold',
-                    padding: '2px 8px', borderRadius: '10px',
-                    color: sheet.enrollment_access === 'restricted' ? '#facc15' : '#f87171',
-                    background: sheet.enrollment_access === 'restricted' ? 'rgba(250,204,21,0.08)' : 'rgba(248,113,113,0.08)',
-                  }}>
-                    {sheet.enrollment_access === 'restricted' ? <Shield size={11} /> : <Lock size={11} />}
-                    {sheet.enrollment_access === 'restricted' ? 'PASSCODE' : 'PRIVATE'}
-                  </div>
-                )}
-
-                <div>
-                  <h3 style={{ fontSize: 'var(--text-md)', fontWeight: 800, margin: '0 0 8px 0', paddingRight: isCompleted ? '90px' : '0' }}>{sheet.title}</h3>
-                  <p className="text-secondary" style={{ fontSize: 'var(--text-xs)', margin: '0 0 16px 0', lineClamp: 2, display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden' }}>
-                    {sheet.description || 'Practice curated coding questions.'}
-                  </p>
-
-                  {/* Progress tracker bar — only show when enrolled */}
-                  {isEnrolled && totalProblems > 0 && (
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginBottom: '10px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '10px', fontWeight: 'bold' }}>
-                        <span style={{ color: 'var(--text-secondary)' }}>PROGRESS</span>
-                        <span style={{ color: isCompleted ? 'var(--primary)' : 'var(--accent-primary)' }}>{progressPct}% ({solvedProblems}/{totalProblems})</span>
-                      </div>
-                      <div style={{ position: 'relative', width: '100%', height: '6px', background: 'var(--secondary)', borderRadius: '3px', overflow: 'visible', marginTop: '4px' }}>
-                        <div 
-                          style={{ 
-                            width: `${progressPct}%`, 
-                            height: '100%', 
-                            background: isCompleted ? 'var(--primary)' : 'var(--accent-primary)',
-                            borderRadius: '3px',
-                            transition: 'width 0.4s ease'
-                          }} 
-                        />
-                        <ProgressBarMascot percent={progressPct} />
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Metadata Row: Problem count & Rating badge */}
-                  <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '6px', marginBottom: '8px' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-                      {sheet.sheet_type === 'SQL' && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
-                          <Database size={11} /> SQL + MCQ
-                        </span>
-                      )}
-                      {sheet.sheet_type === 'APTITUDE' && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
-                          <Calculator size={11} /> Aptitude • 29 Chapters
-                        </span>
-                      )}
-                      {sheet.sheet_type === 'TCS_PREP' && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: '#d97706', background: 'rgba(245,158,11,0.12)', border: '1px solid rgba(245,158,11,0.28)', padding: '2px 7px', borderRadius: '8px' }}>
-                          <Trophy size={11} /> TCS Prep · 13 Mocks
-                        </span>
-                      )}
-                      {sheet.sheet_type === 'ROADMAP' && (
-                        <span style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', fontSize: '10.5px', fontWeight: 800, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 7px', borderRadius: '8px' }}>
-                          <Layers size={11} /> Levels 1–5 Roadmap
-                        </span>
-                      )}
-                      {totalProblems > 0 && (
-                        <span style={{ fontSize: '11px', fontWeight: 700, color: 'var(--primary)', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '2px 8px', borderRadius: '8px' }}>
-                          {sheet.sheet_type === 'ROADMAP'
-                            ? `${totalProblems} / ${sheet.metadata?.planned_total_count || 520} problems`
-                            : `${totalProblems} ${sheet.sheet_type === 'SQL' || sheet.sheet_type === 'APTITUDE' || sheet.sheet_type === 'TCS_PREP' ? 'questions' : 'problems'}`}
-                        </span>
-                      )}
-                    </div>
-
-                    {/* Rating Badge */}
-                    <div style={{ display: 'flex', alignItems: 'center', gap: '3px', background: 'rgba(245, 158, 11, 0.08)', padding: '2px 8px', borderRadius: '8px', border: '1px solid rgba(245, 158, 11, 0.2)' }}>
-                      <Star size={11} style={{ color: '#f59e0b', fill: '#f59e0b' }} />
-                      <span style={{ fontSize: '11px', fontWeight: 800, color: '#fbbf24' }}>
-                        {sheetRatings[sheet.id]?.totalReviews > 0 ? sheetRatings[sheet.id].averageRating.toFixed(1) : 'New'}
-                      </span>
-                      <span style={{ fontSize: '10px', color: 'var(--text-muted)' }}>
-                        ({sheetRatings[sheet.id]?.totalReviews || 0})
-                      </span>
-                    </div>
-                  </div>
-                </div>
-
-                <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                  {showEnroll ? (
-                    <button
-                      type="button"
-                      onClick={() => handleEnrollClick(sheet)}
-                      className="btn btn-sm"
-                      style={{
-                        flex: 1,
-                        display: 'inline-flex',
-                        alignItems: 'center',
-                        justifyContent: 'center',
-                        gap: '6px',
-                        height: '36px',
-                        background: 'var(--primary)',
-                        color: 'var(--primary-foreground)',
-                        border: 'none',
-                        borderRadius: '8px',
-                        fontSize: '13px',
-                        fontWeight: 700,
-                        cursor: 'pointer',
-                      }}
-                    >
-                      <UserPlus size={14} /> Enroll
-                    </button>
-                  ) : (
-                    <Link
-                      href={`/code-arena/sheets/${sheet.id}`}
-                      className="btn btn-secondary btn-sm"
-                      style={{ flex: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: '4px', height: '36px' }}
-                    >
-                      View Sheet <ChevronRight size={14} />
-                    </Link>
-                  )}
-
-                  <button
-                    type="button"
-                    onClick={(e) => handleShareSheet(sheet, e)}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  <span
                     style={{
-                      width: '36px',
-                      height: '36px',
-                      borderRadius: '6px',
-                      background: copiedSheetId === sheet.id ? 'rgba(34, 197, 94, 0.15)' : 'rgba(255, 255, 255, 0.05)',
-                      border: copiedSheetId === sheet.id ? '1px solid rgba(34, 197, 94, 0.4)' : '1px solid rgba(255, 255, 255, 0.08)',
-                      color: copiedSheetId === sheet.id ? '#4ade80' : '#94a3b8',
-                      cursor: 'pointer',
-                      display: 'grid',
-                      placeItems: 'center',
-                      transition: 'all 0.2s',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      fontSize: '11px',
+                      fontWeight: 800,
+                      letterSpacing: '0.4px',
+                      textTransform: 'uppercase',
+                      color: meta.color,
+                      background: meta.bg,
+                      border: `1px solid ${meta.border}`,
+                      padding: '3px 10px',
+                      borderRadius: '999px',
                     }}
-                    title={copiedSheetId === sheet.id ? 'Link Copied!' : 'Share Public Link'}
                   >
-                    {copiedSheetId === sheet.id ? <Check size={15} /> : <Share2 size={15} />}
-                  </button>
-
-                  {canManage && (
-                    <Link
-                      href={`/code-arena/sheets/${sheet.id}?edit=1`}
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '6px',
-                        background: 'var(--subtle-green)',
-                        border: '1px solid var(--border)',
-                        color: 'var(--primary)',
-                        display: 'grid',
-                        placeItems: 'center',
-                        textDecoration: 'none',
-                      }}
-                      title="Edit Sheet Name, Details & Questions"
-                    >
-                      <Pencil size={15} />
-                    </Link>
-                  )}
-
-                  {canManage && (
-                    <button
-                      onClick={() => handleDeleteSheet(sheet.id)}
-                      style={{
-                        width: '36px',
-                        height: '36px',
-                        borderRadius: '6px',
-                        background: 'rgba(239, 68, 68, 0.08)',
-                        border: '1px solid rgba(239, 68, 68, 0.2)',
-                        color: 'rgba(239, 68, 68, 0.8)',
-                        cursor: 'pointer',
-                        display: 'grid',
-                        placeItems: 'center',
-                        transition: 'all 0.2s',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'rgba(239, 68, 68, 0.18)';
-                        e.currentTarget.style.borderColor = '#ef4444';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'rgba(239, 68, 68, 0.08)';
-                        e.currentTarget.style.borderColor = 'rgba(239, 68, 68, 0.2)';
-                      }}
-                      title="Delete Sheet"
-                    >
-                      <Trash2 size={15} />
-                    </button>
-                  )}
+                    Level {meta.level} · {meta.label}
+                  </span>
+                  <span className="text-secondary" style={{ fontSize: '12px' }}>
+                    {meta.description}
+                  </span>
                 </div>
+                <span style={{ fontSize: '11.5px', fontWeight: 700, color: 'var(--text-muted)' }}>
+                  {items.length} {items.length === 1 ? 'sheet' : 'sheets'}
+                </span>
               </div>
-            );
-          })}
+              <div className="sheets-grid">
+                {items.map((sheet) => renderSheetCard(sheet))}
+              </div>
+            </section>
+          ))}
         </div>
       )}
 

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getCodeArenaActor } from '@/features/code-arena/server';
 import { generateUniqueSheetSlug } from '@/lib/slug-utils';
+import { sortSheetsByLevel } from '@/features/code-arena/lib/sheetLevels';
 
 export async function GET() {
   const { supabase, user } = await getCodeArenaActor();
@@ -15,7 +16,7 @@ export async function GET() {
     return NextResponse.json({ success: false, error: { message: error.message } }, { status: 400 });
   }
 
-  return NextResponse.json({ success: true, data });
+  return NextResponse.json({ success: true, data: sortSheetsByLevel(data || []) });
 }
 
 export async function POST(request: Request) {

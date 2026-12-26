@@ -1,6 +1,7 @@
 import '@/features/code-arena/components/CodeArena.css';
 import { getCodeArenaActor } from '@/features/code-arena/server';
 import SheetsListClient from '@/features/code-arena/components/SheetsListClient';
+import { sortSheetsByLevel } from '@/features/code-arena/lib/sheetLevels';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -41,7 +42,7 @@ export default async function CodingSheetsPage() {
 
   return (
     <SheetsListClient 
-      initialSheets={sheets || []} 
+      initialSheets={sortSheetsByLevel(sheets || [])} 
       isInstructor={isInstructor} 
       currentUserId={user.id}
       solvedProblemIds={solvedProblemIds}
