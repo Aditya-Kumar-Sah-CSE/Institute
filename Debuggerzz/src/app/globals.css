@@ -408,6 +408,7 @@ small, .caption {
     var(--primary-hover) 100%
   ) !important;
   animation: premium-border-spin 1.2s linear infinite !important;
+  will-change: transform !important;
   border-radius: inherit !important;
 }
 
@@ -417,6 +418,12 @@ small, .caption {
   }
   100% {
     transform: rotate(360deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .premium-border-flow-glow {
+    animation: none !important;
   }
 }
 

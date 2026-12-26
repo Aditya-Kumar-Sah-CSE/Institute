@@ -182,3 +182,401 @@
 .stagger-children > *:nth-child(10) { animation-delay: 0.5s; }
 .stagger-children > *:nth-child(11) { animation-delay: 0.55s; }
 .stagger-children > *:nth-child(12) { animation-delay: 0.6s; }
+
+/* ============================================
+   GPU-Accelerated Loading & Skeleton Primitives
+   ============================================ */
+
+/* Compositor-only shimmer sweep (no background-position repaints) */
+@keyframes uiSkeletonSweep {
+  0% { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
+}
+
+@keyframes uiLoadingDot {
+  0%, 80%, 100% {
+    transform: translate3d(0, 0, 0) scale(0.75);
+    opacity: 0.35;
+  }
+  40% {
+    transform: translate3d(0, -4px, 0) scale(1);
+    opacity: 1;
+  }
+}
+
+@keyframes uiRouteProgressCreep {
+  0% { transform: scaleX(0.08); }
+  25% { transform: scaleX(0.42); }
+  60% { transform: scaleX(0.72); }
+  100% { transform: scaleX(0.88); }
+}
+
+@keyframes uiSplashPulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.92;
+  }
+  50% {
+    transform: scale(1.04);
+    opacity: 1;
+  }
+}
+
+/* Base skeleton block */
+.ui-skeleton {
+  position: relative;
+  overflow: hidden;
+  background: var(--secondary);
+  border-radius: var(--radius-sm, 6px);
+  contain: paint;
+}
+
+.ui-skeleton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  transform: translate3d(-100%, 0, 0);
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.55) 50%,
+    transparent 100%
+  );
+  animation: uiSkeletonSweep 1.35s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+[data-theme='dark'] .ui-skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.07) 50%,
+    transparent 100%
+  );
+}
+
+.ui-skeleton--line { height: 12px; width: 100%; }
+.ui-skeleton--title { height: 26px; width: min(260px, 65%); border-radius: var(--radius-sm, 6px); }
+.ui-skeleton--pill { height: 28px; width: 96px; border-radius: 9999px; }
+.ui-skeleton--circle { width: 44px; height: 44px; border-radius: 9999px; flex-shrink: 0; }
+.ui-skeleton--btn { height: 36px; width: 112px; border-radius: var(--radius-md, 8px); }
+
+/* Reusable spinner */
+.ui-spinner {
+  display: inline-block;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  animation: spin 0.7s linear infinite;
+  will-change: transform;
+  flex-shrink: 0;
+}
+
+.ui-spinner--sm { width: 14px; height: 14px; border-width: 2px; }
+.ui-spinner--lg { width: 32px; height: 32px; border-width: 3px; }
+
+/* 3-dot GPU bounce loader */
+.ui-loading-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ui-loading-dots > span {
+  width: 7px;
+  height: 7px;
+  border-radius: 9999px;
+  background: var(--primary);
+  animation: uiLoadingDot 1.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ui-loading-dots > span:nth-child(2) { animation-delay: 0.14s; }
+.ui-loading-dots > span:nth-child(3) { animation-delay: 0.28s; }
+
+/* Slim top route progress bar (toggled by GlobalButtonLoadingHandler via class) */
+.ui-route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: 2000020;
+  pointer-events: none;
+  opacity: 0;
+  transform-origin: left center;
+  transform: scaleX(0);
+  background: var(--primary);
+  box-shadow: 0 0 10px rgba(34, 197, 94, 0.45);
+  transition: opacity 180ms ease;
+  will-change: transform, opacity;
+}
+
+.ui-route-progress.is-active {
+  opacity: 1;
+  animation: uiRouteProgressCreep 6s cubic-bezier(0.1, 0.7, 0.2, 1) forwards;
+}
+
+.ui-route-progress.is-done {
+  opacity: 0;
+  transform: scaleX(1);
+  transition: transform 180ms ease-out, opacity 220ms ease 100ms;
+}
+
+/* Global splash screen (src/app/loading.tsx) */
+.ui-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  padding: 24px;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+.ui-splash-mark {
+  position: relative;
+  width: 84px;
+  height: 84px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: uiSplashPulse 1.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ui-splash-ring {
+  position: absolute;
+  inset: -6px;
+  border-radius: 9999px;
+  border: 2px solid var(--border);
+  border-top-color: var(--primary);
+  animation: spin 1s linear infinite;
+  will-change: transform;
+}
+
+.ui-splash-logo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9999px;
+  border: 1px solid var(--border);
+}
+
+.ui-splash-title {
+  margin: 0;
+  font-size: 1.25rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  color: var(--foreground);
+}
+
+.ui-splash-recovery {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 4px;
+  max-width: 340px;
+  text-align: center;
+}
+
+.ui-splash-recovery p {
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--muted-foreground);
+}
+
+.ui-splash-actions {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ui-splash-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 36px;
+  padding: 0 18px;
+  border-radius: var(--radius-md, 8px);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  background: var(--card);
+}
+
+.ui-splash-btn--primary {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: var(--primary-foreground);
+}
+
+/* Route-level skeleton layouts (used by PageSkeleton.tsx) */
+.ui-skeleton-page {
+  width: 100%;
+  max-width: 1280px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  min-width: 0;
+  animation: fadeIn 160ms ease-out;
+}
+
+.ui-skeleton-page--wide {
+  max-width: 1440px;
+  padding: 16px;
+}
+
+.ui-skeleton-header {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ui-skeleton-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.ui-skeleton-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 10px);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ui-skeleton-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ui-skeleton-grid--2 {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.ui-skeleton-stat-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.ui-skeleton-list {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.ui-skeleton-row {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg, 10px);
+  padding: 14px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-width: 0;
+}
+
+.ui-skeleton-row-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-skeleton-row-text {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  flex: 1;
+  min-width: 0;
+}
+
+.ui-skeleton-profile-hero {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl, 12px);
+  padding: 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.ui-skeleton-lesson-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  gap: 14px;
+  min-height: 420px;
+}
+
+@media (max-width: 1024px) {
+  .ui-skeleton-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ui-skeleton-stat-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .ui-skeleton-lesson-split {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .ui-skeleton-grid,
+  .ui-skeleton-grid--2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ui-skeleton-row {
+    padding: 12px;
+    flex-wrap: wrap;
+  }
+  .ui-skeleton-page--wide {
+    padding: 12px;
+  }
+}
+
+/* Accessibility & battery: respect reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .ui-skeleton::after {
+    animation: none;
+    display: none;
+  }
+  .ui-spinner,
+  .ui-splash-ring,
+  .ui-splash-mark,
+  .ui-loading-dots > span,
+  .ui-route-progress.is-active {
+    animation: none;
+  }
+  .ui-route-progress.is-active {
+    transform: scaleX(0.65);
+  }
+  .stagger-children > * {
+    animation: none;
+    opacity: 1;
+  }
+}
