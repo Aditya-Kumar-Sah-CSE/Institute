@@ -181,6 +181,7 @@
 .lesson-external-link {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: var(--space-lg);
   padding: var(--space-lg);
   background: var(--subtle-green);

@@ -27,12 +27,12 @@ export default function SubmissionsListClient({ submissions, reviewSubmissionAct
     <>
       {visibleSubmissions.map(sub => (
         <Card key={sub.id} variant="glass">
-          <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-md)' }}>
-            <div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: 'var(--space-md)' }}>
+            <div style={{ minWidth: 0, flex: '1 1 200px', overflowWrap: 'anywhere' }}>
               <h3 style={{ margin: 0 }}>{sub.assignments?.title || 'Unknown Assignment'}</h3>
               <p className="text-secondary text-sm">By {sub.profiles?.name || 'Unknown Student'} ({sub.profiles?.email || 'N/A'})</p>
             </div>
-            <div className="text-gradient" style={{ fontWeight: 'bold' }}>
+            <div className="text-gradient" style={{ fontWeight: 'bold', flexShrink: 0 }}>
               +{sub.assignments?.xp_reward || 0} XP
             </div>
           </div>

@@ -2843,7 +2843,7 @@ export default function GamePage() {
 
       {/* Top Header Navigation Panel */}
       {screen !== 'PLAYING' && screen !== 'PAUSED' && (
-        <header className="game-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '12px 16px', borderBottom: '1px solid var(--border-divider, #1e293b)', background: 'rgba(7, 10, 20, 0.8)', backdropFilter: 'blur(8px)', position: 'sticky', top: 0, zIndex: 10, width: '100%', boxSizing: 'border-box' }}>
+        <header className="game-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', padding: '12px 16px', borderBottom: '1px solid var(--border-divider, #1e293b)', background: 'rgba(7, 10, 20, 0.8)', backdropFilter: 'blur(8px)', position: 'sticky', top: 0, zIndex: 10, width: '100%', boxSizing: 'border-box' }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
             <Link 
               href="/code-arena" 
@@ -2859,7 +2859,7 @@ export default function GamePage() {
             </div>
           </div>
 
-          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexShrink: 0 }}>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center', flexWrap: 'wrap', minWidth: 0 }}>
             {isStandalone && (
               <button 
                 onClick={toggleOrientation}
@@ -2885,7 +2885,7 @@ export default function GamePage() {
                 gap: '4px',
               }}
             >
-              <ShoppingBag size={13} color="#22d3ee" /> Store
+              <ShoppingBag size={13} color="#22d3ee" /> <span className="game-store-btn-text">Store</span>
             </button>
             <button 
               onClick={() => setScreen(screen === 'LEADERBOARD' ? 'LOBBY' : 'LEADERBOARD')}
@@ -2895,6 +2895,7 @@ export default function GamePage() {
             </button>
             <button 
               onClick={() => setScreen(screen === 'ACHIEVEMENTS' ? 'LOBBY' : 'ACHIEVEMENTS')}
+              className="game-header-badges-btn"
               style={{ background: 'rgba(255,255,255,0.05)', border: '1px solid rgba(255,255,255,0.1)', padding: '6px 10px', borderRadius: '8px', color: '#cbd5e1', fontSize: '12px', cursor: 'pointer', display: 'flex', alignItems: 'center', gap: '4px' }}
             >
               <Award size={13} color="#a855f7" /> Badges
@@ -2927,7 +2928,7 @@ export default function GamePage() {
         <div style={{ flex: 1, padding: '20px 16px 36px 16px', overflowY: 'auto', display: 'flex', flexDirection: 'column', alignItems: 'center', width: '100%', boxSizing: 'border-box' }}>
           <div style={{ width: '100%', maxWidth: '1160px', display: 'flex', flexDirection: 'column', gap: '20px', boxSizing: 'border-box' }}>
             {/* Top Hero Row: Theme Preview Canvas + Equipped Loadout Card */}
-            <div className="game-lobby-hero-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(310px, 1fr))', gap: '16px', alignItems: 'stretch' }}>
+            <div className="game-lobby-hero-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 310px), 1fr))', gap: '16px', alignItems: 'stretch' }}>
               {/* Left Hero Card: Live Theme & Loadout Canvas Preview */}
               <div style={{ background: 'linear-gradient(145deg, rgba(15, 23, 42, 0.88), rgba(7, 10, 20, 0.92))', border: '1px solid rgba(6, 182, 212, 0.25)', borderRadius: '20px', padding: '18px', display: 'flex', flexDirection: 'column', gap: '12px', boxShadow: '0 20px 45px rgba(0, 0, 0, 0.45)' }}>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
@@ -3124,7 +3125,7 @@ export default function GamePage() {
             </div>
 
             {/* Responsive Multi-Column Mission Grid */}
-            <div className="game-missions-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '12px', width: '100%' }}>
+            <div className="game-missions-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 260px), 1fr))', gap: '12px', width: '100%' }}>
               {LEVELS.map((level, idx) => {
                 const isFirst = idx === 0;
                 const isCompleted = stats.completedLevels?.includes(level.id);

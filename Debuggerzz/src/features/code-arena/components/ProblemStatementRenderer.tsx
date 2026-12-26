@@ -1238,15 +1238,19 @@ export default function ProblemStatementRenderer({
           display: 'flex',
           justifyContent: 'space-between',
           alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '8px',
           background: 'rgba(255, 255, 255, 0.02)',
           border: '1px solid var(--glass-border)',
           borderRadius: '12px',
-          padding: '8px 16px',
+          padding: '8px 12px',
           backdropFilter: 'blur(8px)',
-          fontSize: '13px',
+          fontSize: '12.5px',
           color: 'var(--text-secondary)',
           userSelect: 'none',
-          boxSizing: 'border-box'
+          boxSizing: 'border-box',
+          width: '100%',
+          minWidth: 0
         }}>
           {/* Left: Prev Problem */}
           <div style={{ display: 'flex', gap: '8px' }}>
@@ -1342,8 +1346,8 @@ export default function ProblemStatementRenderer({
           </div>
 
           {/* Problem Title & ID */}
-          <div style={{ margin: '6px 0 8px 0' }}>
-            <h1 data-agent-problem-title="true" style={{ fontSize: 'var(--text-xl)', fontWeight: 800, margin: 0, color: 'var(--text-main)', lineHeight: 1.35 }}>
+          <div style={{ margin: '6px 0 8px 0', minWidth: 0 }}>
+            <h1 data-agent-problem-title="true" style={{ fontSize: 'clamp(1.05rem, 3.2vw, 1.25rem)', fontWeight: 800, margin: 0, color: 'var(--text-main)', lineHeight: 1.35, overflowWrap: 'break-word', wordBreak: 'normal' }}>
               {problem.title.startsWith(externalId || '___') ? problem.title : `${externalId ? `${externalId} — ` : ''}${problem.title}`}
             </h1>
           </div>

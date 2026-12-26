@@ -145,7 +145,7 @@ export default function ExternalCertificatesManager({ initialCertificates = [] }
             {editingId ? 'Edit Certificate' : 'Add New Certificate'}
           </h4>
           
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 'var(--space-sm)' }}>
             <Input 
               placeholder="Certificate Title (e.g. AWS Certified Cloud Practitioner)" 
               value={title} 
@@ -160,7 +160,7 @@ export default function ExternalCertificatesManager({ initialCertificates = [] }
             />
           </div>
 
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 200px), 1fr))', gap: 'var(--space-sm)' }}>
             <Input 
               placeholder="Issue Date (e.g. May 2024)" 
               value={date} 

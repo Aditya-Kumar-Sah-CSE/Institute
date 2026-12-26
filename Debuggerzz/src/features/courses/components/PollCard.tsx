@@ -185,12 +185,12 @@ export default function PollCard({ poll, currentUserId, isFaculty = false }: Pol
               />
               
               {/* Checkbox / Radio */}
-              <div style={{ zIndex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '1.25rem', height: '1.25rem', borderRadius: poll.is_multiple_choice ? '0.25rem' : '50%', border: `2px solid ${isSelected ? 'var(--neon-cyan)' : 'var(--text-muted)'}`, background: isSelected ? 'var(--neon-cyan)' : 'transparent' }}>
+              <div style={{ zIndex: 1, flexShrink: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', width: '1.25rem', height: '1.25rem', borderRadius: poll.is_multiple_choice ? '0.25rem' : '50%', border: `2px solid ${isSelected ? 'var(--neon-cyan)' : 'var(--text-muted)'}`, background: isSelected ? 'var(--neon-cyan)' : 'transparent' }}>
                 {isSelected && <span style={{ color: '#000', fontSize: '12px', fontWeight: 'bold' }}>✓</span>}
               </div>
 
               {/* Option Text */}
-              <span style={{ zIndex: 1, flex: 1, color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
+              <span style={{ zIndex: 1, flex: 1, minWidth: 0, overflowWrap: 'anywhere', color: isSelected ? 'var(--text-primary)' : 'var(--text-secondary)' }}>
                 {option.option_text}
               </span>
 

@@ -33,6 +33,7 @@ export default function SubmissionsReviewTabs({
       {/* Tab Navigation */}
       <div style={{
         display: 'flex',
+        flexWrap: 'wrap',
         gap: '8px',
         borderBottom: '1px solid var(--glass-border)',
         paddingBottom: '12px'

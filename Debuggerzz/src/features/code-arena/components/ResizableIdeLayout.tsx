@@ -113,99 +113,45 @@ export default function ResizableIdeLayout({ problemData }: { problemData: Probl
         position: 'relative'
       }}
     >
-      {/* Mobile Tab Switcher: Statement / Code Editor / Result */}
-      {isMobile && (
-        <div
-          className="mobile-ide-tab-bar"
-          style={{
-            display: 'flex',
-            width: '100%',
-            background: 'var(--card)',
-            border: '1px solid var(--border)',
-            borderRadius: 'var(--radius-md)',
-            padding: '4px',
-            marginBottom: '10px',
-            gap: '4px',
-            boxShadow: 'var(--shadow-sm)',
-            boxSizing: 'border-box'
-          }}
+      {/* Mobile Tab Switcher: Statement / Code Editor / Result (CSS-shown <= 900px) */}
+      <div className="mobile-ide-tab-bar" role="tablist" aria-label="Arena panel switcher">
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'statement'}
+          className={`mobile-ide-tab-btn ${mobileTab === 'statement' ? 'is-active' : ''}`}
+          onClick={() => setMobileTab('statement')}
         >
-          <button
-            type="button"
-            onClick={() => setMobileTab('statement')}
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              padding: '9px 12px',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              background: mobileTab === 'statement' ? 'var(--primary)' : 'transparent',
-              color: mobileTab === 'statement' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-              transition: 'background-color 0.15s ease, color 0.15s ease',
-            }}
-          >
-            <BookOpen size={14} /> Statement
-          </button>
+          <BookOpen size={14} /> <span>Statement</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setMobileTab('editor')}
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              padding: '9px 12px',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              background: mobileTab === 'editor' ? 'var(--primary)' : 'transparent',
-              color: mobileTab === 'editor' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-              transition: 'background-color 0.15s ease, color 0.15s ease',
-            }}
-          >
-            <Code2 size={14} /> Editor
-          </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'editor'}
+          className={`mobile-ide-tab-btn ${mobileTab === 'editor' ? 'is-active' : ''}`}
+          onClick={() => setMobileTab('editor')}
+        >
+          <Code2 size={14} /> <span>Editor</span>
+        </button>
 
-          <button
-            type="button"
-            onClick={() => setMobileTab('results')}
-            style={{
-              flex: 1,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '6px',
-              padding: '9px 12px',
-              borderRadius: 'var(--radius-sm)',
-              border: 'none',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              background: mobileTab === 'results' ? 'var(--primary)' : 'transparent',
-              color: mobileTab === 'results' ? 'var(--primary-foreground)' : 'var(--muted-foreground)',
-              transition: 'background-color 0.15s ease, color 0.15s ease',
-            }}
-          >
-            <Play size={14} /> Result
-          </button>
-        </div>
-      )}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={mobileTab === 'results'}
+          className={`mobile-ide-tab-btn ${mobileTab === 'results' ? 'is-active' : ''}`}
+          onClick={() => setMobileTab('results')}
+        >
+          <Play size={14} /> <span>Result</span>
+        </button>
+      </div>
 
       {/* Left panel: Statement */}
       <section 
         className="code-statement-panel" 
         style={{ 
           width: isMobile ? '100%' : `${leftWidth}%`,
+          minWidth: 0,
           display: isMobile && mobileTab !== 'statement' ? 'none' : 'block',
           height: isMobile ? 'auto' : '100%'
         }}
@@ -247,10 +193,11 @@ export default function ResizableIdeLayout({ problemData }: { problemData: Probl
         className="code-editor-resizable-wrapper" 
         style={{ 
           width: isMobile ? '100%' : `${100 - leftWidth}%`,
+          minWidth: 0,
           display: isMobile && mobileTab === 'statement' ? 'none' : 'flex',
           flexDirection: 'column',
-          height: isMobile ? 'calc(100vh - 160px)' : '100%',
-          minHeight: isMobile ? '550px' : '0'
+          height: isMobile ? 'auto' : '100%',
+          minHeight: isMobile ? '440px' : '0'
         }}
       >
         <CodeEditor

@@ -382,7 +382,7 @@ export default function CallModal({
           /* Video Call View: Remote Video Full + Local Self Preview */
           <div style={{
             width: 'min(92vw, 640px)',
-            height: 'min(60vh, 420px)',
+            height: 'min(60dvh, 420px)',
             background: '#121522',
             borderRadius: '24px',
             overflow: 'hidden',

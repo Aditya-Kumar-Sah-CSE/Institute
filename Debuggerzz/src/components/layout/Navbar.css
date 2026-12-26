@@ -392,3 +392,30 @@
     flex-shrink: 0;
   }
 }
+
+@media (max-width: 374px) {
+  .dashboard-navbar {
+    padding: 0 8px !important;
+  }
+
+  .navbar-right {
+    gap: 4px;
+  }
+
+  .desktop-agent-buttons {
+    gap: 4px !important;
+  }
+
+  .nav-agent-btn,
+  .nav-mentor-btn,
+  .hamburger-btn {
+    min-width: 32px;
+    height: 32px;
+    padding: 0 6px;
+  }
+
+  .company-nav-logo {
+    width: 28px !important;
+    height: 28px !important;
+  }
+}

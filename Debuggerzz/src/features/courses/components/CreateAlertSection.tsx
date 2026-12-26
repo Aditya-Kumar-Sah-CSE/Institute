@@ -49,8 +49,8 @@ export default function CreateAlertSection({ courseId }: CreateAlertSectionProps
             <span style={{ fontSize: '1.2em' }}>🚨</span> Emergency Alert System
           </h3>
           
-          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', width: '100%', flexWrap: 'nowrap' }}>
-            <div style={{ display: 'flex', gap: '2px', background: 'var(--bg-body)', padding: '2px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 59, 48, 0.2)', flex: 1, minWidth: 0, overflow: 'hidden' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', width: '100%', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', gap: '2px', background: 'var(--bg-body)', padding: '2px', borderRadius: 'var(--radius-md)', border: '1px solid rgba(255, 59, 48, 0.2)', flex: '1 1 180px', minWidth: 0, overflow: 'hidden' }}>
               <button 
                 type="button"
                 onClick={() => setAlertType('cancel')}

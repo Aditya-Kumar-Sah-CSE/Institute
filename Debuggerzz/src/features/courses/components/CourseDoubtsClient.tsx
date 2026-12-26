@@ -70,8 +70,8 @@ export default function CourseDoubtsClient({ courseId, initialDoubts, currentUse
                     </span>
                   </div>
                 )}
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-                  <h4 style={{ fontSize: 'var(--text-md)', margin: 0 }}>{doubt.title}</h4>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: 'var(--space-sm)' }}>
+                  <h4 style={{ fontSize: 'var(--text-md)', margin: 0, minWidth: 0, flex: '1 1 180px', overflowWrap: 'anywhere' }}>{doubt.title}</h4>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-sm)' }}>
                     {(isFaculty || currentUserId === doubt.user_id) && (
                       <button 
@@ -94,7 +94,7 @@ export default function CourseDoubtsClient({ courseId, initialDoubts, currentUse
                     </span>
                   </div>
                 </div>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginTop: 'var(--space-sm)' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 'var(--space-sm)', marginTop: 'var(--space-sm)' }}>
                   <span suppressHydrationWarning style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>
                     Asked by {doubt.author?.name || 'Unknown'} • {new Date(doubt.created_at).toLocaleDateString()}
                   </span>

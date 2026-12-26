@@ -328,7 +328,7 @@ export function RoadmapRevisionView({
           <h3 style={{ margin: '0 0 12px', fontSize: '16px', fontWeight: 800, color: 'var(--primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
             <Compass size={18} /> Pattern Decision Guide (Problem → Pattern)
           </h3>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', gap: '8px' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', gap: '8px' }}>
             {rev.decision_guide.map((rule: string, idx: number) => (
               <div
                 key={idx}

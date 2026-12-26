@@ -163,7 +163,7 @@ export default function DashboardBattleBanners({ battles }: DashboardBattleBanne
                 {isLive ? <Flame size={22} /> : <Swords size={22} />}
               </div>
 
-              <div style={{ flex: 1 }}>
+              <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '3px' }}>
                   <h4 style={{ margin: 0, fontSize: 'var(--text-md)', fontWeight: 800, color: 'var(--text-primary)' }}>
                     {battle.title}

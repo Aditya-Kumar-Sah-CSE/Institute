@@ -294,7 +294,7 @@ export default function AISettingsClient() {
         </button>
 
         {isGuideOpen && (
-          <div style={{ padding: '0 18px 18px 18px', borderTop: '1px solid var(--glass-border)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '16px', paddingTop: '16px' }}>
+          <div style={{ padding: '0 18px 18px 18px', borderTop: '1px solid var(--glass-border)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px', paddingTop: '16px' }}>
             {/* GEMINI GUIDE */}
             <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', border: '1px solid var(--glass-border)' }}>
               <div style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -347,7 +347,7 @@ export default function AISettingsClient() {
       </div>
 
       {/* PROVIDER CARDS GRID */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(300px, 1fr))', gap: 'var(--space-md)' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 300px), 1fr))', gap: 'var(--space-md)' }}>
         
         {/* GOOGLE GEMINI CARD */}
         <div style={{

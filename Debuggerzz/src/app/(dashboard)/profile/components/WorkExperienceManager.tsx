@@ -128,7 +128,7 @@ export default function WorkExperienceManager({ initialWorkExperience = [] }: Wo
           <h4 style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--neon-purple)' }}>
             {editingId ? 'Edit Work Experience' : 'Add New Work Experience'}
           </h4>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 'var(--space-sm)' }}>
             <Input 
               placeholder="Title / Role (e.g. Software Engineer Intern)" 
               value={title} 
@@ -142,7 +142,7 @@ export default function WorkExperienceManager({ initialWorkExperience = [] }: Wo
               disabled={isLoading}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr auto', gap: 'var(--space-sm)', alignItems: 'center' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 'var(--space-sm)', alignItems: 'center' }}>
             <Input 
               placeholder="Start Date (e.g. Jun 2023)" 
               value={startDate} 

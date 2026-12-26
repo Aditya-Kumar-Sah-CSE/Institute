@@ -37,7 +37,7 @@ export default async function DashboardLayout({
   if (!profile) {
     // Edge case if profile isn't created yet (e.g. deleted from DB manually but not from Auth)
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: '20px', textAlign: 'center', color: 'white' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', gap: '20px', textAlign: 'center', color: 'var(--foreground)', padding: '24px' }}>
         <div>
           <h3>Profile Not Found!</h3>
           <p>Your user profile seems to be missing from the database.</p>

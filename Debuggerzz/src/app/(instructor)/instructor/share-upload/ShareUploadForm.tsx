@@ -232,7 +232,7 @@ export default function ShareUploadForm({
 
         <div>
           <label style={{ display: 'block', marginBottom: '0.5rem', fontWeight: 500 }}>Share Target Level</label>
-          <div style={{ display: 'flex', gap: '1rem', backgroundColor: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: 'var(--radius-md)' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: '1rem', backgroundColor: 'var(--bg-secondary)', padding: '0.75rem', borderRadius: 'var(--radius-md)' }}>
             <label style={{ display: 'flex', alignItems: 'center', gap: '0.5rem', cursor: 'pointer', fontWeight: targetLevel === 'course' ? 'bold' : 'normal', color: targetLevel === 'course' ? 'var(--neon-cyan)' : 'inherit' }}>
               <input type="radio" checked={targetLevel === 'course'} onChange={() => setTargetLevel('course')} style={{ scale: 1.2 }} />
               Course Material

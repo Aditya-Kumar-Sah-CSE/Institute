@@ -987,7 +987,7 @@ export default function SuperAdminClubManager({ onToast }: SuperAdminClubManager
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '16px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '16px' }}>
           {mentors.map((mentor) => (
             <div
               key={mentor.id}

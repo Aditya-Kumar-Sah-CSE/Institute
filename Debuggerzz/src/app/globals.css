@@ -200,13 +200,13 @@ small, .caption {
     flex-wrap: wrap;
   }
   .polls-flex > * {
-    flex: 0 0 50%;
-    width: 50% !important;
-    max-width: 50% !important;
+    flex: 0 0 calc(50% - var(--space-4) / 2);
+    width: calc(50% - var(--space-4) / 2) !important;
+    max-width: calc(50% - var(--space-4) / 2) !important;
   }
   .desktop-50-card {
-    width: 50% !important;
-    max-width: 50% !important;
+    width: calc(50% - var(--space-4) / 2) !important;
+    max-width: calc(50% - var(--space-4) / 2) !important;
   }
 }
 

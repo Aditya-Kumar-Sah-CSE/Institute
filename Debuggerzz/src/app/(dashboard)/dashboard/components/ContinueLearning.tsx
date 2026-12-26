@@ -37,7 +37,7 @@ export default function ContinueLearning({ enrollments, certificatesMap }: Conti
       
       {validEnrollments.length > 0 ? (
         <>
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))', gap: 'var(--space-lg)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 300px), 1fr))', gap: 'var(--space-lg)' }}>
             {displayedEnrollments.map((enr) => (
               <CourseCard key={enr.course_id} course={enr.courses!} progress={enr.progress} status={enr.status} certificateId={certificatesMap?.[enr.course_id] || null} />
             ))}

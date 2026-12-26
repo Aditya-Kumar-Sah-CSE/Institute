@@ -484,11 +484,11 @@ export default function GoalsClient() {
 
           {editingRoutine ? (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-              <div className="daily-routine-edit-row" style={{ display: 'grid', gridTemplateColumns: '110px 1fr 32px', gap: '8px', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', padding: '0 4px' }}>
+              <div className="daily-routine-edit-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 110px) minmax(0, 1fr) 32px', gap: '8px', fontSize: '11px', fontWeight: 700, color: 'var(--text-muted)', textTransform: 'uppercase', padding: '0 4px' }}>
                 <span>Time</span><span>Task</span><span></span>
               </div>
               {draftRoutines.map((slot, i) => (
-                <div key={i} className="daily-routine-edit-row" style={{ display: 'grid', gridTemplateColumns: '110px 1fr 32px', gap: '8px', alignItems: 'center' }}>
+                <div key={i} className="daily-routine-edit-row" style={{ display: 'grid', gridTemplateColumns: 'minmax(90px, 110px) minmax(0, 1fr) 32px', gap: '8px', alignItems: 'center' }}>
                   <input
                     type="time"
                     value={slot.time_slot}
@@ -497,7 +497,7 @@ export default function GoalsClient() {
                       updated[i] = { ...updated[i], time_slot: e.target.value };
                       setDraftRoutines(updated);
                     }}
-                    style={{ padding: '8px', borderRadius: '6px', background: 'var(--bg-card)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '13px', outline: 'none' }}
+                    style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', borderRadius: '6px', background: 'var(--bg-card)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '13px', outline: 'none' }}
                   />
                   <input
                     type="text"
@@ -508,7 +508,7 @@ export default function GoalsClient() {
                       setDraftRoutines(updated);
                     }}
                     placeholder="Task name..."
-                    style={{ padding: '8px', borderRadius: '6px', background: 'var(--bg-card)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '13px', outline: 'none' }}
+                    style={{ width: '100%', minWidth: 0, boxSizing: 'border-box', padding: '8px', borderRadius: '6px', background: 'var(--bg-card)', border: '1px solid var(--glass-border)', color: 'var(--text-main)', fontSize: '13px', outline: 'none' }}
                   />
                   <button type="button" onClick={() => handleRemoveSlot(i)} title="Delete task" style={{ background: 'rgba(239,68,68,0.1)', border: '1px solid rgba(239,68,68,0.2)', borderRadius: '6px', padding: '6px', cursor: 'pointer', color: '#ef4444', display: 'grid', placeItems: 'center' }}>
                     <Trash2 size={14} />
@@ -543,7 +543,7 @@ export default function GoalsClient() {
                       className="daily-routine-item-row"
                       style={{
                         display: 'grid',
-                        gridTemplateColumns: '36px 88px 1fr auto',
+                        gridTemplateColumns: '36px 88px minmax(0, 1fr) auto',
                         gap: '10px',
                         alignItems: 'center',
                         padding: '10px 12px',

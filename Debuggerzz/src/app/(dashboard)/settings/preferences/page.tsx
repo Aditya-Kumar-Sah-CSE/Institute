@@ -31,7 +31,7 @@ export default function SettingsPreferencesPage() {
           Customize visual preferences and system interface behavior.
         </p>
 
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', background: 'var(--bg-primary)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', background: 'var(--bg-primary)', padding: '16px', borderRadius: '12px', border: '1px solid var(--glass-border)' }}>
           <div>
             <div style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>Color Theme</div>
             <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Toggle between Dark glassmorphism and Light mode</div>
@@ -50,23 +50,23 @@ export default function SettingsPreferencesPage() {
         </p>
 
         <div style={{ display: 'flex', flexDirection: 'column', gap: '12px' }}>
-          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-primary)', borderRadius: '10px', border: '1px solid var(--glass-border)', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '12px 16px', background: 'var(--bg-primary)', borderRadius: '10px', border: '1px solid var(--glass-border)', cursor: 'pointer' }}>
             <span style={{ fontSize: '13px', color: 'var(--text-primary)', fontWeight: 500 }}>Email Announcements & Weekly Summary</span>
             <input 
               type="checkbox" 
               checked={notificationState.emailAnnouncements} 
               onChange={(e) => setNotificationState(prev => ({ ...prev, emailAnnouncements: e.target.checked }))}
-              style={{ width: '18px', height: '18px', accentColor: 'var(--neon-cyan)' }}
+              style={{ width: '18px', height: '18px', flexShrink: 0, accentColor: 'var(--neon-cyan)' }}
             />
           </label>
 
-          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '12px 16px', background: 'var(--bg-primary)', borderRadius: '10px', border: '1px solid var(--glass-border)', cursor: 'pointer' }}>
+          <label style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', padding: '12px 16px', background: 'var(--bg-primary)', borderRadius: '10px', border: '1px solid var(--glass-border)', cursor: 'pointer' }}>
             <span style={{ fontSize: '13px', color: 'var(--text-primary)', fontWeight: 500 }}>Batch Doubt Replies & Mention Alerts</span>
             <input 
               type="checkbox" 
               checked={notificationState.doubtReplies} 
               onChange={(e) => setNotificationState(prev => ({ ...prev, doubtReplies: e.target.checked }))}
-              style={{ width: '18px', height: '18px', accentColor: 'var(--neon-cyan)' }}
+              style={{ width: '18px', height: '18px', flexShrink: 0, accentColor: 'var(--neon-cyan)' }}
             />
           </label>
 

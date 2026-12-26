@@ -129,7 +129,7 @@ export default function CourseCatalog({
 
         {/* Top bar: Search + Enrollment Toggle */}
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 'var(--space-md)', flexWrap: 'wrap' }}>
-          <div className="catalog-search" style={{ flex: 1, minWidth: '250px' }}>
+          <div className="catalog-search" style={{ flex: 1, minWidth: 'min(100%, 250px)' }}>
             <Input
               placeholder="Search courses..."
               value={searchTerm}

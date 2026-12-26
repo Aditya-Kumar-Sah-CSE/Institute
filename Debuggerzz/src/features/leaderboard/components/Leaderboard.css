@@ -165,6 +165,12 @@
   min-width: 600px;
 }
 
+@media (max-width: 1024px) {
+  .leaderboard-min-width-wrapper {
+    min-width: 100%;
+  }
+}
+
 .mobile-accordion-btn {
   display: none !important;
 }

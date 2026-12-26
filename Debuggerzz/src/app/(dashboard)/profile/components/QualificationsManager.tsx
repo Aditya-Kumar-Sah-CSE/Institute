@@ -123,7 +123,7 @@ export default function QualificationsManager({ initialQualifications = [] }: Qu
           <h4 style={{ margin: 0, fontSize: 'var(--text-sm)', color: 'var(--neon-cyan)' }}>
             {editingId ? 'Edit Qualification' : 'Add New Qualification'}
           </h4>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 'var(--space-sm)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 180px), 1fr))', gap: 'var(--space-sm)' }}>
             <Input 
               placeholder="Degree / Qualification (e.g. B.Tech CS)" 
               value={degree} 
@@ -137,7 +137,7 @@ export default function QualificationsManager({ initialQualifications = [] }: Qu
               disabled={isLoading}
             />
           </div>
-          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 'var(--space-sm)' }}>
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 160px), 1fr))', gap: 'var(--space-sm)' }}>
             <Input 
               placeholder="Field of Study (e.g. CSE)" 
               value={fieldOfStudy} 

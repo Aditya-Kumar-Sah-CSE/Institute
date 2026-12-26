@@ -773,7 +773,7 @@ export default function CurriculumBuilder({ course, lessons, submissions = [] }:
                     accept="application/pdf,image/*" 
                     multiple
                     disabled={isLoading}
-                    style={{ padding: 'var(--space-sm)', background: 'var(--bg-input)', color: 'white', borderRadius: 'var(--radius-sm)', border: '1px solid var(--glass-border)' }}
+                    style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', padding: 'var(--space-sm)', background: 'var(--bg-input)', color: 'var(--foreground)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--glass-border)' }}
                   />
                   <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Upload PDF or Image notes for this lesson.</p>
                 </div>
@@ -927,7 +927,7 @@ export default function CurriculumBuilder({ course, lessons, submissions = [] }:
                     accept="application/pdf,image/*" 
                     multiple
                     disabled={isLoading}
-                    style={{ padding: 'var(--space-sm)', background: 'var(--bg-input)', color: 'white', borderRadius: 'var(--radius-sm)', border: '1px solid var(--glass-border)' }}
+                    style={{ width: '100%', maxWidth: '100%', boxSizing: 'border-box', padding: 'var(--space-sm)', background: 'var(--bg-input)', color: 'var(--foreground)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--glass-border)' }}
                   />
                   <p style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}>Upload expected output image or PDF for reference.</p>
                 </div>
@@ -968,12 +968,12 @@ export default function CurriculumBuilder({ course, lessons, submissions = [] }:
 
             {modalType === 'submission' && reviewingSubmission && (
               <div style={{ display: 'flex', flexDirection: 'column', gap: 'var(--space-md)' }}>
-                <div style={{ display: 'flex', justifyContent: 'space-between', marginBottom: 'var(--space-sm)' }}>
-                  <div>
+                <div style={{ display: 'flex', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px', marginBottom: 'var(--space-sm)' }}>
+                  <div style={{ minWidth: 0, flex: '1 1 180px', overflowWrap: 'anywhere' }}>
                     <h3 style={{ margin: 0, fontSize: 'var(--text-lg)' }}>{reviewingSubmission.assignment.title}</h3>
                     <p className="text-secondary text-sm">By {reviewingSubmission.profiles?.name}</p>
                   </div>
-                  <div className="text-gradient" style={{ fontWeight: 'bold' }}>
+                  <div className="text-gradient" style={{ fontWeight: 'bold', flexShrink: 0 }}>
                     +{reviewingSubmission.assignment.xp_reward} XP
                   </div>
                 </div>

@@ -35,7 +35,7 @@ export default function PollAlerts({ alerts }: { alerts: any[] }) {
             position: 'relative'
           }}>
             <span style={{ fontSize: '1.5rem' }}>📢</span>
-            <div style={{ flex: 1 }}>
+            <div style={{ flex: 1, minWidth: 0, overflowWrap: 'anywhere' }}>
               <div style={{ fontSize: 'var(--text-sm)', fontWeight: 'var(--weight-semibold)', color: 'var(--text-primary)' }}>
                 {alert.message}
               </div>

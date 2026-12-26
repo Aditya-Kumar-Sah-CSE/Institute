@@ -575,7 +575,7 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
 
 .features-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr));
   gap: var(--space-xl);
 }
 
@@ -812,7 +812,7 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
 
 .gallery-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
   gap: var(--space-xl);
   margin-top: var(--space-xl);
 }

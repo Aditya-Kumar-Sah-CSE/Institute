@@ -297,7 +297,7 @@ export default async function LeaderboardPage({
         isAdmin={!!isShowcaseAdmin}
       />
 
-      <div className="leaderboard-filters" style={{ display: 'flex', gap: 'var(--space-md)' }}>
+      <div className="leaderboard-filters" style={{ display: 'flex', flexWrap: 'wrap', gap: 'var(--space-md)' }}>
         <CourseFilter courses={courses || []} currentFilter={filter} />
       </div>
 
@@ -310,7 +310,7 @@ export default async function LeaderboardPage({
           </h2>
           <div style={{ 
             display: 'grid', 
-            gridTemplateColumns: 'repeat(auto-fill, minmax(280px, 1fr))', 
+            gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 280px), 1fr))', 
             gap: 'var(--space-lg)' 
           }}>
             {developers.map(dev => {

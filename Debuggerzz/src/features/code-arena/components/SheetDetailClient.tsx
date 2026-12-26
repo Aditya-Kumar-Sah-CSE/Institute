@@ -2035,19 +2035,21 @@ export default function SheetDetailClient({
                     display: 'flex',
                     alignItems: 'center',
                     justifyContent: 'space-between',
+                    flexWrap: 'wrap',
+                    gap: '8px',
                     padding: '10px 14px',
                     borderRadius: '8px',
                     background: 'rgba(255, 255, 255, 0.02)',
                     border: '1px solid var(--glass-border)',
                   }}
                 >
-                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '12px', flex: '1 1 180px', minWidth: 0 }}>
                     <img
                       src={student.avatar_url || `https://ui-avatars.com/api/?name=${encodeURIComponent(student.name)}&background=a855f7&color=fff`}
                       alt={student.name}
-                      style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover' }}
+                      style={{ width: '32px', height: '32px', borderRadius: '50%', objectFit: 'cover', flexShrink: 0 }}
                     />
-                    <div>
+                    <div style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
                       <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-main)' }}>
                         {student.name}
                       </div>

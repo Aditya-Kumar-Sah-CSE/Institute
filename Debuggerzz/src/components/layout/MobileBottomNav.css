@@ -18,9 +18,8 @@
     display: block;
   }
 
-  .dashboard-content:not(:has(.chat-container)),
-  .content-wrapper:not(:has(.chat-container)) {
-    padding-bottom: 64px !important;
+  .dashboard-content:not(:has(.chat-container)) {
+    padding-bottom: calc(78px + env(safe-area-inset-bottom, 0px)) !important;
   }
 }
 
@@ -42,6 +41,7 @@
   justify-content: center;
   flex: 1;
   min-width: 0;
+  min-height: 44px;
   height: 100%;
   text-decoration: none;
   color: var(--muted-foreground);
@@ -64,10 +64,10 @@
 }
 
 .mobile-bottom-nav-label {
-  font-size: 10px;
+  font-size: clamp(9px, 2.7vw, 10.5px);
   font-weight: 600;
-  letter-spacing: 0.1px;
-  line-height: 1;
+  letter-spacing: 0.05px;
+  line-height: 1.1;
   transition: color var(--transition-fast);
   white-space: nowrap;
   overflow: hidden;

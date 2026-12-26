@@ -97,7 +97,8 @@ export default function PracticeArenaHeader({
             href={backUrl}
             className="oj-icon-btn"
             title={backTitle}
-            style={{ display: 'inline-flex', alignItems: 'center', color: 'inherit', textDecoration: 'none', marginRight: '6px' }}
+            aria-label={backTitle}
+            style={{ display: 'inline-flex', alignItems: 'center', color: 'inherit', textDecoration: 'none', flexShrink: 0 }}
           >
             <ArrowLeft size={16} />
           </Link>
@@ -110,95 +111,97 @@ export default function PracticeArenaHeader({
           </h1>
         </div>
 
-        {/* Center: Action Buttons moved to Top as requested */}
-        <div className="code-arena-header-actions">
-          {/* Ask YT Button */}
-          <a
-            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(problem.title || problem.id)}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="header-action-btn btn-ask-yt"
-            title="Search for editorial / tutorials on YouTube"
-          >
-            <Search size={13} style={{ color: '#ef4444' }} />
-            <span>Ask YT</span>
-          </a>
+        {/* Scrollable Action & Controls Strip on mobile/tablet; inline on desktop */}
+        <div className="code-arena-header-strip">
+          <div className="code-arena-header-actions">
+            {/* Ask YT Button */}
+            <a
+              href={`https://www.youtube.com/results?search_query=${encodeURIComponent(problem.title || problem.id)}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="header-action-btn btn-ask-yt"
+              title="Search for editorial / tutorials on YouTube"
+            >
+              <Search size={13} style={{ color: '#ef4444' }} />
+              <span>Ask YT</span>
+            </a>
 
-          {/* Ask ChatGPT Button */}
-          <button
-            type="button"
-            onClick={handleAskChatGPT}
-            className="header-action-btn btn-ask-chatgpt"
-            title="Ask ChatGPT to explain or help with this problem"
-          >
-            <Brain size={13} style={{ color: 'var(--neon-cyan)' }} />
-            <span>Ask ChatGPT</span>
-          </button>
-
-          {/* Ask Smart Learn AI Button */}
-          <button
-            type="button"
-            onClick={handleAskSmartLearnAI}
-            className="header-action-btn btn-ask-smartlearn"
-            title="Open Debuggerzz AI interactive assistant"
-          >
-            <Brain size={13} style={{ color: 'var(--neon-cyan)' }} />
-            <span>Ask Debuggerzz AI</span>
-          </button>
-
-          {/* Import Next Problem Button */}
-          <button
-            type="button"
-            onClick={() => setIsImportOpen(true)}
-            className="header-action-btn btn-ask-chatgpt"
-            title="Import another problem from Codeforces, LeetCode, CodeChef, or GFG"
-          >
-            <Download size={13} style={{ color: 'var(--primary)' }} />
-            <span>Import Next</span>
-          </button>
-
-          {/* Text Solution button if available */}
-          {problem.text_solution && (
+            {/* Ask ChatGPT Button */}
             <button
               type="button"
-              onClick={handleOpenTextSolution}
-              className="header-action-btn btn-solution-text"
-              title="View written solution & explanation"
+              onClick={handleAskChatGPT}
+              className="header-action-btn btn-ask-chatgpt"
+              title="Ask ChatGPT to explain or help with this problem"
             >
-              <BookOpen size={13} />
-              <span>Text Solution</span>
+              <Brain size={13} style={{ color: 'var(--neon-cyan)' }} />
+              <span>Ask ChatGPT</span>
             </button>
-          )}
 
-          {/* Video Solution button if available */}
-          {problem.youtube_url && (
+            {/* Ask Smart Learn AI Button */}
             <button
               type="button"
-              onClick={handleOpenVideoSolution}
-              className="header-action-btn btn-solution-video"
-              title="Watch video walkthrough"
+              onClick={handleAskSmartLearnAI}
+              className="header-action-btn btn-ask-smartlearn"
+              title="Open Debuggerzz AI interactive assistant"
             >
-              <PlayCircle size={13} />
-              <span>Video Solution</span>
+              <Brain size={13} style={{ color: 'var(--neon-cyan)' }} />
+              <span>Ask Debuggerzz AI</span>
             </button>
-          )}
+
+            {/* Import Next Problem Button */}
+            <button
+              type="button"
+              onClick={() => setIsImportOpen(true)}
+              className="header-action-btn btn-ask-chatgpt"
+              title="Import another problem from Codeforces, LeetCode, CodeChef, or GFG"
+            >
+              <Download size={13} style={{ color: 'var(--primary)' }} />
+              <span>Import Next</span>
+            </button>
+
+            {/* Text Solution button if available */}
+            {problem.text_solution && (
+              <button
+                type="button"
+                onClick={handleOpenTextSolution}
+                className="header-action-btn btn-solution-text"
+                title="View written solution & explanation"
+              >
+                <BookOpen size={13} />
+                <span>Text Solution</span>
+              </button>
+            )}
+
+            {/* Video Solution button if available */}
+            {problem.youtube_url && (
+              <button
+                type="button"
+                onClick={handleOpenVideoSolution}
+                className="header-action-btn btn-solution-video"
+                title="Watch video walkthrough"
+              >
+                <PlayCircle size={13} />
+                <span>Video Solution</span>
+              </button>
+            )}
+          </div>
+
+          {/* Right: Controls */}
+          <div className="code-arena-header-controls">
+            <SpotifyConnect />
+            <FocusTimer />
+          </div>
         </div>
 
-        {/* Right: Controls & Profile */}
-        <div className="code-arena-header-controls">
-          <SpotifyConnect />
-          <FocusTimer />
-
-          <Link
-            href="/profile"
-            className="oj-icon-btn profile-avatar-btn"
-            style={{ overflow: 'hidden', position: 'relative', width: '32px', height: '32px', borderRadius: '50%', flexShrink: 0 }}
-            title={`View Profile: ${profileName}`}
-            aria-label="View Profile"
-          >
-            <UserAvatar url={profileAvatar} name={profileName} size={32} />
-          </Link>
-        </div>
+        <Link
+          href="/profile"
+          className="oj-icon-btn profile-avatar-btn code-arena-header-avatar-slot"
+          style={{ overflow: 'hidden', position: 'relative', width: '32px', height: '32px', borderRadius: '50%', flexShrink: 0 }}
+          title={`View Profile: ${profileName}`}
+          aria-label="View Profile"
+        >
+          <UserAvatar url={profileAvatar} name={profileName} size={32} />
+        </Link>
       </header>
 
       {/* ChatGPT Large Prompt Fallback Modal */}

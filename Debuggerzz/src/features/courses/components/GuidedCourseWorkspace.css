@@ -24,6 +24,12 @@ body:has(.gcw-shell)::-webkit-scrollbar,
   margin: 0 !important;
 }
 
+@media (max-width: 768px) {
+  .content-wrapper:has(.gcw-shell) .dashboard-content {
+    padding-bottom: calc(74px + env(safe-area-inset-bottom, 0px)) !important;
+  }
+}
+
 .content-wrapper:has(.gcw-shell) .app-global-footer {
   display: none !important;
 }
@@ -32,7 +38,7 @@ body:has(.gcw-shell)::-webkit-scrollbar,
   display: flex;
   flex-direction: column;
   width: 100%;
-  height: calc(100vh - 64px);
+  height: calc(100dvh - 64px);
   min-height: 500px;
   background: var(--bg-primary);
   border-bottom: 1px solid var(--border-default);
@@ -114,17 +120,19 @@ body:has(.gcw-shell)::-webkit-scrollbar,
 .gcw-progress-cluster {
   display: flex;
   align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 12px;
   flex: 1;
   justify-content: center;
-  min-width: 240px;
+  min-width: 0;
 }
 
 .gcw-progress-item {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  min-width: 155px;
+  min-width: min(100%, 135px);
+  flex: 1 1 135px;
 }
 
 .gcw-progress-meta {
@@ -1037,17 +1045,17 @@ body:has(.gcw-shell)::-webkit-scrollbar,
   display: none;
 }
 
-@media (max-width: 1080px) {
+@media (max-width: 1180px) {
   .gcw-shell {
     height: auto;
-    min-height: calc(100vh - 96px);
+    min-height: calc(100dvh - 96px);
   }
   .gcw-focus-group {
     display: none;
   }
   .gcw-mobile-switcher {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 6px;
     padding: 8px 10px;
     background: var(--bg-secondary);

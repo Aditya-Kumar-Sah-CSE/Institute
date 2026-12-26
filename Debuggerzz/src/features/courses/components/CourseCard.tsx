@@ -95,7 +95,7 @@ export default function CourseCard({ course, progress, status, certificateId, in
         <Card hover variant="glass" className="course-card">
           <div className="course-card-content">
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 'var(--space-2xs)' }}>
-              <h3 className="course-title" style={{ margin: 0, paddingRight: '8px' }}>{course.title}</h3>
+              <h3 className="course-title" style={{ margin: 0, paddingRight: '8px', minWidth: 0, overflowWrap: 'anywhere' }}>{course.title}</h3>
               <div 
                 style={{ background: 'rgba(46, 204, 113, 0.15)', border: '1px solid rgba(46, 204, 113, 0.3)', padding: '4px 10px', borderRadius: '16px', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: 'var(--neon-green)', letterSpacing: '0.5px', flexShrink: 0 }}
               >
@@ -152,7 +152,7 @@ export default function CourseCard({ course, progress, status, certificateId, in
 
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 'var(--space-md)', marginTop: 'auto', paddingTop: 'var(--space-md)' }}>
-              <div style={{ flex: '1 1 85%' }}>
+              <div style={{ flex: '1 1 85%', minWidth: 0 }}>
                 {progress !== undefined ? (
                   status === 'pending' ? (
                     <Button variant="secondary" fullWidth disabled>

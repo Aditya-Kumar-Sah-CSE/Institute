@@ -353,12 +353,12 @@ export default function TTTGameRoomPage() {
               <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#fff', margin: '0 0 6px 0' }}>Waiting for Opponent...</h3>
               <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px 0' }}>Share this invite link — match starts as soon as they join</p>
 
-              <div style={{ display: 'flex', gap: 8, maxWidth: 440, margin: '0 auto' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxWidth: 440, margin: '0 auto' }}>
                 <input
                   type="text"
                   readOnly
                   value={`${typeof window !== 'undefined' ? window.location.origin : ''}/games/tic-tac-toe/invite/${gameId}`}
-                  style={{ flex: 1, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#06b6d4', fontSize: '11px' }}
+                  style={{ flex: '1 1 180px', minWidth: 0, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#06b6d4', fontSize: '11px' }}
                 />
                 <button
                   onClick={shareInviteLink}

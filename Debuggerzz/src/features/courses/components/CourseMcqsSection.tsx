@@ -471,7 +471,7 @@ export default function CourseMcqsSection({
                 >
                   {/* QUESTION HEADER */}
                   <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 'var(--space-md)', marginBottom: 'var(--space-md)' }}>
-                    <div style={{ display: 'flex', gap: '8px', alignItems: 'baseline', flexWrap: 'wrap' }}>
+                    <div style={{ display: 'flex', gap: '8px', alignItems: 'baseline', flexWrap: 'wrap', flex: 1, minWidth: 0 }}>
                       <span style={{ fontWeight: 'bold', color: 'var(--neon-cyan)', fontSize: 'var(--text-sm)' }}>
                         Q{questionNumber}.
                       </span>

@@ -332,7 +332,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
             )}
 
             <div style={{ display: 'flex', gap: 'var(--space-md)', flexWrap: 'wrap', alignItems: 'flex-start' }}>
-              <div className="course-action" style={{ flex: 1, minWidth: '250px' }}>
+              <div className="course-action" style={{ flex: 1, minWidth: 'min(100%, 250px)' }}>
                 {!enrollment ? (
                   <EnrollCourseButton 
                     courseId={courseId} 
@@ -382,7 +382,7 @@ export default async function CourseDetailPage({ params }: { params: Promise<{ c
                 )}
               </div>
               
-              <div className="course-meta-actions" style={{ flex: 1, minWidth: '250px' }}>
+              <div className="course-meta-actions" style={{ flex: 1, minWidth: 'min(100%, 250px)' }}>
                 {enrolledStudents && enrolledStudents.length > 0 ? (
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                     <div style={{ display: 'flex', marginLeft: '8px' }}>

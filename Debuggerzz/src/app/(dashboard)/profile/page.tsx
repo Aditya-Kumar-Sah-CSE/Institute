@@ -120,7 +120,7 @@ export default async function ProfilePage() {
         </div>
 
         {/* Right Column: Info, Badges & Action */}
-        <div className="profile-right-column" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 'var(--space-md)', minWidth: 0, maxWidth: '100%' }}>
+        <div className="profile-right-column" style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', justifyContent: 'center', gap: 'var(--space-md)', minWidth: 0, maxWidth: '100%', paddingRight: '48px' }}>
           <div className="profile-batch-row" style={{ display: 'flex', alignItems: 'center', gap: 'var(--space-md)', justifyContent: 'flex-end', width: '100%', flexWrap: 'wrap' }}>
             {profile.graduation_period && (
               <p className="profile-email" style={{ margin: 0, fontSize: 'var(--text-sm)' }}>

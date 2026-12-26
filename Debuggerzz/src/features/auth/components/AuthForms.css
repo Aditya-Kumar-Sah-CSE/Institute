@@ -4,7 +4,7 @@
   align-items: center;
   justify-content: center;
   position: relative;
-  overflow: hidden;
+  overflow-x: clip;
   padding: var(--space-lg);
   background: var(--background);
 }
@@ -182,7 +182,7 @@
 
 @media (max-width: 768px) {
   .auth-card {
-    padding: var(--space-xl) var(--space-md);
+    padding: calc(var(--space-2xl) + var(--space-sm)) var(--space-md) var(--space-xl);
   }
   .auth-header {
     margin-bottom: var(--space-lg);

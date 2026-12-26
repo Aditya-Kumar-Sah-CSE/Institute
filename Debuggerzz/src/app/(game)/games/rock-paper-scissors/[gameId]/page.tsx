@@ -279,12 +279,12 @@ export default function RPSGameRoomPage() {
               <h3 style={{ fontSize: '20px', fontWeight: 900, color: '#fff', margin: '0 0 6px 0' }}>Waiting for Friend to Join...</h3>
               <p style={{ fontSize: '12px', color: '#94a3b8', margin: '0 0 20px 0' }}>Share this invite link — match starts as soon as they join</p>
 
-              <div style={{ display: 'flex', gap: 8, maxWidth: 440, margin: '0 auto' }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, maxWidth: 440, margin: '0 auto' }}>
                 <input
                   type="text"
                   readOnly
                   value={`${typeof window !== 'undefined' ? window.location.origin : ''}/games/rock-paper-scissors/invite/${gameId}`}
-                  style={{ flex: 1, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#00f0ff', fontSize: '11px' }}
+                  style={{ flex: '1 1 180px', minWidth: 0, padding: '10px 14px', borderRadius: 10, background: 'rgba(0,0,0,0.3)', border: '1px solid rgba(255,255,255,0.1)', color: '#00f0ff', fontSize: '11px' }}
                 />
                 <button
                   onClick={copyInviteLink}
@@ -458,7 +458,7 @@ export default function RPSGameRoomPage() {
 
           {/* CHOICE CARDS SELECTION GRID */}
           {session.status === 'playing' && !myMove && (
-            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 14, marginBottom: 24 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 88px), 1fr))', gap: 8, marginBottom: 24 }}>
               <button
                 onClick={() => handleMakeMove('rock')}
                 disabled={submittingMove}

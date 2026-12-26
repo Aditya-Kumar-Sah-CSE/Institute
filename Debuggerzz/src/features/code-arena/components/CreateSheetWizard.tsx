@@ -684,10 +684,12 @@ export default function CreateSheetWizard({
                   {loadingInternal ? (
                     <div style={{ fontSize: 'var(--text-xs)', color: 'var(--text-muted)' }}><Loader2 className="animate-spin" size={14} /> Loading...</div>
                   ) : (
-                    <div style={{ display: 'flex', gap: '8px' }}>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
                       <select
                         style={{
-                          flex: 1,
+                          flex: '1 1 200px',
+                          minWidth: 0,
+                          width: '100%',
                           padding: '10px 14px',
                           borderRadius: 'var(--radius-sm)',
                           background: 'var(--bg-card)',
