@@ -6851,6 +6851,7 @@
   }
 
   /* Sheet problem rows: clean vertical stack with wrapping platform icons */
+  .practice-row-item,
   .problem-row-item,
   .row-problem-item {
     flex-direction: column !important;
@@ -6858,6 +6859,7 @@
     gap: 10px !important;
     padding: 12px !important;
     min-width: 0 !important;
+    max-width: 100% !important;
   }
 
   .row-item-left {

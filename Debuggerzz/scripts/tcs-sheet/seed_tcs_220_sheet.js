@@ -59,7 +59,7 @@ if (allProblems.length !== 220) {
 }
 
 const SUPER_ADMIN_USER_ID = 'd175f6b1-ef9d-428a-8a26-14365a624ae9';
-const SHEET_SLUG = 'tcs-coding-preparation-220';
+const SHEET_SLUG = 'beginner-coder';
 const SHEET_TITLE = 'TCS Coding Preparation (220 Problems)';
 
 async function seedSheet() {

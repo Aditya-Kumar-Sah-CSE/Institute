@@ -4474,5 +4474,4385 @@
       "problem_id": "DELMIDLL",
       "title": "Delete the Middle Node of a Linked List"
     }
+  ],
+  "TCS-001": [
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/input-output",
+      "title": "input output"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/hello-world-c/problem",
+      "title": "\"Hello World!\" in C"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/START01",
+      "problem_id": "START01",
+      "title": "Number Mirror"
+    }
+  ],
+  "TCS-003": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/swap-the-numbers/1",
+      "title": "Swap Two Numbers"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/swap-two-numbers_1112577",
+      "title": "Swap Two Numbers"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/swap-two-numbers",
+      "title": "swap two numbers"
+    }
+  ],
+  "TCS-004": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/greatest-of-three-numbers2520/1",
+      "title": "Greatest of Three Numbers"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/largest-of-three-numbers",
+      "title": "largest of three numbers"
+    }
+  ],
+  "TCS-005": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/odd-or-even3618/1",
+      "title": "Odd or Even"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-whether-a-given-number-is-even-or-odd",
+      "title": "check whether a given number is even or odd"
+    }
+  ],
+  "TCS-006": [
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/positive-negative-or-zero",
+      "title": "positive negative or zero"
+    }
+  ],
+  "TCS-007": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/simple-interest3457/1",
+      "title": "Simple Interest"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/simple-interest-calculator",
+      "title": "simple interest calculator"
+    }
+  ],
+  "TCS-008": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/convert-celsius-to-fahrenheit/1",
+      "title": "Convert Celsius To Fahrenheit"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/fahrenheit-to-celsius_624931",
+      "title": "Fahrenheit to Celsius"
+    }
+  ],
+  "TCS-009": [
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-the-ascii-value-of-a-character",
+      "title": "find the ascii value of a character"
+    }
+  ],
+  "TCS-011": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/print-1-to-n-without-using-loops3621/1",
+      "title": "1 to n Without Loop"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/print-1-to-n-using-recursion",
+      "title": "print 1 to n using recursion"
+    }
+  ],
+  "TCS-013": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-coding2452/1",
+      "title": "Sum of Natural Numbers"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sum-of-first-n-numbers",
+      "title": "sum of first n numbers"
+    }
+  ],
+  "TCS-014": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/multiplication-table/1",
+      "title": "Multiplication Table"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/print-multiplication-table-i",
+      "title": "print multiplication table i"
+    }
+  ],
+  "TCS-015": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/right-angle-triangle-1605685807/1",
+      "title": "Solid Right Angle Triangle Pattern"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/star-pattern_893204",
+      "title": "Star Pattern"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/printing-pattern-2/problem",
+      "title": "Printing Pattern Using Loops"
+    }
+  ],
+  "TCS-016": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/pyramid-patterns/1",
+      "title": "Pyramid Pattern"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/diamond-of-stars_893297",
+      "title": "Diamond of Stars"
+    }
+  ],
+  "TCS-017": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/floyds-triangle1222/1",
+      "title": "Floyd's Triangle"
+    }
+  ],
+  "TCS-018": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/pascals-triangle/",
+      "problem_id": "LC 118",
+      "title": "Pascal's Triangle"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/pascal-triangle0652/1",
+      "title": "Pascal Triangle"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/pascal-s-triangle_1089580",
+      "title": "Pascal's Triangle"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/pascals-triangle-i",
+      "title": "pascals triangle i"
+    }
+  ],
+  "TCS-019": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/factorial5739/1",
+      "title": "Factorial"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/factorial-of-a-number_1115779",
+      "title": "Factorial of a Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/factorial-of-a-given-number-i",
+      "title": "factorial of a given number i"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/FLOW018",
+      "problem_id": "FLOW018",
+      "title": "Small Factorial"
+    }
+  ],
+  "TCS-020": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/calculator--172632/1",
+      "title": "Calculator"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/simple-calculator",
+      "title": "simple calculator"
+    }
+  ],
+  "TCS-021": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-total-digits-in-a-number/1",
+      "title": "Count Digits in Number"
+    }
+  ],
+  "TCS-022": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sum-of-digits1742/1",
+      "title": "Sum Of Digits"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/sum-of-digits_1464021",
+      "title": "Sum of Digits"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sum-of-digits-in-a-given-number",
+      "title": "sum of digits in a given number"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/FLOW006",
+      "problem_id": "FLOW006",
+      "title": "Sum of Digits"
+    }
+  ],
+  "TCS-023": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-digit0316/1",
+      "title": "Reverse Digits"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-of-a-number_893271",
+      "title": "Reverse Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-a-number",
+      "title": "reverse a number"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/FLOW007",
+      "problem_id": "FLOW007",
+      "title": "Reverse The Number"
+    }
+  ],
+  "TCS-024": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/palindrome-number/",
+      "problem_id": "LC 9",
+      "title": "Palindrome Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/palindrome0746/1",
+      "title": "Palindrome Number"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/palindrome-number_624662",
+      "title": "Palindrome number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/palindrome-number",
+      "title": "palindrome number"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/PALL01",
+      "problem_id": "PALL01",
+      "title": "The Block Game (Palindrome)"
+    }
+  ],
+  "TCS-025": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/armstrong-number/",
+      "problem_id": "LC 1134",
+      "title": "Armstrong Number",
+      "premium": true
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/armstrong-numbers2727/1",
+      "title": "Armstrong Numbers"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/armstrong-number_1462443",
+      "title": "Armstrong Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/armstrong-number",
+      "title": "armstrong number"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/ARMSTRONGNUM",
+      "problem_id": "ARMSTRONGNUM",
+      "title": "Armstrong Number"
+    }
+  ],
+  "TCS-026": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/prime-number2314/1",
+      "title": "Prime Number"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/prime-number_1118113",
+      "title": "Prime Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-for-prime-number",
+      "title": "check for prime number"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/PRB01",
+      "problem_id": "PRB01",
+      "title": "Primality Test"
+    }
+  ],
+  "TCS-027": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-prime-numbers-in-a-range4718/1",
+      "title": "Primes in a Range"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/PRIME1",
+      "problem_id": "PRIME1",
+      "title": "Prime Generator"
+    }
+  ],
+  "TCS-028": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/gcd-of-two-numbers3459/1",
+      "title": "GCD of Two"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/gcd_975284",
+      "title": "Greatest Common Divisor"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/gcd-of-two-numbers",
+      "title": "gcd of two numbers"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/SOLVEGCD",
+      "problem_id": "SOLVEGCD",
+      "title": "GCD OF TWO NUMBERS"
+    }
+  ],
+  "TCS-029": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/lcm-of-two-numbers/1",
+      "title": "LCM of Two Numbers"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/lcm-of-two-numbers",
+      "title": "lcm of two numbers"
+    }
+  ],
+  "TCS-030": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/all-divisors-of-a-number/1",
+      "title": "All Divisors of Number"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/print-all-divisors-of-a-number_1164188",
+      "title": "Print all Divisors of a number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/divisors-of-a-number",
+      "title": "divisors of a number"
+    }
+  ],
+  "TCS-031": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/perfect-number/",
+      "problem_id": "LC 507",
+      "title": "Perfect Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/perfect-numbers3207/1",
+      "title": "Perfect Numbers"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/perfect-number_1062650",
+      "title": "Perfect Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-for-perfect-number",
+      "title": "check for perfect number"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/PERFECT1",
+      "problem_id": "PERFECT1",
+      "title": "Perfect Number"
+    }
+  ],
+  "TCS-032": [
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/strong-number_15280109",
+      "title": "Strong Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-if-a-number-is-a-strong-number",
+      "title": "check if a number is a strong number"
+    }
+  ],
+  "TCS-033": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/automorphic-number4721/1",
+      "title": "Automorphic Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/automorphic-number",
+      "title": "automorphic number"
+    }
+  ],
+  "TCS-034": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/harshad-number/",
+      "problem_id": "LC 3099",
+      "title": "Harshad Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-if-a-number-is-a-harshad-niven-number",
+      "title": "check if a number is a harshad niven number"
+    }
+  ],
+  "TCS-036": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/happy-number/",
+      "problem_id": "LC 202",
+      "title": "Happy Number"
+    }
+  ],
+  "TCS-037": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/factorial-trailing-zeroes/",
+      "problem_id": "LC 172",
+      "title": "Factorial Trailing Zeroes"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/trailing-zeroes-in-factorial5134/1",
+      "title": "Trailing Zeroes in Factorial"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/trailing-zeros-in-factorial_840697",
+      "title": "Trailing Zeros in Factorial"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/FCTRL",
+      "problem_id": "FCTRL",
+      "title": "Factorial (Trailing Zeroes)"
+    }
+  ],
+  "TCS-038": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/fibonacci-number/",
+      "problem_id": "LC 509",
+      "title": "Fibonacci Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/nth-fibonacci-number1335/1",
+      "title": "Nth Fibonacci Number"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/nth-fibonacci-number_74156",
+      "title": "Nth Fibonacci Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/fibonacci-number",
+      "title": "fibonacci number"
+    }
+  ],
+  "TCS-039": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/fibonacci-series-up-to-nth-term/1",
+      "title": "First n Fibonacci using DP"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/print-fibonacci-series_11302362",
+      "title": "Print Fibonacci Series"
+    }
+  ],
+  "TCS-040": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/powx-n/",
+      "problem_id": "LC 50",
+      "title": "Pow(x, n)"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/modular-exponentiation-for-large-numbers5537/1",
+      "title": "Modular Exponentiation"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/modular-exponentiation_1082146",
+      "title": "Modular Exponentiation"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/calculate-the-power-of-a-number-using-binary-exponentiation",
+      "title": "calculate the power of a number using binary exponentiation"
+    }
+  ],
+  "TCS-041": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/decimal-to-binary-1587115620/1",
+      "title": "Decimal to Binary"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/decimal-to-binary_893278",
+      "title": "Binary Confusion"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/convert-decimal-to-binary-number",
+      "title": "convert decimal to binary number"
+    }
+  ],
+  "TCS-042": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/binary-number-to-decimal-number3525/1",
+      "title": "Binary to Decimal"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/convert-binary-to-decimal",
+      "title": "convert binary to decimal"
+    }
+  ],
+  "TCS-043": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/convert-a-number-to-hexadecimal/",
+      "problem_id": "LC 405",
+      "title": "Convert a Number to Hexadecimal"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/convert-to-hexadecimal--122416/1",
+      "title": "Convert to Hexadecimal"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/decimal-to-octal-conversion_799925",
+      "title": "Decimal to Octal Conversion"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/convert-decimal-to-octal-number",
+      "title": "convert decimal to octal number"
+    }
+  ],
+  "TCS-044": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/number-of-1-bits/",
+      "problem_id": "LC 191",
+      "title": "Number of 1 Bits"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/set-bits0143/1",
+      "title": "Count Set Bits"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/set-bits_1164179",
+      "title": "Set Bits"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/count-the-number-of-set-bits",
+      "title": "count the number of set bits"
+    }
+  ],
+  "TCS-045": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/power-of-two/",
+      "problem_id": "LC 231",
+      "title": "Power of Two"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/power-of-2-1587115620/1",
+      "title": "Power of 2"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/power-of-two_893061",
+      "title": "Power of Two"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-if-a-number-is-power-of-2-or-not",
+      "title": "check if a number is power of 2 or not"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/POWTWO",
+      "problem_id": "POWTWO",
+      "title": "Power Of Two"
+    }
+  ],
+  "TCS-046": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-minimum-and-maximum-element-in-an-array4428/1",
+      "title": "Min and Max in Array"
+    }
+  ],
+  "TCS-047": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/second-largest3735/1",
+      "title": "Second Largest"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/second-largest-element",
+      "title": "second largest element"
+    }
+  ],
+  "TCS-048": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-the-smallest-and-second-smallest-element-in-an-array3226/1",
+      "title": "First and Second Smallests"
+    }
+  ],
+  "TCS-049": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sum-all-array-elements/1",
+      "title": "Sum of Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sum-of-array-elements",
+      "title": "sum of array elements"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/simple-array-sum/problem",
+      "title": "Simple Array Sum"
+    }
+  ],
+  "TCS-050": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-an-array/1",
+      "title": "Reverse Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-an-array_8365444",
+      "title": "Reverse an Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-an-array",
+      "title": "reverse an array"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/arrays-ds/problem",
+      "title": "Arrays - DS"
+    }
+  ],
+  "TCS-051": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/check-if-an-array-is-sorted0701/1",
+      "title": "Check Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-if-the-array-is-sorted-i",
+      "title": "check if the array is sorted i"
+    }
+  ],
+  "TCS-052": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-odd-even/1",
+      "title": "Count Odd and Even"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/count-even-odd_757508",
+      "title": "Count Even Odd"
+    }
+  ],
+  "TCS-055": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-array/",
+      "problem_id": "LC 26",
+      "title": "Remove Duplicates from Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/remove-duplicate-elements-from-sorted-array/1",
+      "title": "Remove Duplicates Sorted Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/remove-duplicates-from-sorted-array_1102307",
+      "title": "Remove Duplicates from Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/remove-duplicates-from-sorted-array",
+      "title": "remove duplicates from sorted array"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/REMOVEDUPLIC",
+      "problem_id": "REMOVEDUPLIC",
+      "title": "Remove Duplicates from Sorted Array"
+    }
+  ],
+  "TCS-056": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/frequency-of-array-elements-1587115620/1",
+      "title": "Frequencies in a Limited Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/counting-frequencies-of-array-elements",
+      "title": "counting frequencies of array elements"
+    }
+  ],
+  "TCS-057": [
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-frequency-number_920319",
+      "title": "Maximum Frequency Number"
+    }
+  ],
+  "TCS-059": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/missing-number/",
+      "problem_id": "LC 268",
+      "title": "Missing Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/missing-number-in-array1416/1",
+      "title": "Missing in Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/missing-number_6680467",
+      "title": "Missing Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-missing-number",
+      "title": "find missing number"
+    }
+  ],
+  "TCS-060": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-the-duplicate-number/",
+      "problem_id": "LC 287",
+      "title": "Find the Duplicate Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-the-duplicate-number",
+      "title": "find the duplicate number"
+    }
+  ],
+  "TCS-061": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-all-duplicates-in-an-array/",
+      "problem_id": "LC 442",
+      "title": "Find All Duplicates in an Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-duplicates-in-an-array/1",
+      "title": "Duplicates in Limited Range Array"
+    }
+  ],
+  "TCS-062": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/move-zeroes/",
+      "problem_id": "LC 283",
+      "title": "Move Zeroes"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/move-all-zeroes-to-end-of-array0751/1",
+      "title": "Move All Zeroes to End"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/move-zeroes-to-end_2094816",
+      "title": " Move Zeroes to End"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/move-zeros-to-end",
+      "title": "move zeros to end"
+    }
+  ],
+  "TCS-063": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/move-all-negative-elements-to-end1813/1",
+      "title": "Move all Negatives to End"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/move-all-negative-numbers-to-beginning-and-positive-to-end_1112620",
+      "title": "Move All Negative Numbers To Beginning And Positive To End"
+    }
+  ],
+  "TCS-064": [
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/left-rotate-an-array-by-one_5026278",
+      "title": "Left Rotate an Array by One"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/left-rotate-array-by-one",
+      "title": "left rotate array by one"
+    }
+  ],
+  "TCS-065": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/rotate-array/",
+      "problem_id": "LC 189",
+      "title": "Rotate Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/rotate-array-by-n-elements-1587115621/1",
+      "title": "Rotate Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/rotate-array_1230543",
+      "title": "Rotate array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/left-rotate-array",
+      "title": "left rotate array"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/array-left-rotation/problem",
+      "title": "Left Rotation"
+    }
+  ],
+  "TCS-066": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/merge-sorted-array/",
+      "problem_id": "LC 88",
+      "title": "Merge Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/merge-two-sorted-arrays-1587115620/1",
+      "title": "Merge Without Extra Space"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/ninja-and-sorted-arrays_1214628",
+      "title": "Merge Two Sorted Arrays"
+    }
+  ],
+  "TCS-067": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/union-of-two-sorted-arrays-1587115621/1",
+      "title": "Union of 2 Sorted Arrays"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/union-of-two-sorted-arrays",
+      "title": "union of two sorted arrays"
+    }
+  ],
+  "TCS-068": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/intersection-of-two-arrays/",
+      "problem_id": "LC 349",
+      "title": "Intersection of Two Arrays"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/intersection-of-two-arrays2404/1",
+      "title": "Intersection of Arrays with Distinct"
+    }
+  ],
+  "TCS-069": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/two-sum/",
+      "problem_id": "LC 1",
+      "title": "Two Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/key-pair5616/1",
+      "title": "Two Sum - Pair with Given Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/pair-sum_697295",
+      "title": "Pair Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/two-sum",
+      "title": "two sum"
+    }
+  ],
+  "TCS-070": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/triplet-sum-in-array-1587115621/1",
+      "title": "Triplet Sum in Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/triplets-with-given-sum_893028",
+      "title": "3Sum"
+    }
+  ],
+  "TCS-071": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/leaders-in-an-array-1587115620/1",
+      "title": "Array Leaders"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/leaders-in-an-array_873144",
+      "title": "Leaders in an array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/leaders-in-an-array",
+      "title": "leaders in an array"
+    }
+  ],
+  "TCS-072": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-pivot-index/",
+      "problem_id": "LC 724",
+      "title": "Find Pivot Index"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/equilibrium-point-1587115620/1",
+      "title": "Equilibrium Point"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/equilibrium-index_893014",
+      "title": "Equilibrium Index"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/finding-equilibrium-index-in-an-array",
+      "title": "finding equilibrium index in an array"
+    }
+  ],
+  "TCS-073": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/best-time-to-buy-and-sell-stock/",
+      "problem_id": "LC 121",
+      "title": "Best Time to Buy and Sell Stock"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/stocks-are-profitable_893405",
+      "title": "Best Time to Buy and Sell Stock"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/best-time-to-buy-and-sell-stock",
+      "title": "best time to buy and sell stock"
+    }
+  ],
+  "TCS-074": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-subarray/",
+      "problem_id": "LC 53",
+      "title": "Maximum Subarray"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/kadanes-algorithm-1587115620/1",
+      "title": "Kadane's Algorithm"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-subarray_893296",
+      "title": "Maximum subarray"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/kadane's-algorithm",
+      "title": "kadane's algorithm"
+    }
+  ],
+  "TCS-075": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-product-subarray/",
+      "problem_id": "LC 152",
+      "title": "Maximum Product Subarray"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/maximum-product-subarray3604/1",
+      "title": "Maximum Product Subarray"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-product-subarray_1115474",
+      "title": "Maximum Product Subarray"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/maximum-product-subarray-in-an-array",
+      "title": "maximum product subarray in an array"
+    }
+  ],
+  "TCS-076": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/length-of-string/1",
+      "title": "Length of String"
+    }
+  ],
+  "TCS-077": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-string/",
+      "problem_id": "LC 344",
+      "title": "Reverse String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-a-string/1",
+      "title": "Reverse String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-the-string_799927",
+      "title": "Reverse the String"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-a-string",
+      "title": "reverse a string"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/AODLS002",
+      "problem_id": "AODLS002",
+      "title": "Reverse a string"
+    }
+  ],
+  "TCS-078": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-palindrome/",
+      "problem_id": "LC 125",
+      "title": "Valid Palindrome"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/palindrome-string0817/1",
+      "title": "Palindrome String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/check-if-the-string-is-a-palindrome_1062633",
+      "title": "Check If The String Is A Palindrome"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/palindrome-string-i",
+      "title": "palindrome string i"
+    }
+  ],
+  "TCS-079": [
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/count-vowels-consonants-and-spaces_5026361",
+      "title": "Count vowels, consonants, and spaces"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/count-vowels-consonants-and-spaces-in-a-string",
+      "title": "count vowels consonants and spaces in a string"
+    }
+  ],
+  "TCS-080": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/toggle-case/1",
+      "title": "Toggle Case"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/toggle-cases-in-string",
+      "title": "toggle cases in string"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/swap-case/problem",
+      "title": "sWAP cASE"
+    }
+  ],
+  "TCS-081": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/to-lower-case/",
+      "problem_id": "LC 709",
+      "title": "To Lower Case"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/convert-string-to-lowercase/1",
+      "title": "Convert String to Lower Case"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/convert-to-lower-case_3744734",
+      "title": "Convert To Lower Case"
+    }
+  ],
+  "TCS-083": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/first-unique-character-in-a-string/",
+      "problem_id": "LC 387",
+      "title": "First Unique Character in a String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/non-repeating-character-1587115620/1",
+      "title": "Non Repeating Character"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/first-non-repeating-character_920324",
+      "title": "First non repeating character"
+    }
+  ],
+  "TCS-084": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-first-repeated-character4108/1",
+      "title": "First Repeated Character"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/first-repeated-character_1214646",
+      "title": "First Repeated Character"
+    }
+  ],
+  "TCS-085": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/remove-all-duplicates-from-a-given-string4321/1",
+      "title": "String Duplicates Removal"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/remove-duplicates-from-string_630470",
+      "title": "Remove Duplicates From String"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/remove-all-duplicates-from-a-string",
+      "title": "remove all duplicates from a string"
+    }
+  ],
+  "TCS-086": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/remove-spaces0128/1",
+      "title": "Remove Spaces"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/remove-spaces-from-a-string",
+      "title": "remove spaces from a string"
+    }
+  ],
+  "TCS-087": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/remove-all-occurrences-of-a-character-in-a-string/1",
+      "title": "Remove Occurrences in String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/remove-character_1263701",
+      "title": "Remove character"
+    }
+  ],
+  "TCS-088": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-anagram/",
+      "problem_id": "LC 242",
+      "title": "Valid Anagram"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/anagram-1587115620/1",
+      "title": "Anagram"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/check-permutation_1172164",
+      "title": "Check Permutation"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/valid-anagram",
+      "title": "valid anagram"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/java-anagrams/problem",
+      "title": "Java Anagrams"
+    }
+  ],
+  "TCS-089": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/rotate-string/",
+      "problem_id": "LC 796",
+      "title": "Rotate String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/check-if-strings-are-rotations-of-each-other-or-not-1587115620/1",
+      "title": "String Rotation Check"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/rotate-string",
+      "title": "rotate string"
+    }
+  ],
+  "TCS-090": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-number-of-words1500/1",
+      "title": "Count Words in String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/count-words_1262346",
+      "title": "Count Words"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/count-the-number-of-words-in-a-given-strin",
+      "title": "count the number of words in a given strin"
+    }
+  ],
+  "TCS-091": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-words-in-a-string-iii/",
+      "problem_id": "LC 557",
+      "title": "Reverse Words in a String III"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-each-word-in-a-given-string1001/1",
+      "title": "Reverse Each Word in String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-each-word_1262492",
+      "title": "Reverse Each Word"
+    }
+  ],
+  "TCS-092": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-words-in-a-string/",
+      "problem_id": "LC 151",
+      "title": "Reverse Words in a String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-words-in-a-given-string5459/1",
+      "title": "Reverse Words"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-words_696444",
+      "title": "Reverse Words In A String"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-words-in-a-given-string",
+      "title": "reverse words in a given string"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/CYHITS22_3",
+      "problem_id": "CYHITS22_3",
+      "title": "Reverse Words in a String"
+    }
+  ],
+  "TCS-093": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/display-longest-name0853/1",
+      "title": "Longest Word"
+    }
+  ],
+  "TCS-094": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/smallest-and-largest/1",
+      "title": "Smallest and Largest Words"
+    }
+  ],
+  "TCS-095": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/maximum-occuring-character-1587115620/1",
+      "title": "Most Frequent Character"
+    }
+  ],
+  "TCS-097": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/string-compression/",
+      "problem_id": "LC 443",
+      "title": "String Compression"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/run-length-encoding/1",
+      "title": "Run Length Encoding"
+    }
+  ],
+  "TCS-098": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-common-prefix/",
+      "problem_id": "LC 14",
+      "title": "Longest Common Prefix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-common-prefix-in-an-array5129/1",
+      "title": "Longest Common Prefix of Strings"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-common-prefix_2090383",
+      "title": "Longest Common Prefix"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-common-prefix",
+      "title": "longest common prefix"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/CYHITS22_1",
+      "problem_id": "CYHITS22_1",
+      "title": "Longest Common Prefix"
+    }
+  ],
+  "TCS-099": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/isomorphic-strings/",
+      "problem_id": "LC 205",
+      "title": "Isomorphic Strings"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/isomorphic-strings-1587115620/1",
+      "title": "Isomorphic Strings"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/check-if-two-given-strings-are-isomorphic-to-each-other_1117636",
+      "title": "Isomorphic Strings "
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/isomorphic-string",
+      "title": "isomorphic string"
+    }
+  ],
+  "TCS-100": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-substring-without-repeating-characters/",
+      "problem_id": "LC 3",
+      "title": "Longest Substring Without Repeating Characters"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-distinct-characters-in-string5848/1",
+      "title": "Longest Substring with Distinct Characters"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-unique-substring_630418",
+      "title": "Longest Substring Without Repeating Characters"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-substring-without-repeating-characters",
+      "title": "longest substring without repeating characters"
+    }
+  ],
+  "TCS-101": [
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/linear-search_624470",
+      "title": "Linear Search"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/linear-search",
+      "title": "linear search"
+    }
+  ],
+  "TCS-102": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/binary-search/",
+      "problem_id": "LC 704",
+      "title": "Binary Search"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/binary-search-1587115620/1",
+      "title": "First Occurrence in Sorted"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/binary-search_972",
+      "title": "Binary Search"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/search-x-in-sorted-array",
+      "title": "search x in sorted array"
+    }
+  ],
+  "TCS-103": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/binary-search/",
+      "problem_id": "LC 704",
+      "title": "Binary Search"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/binary-search-1587115620/1",
+      "title": "First Occurrence in Sorted"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/binary-search_972",
+      "title": "Binary Search"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/search-x-in-sorted-array",
+      "title": "search x in sorted array"
+    }
+  ],
+  "TCS-104": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/find-first-and-last-position-of-element-in-sorted-array/",
+      "problem_id": "LC 34",
+      "title": "Find First and Last Position of Element in Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/first-and-last-occurrences-of-x3116/1",
+      "title": "First and Last in Sorted"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/first-and-last-position-of-an-element-in-sorted-array_839724",
+      "title": "Find First and Last Position of Element in Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/first-and-last-occurrence",
+      "title": "first and last occurrence"
+    }
+  ],
+  "TCS-105": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/number-of-occurrence2259/1",
+      "title": "Count Occurrences in Sorted"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/occurrence-of-x-in-a-sorted-array_630456",
+      "title": "Number of occurrence"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/count-occurrences-in-a-sorted-array",
+      "title": "count occurrences in a sorted array"
+    }
+  ],
+  "TCS-106": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/implement-lower-bound/1",
+      "title": "Implement Lower Bound"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/lower-bound-",
+      "title": "lower bound"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/cpp-lower-bound/problem",
+      "title": "Lower Bound-STL"
+    }
+  ],
+  "TCS-107": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/bubble-sort/1",
+      "title": "Bubble Sort"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/bubble-sort_980524",
+      "title": "Bubble Sort"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/bubble-sort",
+      "title": "bubble sort"
+    }
+  ],
+  "TCS-108": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/selection-sort/1",
+      "title": "Selection Sort"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/selection-sort_981162",
+      "title": "Selection Sort"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/selection-sort",
+      "title": "selection sort"
+    }
+  ],
+  "TCS-109": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/insertion-sort/1",
+      "title": "Insertion Sort"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/insertion-sort_3155179",
+      "title": "Insertion Sort"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/insertion-sorting",
+      "title": "insertion sorting"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/insertionsort2/problem",
+      "title": "Insertion Sort - Part 2"
+    }
+  ],
+  "TCS-110": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/merge-sort/1",
+      "title": "Merge Sort"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/merge-sort_920442",
+      "title": "Merge Sort"
+    }
+  ],
+  "TCS-111": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/quick-sort/1",
+      "title": "Quick Sort"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/quick-sort_983625",
+      "title": "Quick Sort"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/quick-sorting",
+      "title": "quick sorting"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/quicksort1/problem",
+      "title": "Quicksort 1 - Partition"
+    }
+  ],
+  "TCS-112": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sort-colors/",
+      "problem_id": "LC 75",
+      "title": "Sort Colors"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sort-an-array-of-0s-1s-and-2s4231/1",
+      "title": "Sort 0s, 1s and 2s"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/sort-0-1-2_631055",
+      "title": "Sort 0 1 2"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sort-an-array-of-0's-1's-and-2's",
+      "title": "sort an array of 0's 1's and 2's"
+    }
+  ],
+  "TCS-113": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/kth-smallest-element5635/1",
+      "title": "Kth Smallest"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/kth-smallest-element_893056",
+      "title": "Kth Smallest Element"
+    }
+  ],
+  "TCS-114": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/kth-largest-element-in-an-array/",
+      "problem_id": "LC 215",
+      "title": "Kth Largest Element in an Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/kth-largest-element-in-the-unsorted-array_893030",
+      "title": "Kth largest element in the unsorted array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/k-th-largest-element-in-an-array",
+      "title": "k th largest element in an array"
+    }
+  ],
+  "TCS-115": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/search-in-rotated-sorted-array/",
+      "problem_id": "LC 33",
+      "title": "Search in Rotated Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/search-in-a-rotated-array4618/1",
+      "title": "Search in Rotated Sorted Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/search-in-rotated-sorted-array_1082554",
+      "title": "Search In Rotated Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/search-in-rotated-sorted-array-i",
+      "title": "search in rotated sorted array i"
+    }
+  ],
+  "TCS-116": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sum-of-elements-in-a-matrix2000/1",
+      "title": "Sum of Matrix"
+    }
+  ],
+  "TCS-117": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/row-sum-in-a-matrix/1",
+      "title": "Row Sum in a Matrix"
+    }
+  ],
+  "TCS-120": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/matrix-diagonal-sum/",
+      "problem_id": "LC 1572",
+      "title": "Matrix Diagonal Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/diagonal-sum0158/1",
+      "title": "Diagonal Sum in Matrix"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/diagonal-sum_790722",
+      "title": "Diagonal Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/main-diagonal-sum",
+      "title": "main diagonal sum"
+    }
+  ],
+  "TCS-121": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/transpose-matrix/",
+      "problem_id": "LC 867",
+      "title": "Transpose Matrix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/transpose-of-matrix-1587115621/1",
+      "title": "Transpose of Matrix"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/transpose-of-a-matrix_2824817",
+      "title": "Transpose of a Matrix"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/transpose-of-matrix",
+      "title": "transpose of matrix"
+    }
+  ],
+  "TCS-122": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/rotate-image/",
+      "problem_id": "LC 48",
+      "title": "Rotate Image"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/rotate-by-90-degree-1587115621/1",
+      "title": "Rotate by 90 degree"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/rotate-matrix-by-90-degrees_981261",
+      "title": "Rotate matrix by 90 degrees"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/rotate-matrix-by-90-degrees",
+      "title": "rotate matrix by 90 degrees"
+    }
+  ],
+  "TCS-123": [
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/matrix-is-symmetric_799361",
+      "title": "Matrix Is Symmetric"
+    }
+  ],
+  "TCS-124": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/search-a-2d-matrix/",
+      "problem_id": "LC 74",
+      "title": "Search a 2D Matrix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/search-in-a-matrix17201720/1",
+      "title": "Search in a Row-Column Sorted"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/search-in-a-row-wise-and-column-wise-sorted-matrix_839811",
+      "title": "Search In A Row Wise And Column Wise Sorted Matrix"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/search-in-2d-matrix",
+      "title": "search in 2d matrix"
+    }
+  ],
+  "TCS-125": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/spiral-matrix/",
+      "problem_id": "LC 54",
+      "title": "Spiral Matrix"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/spirally-traversing-a-matrix-1587115621/1",
+      "title": "Spirally Traversing Matrix"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/spiral-matrix_840698",
+      "title": "Spiral Matrix"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/print-the-matrix-in-spiral-manner",
+      "title": "print the matrix in spiral manner"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/SPMAT",
+      "problem_id": "SPMAT",
+      "title": "Spiral Matrix"
+    }
+  ],
+  "TCS-126": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/frequency-of-array-elements-1587115620/1",
+      "title": "Frequencies in a Limited Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/counting-frequencies-of-array-elements",
+      "title": "counting frequencies of array elements"
+    }
+  ],
+  "TCS-127": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/two-sum/",
+      "problem_id": "LC 1",
+      "title": "Two Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/key-pair5616/1",
+      "title": "Two Sum - Pair with Given Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/two-sum_839653",
+      "title": "Two Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/two-sum",
+      "title": "two sum"
+    }
+  ],
+  "TCS-128": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/majority-element/",
+      "problem_id": "LC 169",
+      "title": "Majority Element"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/majority-element-1587115620/1",
+      "title": "Majority Element"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/majority-element_842495",
+      "title": "Majority element"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/majority-element-i",
+      "title": "majority element i"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/CYHITS22_2",
+      "problem_id": "CYHITS22_2",
+      "title": "Majority Element"
+    }
+  ],
+  "TCS-129": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/majority-element-ii/",
+      "problem_id": "LC 229",
+      "title": "Majority Element II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/majority-vote/1",
+      "title": "Majority Element - More Than n/3"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/majority-element-ii_893027",
+      "title": "Majority Element - II"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/majority-element-ii",
+      "title": "majority element ii"
+    }
+  ],
+  "TCS-130": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1",
+      "title": "Longest Subarray with Sum K"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-subarray-with-sum-k_6682399",
+      "title": "Longest Subarray With Sum K"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-subarray-with-sum-k",
+      "title": "longest subarray with sum k"
+    }
+  ],
+  "TCS-131": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-sub-array-with-sum-k0809/1",
+      "title": "Longest Subarray with Sum K"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-subarray-with-sum-k_6682399",
+      "title": "Longest Subarray With Sum K"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-subarray-with-sum-k",
+      "title": "longest subarray with sum k"
+    }
+  ],
+  "TCS-132": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/subarray-sum-equals-k/",
+      "problem_id": "LC 560",
+      "title": "Subarray Sum Equals K"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/subarray-range-with-given-sum2804/1",
+      "title": "Count Subarrays With Sum K"
+    }
+  ],
+  "TCS-133": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/contiguous-array/",
+      "problem_id": "LC 525",
+      "title": "Contiguous Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/largest-subarray-of-0s-and-1s/1",
+      "title": "Largest Subarray of Equal 0's and 1's"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/largest-subarray-with-equal-number-of-0s-and-1s_839812",
+      "title": "Largest subarray with equal number of 0s and 1s"
+    }
+  ],
+  "TCS-134": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-distinct-elements-in-every-window/1",
+      "title": "Count Distinct Elements in Every Window"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/count-distinct-elements-in-every-window_980530",
+      "title": "Count Distinct Elements In Every Window"
+    }
+  ],
+  "TCS-135": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-consecutive-sequence/",
+      "problem_id": "LC 128",
+      "title": "Longest Consecutive Sequence"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-consecutive-subsequence2449/1",
+      "title": "Longest Consecutive Subsequence"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-consecutive-sequence_759408",
+      "title": "Longest Consecutive Sequence"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-consecutive-sequence-in-an-array",
+      "title": "longest consecutive sequence in an array"
+    }
+  ],
+  "TCS-136": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/two-sum-ii-input-array-is-sorted/",
+      "problem_id": "LC 167",
+      "title": "Two Sum II - Input Array Is Sorted"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/two-sum_4244495",
+      "title": "Two Sum II - Input Array Is Sorted"
+    }
+  ],
+  "TCS-137": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-duplicates-from-sorted-array/",
+      "problem_id": "LC 26",
+      "title": "Remove Duplicates from Sorted Array"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/remove-duplicate-elements-from-sorted-array/1",
+      "title": "Remove Duplicates Sorted Array"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/remove-duplicates-from-sorted-array_1102307",
+      "title": "Remove Duplicates from Sorted Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/remove-duplicates-from-sorted-array",
+      "title": "remove duplicates from sorted array"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/REMOVEDUPLIC",
+      "problem_id": "REMOVEDUPLIC",
+      "title": "Remove Duplicates from Sorted Array"
+    }
+  ],
+  "TCS-138": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/container-with-most-water/",
+      "problem_id": "LC 11",
+      "title": "Container With Most Water"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/container-with-most-water0535/1",
+      "title": "Container With Most Water"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/container-with-most-water_873860",
+      "title": "Container With Most Water"
+    }
+  ],
+  "TCS-139": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/3sum/",
+      "problem_id": "LC 15",
+      "title": "3Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/three-sum/1",
+      "title": "Three Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/triplets-with-given-sum_893028",
+      "title": "3Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/3-sum",
+      "title": "3 sum"
+    }
+  ],
+  "TCS-140": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/4sum/",
+      "problem_id": "LC 18",
+      "title": "4Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-all-four-sum-numbers1732/1",
+      "title": "4 Sum - All Quadruples"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/4sum_5713771",
+      "title": "4Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/4-sum",
+      "title": "4 sum"
+    }
+  ],
+  "TCS-142": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/max-sum-subarray-of-size-k5313/1",
+      "title": "Max Sum Subarray of Size K"
+    }
+  ],
+  "TCS-143": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/first-negative-integer-in-every-window-of-size-k3345/1",
+      "title": "First Negative in Windows of Size K"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/first-negative-integer-in-every-window-of-size-k_1164406",
+      "title": "First Negative Integer In Every Window Of Size K"
+    }
+  ],
+  "TCS-144": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-substring-with-at-most-k-distinct-characters/",
+      "problem_id": "LC 340",
+      "title": "Longest Substring with At Most K Distinct Characters",
+      "premium": true
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/distinct-characters_2221410",
+      "title": "Longest Substring with At Most K Distinct Characters"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-substring-with-at-most-k-distinct-characters",
+      "title": "longest substring with at most k distinct characters"
+    }
+  ],
+  "TCS-145": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-size-subarray-sum/",
+      "problem_id": "LC 209",
+      "title": "Minimum Size Subarray Sum"
+    }
+  ],
+  "TCS-146": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-repeating-character-replacement/",
+      "problem_id": "LC 424",
+      "title": "Longest Repeating Character Replacement"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-repeating-character-replacement/1",
+      "title": "Longest Repeating Character Replacement"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-repeating-character-replacement",
+      "title": "longest repeating character replacement"
+    }
+  ],
+  "TCS-147": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/permutation-in-string/",
+      "problem_id": "LC 567",
+      "title": "Permutation in String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/permutation-in-string_985363",
+      "title": "Permutation In String"
+    }
+  ],
+  "TCS-148": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sliding-window-maximum/",
+      "problem_id": "LC 239",
+      "title": "Sliding Window Maximum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/maximum-of-all-subarrays-of-size-k3101/1",
+      "title": "K Sized Subarray Maximum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/sliding-maximum_701652",
+      "title": "Sliding Maximum "
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sliding-window-maximum",
+      "title": "sliding window maximum"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/DSA3B",
+      "problem_id": "DSA3B",
+      "title": "Sliding Window Maximum"
+    }
+  ],
+  "TCS-149": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/subarrays-with-k-different-integers/",
+      "problem_id": "LC 992",
+      "title": "Subarrays with K Different Integers"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/subarrays-with-k-different-integers/1",
+      "title": "Subarrays with K Distinct Integers"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/subarrays-with-k-different-integers",
+      "title": "subarrays with k different integers"
+    }
+  ],
+  "TCS-150": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/minimum-window-substring/",
+      "problem_id": "LC 76",
+      "title": "Minimum Window Substring"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/smallest-window-in-a-string-containing-all-the-characters-of-another-string-1587115621/1",
+      "title": "Smallest Window with All"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/min-substring_1215004",
+      "title": "Minimum Window Substring"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/minimum-window-substring-",
+      "title": "minimum window substring"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/PREP51",
+      "problem_id": "PREP51",
+      "title": "Minimum Window Substring"
+    }
+  ],
+  "TCS-151": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/factorial5739/1",
+      "title": "Factorial"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/factorial-of-a-number_1115779",
+      "title": "Factorial of a Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/factorial-of-a-given-number-i",
+      "title": "factorial of a given number i"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/FLOW018",
+      "problem_id": "FLOW018",
+      "title": "Small Factorial"
+    }
+  ],
+  "TCS-152": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/fibonacci-number/",
+      "problem_id": "LC 509",
+      "title": "Fibonacci Number"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/nth-fibonacci-number1335/1",
+      "title": "Nth Fibonacci Number"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/nth-fibonacci-number_74156",
+      "title": "Nth Fibonacci Number"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/fibonacci-number",
+      "title": "fibonacci number"
+    }
+  ],
+  "TCS-153": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/sum-all-array-elements/1",
+      "title": "Sum of Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/sum-of-array-elements",
+      "title": "sum of array elements"
+    }
+  ],
+  "TCS-154": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-string/",
+      "problem_id": "LC 344",
+      "title": "Reverse String"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-a-string/1",
+      "title": "Reverse String"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-the-string_799927",
+      "title": "Reverse the String"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-a-string",
+      "title": "reverse a string"
+    }
+  ],
+  "TCS-155": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/palindrome-string0817/1",
+      "title": "Palindrome String"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/palindrome-string-i",
+      "title": "palindrome string i"
+    }
+  ],
+  "TCS-156": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/power-set4302/1",
+      "title": "All Subsequences of String"
+    }
+  ],
+  "TCS-157": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/subsets/",
+      "problem_id": "LC 78",
+      "title": "Subsets"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/subsets-1613027340/1",
+      "title": "Subsets"
+    }
+  ],
+  "TCS-158": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/permutations/",
+      "problem_id": "LC 46",
+      "title": "Permutations"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/all-unique-permutations-of-an-array/1",
+      "title": "Distinct Permutations of Array"
+    }
+  ],
+  "TCS-159": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/generate-parentheses/",
+      "problem_id": "LC 22",
+      "title": "Generate Parentheses"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/return-parentheses_920446",
+      "title": "Balanced parentheses"
+    }
+  ],
+  "TCS-160": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/combination-sum/",
+      "problem_id": "LC 39",
+      "title": "Combination Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/combination-sum-1587115620/1",
+      "title": "Target Sum Combinations"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/combination-sum_981296",
+      "title": "Combination Sum"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/combination-sum",
+      "title": "combination sum"
+    }
+  ],
+  "TCS-161": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/subsets-ii/",
+      "problem_id": "LC 90",
+      "title": "Subsets II"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/unique-subsets_3625236",
+      "title": "Subsets II"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/subsets-ii",
+      "title": "subsets ii"
+    }
+  ],
+  "TCS-162": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/rat-in-a-maze-problem/1",
+      "title": "Rat in Maze"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/rat-in-a-maze_1215030",
+      "title": "Rat In A Maze"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/rat-in-a-maze",
+      "title": "rat in a maze"
+    }
+  ],
+  "TCS-163": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/word-search/",
+      "problem_id": "LC 79",
+      "title": "Word Search"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/word-search/1",
+      "title": "Word Search"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/word-search_892986",
+      "title": "Word Search - l"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/word-search",
+      "title": "word search"
+    }
+  ],
+  "TCS-164": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/n-queens/",
+      "problem_id": "LC 51",
+      "title": "N-Queens"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/n-queen-problem0315/1",
+      "title": "N-Queen Problem"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/n-queens_759332",
+      "title": "N Queens"
+    }
+  ],
+  "TCS-165": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/sudoku-solver/",
+      "problem_id": "LC 37",
+      "title": "Sudoku Solver"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/solve-the-sudoku-1587115621/1",
+      "title": "Solve the Sudoku"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/sudoku-solver_699919",
+      "title": "Sudoku Solver"
+    }
+  ],
+  "TCS-166": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/implement-stack-using-array/1",
+      "title": "Implement Stack using Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/implement-stack-using-arrays",
+      "title": "implement stack using arrays"
+    }
+  ],
+  "TCS-167": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/implement-queue-using-array/1",
+      "title": "Queue Using Array"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/implement-queue-using-arrays",
+      "title": "implement queue using arrays"
+    }
+  ],
+  "TCS-168": [
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/circular-queue_1170058",
+      "title": "Circular Queue"
+    }
+  ],
+  "TCS-169": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/implement-stack-using-queues/",
+      "problem_id": "LC 225",
+      "title": "Implement Stack using Queues"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/stack-using-queue/1",
+      "title": "Stack using Queue"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/stack-using-queue_795152",
+      "title": "Stack using queue"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/implement-stack-using-queue",
+      "title": "implement stack using queue"
+    }
+  ],
+  "TCS-170": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/implement-queue-using-stacks/",
+      "problem_id": "LC 232",
+      "title": "Implement Queue using Stacks"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/queue-using-stack/1",
+      "title": "Queue using Stack"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/queue-using-stack_799482",
+      "title": "Queue Using Stack"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/implement-queue-using-stack",
+      "title": "implement queue using stack"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/queue-using-two-stacks/problem",
+      "title": "Queue using Two Stacks"
+    }
+  ],
+  "TCS-171": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/valid-parentheses/",
+      "problem_id": "LC 20",
+      "title": "Valid Parentheses"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/parenthesis-checker2744/1",
+      "title": "Parenthesis Checker"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/valid-parenthesis_795104",
+      "title": "Valid Parentheses"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/balanced-brackets/problem",
+      "title": "Balanced Brackets"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/VLDPRTHS",
+      "problem_id": "VLDPRTHS",
+      "title": "Valid Parentheses"
+    }
+  ],
+  "TCS-172": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/next-larger-element-1587115620/1",
+      "title": "Next Greater Element"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/next-greater-element_670312",
+      "title": "Next Greater Element"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/next-greater-element",
+      "title": "next greater element"
+    }
+  ],
+  "TCS-173": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/immediate-smaller-element1142/1",
+      "title": "Next Smaller Element"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/next-smaller-element_1112581",
+      "title": "Next Smaller Element"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/next-smaller-element",
+      "title": "next smaller element"
+    }
+  ],
+  "TCS-174": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/online-stock-span/",
+      "problem_id": "LC 901",
+      "title": "Online Stock Span"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/stock-span-problem-1587115621/1",
+      "title": "Stock Span Problem"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/span-of-ninja-coin_1475049",
+      "title": "Online Stock Span"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/stock-span-problem",
+      "title": "stock span problem"
+    }
+  ],
+  "TCS-175": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/evaluate-reverse-polish-notation/",
+      "problem_id": "LC 150",
+      "title": "Evaluate Reverse Polish Notation"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/evaluation-of-postfix-expression1735/1",
+      "title": "Postfix Evaluation"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/evaluate-reverse-polish-notation_3189126",
+      "title": "Evaluate Reverse Polish Notation"
+    }
+  ],
+  "TCS-176": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/print-linked-list-elements/1",
+      "title": "Linked List Traversal"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/print-the-elements-of-a-linked-list/problem",
+      "title": "Print the Elements of a Linked List"
+    }
+  ],
+  "TCS-177": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/linked-list-insertion-1587115620/1",
+      "title": "Linked List End Insertion"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/insert-a-node-at-a-specific-position-in-a-linked-list/problem",
+      "title": "Insert a node at a specific position in a linked list"
+    }
+  ],
+  "TCS-178": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/delete-node-in-a-linked-list/",
+      "problem_id": "LC 237",
+      "title": "Delete Node in a Linked List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/delete-a-node-in-single-linked-list/1",
+      "title": "Linked List Delete at Position"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/delete-node-in-ll_5881",
+      "title": "Delete a Node from Linked List"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/delete-a-node-from-a-linked-list/problem",
+      "title": "Delete a Node"
+    }
+  ],
+  "TCS-179": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/middle-of-the-linked-list/",
+      "problem_id": "LC 876",
+      "title": "Middle of the Linked List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/finding-middle-element-in-a-linked-list/1",
+      "title": "Middle of Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/middle-of-linked-list_973250",
+      "title": "Middle Of Linked List"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-middle-of-linked-list",
+      "title": "find middle of linked list"
+    }
+  ],
+  "TCS-180": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-linked-list/",
+      "problem_id": "LC 206",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-a-linked-list/1",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-the-singly-linked-list_799897",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-a-ll",
+      "title": "reverse a ll"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/reverse-a-linked-list/problem",
+      "title": "Reverse a linked list"
+    }
+  ],
+  "TCS-181": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/reverse-linked-list/",
+      "problem_id": "LC 206",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/reverse-a-linked-list/1",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/reverse-the-singly-linked-list_799897",
+      "title": "Reverse Linked List"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/reverse-a-ll",
+      "title": "reverse a ll"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/reverse-a-linked-list/problem",
+      "title": "Reverse a linked list"
+    }
+  ],
+  "TCS-182": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/linked-list-cycle/",
+      "problem_id": "LC 141",
+      "title": "Linked List Cycle"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/detect-loop-in-linked-list/1",
+      "title": "Detect Loop in Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/cycle-detection-in-a-singly-linked-list_628974",
+      "title": "Cycle Detection in a Singly Linked List"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/detect-a-loop-in-ll",
+      "title": "detect a loop in ll"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/detect-whether-a-linked-list-contains-a-cycle/problem",
+      "title": "Cycle Detection"
+    }
+  ],
+  "TCS-183": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/linked-list-cycle-ii/",
+      "problem_id": "LC 142",
+      "title": "Linked List Cycle II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-the-first-node-of-loop-in-linked-list--170645/1",
+      "title": "First Node of Loop in Linked List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/detect-the-first-node-of-the-loop_1112628",
+      "title": "Linked List Cycle II"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/find-the-starting-point-in-ll",
+      "title": "find the starting point in ll"
+    }
+  ],
+  "TCS-184": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/merge-two-sorted-lists/",
+      "problem_id": "LC 21",
+      "title": "Merge Two Sorted Lists"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/merge-two-sorted-linked-lists/1",
+      "title": "Merge Two Sorted Linked Lists"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/merge-two-sorted-linked-lists_800332",
+      "title": "Merge Two Sorted Linked Lists"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/merge-sorted-lists-",
+      "title": "merge sorted lists"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/merge-two-sorted-linked-lists/problem",
+      "title": "Merge two sorted linked lists"
+    }
+  ],
+  "TCS-185": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/remove-nth-node-from-end-of-list/",
+      "problem_id": "LC 19",
+      "title": "Remove Nth Node From End of List"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/delete-kth-node-from-end-in-linked-list_799912",
+      "title": "Delete Kth Node From End"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/remove-nth-node-from-the-back-of-the-ll",
+      "title": "remove nth node from the back of the ll"
+    }
+  ],
+  "TCS-186": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/binary-tree-inorder-traversal/",
+      "problem_id": "LC 94",
+      "title": "Binary Tree Inorder Traversal"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/inorder-traversal/1",
+      "title": "Inorder Traversal"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/inorder-traversal_3839605",
+      "title": "Inorder Traversal"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/inorder-traversal",
+      "title": "inorder traversal"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/tree-inorder-traversal/problem",
+      "title": "Tree: Inorder Traversal"
+    }
+  ],
+  "TCS-187": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/level-order-traversal/1",
+      "title": "Level Order Traversal"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/level-order-traversal_796002",
+      "title": "Level Order Traversal"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/level-order-traversal",
+      "title": "level order traversal"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/tree-level-order-traversal/problem",
+      "title": "Tree: Level Order Traversal"
+    }
+  ],
+  "TCS-188": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/maximum-depth-of-binary-tree/",
+      "problem_id": "LC 104",
+      "title": "Maximum Depth of Binary Tree"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/height-of-binary-tree/1",
+      "title": "Height of Binary Tree"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-depth-of-a-binary-tree_1090542",
+      "title": "Maximum Depth Of A Binary Tree"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/tree-height-of-a-binary-tree/problem",
+      "title": "Tree: Height of a Binary Tree"
+    }
+  ],
+  "TCS-189": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-leaves-in-binary-tree/1",
+      "title": "Count Leaves in Binary Tree"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/count-leaf-nodes_893055",
+      "title": "Day 17 : Count Leaf Nodes"
+    }
+  ],
+  "TCS-190": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/same-tree/",
+      "problem_id": "LC 100",
+      "title": "Same Tree"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/determine-if-two-trees-are-identical/1",
+      "title": "Identical Trees"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/identical-trees_799364",
+      "title": "Check Identical Trees"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-if-two-trees-are-identical-or-not",
+      "title": "check if two trees are identical or not"
+    }
+  ],
+  "TCS-191": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/balanced-binary-tree/",
+      "problem_id": "LC 110",
+      "title": "Balanced Binary Tree"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/check-for-balanced-tree/1",
+      "title": "Balanced Tree Check"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/is-height-balanced-binary-tree_975497",
+      "title": "Is Height Balanced Binary Tree"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/check-for-balanced-binary-tree",
+      "title": "check for balanced binary tree"
+    }
+  ],
+  "TCS-192": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/diameter-of-binary-tree/",
+      "problem_id": "LC 543",
+      "title": "Diameter of Binary Tree"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/diameter-of-binary-tree/1",
+      "title": "Diameter of Binary Tree"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/diameter-of-the-binary-tree_920552",
+      "title": "Diameter Of Binary Tree"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/diameter-of-binary-tree",
+      "title": "diameter of binary tree"
+    }
+  ],
+  "TCS-193": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/",
+      "problem_id": "LC 235",
+      "title": "Lowest Common Ancestor of a Binary Search Tree"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/lowest-common-ancestor-in-a-bst/1",
+      "title": "Lowest Common Ancestor in a BST"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/lca-in-a-bst_981280",
+      "title": "LCA of Two Nodes In A BST"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/lca-in-bst",
+      "title": "lca in bst"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/binary-search-tree-lowest-common-ancestor/problem",
+      "title": "Binary Search Tree : Lowest Common Ancestor"
+    }
+  ],
+  "TCS-194": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/delete-node-in-a-bst/",
+      "problem_id": "LC 450",
+      "title": "Delete Node in a BST"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/delete-a-node-from-bst/1",
+      "title": "Delete from BST"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/binary-search-tree-insertion/problem",
+      "title": "Binary Search Tree : Insertion"
+    },
+    {
+      "platform": "codechef",
+      "label": "CodeChef",
+      "url": "https://www.codechef.com/problems/BSTOPS",
+      "problem_id": "BSTOPS",
+      "title": "BST Operations"
+    }
+  ],
+  "TCS-195": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/validate-binary-search-tree/",
+      "problem_id": "LC 98",
+      "title": "Validate Binary Search Tree"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/check-for-bst/1",
+      "title": "Check for BST"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/validate-bst_799483",
+      "title": "Partial BST"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/is-binary-search-tree/problem",
+      "title": "Is This a Binary Search Tree?"
+    }
+  ],
+  "TCS-196": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/print-adjacency-list-1587115620/1",
+      "title": "Graph Adjacency List Traversal"
+    }
+  ],
+  "TCS-197": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/bfs-traversal-of-graph/1",
+      "title": "BFS of Graph"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/bfsshortreach/problem",
+      "title": "Breadth First Search: Shortest Reach"
+    }
+  ],
+  "TCS-198": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/depth-first-traversal-for-a-graph/1",
+      "title": "DFS of Graph"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/dfs-traversal_630462",
+      "title": "DFS Traversal"
+    }
+  ],
+  "TCS-199": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/number-of-connected-components-in-an-undirected-graph/",
+      "problem_id": "LC 323",
+      "title": "Number of Connected Components in an Undirected Graph",
+      "premium": true
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/connected-components-in-an-undirected-graph/1",
+      "title": "Connected Components in Undirected"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/number-of-connected-components-in-an-undirected-graph",
+      "title": "number of connected components in an undirected graph"
+    }
+  ],
+  "TCS-200": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/detect-cycle-in-an-undirected-graph/1",
+      "title": "Undirected Graph Cycle"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/detect-cycle-in-a-undirected-graph_626071",
+      "title": "Detect Cycle in a Undirected Graph "
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/detect-a-cycle-in-an-undirected-graph",
+      "title": "detect a cycle in an undirected graph"
+    }
+  ],
+  "TCS-201": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/detect-cycle-in-a-directed-graph/1",
+      "title": "Directed Graph Cycle"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/detect-cycle-in-a-directed-graph_1062626",
+      "title": "Detect Cycle In A Directed Graph"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/detect-a-cycle-in-a-directed-graph",
+      "title": "detect a cycle in a directed graph"
+    }
+  ],
+  "TCS-202": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/shortest-path-in-undirected-graph-having-unit-distance/1",
+      "title": "Shortest Path in Unweighted Graph"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/shortest-path-in-an-unweighted-graph_981297",
+      "title": "Shortest path in an unweighted graph"
+    }
+  ],
+  "TCS-203": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/implementing-dijkstra-set-1-adjacency-matrix/1",
+      "title": "Dijkstra Algorithm"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/dijkstra-s-shortest-path_920469",
+      "title": "Dijkstra's shortest path"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/dijkstra's-algorithm",
+      "title": "dijkstra's algorithm"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/dijkstrashortreach/problem",
+      "title": "Dijkstra: Shortest Reach 2"
+    }
+  ],
+  "TCS-204": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/topological-sort/1",
+      "title": "Topological Sort"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/topological-sort_982938",
+      "title": "Topological Sort"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/topological-sort-or-kahns-algorithm",
+      "title": "topological sort or kahns algorithm"
+    }
+  ],
+  "TCS-205": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/number-of-islands/",
+      "problem_id": "LC 200",
+      "title": "Number of Islands"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/find-the-number-of-islands/1",
+      "title": "Count Islands"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/find-number-of-islands_630512",
+      "title": "Find Number Of Islands"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/number-of-islands",
+      "title": "number of islands"
+    }
+  ],
+  "TCS-206": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/climbing-stairs/",
+      "problem_id": "LC 70",
+      "title": "Climbing Stairs"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/count-ways-to-reach-the-nth-stair-1587115620/1",
+      "title": "Ways to Reach the n'th Stair"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/climbing-stairs",
+      "title": "climbing stairs"
+    }
+  ],
+  "TCS-207": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/min-cost-climbing-stairs/",
+      "problem_id": "LC 746",
+      "title": "Min Cost Climbing Stairs"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/min-cost-climbing-stairs/1",
+      "title": "Min Cost Climbing Stairs"
+    }
+  ],
+  "TCS-208": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/house-robber/",
+      "problem_id": "LC 198",
+      "title": "House Robber"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/stickler-theif-1587115621/1",
+      "title": "Stickler Thief"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/loot-houses_630510",
+      "title": "House Robber"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/house-robber",
+      "title": "house robber"
+    }
+  ],
+  "TCS-209": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/coin-change/",
+      "problem_id": "LC 322",
+      "title": "Coin Change"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/number-of-coins1824/1",
+      "title": "Coin Change (Minimum Coins)"
+    }
+  ],
+  "TCS-210": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/coin-change-ii/",
+      "problem_id": "LC 518",
+      "title": "Coin Change II"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/coin-change2448/1",
+      "title": "Coin Change (Count Ways)"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/ways-to-make-coin-change_630471",
+      "title": "Ways To Make Coin Change"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/coin-change-ii",
+      "title": "coin change ii"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/coin-change/problem",
+      "title": "The Coin Change Problem"
+    }
+  ],
+  "TCS-211": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/0-1-knapsack-problem0945/1",
+      "title": "0 - 1 Knapsack Problem"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/0-1-knapsack_920542",
+      "title": "0 1 Knapsack"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/0-and-1-knapsack",
+      "title": "0 and 1 knapsack"
+    }
+  ],
+  "TCS-212": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-increasing-subsequence/",
+      "problem_id": "LC 300",
+      "title": "Longest Increasing Subsequence"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-increasing-subsequence-1587115620/1",
+      "title": "Longest Increasing Subsequence"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-increasing-subsequence_630459",
+      "title": "Longest Increasing Subsequence"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-increasing-subsequence",
+      "title": "longest increasing subsequence"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/longest-increasing-subsequent/problem",
+      "title": "The Longest Increasing Subsequence"
+    }
+  ],
+  "TCS-213": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/longest-common-subsequence/",
+      "problem_id": "LC 1143",
+      "title": "Longest Common Subsequence"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/longest-common-subsequence-1587115620/1",
+      "title": "Longest Common Subsequence"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/longest-common-subsequence_624879",
+      "title": "Longest Common Subsequence"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/longest-common-subsequence",
+      "title": "longest common subsequence"
+    },
+    {
+      "platform": "hackerrank",
+      "label": "HackerRank",
+      "url": "https://www.hackerrank.com/challenges/dynamic-programming-classics-the-longest-common-subsequence/problem",
+      "title": "The Longest Common Subsequence"
+    }
+  ],
+  "TCS-214": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/edit-distance/",
+      "problem_id": "LC 72",
+      "title": "Edit Distance"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/edit-distance3702/1",
+      "title": "Edit Distance"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/edit-distance_630420",
+      "title": "Edit Distance"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/edit-distance",
+      "title": "edit distance"
+    }
+  ],
+  "TCS-215": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/house-robber/",
+      "problem_id": "LC 198",
+      "title": "House Robber"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/stickler-theif-1587115621/1",
+      "title": "Stickler Thief"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/maximum-sum-of-non-adjacent-elements_843261",
+      "title": "Maximum sum of non-adjacent elements"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/maximum-sum-of-non-adjacent-elements",
+      "title": "maximum sum of non adjacent elements"
+    }
+  ],
+  "TCS-216": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/activity-selection-1587115620/1",
+      "title": "Activity Selection"
+    }
+  ],
+  "TCS-217": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/fractional-knapsack-1587115620/1",
+      "title": "Fractional Knapsack"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/fractional-knapsack_975286",
+      "title": "Fractional Knapsack"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/fractional-knapsack",
+      "title": "fractional knapsack"
+    }
+  ],
+  "TCS-218": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/minimum-platforms-1587115620/1",
+      "title": "Minimum Platforms"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/minimum-number-of-platforms_799400",
+      "title": "Minimum Number of Platforms"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/minimum-number-of-platforms-required-for-a-railway",
+      "title": "minimum number of platforms required for a railway"
+    }
+  ],
+  "TCS-219": [
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/job-sequencing-problem-1587115620/1",
+      "title": "Job Sequencing Problem"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/job-sequencing-problem_1169460",
+      "title": "Job Sequencing Problem"
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/job-sequencing-problem",
+      "title": "job sequencing problem"
+    }
+  ],
+  "TCS-220": [
+    {
+      "platform": "leetcode",
+      "label": "LeetCode",
+      "url": "https://leetcode.com/problems/partition-equal-subset-sum/",
+      "problem_id": "LC 416",
+      "title": "Partition Equal Subset Sum"
+    },
+    {
+      "platform": "gfg",
+      "label": "GFG",
+      "url": "https://www.geeksforgeeks.org/problems/subset-sum-problem2014/1",
+      "title": "Partition Equal Subset Sum"
+    },
+    {
+      "platform": "coding_ninjas",
+      "label": "Coding Ninjas",
+      "url": "https://www.naukri.com/code360/problem-details/partition-equal-subset-sum_892980",
+      "title": "Partition Equal Subset Sum "
+    },
+    {
+      "platform": "a2z",
+      "label": "Striver A2Z",
+      "url": "https://takeuforward.org/practice/dsa/partition-equal-subset-sum",
+      "title": "partition equal subset sum"
+    }
   ]
 }

@@ -64,6 +64,8 @@ const VALID_PLATFORMS = new Set([
   'CODECHEF',
   'CODING_NINJAS',
   'A2Z',
+  'HACKERRANK',
+  'HACKEREARTH',
   'INTERNAL',
 ]);
 
@@ -208,6 +210,16 @@ function applyCatalogueFilters(
       query = query.or('external_url.ilike.%takeuforward.org%', {
         referencedTable: 'coding_problems',
       });
+    } else if (filters.platform === 'HACKERRANK') {
+      query = query.or(
+        'external_platform.eq.HACKERRANK,external_url.ilike.%hackerrank.com%',
+        { referencedTable: 'coding_problems' }
+      );
+    } else if (filters.platform === 'HACKEREARTH') {
+      query = query.or(
+        'external_platform.eq.HACKEREARTH,external_url.ilike.%hackerearth.com%',
+        { referencedTable: 'coding_problems' }
+      );
     } else {
       query = query.eq('coding_problems.external_platform', filters.platform);
     }

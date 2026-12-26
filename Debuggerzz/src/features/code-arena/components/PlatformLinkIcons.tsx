@@ -88,6 +88,36 @@ export function PlatformBrandIcon({
           <rect x="16.3" y="12.5" width="4.2" height="7.5" rx="1" fill="#EF4444" />
         </svg>
       );
+    case 'hackerrank':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <path
+            d="M12 2.5 20.5 7.25v9.5L12 21.5 3.5 16.75v-9.5L12 2.5Z"
+            fill="#2EC866"
+            fillOpacity="0.18"
+            stroke="#2EC866"
+            strokeWidth="1.6"
+          />
+          <path d="M8.5 8v8M15.5 8v8M8.5 12h7" stroke="#2EC866" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      );
+    case 'hackerearth':
+      return (
+        <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <rect x="3" y="3" width="18" height="18" rx="4" fill="#3B82F6" fillOpacity="0.18" stroke="#93C5FD" strokeWidth="1.6" />
+          <text
+            x="12"
+            y="15.2"
+            textAnchor="middle"
+            fontSize="9"
+            fontWeight="900"
+            fill="#93C5FD"
+            fontFamily="system-ui, sans-serif"
+          >
+            HE
+          </text>
+        </svg>
+      );
   }
 }
 
@@ -113,6 +143,8 @@ export default function PlatformLinkIcons({
         flexWrap: 'wrap',
         alignItems: 'center',
         gap: isSmall ? '5px' : '6px',
+        maxWidth: '100%',
+        minWidth: 0,
       }}
     >
       {prefixLabel && (
@@ -152,11 +184,17 @@ export default function PlatformLinkIcons({
               background: meta.bg,
               border: `1px solid ${meta.border}`,
               whiteSpace: 'nowrap',
+              maxWidth: '100%',
+              overflow: 'hidden',
+              textOverflow: 'ellipsis',
+              flexShrink: 0,
               transition: 'transform 0.15s ease, filter 0.15s ease',
             }}
           >
-            <PlatformBrandIcon platform={lnk.platform} size={isSmall ? 12 : 14} />
-            <span>
+            <span style={{ display: 'inline-flex', flexShrink: 0 }}>
+              <PlatformBrandIcon platform={lnk.platform} size={isSmall ? 12 : 14} />
+            </span>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
               {isSmall ? meta.shortLabel : lnk.label}
               {showProblemId && lnk.problem_id ? ` · ${lnk.problem_id}` : ''}
               {lnk.premium ? ' ★' : ''}

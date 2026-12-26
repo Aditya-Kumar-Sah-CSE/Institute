@@ -3,6 +3,20 @@ import type { NextConfig } from "next";
 const nextConfig: NextConfig = {
   compress: true,
   poweredByHeader: false,
+  async redirects() {
+    return [
+      {
+        source: '/share/sheet/tcs-coding-preparation-220',
+        destination: '/share/sheet/beginner-coder',
+        permanent: true,
+      },
+      {
+        source: '/code-arena/sheets/tcs-coding-preparation-220',
+        destination: '/code-arena/sheets/beginner-coder',
+        permanent: true,
+      },
+    ];
+  },
   async headers() {
     return [
       {

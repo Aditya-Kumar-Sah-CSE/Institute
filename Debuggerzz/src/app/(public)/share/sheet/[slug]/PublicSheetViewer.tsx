@@ -11,6 +11,9 @@ import {
 import Modal from '@/components/ui/Modal';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { createClient } from '@/lib/supabase/client';
+import PlatformLinkIcons from '@/features/code-arena/components/PlatformLinkIcons';
+import { getProblemExternalLinks } from '@/features/code-arena/utils/externalLinks';
+import './PublicSheetViewer.css';
 
 type PublicProblem = {
   id: string;
@@ -24,6 +27,7 @@ type PublicProblem = {
   order_index: number;
   youtube_url?: string | null;
   text_solution?: string | null;
+  metadata?: Record<string, any> | null;
 };
 
 type PublicSheet = {
@@ -208,22 +212,10 @@ export default function PublicSheetViewer({
   };
 
   return (
-    <div style={{ minHeight: '100vh', background: 'var(--background)', color: 'var(--foreground)', paddingBottom: '4rem' }}>
+    <div className="pub-sheet-page">
       {/* Top Banner Nav */}
-      <nav
-        style={{
-          position: 'sticky',
-          top: 0,
-          zIndex: 50,
-          background: 'var(--card)',
-          borderBottom: '1px solid var(--border)',
-          padding: '14px 24px',
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
+      <nav className="pub-nav">
+        <div className="pub-nav-brand">
           <div
             style={{
               width: '36px',
@@ -232,13 +224,14 @@ export default function PublicSheetViewer({
               background: 'var(--primary)',
               display: 'grid',
               placeItems: 'center',
+              flexShrink: 0,
               color: 'var(--primary-foreground)',
             }}
           >
             <BookOpen size={20} />
           </div>
-          <div>
-            <div style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.3px', color: 'var(--foreground)' }}>
+          <div style={{ minWidth: 0 }}>
+            <div style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.3px', color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               Debuggerzz Code Arena
             </div>
             <div style={{ fontSize: '10px', color: 'var(--primary)', fontWeight: 600, letterSpacing: '0.5px', textTransform: 'uppercase' }}>
@@ -247,23 +240,15 @@ export default function PublicSheetViewer({
           </div>
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+        <div className="pub-nav-actions">
           <button
             type="button"
+            className="pub-nav-btn"
             onClick={handleCopyLink}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 16px',
-              borderRadius: '8px',
               background: copied ? 'var(--subtle-green)' : 'var(--secondary)',
               border: copied ? '1px solid var(--primary)' : '1px solid var(--border)',
               color: copied ? 'var(--primary)' : 'var(--foreground)',
-              fontSize: '12px',
-              fontWeight: 700,
-              cursor: 'pointer',
-              transition: 'all 0.2s ease',
             }}
           >
             {copied ? <Check size={14} /> : <Share2 size={14} />}
@@ -272,26 +257,18 @@ export default function PublicSheetViewer({
 
           <button
             type="button"
+            className="pub-nav-btn"
             onClick={handleEnrollClick}
             style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '8px 16px',
-              borderRadius: '8px',
               background: 'var(--primary)',
               color: 'var(--primary-foreground)',
-              fontSize: '12px',
-              fontWeight: 700,
               border: 'none',
-              cursor: 'pointer',
               boxShadow: 'var(--shadow-sm)',
-              transition: 'all 0.2s ease',
             }}
           >
             {enrolled ? (
               <>
-                <CheckCircle2 size={14} /> Enrolled — Open Sheet
+                <CheckCircle2 size={14} /> Open Sheet
               </>
             ) : (
               <>
@@ -303,19 +280,9 @@ export default function PublicSheetViewer({
       </nav>
 
       {/* Main Container */}
-      <main style={{ maxWidth: '1080px', margin: '0 auto', padding: '32px 16px', display: 'flex', flexDirection: 'column', gap: '24px' }}>
+      <main className="pub-main">
         {/* Sheet Hero Card */}
-        <div
-          style={{
-            position: 'relative',
-            background: 'var(--card)',
-            border: '1px solid var(--border)',
-            borderRadius: '16px',
-            padding: '32px',
-            boxShadow: 'var(--shadow-card)',
-            overflow: 'hidden',
-          }}
-        >
+        <div className="pub-hero">
           {/* Subtle background glow */}
           <div
             style={{
@@ -330,9 +297,9 @@ export default function PublicSheetViewer({
             }}
           />
 
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'wrap', gap: '20px' }}>
-            <div style={{ flex: 1, minWidth: '280px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px' }}>
+          <div className="pub-hero-grid">
+            <div className="pub-hero-left">
+              <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginBottom: '10px', flexWrap: 'wrap' }}>
                 <span
                   style={{
                     fontSize: '11px',
@@ -355,7 +322,7 @@ export default function PublicSheetViewer({
                 )}
               </div>
 
-              <h1 style={{ fontSize: '28px', fontWeight: 900, margin: '0 0 10px 0', letterSpacing: '-0.5px', color: 'var(--foreground)' }}>
+              <h1 className="pub-hero-title">
                 {sheet.title}
               </h1>
 
@@ -449,25 +416,14 @@ export default function PublicSheetViewer({
             </div>
 
             {/* Quick Metrics Badge Box */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: 'repeat(2, 1fr)',
-                gap: '12px',
-                background: 'var(--secondary)',
-                border: '1px solid var(--border)',
-                borderRadius: '12px',
-                padding: '16px',
-                minWidth: '220px',
-              }}
-            >
+            <div className="pub-metrics">
               <div>
                 <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 700, textTransform: 'uppercase' }}>Total Problems</div>
                 <div style={{ fontSize: '22px', fontWeight: 900, color: 'var(--primary)' }}>{problems.length}</div>
               </div>
               <div>
-                <div style={{ fontSize: '10px', color: '#64748b', fontWeight: 700, textTransform: 'uppercase' }}>Difficulty Mix</div>
-                <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '4px', display: 'flex', gap: '6px' }}>
+                <div style={{ fontSize: '10px', color: 'var(--muted-foreground)', fontWeight: 700, textTransform: 'uppercase' }}>Difficulty Mix</div>
+                <div style={{ fontSize: '12px', fontWeight: 700, marginTop: '4px', display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
                   <span style={{ color: '#4ade80' }}>{easyCount}E</span>
                   <span style={{ color: '#facc15' }}>{mediumCount}M</span>
                   <span style={{ color: '#f87171' }}>{hardCount}H</span>
@@ -478,46 +434,21 @@ export default function PublicSheetViewer({
         </div>
 
         {/* Filter and Search Bar */}
-        <div
-          style={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            gap: '16px',
-            flexWrap: 'wrap',
-          }}
-        >
+        <div className="pub-controls">
           {/* Search box */}
-          <div
-            style={{
-              flex: 1,
-              minWidth: '260px',
-              position: 'relative',
-              display: 'flex',
-              alignItems: 'center',
-            }}
-          >
-            <Search size={16} style={{ position: 'absolute', left: '14px', color: '#64748b' }} />
+          <div className="pub-search-wrap">
+            <Search size={16} style={{ position: 'absolute', left: '14px', color: 'var(--muted-foreground)', pointerEvents: 'none' }} />
             <input
               type="text"
+              className="pub-search-input"
               placeholder="Search problems by title or tags..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '10px 14px 10px 40px',
-                borderRadius: '10px',
-                background: 'rgba(30, 41, 59, 0.5)',
-                border: '1px solid rgba(255, 255, 255, 0.1)',
-                color: '#f8fafc',
-                fontSize: '13px',
-                outline: 'none',
-              }}
             />
           </div>
 
           {/* Difficulty pills */}
-          <div style={{ display: 'flex', gap: '6px' }}>
+          <div className="pub-diff-pills">
             {['ALL', 'EASY', 'MEDIUM', 'HARD'].map((diff) => (
               <button
                 key={diff}
@@ -560,61 +491,49 @@ export default function PublicSheetViewer({
                   const overallIndex = startIdx + idx + 1;
                   const diffClass = (problem.difficulty || 'EASY').toUpperCase();
                   const diffColor = diffClass === 'EASY' ? '#16a34a' : diffClass === 'MEDIUM' ? '#d97706' : '#dc2626';
+                  const extLinks = getProblemExternalLinks(problem);
 
                   return (
-                    <div
-                      key={problem.id}
-                      className="practice-row-item"
-                      style={{
-                        borderRadius: '12px',
-                        background: 'var(--card)',
-                        border: '1px solid var(--border)',
-                        transition: 'all 0.15s ease',
-                      }}
-                      onMouseEnter={(e) => {
-                        e.currentTarget.style.background = 'var(--secondary)';
-                        e.currentTarget.style.borderColor = 'var(--primary)';
-                      }}
-                      onMouseLeave={(e) => {
-                        e.currentTarget.style.background = 'var(--card)';
-                        e.currentTarget.style.borderColor = 'var(--border)';
-                      }}
-                    >
-                      <div className="row-item-left" style={{ gap: '14px' }}>
-                        <span style={{ fontSize: '13px', fontWeight: 800, color: 'var(--muted-foreground)', width: '24px' }}>
+                    <div key={problem.id} className="pub-problem-row">
+                      <div className="pub-row-left">
+                        <span className="pub-row-index">
                           {overallIndex}.
                         </span>
 
-                        <div className="row-problem-meta">
-                          <div className="row-problem-title" style={{ fontSize: '14px', fontWeight: 700, color: 'var(--foreground)' }}>
+                        <div className="pub-row-meta">
+                          <div className="pub-row-title">
                             {problem.title}
                           </div>
 
-                          <div className="row-tags-group" style={{ marginTop: '4px' }}>
-                            <span
-                              style={{
-                                fontSize: '9px',
-                                fontWeight: 800,
-                                color: 'var(--primary)',
-                                background: 'var(--subtle-green)',
-                                border: '1px solid var(--border)',
-                                padding: '1px 6px',
-                                borderRadius: '4px',
-                              }}
-                            >
-                              {problem.source_type || 'CODEFORCES'}
-                            </span>
+                          <div className="pub-row-tags">
+                            {problem.source_type && (
+                              <span
+                                style={{
+                                  fontSize: '9px',
+                                  fontWeight: 800,
+                                  color: 'var(--primary)',
+                                  background: 'var(--subtle-green)',
+                                  border: '1px solid var(--border)',
+                                  padding: '1px 6px',
+                                  borderRadius: '4px',
+                                }}
+                              >
+                                {problem.source_type}
+                              </span>
+                            )}
 
                             {(problem.tags || []).slice(0, 3).map((tag) => (
-                              <span key={tag} style={{ fontSize: '9px', color: 'var(--muted-foreground)' }}>
+                              <span key={tag} style={{ fontSize: '10px', color: 'var(--muted-foreground)' }}>
                                 #{tag}
                               </span>
                             ))}
+
+                            <PlatformLinkIcons links={extLinks} size="sm" />
                           </div>
                         </div>
                       </div>
 
-                      <div className="row-item-right" style={{ gap: '10px' }}>
+                      <div className="pub-row-right">
                         <span
                           style={{
                             fontSize: '10px',
@@ -624,117 +543,130 @@ export default function PublicSheetViewer({
                             padding: '3px 8px',
                             borderRadius: '6px',
                             textTransform: 'uppercase',
+                            flexShrink: 0,
                           }}
                         >
                           {problem.difficulty}
                         </span>
 
-                        {/* Ask YT Button */}
-                        <a
-                          href={`https://www.youtube.com/results?search_query=${encodeURIComponent(problem.title || problem.id)}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          title="Ask YT - Search on YouTube"
-                          style={{
-                            display: 'grid',
-                            placeItems: 'center',
-                            width: '32px',
-                            height: '32px',
-                            borderRadius: '6px',
-                            background: 'rgba(239, 68, 68, 0.05)',
-                            border: '1px solid rgba(239, 68, 68, 0.2)',
-                            color: '#ef4444',
-                            cursor: 'pointer',
-                            textDecoration: 'none'
-                          }}
-                        >
-                          <Search size={14} />
-                        </a>
-
-                        {/* Solution Video button if available */}
-                        {problem.youtube_url && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveVideoProblem(problem)}
-                            title="Watch Video Solution"
+                        <div className="pub-row-actions">
+                          {/* Ask YT Button */}
+                          <a
+                            href={`https://www.youtube.com/results?search_query=${encodeURIComponent(problem.title || problem.id)}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            title="Ask YT - Search on YouTube"
+                            aria-label={`Search ${problem.title} on YouTube`}
                             style={{
                               display: 'grid',
                               placeItems: 'center',
                               width: '32px',
                               height: '32px',
                               borderRadius: '6px',
-                              background: 'rgba(239, 68, 68, 0.1)',
-                              border: '1px solid rgba(239, 68, 68, 0.3)',
+                              background: 'rgba(239, 68, 68, 0.05)',
+                              border: '1px solid rgba(239, 68, 68, 0.2)',
                               color: '#ef4444',
                               cursor: 'pointer',
+                              textDecoration: 'none',
+                              flexShrink: 0,
                             }}
                           >
-                            <Video size={14} />
-                          </button>
-                        )}
-
-                        {/* Text Solution button if available */}
-                        {problem.text_solution && (
-                          <button
-                            type="button"
-                            onClick={() => setActiveSolutionProblem(problem)}
-                            title="Read Text Solution"
-                            style={{
-                              display: 'grid',
-                              placeItems: 'center',
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '6px',
-                              background: 'var(--secondary)',
-                              border: '1px solid var(--border)',
-                              color: 'var(--foreground)',
-                              cursor: 'pointer',
-                            }}
-                          >
-                            <FileText size={14} />
-                          </button>
-                        )}
-
-                        {/* External statement link if present */}
-                        {problem.external_url && (
-                          <a
-                            href={problem.external_url}
-                            target="_blank"
-                            rel="noreferrer"
-                            title="Official Statement"
-                            style={{
-                              display: 'grid',
-                              placeItems: 'center',
-                              width: '32px',
-                              height: '32px',
-                              borderRadius: '6px',
-                              background: 'rgba(255, 255, 255, 0.04)',
-                              border: '1px solid rgba(255, 255, 255, 0.1)',
-                              color: '#94a3b8',
-                            }}
-                          >
-                            <ExternalLink size={14} />
+                            <Search size={14} />
                           </a>
-                        )}
 
-                        {/* Action button */}
-                        <Link
-                          href={getSolveProblemUrl(problem.id)}
-                          style={{
-                            display: 'inline-flex',
-                            alignItems: 'center',
-                            gap: '6px',
-                            padding: '6px 12px',
-                            borderRadius: '6px',
-                            background: 'var(--primary)',
-                            color: 'var(--primary-foreground)',
-                            fontSize: '11px',
-                            fontWeight: 700,
-                            textDecoration: 'none',
-                          }}
-                        >
-                          <Play size={11} fill="currentColor" /> Solve
-                        </Link>
+                          {/* Solution Video button if available */}
+                          {problem.youtube_url && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveVideoProblem(problem)}
+                              title="Watch Video Solution"
+                              aria-label={`Watch video solution for ${problem.title}`}
+                              style={{
+                                display: 'grid',
+                                placeItems: 'center',
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '6px',
+                                background: 'rgba(239, 68, 68, 0.1)',
+                                border: '1px solid rgba(239, 68, 68, 0.3)',
+                                color: '#ef4444',
+                                cursor: 'pointer',
+                                flexShrink: 0,
+                              }}
+                            >
+                              <Video size={14} />
+                            </button>
+                          )}
+
+                          {/* Text Solution button if available */}
+                          {problem.text_solution && (
+                            <button
+                              type="button"
+                              onClick={() => setActiveSolutionProblem(problem)}
+                              title="Read Text Solution"
+                              aria-label={`Read text solution for ${problem.title}`}
+                              style={{
+                                display: 'grid',
+                                placeItems: 'center',
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '6px',
+                                background: 'var(--secondary)',
+                                border: '1px solid var(--border)',
+                                color: 'var(--foreground)',
+                                cursor: 'pointer',
+                                flexShrink: 0,
+                              }}
+                            >
+                              <FileText size={14} />
+                            </button>
+                          )}
+
+                          {/* Fallback single external link only when no platform links array exists */}
+                          {extLinks.length === 0 && problem.external_url && (
+                            <a
+                              href={problem.external_url}
+                              target="_blank"
+                              rel="noreferrer"
+                              title="Official Statement"
+                              aria-label={`Open official statement for ${problem.title}`}
+                              style={{
+                                display: 'grid',
+                                placeItems: 'center',
+                                width: '32px',
+                                height: '32px',
+                                borderRadius: '6px',
+                                background: 'var(--secondary)',
+                                border: '1px solid var(--border)',
+                                color: 'var(--muted-foreground)',
+                                flexShrink: 0,
+                              }}
+                            >
+                              <ExternalLink size={14} />
+                            </a>
+                          )}
+
+                          {/* Action button */}
+                          <Link
+                            href={getSolveProblemUrl(problem.id)}
+                            className="pub-solve-link"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: '6px',
+                              padding: '7px 14px',
+                              borderRadius: '6px',
+                              background: 'var(--primary)',
+                              color: 'var(--primary-foreground)',
+                              fontSize: '11.5px',
+                              fontWeight: 700,
+                              textDecoration: 'none',
+                              whiteSpace: 'nowrap',
+                            }}
+                          >
+                            <Play size={11} fill="currentColor" /> Solve
+                          </Link>
+                        </div>
                       </div>
                     </div>
                   );
@@ -752,12 +684,12 @@ export default function PublicSheetViewer({
                   const pageNumbers = getVisiblePageNumbers(currentPage, totalPages);
 
                   return (
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '12px', marginTop: '16px', padding: '12px 16px', background: 'var(--card)', borderRadius: '12px', border: '1px solid var(--border)', maxWidth: '100%' }}>
+                    <div className="pub-pagination">
                       <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', fontWeight: 600 }}>
                         Showing <strong style={{ color: 'var(--foreground)' }}>{startIdx + 1}–{Math.min(startIdx + PROBLEMS_PER_PAGE, filteredProblems.length)}</strong> of <strong style={{ color: 'var(--primary)' }}>{filteredProblems.length}</strong> problems
                       </div>
 
-                      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', maxWidth: '100%', overflowX: 'auto' }}>
+                      <div className="pub-pagination-btns">
                         <button
                           type="button"
                           onClick={() => setCurrentPage(prev => Math.max(prev - 1, 1))}
@@ -823,9 +755,9 @@ export default function PublicSheetViewer({
                             gap: '4px',
                             padding: '6px 12px',
                             borderRadius: '8px',
-                            background: currentPage === totalPages ? 'rgba(255,255,255,0.02)' : 'rgba(255,255,255,0.06)',
-                            border: '1px solid rgba(255, 255, 255, 0.1)',
-                            color: currentPage === totalPages ? '#64748b' : '#f8fafc',
+                            background: 'var(--secondary)',
+                            border: '1px solid var(--border)',
+                            color: currentPage === totalPages ? 'var(--muted-foreground)' : 'var(--foreground)',
                             fontSize: '12px',
                             fontWeight: 700,
                             cursor: currentPage === totalPages ? 'not-allowed' : 'pointer',
@@ -844,20 +776,7 @@ export default function PublicSheetViewer({
         </section>
 
         {/* Footer Callout */}
-        <div
-          style={{
-            marginTop: '20px',
-            padding: '24px',
-            borderRadius: '12px',
-            background: 'var(--subtle-green)',
-            border: '1px solid var(--border)',
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            flexWrap: 'wrap',
-            gap: '16px',
-          }}
-        >
+        <div className="pub-footer-cta">
           <div>
             <div style={{ fontSize: '15px', fontWeight: 800, color: 'var(--foreground)' }}>Want to track your progress & earn badges?</div>
             <div style={{ fontSize: '12px', color: 'var(--muted-foreground)', marginTop: '2px' }}>Sign in to Debuggerzz Code Arena to submit code, earn daily streaks, and get certified!</div>

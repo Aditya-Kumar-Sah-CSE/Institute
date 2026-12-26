@@ -4,7 +4,9 @@ export type ExternalLinkPlatform =
   | 'codechef'
   | 'gfg'
   | 'coding_ninjas'
-  | 'a2z';
+  | 'a2z'
+  | 'hackerrank'
+  | 'hackerearth';
 
 export interface ExternalPlatformLink {
   platform: ExternalLinkPlatform;
@@ -53,6 +55,18 @@ export const PLATFORM_LINK_META: Record<
     shortLabel: 'CF',
     color: '#60a5fa',
     bg: 'rgba(96, 165, 250, 0.12)',
+    border: 'rgba(96, 165, 250, 0.35)',
+  },
+  hackerrank: {
+    shortLabel: 'HR',
+    color: '#2ec866',
+    bg: 'rgba(46, 200, 102, 0.12)',
+    border: 'rgba(46, 200, 102, 0.35)',
+  },
+  hackerearth: {
+    shortLabel: 'HE',
+    color: '#93c5fd',
+    bg: 'rgba(59, 130, 246, 0.12)',
     border: 'rgba(96, 165, 250, 0.35)',
   },
 };
