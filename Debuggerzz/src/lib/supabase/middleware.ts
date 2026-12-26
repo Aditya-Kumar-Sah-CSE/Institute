@@ -1,6 +1,7 @@
 import { createServerClient } from '@supabase/ssr';
 import { createClient as createSupabaseAdmin } from '@supabase/supabase-js';
 import { normalizeRole } from '@/lib/role-utils';
+import { getRoleHomePath, shouldClearAuthCookies } from '@/lib/auth-validation';
 import { NextResponse, type NextRequest } from 'next/server';
 
 // Reuse admin client across middleware invocations and short-TTL cache non-privileged student role lookups
@@ -17,12 +18,12 @@ function getMiddlewareAdminClient() {
 }
 
 const ROLE_CACHE_TTL_MS = 20_000;
-const roleCache = new Map<string, { role: string; instituteId: string | null; exp: number }>();
+const roleCache = new Map<string, { role: string; status: string; instituteId: string | null; exp: number }>();
 
 const AUTH_CACHE_TTL_MS = 12_000;
+const AUTH_REFRESH_BUFFER_MS = 60_000;
 const AUTH_CACHE_MAX = 3000;
 const authVerifyCache = new Map<string, { user: any; exp: number }>();
-const authVerifyInFlight = new Map<string, Promise<{ user: any; error: any }>>();
 
 function decodeBase64UrlText(input: string): string {
   const padded = input.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((input.length + 3) % 4);
@@ -82,12 +83,12 @@ function getCachedUserMeta(userId: string) {
   return entry;
 }
 
-function setCachedUserMeta(userId: string, role: string, instituteId: string | null) {
+function setCachedUserMeta(userId: string, role: string, status: string, instituteId: string | null) {
   if (roleCache.size > 2000) {
     const firstKey = roleCache.keys().next().value;
     if (firstKey) roleCache.delete(firstKey);
   }
-  roleCache.set(userId, { role, instituteId, exp: Date.now() + ROLE_CACHE_TTL_MS });
+  roleCache.set(userId, { role, status, instituteId, exp: Date.now() + ROLE_CACHE_TTL_MS });
 }
 
 export async function updateSession(request: NextRequest) {
@@ -224,12 +225,18 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/account') ||
     pathname.startsWith('/settings');
 
-  // Fast path: skip remote Supabase auth call when visitor has no auth cookies
+  // Fast path: skip remote Supabase auth call when visitor has no auth cookies.
+  // NOTE: Do NOT coalesce supabase.auth.getUser() across concurrent NextRequest objects,
+  // because token rotation writes Set-Cookie onto the calling request's supabaseResponse.
   let user: any = null;
   let authError: any = null;
+  let transientAuthError = false;
   if (hasAuthCookie) {
+    const jwtExpMs = extractEdgeJwtExpMs(authCookies);
+    const tokenNearExpiry = jwtExpMs !== null && jwtExpMs - Date.now() <= AUTH_REFRESH_BUFFER_MS;
     let tokenKey: string | null = null;
-    if (hasAuthCookie && !bypassAuthCache) {
+
+    if (!bypassAuthCache && !tokenNearExpiry) {
       tokenKey = await computeAuthCookieDigest(authCookies);
       if (tokenKey) {
         const cachedAuth = authVerifyCache.get(tokenKey);
@@ -242,47 +249,29 @@ export async function updateSession(request: NextRequest) {
     }
 
     if (!user) {
-      if (tokenKey) {
-        let pending = authVerifyInFlight.get(tokenKey);
-        if (!pending) {
-          pending = (async () => {
-            try {
-              const authRes = await supabase.auth.getUser();
-              const verifiedUser = authRes.data?.user || null;
-              if (!authRes.error && verifiedUser) {
-                const jwtExpMs = extractEdgeJwtExpMs(authCookies);
-                const maxExp = jwtExpMs
-                  ? Math.min(Date.now() + AUTH_CACHE_TTL_MS, jwtExpMs)
-                  : Date.now() + AUTH_CACHE_TTL_MS;
-                if (maxExp > Date.now()) {
-                  if (authVerifyCache.size >= AUTH_CACHE_MAX) {
-                    const oldest = authVerifyCache.keys().next().value;
-                    if (oldest) authVerifyCache.delete(oldest);
-                  }
-                  authVerifyCache.set(tokenKey!, { user: verifiedUser, exp: maxExp });
-                }
-              }
-              return { user: verifiedUser, error: authRes.error || null };
-            } finally {
-              authVerifyInFlight.delete(tokenKey!);
-            }
-          })();
-          authVerifyInFlight.set(tokenKey, pending);
+      const authRes = await supabase.auth.getUser();
+      user = authRes.data?.user || null;
+      authError = authRes.error || null;
+      transientAuthError = Boolean(authError && !shouldClearAuthCookies(authError));
+
+      if (!authError && user && tokenKey && !tokenNearExpiry) {
+        const maxExp = jwtExpMs
+          ? Math.min(Date.now() + AUTH_CACHE_TTL_MS, jwtExpMs - AUTH_REFRESH_BUFFER_MS)
+          : Date.now() + AUTH_CACHE_TTL_MS;
+        if (maxExp > Date.now()) {
+          if (authVerifyCache.size >= AUTH_CACHE_MAX) {
+            const oldest = authVerifyCache.keys().next().value;
+            if (oldest) authVerifyCache.delete(oldest);
+          }
+          authVerifyCache.set(tokenKey, { user, exp: maxExp });
         }
-        const resolved = await pending;
-        user = resolved.user;
-        authError = resolved.error;
-      } else {
-        const authRes = await supabase.auth.getUser();
-        user = authRes.data?.user || null;
-        authError = authRes.error || null;
       }
     }
   }
 
-  // If there's an auth error (e.g. invalid refresh token) or user is not logged in while holding stale cookies,
-  // clear stale auth cookies so the browser doesn't send broken tokens repeatedly.
-  if (hasAuthCookie && (authError || !user)) {
+  // Only clear auth cookies on explicit invalid/expired/revoked auth errors.
+  // Never wipe a user's session on transient upstream/network/5xx blips.
+  if (hasAuthCookie && !user && !transientAuthError && (shouldClearAuthCookies(authError) || !authError)) {
     reqCookies.forEach((c) => {
       if (
         !c.name.includes('-code-verifier') &&
@@ -323,7 +312,8 @@ export async function updateSession(request: NextRequest) {
       const targetUrl = request.nextUrl.clone();
       targetUrl.pathname = '/api/auth/callback';
       if (!targetUrl.searchParams.has('redirect_to')) {
-        targetUrl.searchParams.set('redirect_to', '/reset-password');
+        const fallbackDest = authType === 'signup' || authType === 'email' ? '/verify-email' : '/reset-password';
+        targetUrl.searchParams.set('redirect_to', fallbackDest);
       }
       return redirectWithCookies(targetUrl);
     }
@@ -338,7 +328,13 @@ export async function updateSession(request: NextRequest) {
       );
     }
     const url = request.nextUrl.clone();
-    url.pathname = tenantSlug ? `/${tenantSlug}/login` : '/login';
+    const returnTo = `${pathname}${request.nextUrl.search || ''}`;
+    // Root /login is the canonical route (tenant /[slug]/login pages do not exist)
+    url.pathname = '/login';
+    url.search = '';
+    if (returnTo && returnTo !== '/' && returnTo.startsWith('/')) {
+      url.searchParams.set('next', returnTo);
+    }
     return redirectWithCookies(url);
   }
 
@@ -350,10 +346,11 @@ export async function updateSession(request: NextRequest) {
     pathname.startsWith('/api/super-admin');
 
   let userRole = 'student';
+  let userStatus = 'active';
   if (user && !isPublicApi) {
     const cachedMeta = !requiresFreshRoleCheck ? getCachedUserMeta(user.id) : null;
-    let profile: { role: string; institute_id?: string | null } | null = cachedMeta
-      ? { role: cachedMeta.role, institute_id: cachedMeta.instituteId }
+    let profile: { role: string; status?: string | null; institute_id?: string | null } | null = cachedMeta
+      ? { role: cachedMeta.role, status: cachedMeta.status, institute_id: cachedMeta.instituteId }
       : null;
 
     if (!profile) {
@@ -362,12 +359,12 @@ export async function updateSession(request: NextRequest) {
         try {
           const { data, error } = await adminClient
             .from('profiles')
-            .select('role, institute_id')
+            .select('role, status, institute_id')
             .eq('id', user.id)
-            .single();
+            .maybeSingle();
 
           if (!error && data) {
-            profile = data as { role: string; institute_id?: string | null };
+            profile = data as { role: string; status?: string | null; institute_id?: string | null };
           }
         } catch (err) {
           console.error('[Middleware] Admin client fetch error:', err);
@@ -378,12 +375,12 @@ export async function updateSession(request: NextRequest) {
         try {
           const { data, error } = await supabase
             .from('profiles')
-            .select('role, institute_id')
+            .select('role, status, institute_id')
             .eq('id', user.id)
-            .single();
+            .maybeSingle();
 
           if (!error && data) {
-            profile = data as { role: string; institute_id?: string | null };
+            profile = data as { role: string; status?: string | null; institute_id?: string | null };
           } else if (error) {
             console.error('[Middleware] Anon client profile fetch error:', error);
           }
@@ -393,37 +390,54 @@ export async function updateSession(request: NextRequest) {
       }
 
       if (profile) {
-        setCachedUserMeta(user.id, normalizeRole(profile.role), profile.institute_id || null);
+        setCachedUserMeta(
+          user.id,
+          normalizeRole(profile.role),
+          normalizeRole(profile.status || 'active'),
+          profile.institute_id || null
+        );
       }
     }
 
     if (profile) {
       userRole = normalizeRole(profile.role);
+      userStatus = normalizeRole(profile.status || 'active');
       if (profile.institute_id) {
         supabaseResponse.headers.set('x-tenant-id', profile.institute_id);
       }
     } else {
       // Never trust user_metadata.role on missing profile; default to least-privilege student
       userRole = 'student';
+      userStatus = 'active';
     }
   }
 
+  // Block suspended accounts from accessing protected app routes
+  if (user && !isPublicRoute && userStatus === 'suspended') {
+    if (pathname.startsWith('/api/')) {
+      return NextResponse.json(
+        { success: false, error: 'Forbidden', message: 'Your account has been suspended.' },
+        { status: 403 }
+      );
+    }
+    const url = request.nextUrl.clone();
+    url.pathname = '/login';
+    url.search = '';
+    url.searchParams.set('error', 'Your account has been suspended. Please contact an administrator.');
+    return redirectWithCookies(url);
+  }
+
   // If authenticated and trying to access login/signup/landing (or tenant landing/login)
-  const isAuthOrLandingPage = 
-    pathname === '/' || 
-    pathname === '/login' || 
+  const isAuthOrLandingPage =
+    pathname === '/' ||
+    pathname === '/login' ||
     pathname === '/signup' ||
     (tenantSlug && (pathname === `/${tenantSlug}` || pathname === `/${tenantSlug}/login` || pathname === `/${tenantSlug}/signup`));
 
   if (user && isAuthOrLandingPage) {
     const url = request.nextUrl.clone();
-    if (userRole === 'instructor') {
-      url.pathname = '/instructor';
-    } else if (userRole === 'admin' || userRole === 'developer') {
-      url.pathname = '/admin';
-    } else {
-      url.pathname = '/dashboard';
-    }
+    url.pathname = getRoleHomePath(userRole);
+    url.search = '';
     return redirectWithCookies(url);
   }
 
@@ -468,18 +482,22 @@ export async function updateSession(request: NextRequest) {
 
   // Admin route protection
   if (user && pathname.startsWith('/admin')) {
-    if (userRole !== 'admin' && userRole !== 'developer' && userRole !== 'super_admin' && userRole !== 'superadmin') {
+    const allowedAdmin = userRole === 'admin' || userRole === 'developer' || userRole === 'super_admin' || userRole === 'superadmin' || userRole === 'platform_owner' || userRole === 'root_admin';
+    if (!allowedAdmin || userStatus !== 'active') {
       const url = request.nextUrl.clone();
       url.pathname = '/dashboard';
+      url.search = '';
       return redirectWithCookies(url);
     }
   }
 
   // Instructor route protection
   if (user && pathname.startsWith('/instructor') && pathname !== '/apply-instructor') {
-    if (userRole !== 'instructor' && userRole !== 'admin' && userRole !== 'developer' && userRole !== 'super_admin' && userRole !== 'superadmin') {
+    const allowedInstructor = userRole === 'instructor' || userRole === 'admin' || userRole === 'developer' || userRole === 'super_admin' || userRole === 'superadmin' || userRole === 'platform_owner' || userRole === 'root_admin';
+    if (!allowedInstructor || userStatus !== 'active') {
       const url = request.nextUrl.clone();
       url.pathname = '/dashboard';
+      url.search = '';
       return redirectWithCookies(url);
     }
   }

@@ -1,15 +1,24 @@
 'use server';
 
 import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { formatAuthError, isValidEmail, normalizeEmail, validatePasswordStrength } from '@/lib/auth-validation';
 import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 
 export async function handleRegister(formData: FormData) {
   const sb = await createClient();
 
-  const name = formData.get('name') as string;
-  const email = formData.get('email') as string;
-  const password = formData.get('password') as string;
+  const name = String(formData.get('name') || '').trim();
+  const email = normalizeEmail(formData.get('email'));
+  const password = String(formData.get('password') || '');
+
+  if (!name || !isValidEmail(email)) {
+    redirect('/apply-instructor?error=' + encodeURIComponent('Please enter a valid name and email address.'));
+  }
+  const passwordErr = validatePasswordStrength(password);
+  if (passwordErr) {
+    redirect('/apply-instructor?error=' + encodeURIComponent(passwordErr));
+  }
 
   const { data: authData, error: authError } = await sb.auth.signUp({
     email,
@@ -20,10 +29,17 @@ export async function handleRegister(formData: FormData) {
   });
 
   if (authError || !authData.user) {
-    redirect('/apply-instructor?error=' + encodeURIComponent(authError?.message || 'Failed to create account'));
+    redirect('/apply-instructor?error=' + encodeURIComponent(authError ? formatAuthError(authError, 'signup') : 'Failed to create account'));
   }
 
-  // After registration, user is logged in. Redirect to the same page to show the second form.
+  if (Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
+    redirect('/apply-instructor?error=' + encodeURIComponent('An account with this email already exists. Please sign in first.'));
+  }
+
+  if (!authData.session) {
+    redirect('/verify-email?email=' + encodeURIComponent(email));
+  }
+
   redirect('/apply-instructor');
 }
 
@@ -82,12 +98,20 @@ export async function handleSubmitApplication(formData: FormData) {
 export async function handleFullRegistrationAndApplication(formData: FormData) {
   const sb = await createClient();
 
-  const name = formData.get('name') as string;
-  const email = formData.get('email') as string;
-  const password = formData.get('password') as string;
+  const name = String(formData.get('name') || '').trim();
+  const email = normalizeEmail(formData.get('email'));
+  const password = String(formData.get('password') || '');
   const bio = formData.get('bio') as string;
   const experience = formData.get('experience') as string;
   const institute_id = (formData.get('institute_id') as string) || null;
+
+  if (!name || !isValidEmail(email)) {
+    return { error: 'Please enter a valid name and email address.' };
+  }
+  const passwordErr = validatePasswordStrength(password);
+  if (passwordErr) {
+    return { error: passwordErr };
+  }
 
   const { data: authData, error: authError } = await sb.auth.signUp({
     email,
@@ -98,7 +122,11 @@ export async function handleFullRegistrationAndApplication(formData: FormData) {
   });
 
   if (authError || !authData.user) {
-    return { error: authError?.message || 'Failed to create account' };
+    return { error: authError ? formatAuthError(authError, 'signup') : 'Failed to create account' };
+  }
+
+  if (Array.isArray(authData.user.identities) && authData.user.identities.length === 0) {
+    return { error: 'An account with this email already exists. Please sign in first.' };
   }
 
   const userId = authData.user.id;

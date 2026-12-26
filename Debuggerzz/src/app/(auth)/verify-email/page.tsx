@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { resendVerificationEmail } from '@/features/auth/actions/auth';
 import { createClient } from '@/lib/supabase/client';
+import { isValidEmail, normalizeEmail } from '@/lib/auth-validation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { Mail, CheckCircle2, AlertCircle, ArrowLeft, RefreshCw, Loader2 } from 'lucide-react';
@@ -101,7 +102,8 @@ function VerifyEmailForm() {
           await supabase
             .from('profiles')
             .update({ is_verified: true, last_login_at: new Date().toISOString() })
-            .eq('id', verifiedUserId);
+            .eq('id', verifiedUserId)
+            .then(() => {}, () => {});
         }
 
         if (active) {
@@ -110,6 +112,7 @@ function VerifyEmailForm() {
             text: 'Email verified successfully! Redirecting you to your dashboard...',
           });
           router.replace('/dashboard');
+          router.refresh();
         }
       } catch (err: any) {
         if (active) {
@@ -162,28 +165,33 @@ function VerifyEmailForm() {
 
   async function handleResend(e?: React.FormEvent) {
     if (e) e.preventDefault();
-    
-    const targetEmail = email.trim();
-    if (!targetEmail) {
+
+    const targetEmail = normalizeEmail(email);
+    if (!targetEmail || !isValidEmail(targetEmail)) {
       setStatusMessage({ type: 'error', text: 'Please enter a valid email address.' });
       return;
     }
+    if (isLoading || cooldown > 0) return;
 
     setIsLoading(true);
     setStatusMessage(null);
 
-    const result = await resendVerificationEmail(targetEmail);
+    try {
+      const result = await resendVerificationEmail(targetEmail);
 
-    if (result.error) {
-      setStatusMessage({ type: 'error', text: result.error });
+      if (result.error) {
+        setStatusMessage({ type: 'error', text: result.error });
+      } else {
+        setStatusMessage({
+          type: 'success',
+          text: result.message || 'Verification email sent. Please check your inbox or spam folder.',
+        });
+        setCooldown(60);
+      }
+    } catch {
+      setStatusMessage({ type: 'error', text: 'Could not send verification email right now. Please try again.' });
+    } finally {
       setIsLoading(false);
-    } else {
-      setStatusMessage({
-        type: 'success',
-        text: result.message || 'Verification email sent. Please check your inbox or spam folder.',
-      });
-      setIsLoading(false);
-      setCooldown(60); // Start 60-second UI cooldown
     }
   }
 

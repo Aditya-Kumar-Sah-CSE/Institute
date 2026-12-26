@@ -1,19 +1,25 @@
 'use client';
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { updatePassword } from '@/features/auth/actions/auth';
 import { createClient } from '@/lib/supabase/client';
+import { PASSWORD_REQUIREMENTS_TEXT, validatePasswordStrength } from '@/lib/auth-validation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { AlertTriangle, KeyRound, Loader2, Lock } from 'lucide-react';
 import './AuthForms.css';
 
 export default function ResetPasswordForm() {
+  const router = useRouter();
+  const [password, setPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
   const [linkError, setLinkError] = useState('');
   const [isCheckingSession, setIsCheckingSession] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
+  const submittingRef = useRef(false);
 
   useEffect(() => {
     let active = true;
@@ -115,22 +121,50 @@ export default function ResetPasswordForm() {
     };
   }, []);
 
-  async function handleSubmit(formData: FormData) {
-    setIsLoading(true);
-    setError('');
-    
-    const password = formData.get('password') as string;
-    const confirmPassword = formData.get('confirm_password') as string;
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (submittingRef.current || isLoading) return;
 
+    const passwordErr = validatePasswordStrength(password);
+    if (passwordErr) {
+      setError(passwordErr);
+      return;
+    }
     if (password !== confirmPassword) {
-      setError('Passwords do not match');
-      setIsLoading(false);
+      setError('Passwords do not match.');
       return;
     }
 
-    const result = await updatePassword(formData);
-    if (result?.error) {
-      setError(result.error);
+    submittingRef.current = true;
+    setIsLoading(true);
+    setError('');
+
+    try {
+      const formData = new FormData();
+      formData.append('password', password);
+      const result = await updatePassword(formData);
+      if (result?.error) {
+        setError(result.error);
+        submittingRef.current = false;
+        setIsLoading(false);
+      } else if (result?.redirectTo) {
+        router.replace(result.redirectTo);
+        router.refresh();
+      } else {
+        submittingRef.current = false;
+        setIsLoading(false);
+      }
+    } catch (err) {
+      if (
+        err &&
+        typeof err === 'object' &&
+        'digest' in err &&
+        String((err as { digest?: unknown }).digest).startsWith('NEXT_REDIRECT')
+      ) {
+        throw err;
+      }
+      setError('Unable to update password right now. Please try again.');
+      submittingRef.current = false;
       setIsLoading(false);
     }
   }
@@ -147,9 +181,9 @@ export default function ResetPasswordForm() {
         <div className="auth-header">
           <span className="auth-logo">
             {linkError ? (
-              <AlertTriangle size={48} className="text-neon-gold" />
+              <AlertTriangle size={48} style={{ color: 'var(--warning)' }} />
             ) : (
-              <KeyRound size={48} className="text-neon-cyan" />
+              <KeyRound size={48} style={{ color: 'var(--primary)' }} />
             )}
           </span>
           <h1 className="auth-title">{linkError ? 'Reset Link Expired' : 'Set New Password'}</h1>
@@ -163,12 +197,12 @@ export default function ResetPasswordForm() {
         </div>
 
         {isCheckingSession ? (
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0', color: 'var(--neon-cyan)' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', padding: '24px 0', color: 'var(--primary)' }}>
             <Loader2 size={28} className="animate-spin" />
           </div>
         ) : linkError ? (
           <div className="auth-form">
-            <div className="auth-error">{linkError}</div>
+            <div className="auth-error" role="alert">{linkError}</div>
             <Link href="/forgot-password" style={{ textDecoration: 'none', width: '100%' }}>
               <Button type="button" fullWidth size="lg">
                 Request New Reset Link
@@ -181,28 +215,44 @@ export default function ResetPasswordForm() {
             </div>
           </div>
         ) : (
-          <form action={handleSubmit} className="auth-form">
-            {error && <div className="auth-error">{error}</div>}
+          <form onSubmit={handleSubmit} className="auth-form" noValidate>
+            {error && <div className="auth-error" role="alert">{error}</div>}
 
             <Input
               name="password"
               type="password"
               label="New Password"
-              placeholder="••••••••"
+              placeholder="Min 8 characters"
+              autoComplete="new-password"
               icon={<Lock size={18} />}
+              value={password}
+              onChange={(e) => {
+                setPassword(e.target.value);
+                if (error) setError('');
+              }}
+              disabled={isLoading}
               required
+              minLength={8}
             />
+            <p className="auth-field-hint">{PASSWORD_REQUIREMENTS_TEXT}</p>
 
             <Input
               name="confirm_password"
               type="password"
               label="Confirm New Password"
               placeholder="••••••••"
+              autoComplete="new-password"
               icon={<Lock size={18} />}
+              value={confirmPassword}
+              onChange={(e) => {
+                setConfirmPassword(e.target.value);
+                if (error) setError('');
+              }}
+              disabled={isLoading}
               required
             />
 
-            <Button type="submit" fullWidth isLoading={isLoading} size="lg">
+            <Button type="submit" fullWidth isLoading={isLoading} disabled={isLoading} size="lg" data-no-global-loader="true">
               Update Password
             </Button>
           </form>

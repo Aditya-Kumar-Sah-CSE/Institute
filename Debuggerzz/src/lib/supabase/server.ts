@@ -20,6 +20,23 @@ const globalAuthStore = globalThis as unknown as {
 if (!globalAuthStore.__sbUserCache) globalAuthStore.__sbUserCache = new Map();
 if (!globalAuthStore.__sbUserInFlight) globalAuthStore.__sbUserInFlight = new Map();
 
+export function invalidateUserAuthCache(cookieList?: { name: string; value: string }[]) {
+  if (!cookieList || cookieList.length === 0) {
+    globalAuthStore.__sbUserCache?.clear();
+    return;
+  }
+  const authCookies = cookieList.filter(
+    (c) => c.name.startsWith('sb-') || c.name.includes('auth-token') || c.name.startsWith('supabase-')
+  );
+  if (authCookies.length === 0) return;
+  const digestInput = authCookies
+    .map((c) => `${c.name}=${c.value}`)
+    .sort()
+    .join(';');
+  const tokenKey = createHash('sha256').update(digestInput).digest('base64url');
+  globalAuthStore.__sbUserCache?.delete(tokenKey);
+}
+
 function extractJwtExpMs(cookieValues: string[]): number | null {
   for (const raw of cookieValues) {
     try {

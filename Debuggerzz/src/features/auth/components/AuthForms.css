@@ -80,6 +80,53 @@
   text-align: center;
 }
 
+.auth-success {
+  padding: var(--space-sm) var(--space-md);
+  background: var(--success-subtle);
+  border: 1px solid var(--success-border);
+  border-radius: var(--radius-md);
+  color: var(--success);
+  font-size: var(--text-sm);
+  font-weight: var(--weight-medium);
+  text-align: center;
+}
+
+.auth-warning {
+  padding: var(--space-md);
+  background: var(--warning-subtle);
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+  color: var(--warning-foreground);
+  font-size: var(--text-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.auth-field-hint {
+  margin-top: -6px;
+  font-size: var(--text-xs);
+  color: var(--muted-foreground);
+  line-height: 1.4;
+}
+
+.auth-back-link {
+  position: absolute;
+  top: var(--space-md);
+  left: var(--space-md);
+  color: var(--text-secondary);
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  font-size: var(--text-sm);
+  transition: color 0.2s ease;
+}
+
+.auth-back-link:hover {
+  color: var(--primary);
+}
+
 .auth-footer {
   margin-top: var(--space-xl);
   text-align: center;

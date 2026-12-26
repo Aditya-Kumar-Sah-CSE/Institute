@@ -1,8 +1,16 @@
 'use server';
 
-import { createClient, createAdminClient } from '@/lib/supabase/server';
+import { createClient, createAdminClient, invalidateUserAuthCache } from '@/lib/supabase/server';
 import { createClient as createSupabaseJsClient } from '@supabase/supabase-js';
-import { normalizeRole } from '@/lib/role-utils';
+import { isAdminRole, isInstructorRole, normalizeRole } from '@/lib/role-utils';
+import {
+  formatAuthError,
+  getRoleHomePath,
+  isValidEmail,
+  normalizeEmail,
+  sanitizeRedirectPath,
+  validatePasswordStrength,
+} from '@/lib/auth-validation';
 import { redirect } from 'next/navigation';
 import { getLevelFromXP } from '@/lib/utils';
 import { checkRateLimit } from '@/lib/rate-limit';
@@ -24,43 +32,88 @@ function createImplicitAuthClient() {
 }
 
 
+function isAllowedOriginHost(hostname: string): boolean {
+  const h = hostname.trim().toLowerCase();
+  if (!h) return false;
+  if (h === 'localhost' || h === '127.0.0.1') return true;
+  if (h === 'debuggerzz.in' || h.endsWith('.debuggerzz.in')) return true;
+  if (h === 'smartlearn.in' || h.endsWith('.smartlearn.in')) return true;
+  if (h.endsWith('.vercel.app')) return true;
+
+  const extra = [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    process.env.NEXT_PUBLIC_APP_URL,
+    process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : '',
+    ...(process.env.ALLOWED_ORIGINS || '').split(','),
+  ];
+  for (const item of extra) {
+    const trimmed = (item || '').trim();
+    if (!trimmed) continue;
+    try {
+      const parsed = new URL(trimmed.startsWith('http') ? trimmed : `https://${trimmed}`);
+      if (parsed.hostname.toLowerCase() === h) return true;
+    } catch {
+      // Skip malformed configured origin
+    }
+  }
+  return false;
+}
+
 async function resolveSiteUrl(): Promise<string> {
   try {
     const { headers } = await import('next/headers');
     const hdrs = await headers();
     const origin = hdrs.get('origin');
     if (origin && /^https?:\/\//i.test(origin)) {
-      return origin.replace(/\/$/, '');
+      try {
+        const parsed = new URL(origin);
+        if (isAllowedOriginHost(parsed.hostname)) {
+          return parsed.origin.replace(/\/$/, '');
+        }
+      } catch {
+        // Ignore invalid Origin header
+      }
     }
-    const host = hdrs.get('x-forwarded-host') || hdrs.get('host');
-    if (host) {
-      const proto = hdrs.get('x-forwarded-proto') || (host.includes('localhost') || host.includes('127.0.0.1') ? 'http' : 'https');
-      return `${proto}://${host}`.replace(/\/$/, '');
+    const rawHost = hdrs.get('x-forwarded-host') || hdrs.get('host');
+    if (rawHost) {
+      const host = rawHost.split(',')[0].trim();
+      const hostWithoutPort = host.split(':')[0];
+      if (isAllowedOriginHost(hostWithoutPort)) {
+        const proto = hdrs.get('x-forwarded-proto')?.split(',')[0].trim() ||
+          (hostWithoutPort === 'localhost' || hostWithoutPort === '127.0.0.1' ? 'http' : 'https');
+        return `${proto}://${host}`.replace(/\/$/, '');
+      }
     }
   } catch {
     // Fallback to env when called outside request header context
   }
-  return (process.env.NEXT_PUBLIC_SITE_URL || 'http://localhost:3002').replace(/\/$/, '');
+  return (process.env.NEXT_PUBLIC_SITE_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000').replace(/\/$/, '');
 }
 
 export async function signUp(formData: FormData) {
-  const name = formData.get('name') as string;
-  const email = String(formData.get('email') || '').trim().toLowerCase();
-  const password = formData.get('password') as string;
-  const institute_id = (formData.get('institute_id') as string) || '';
-  const graduation_period = (formData.get('graduation_period') as string) || '';
+  const name = String(formData.get('name') || '').trim();
+  const email = normalizeEmail(formData.get('email'));
+  const password = String(formData.get('password') || '');
+  const institute_id = String(formData.get('institute_id') || formData.get('institution_id') || '').trim();
+  const graduation_period = String(formData.get('graduation_period') || '').trim();
 
   if (!name || !email || !password) {
-    return { error: 'Name, email and password are required' };
+    return { error: 'Name, email and password are required.' };
+  }
+  if (name.length < 2 || name.length > 100) {
+    return { error: 'Please enter a valid full name (2–100 characters).' };
+  }
+  if (!isValidEmail(email)) {
+    return { error: 'Please enter a valid email address.' };
   }
 
   // Rate limit: 5 signups per email per 10 minutes
   const rl = checkRateLimit(`signUp:${email}`, 5, 600000);
   if (!rl.success) return { error: rl.error };
 
-  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-  if (!passwordRegex.test(password)) {
-    return { error: 'Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (@$!%*?&)' };
+  const passwordErr = validatePasswordStrength(password);
+  if (passwordErr) {
+    return { error: passwordErr };
   }
 
   const isDev = process.env.NODE_ENV === 'development';
@@ -68,18 +121,28 @@ export async function signUp(formData: FormData) {
   if (isDev) {
     // Local dev: bypass SMTP and auto-confirm using admin client
     const adminSupabase = await createAdminClient();
-    const { error: adminAuthError } = await adminSupabase.auth.admin.createUser({
+    const { data: created, error: adminAuthError } = await adminSupabase.auth.admin.createUser({
       email,
       password,
       email_confirm: true,
-      user_metadata: { name, institute_id, graduation_period },
+      user_metadata: { name, institute_id: institute_id || undefined, graduation_period: graduation_period || undefined },
     });
 
     if (adminAuthError) {
-      return { error: adminAuthError.message };
+      return { error: formatAuthError(adminAuthError, 'signup') };
     }
 
-    redirect('/login?message=Account created successfully (Local Auto-Confirmed). Please sign in.');
+    // Ensure optional academic/tenant metadata is stored even when DB trigger omits those fields
+    if (created?.user?.id && (institute_id || graduation_period)) {
+      const profilePatch: Record<string, string> = {};
+      if (institute_id) profilePatch.institute_id = institute_id;
+      if (graduation_period) profilePatch.graduation_period = graduation_period;
+      await adminSupabase.from('profiles').update(profilePatch).eq('id', created.user.id);
+    }
+
+    return {
+      redirectTo: '/login?message=' + encodeURIComponent('Account created successfully. Please sign in.'),
+    };
   } else {
     // Production: standard signup flow requiring email confirmation (implicit flow works across devices/browsers without PKCE verifier cookies)
     const siteUrl = await resolveSiteUrl();
@@ -89,19 +152,13 @@ export async function signUp(formData: FormData) {
       email,
       password,
       options: {
-        data: { name, institute_id, graduation_period },
+        data: { name, institute_id: institute_id || undefined, graduation_period: graduation_period || undefined },
         emailRedirectTo: `${siteUrl}/verify-email`,
       },
     });
-  
+
     if (error) {
-      // Handle Supabase SMTP / rate limit errors which often manifest as a 500 FetchError with an empty message
-      if (error.name === 'AuthRetryableFetchError' || error.status === 500 || error.message === '{}') {
-        return { 
-          error: 'Signup is temporarily disabled because the email server is overloaded. Please try again later or contact the administrator to fix SMTP settings.' 
-        };
-      }
-      return { error: error.message };
+      return { error: formatAuthError(error, 'signup') };
     }
 
     // Supabase returns an empty identities array (without error) and sends NO email if the user already exists
@@ -110,9 +167,11 @@ export async function signUp(formData: FormData) {
         error: 'An account with this email already exists. Please sign in or use Forgot Password.',
       };
     }
-  
+
     // Profile creation is handled automatically by the Supabase database trigger 'handle_new_user'
-    redirect(`/verify-email?email=${encodeURIComponent(email)}`);
+    return {
+      redirectTo: `/verify-email?email=${encodeURIComponent(email)}`,
+    };
   }
 }
 
@@ -193,11 +252,15 @@ export async function resendVerificationEmail(email: string) {
 export async function signIn(formData: FormData) {
   const supabase = await createClient();
 
-  const email = String(formData.get('email') || '').trim().toLowerCase();
-  const password = formData.get('password') as string;
+  const email = normalizeEmail(formData.get('email'));
+  const password = String(formData.get('password') || '');
+  const requestedNext = formData.get('next');
 
   if (!email || !password) {
-    return { error: 'Email and password are required' };
+    return { error: 'Email and password are required.' };
+  }
+  if (!isValidEmail(email)) {
+    return { error: 'Please enter a valid email address.' };
   }
 
   // Rate limit: 10 login attempts per email per 5 minutes
@@ -210,59 +273,74 @@ export async function signIn(formData: FormData) {
   });
 
   if (error) {
-    if (error.message === 'Email not confirmed') {
-      return { error: 'Please check your email and click the confirmation link to sign in.' };
-    }
-    return { error: error.message };
+    return { error: formatAuthError(error, 'login') };
   }
 
-  let redirectUrl = '/dashboard';
+  let role = 'student';
+  let status = 'active';
   if (data.user) {
-    let role: string | undefined;
+    const updatePayload: Record<string, any> = {
+      last_login_at: new Date().toISOString(),
+    };
+    if (data.user.email_confirmed_at) {
+      updatePayload.is_verified = true;
+    }
 
+    let profile: { role?: string | null; status?: string | null } | null = null;
     if (process.env.SUPABASE_SERVICE_ROLE_KEY) {
       try {
         const adminSupabase = await createAdminClient();
-        const { data: profile } = await adminSupabase
+        const { data: updated } = await adminSupabase
           .from('profiles')
-          .update({
-            is_verified: true,
-            last_login_at: new Date().toISOString()
-          })
+          .update(updatePayload)
           .eq('id', data.user.id)
-          .select('role')
+          .select('role, status')
           .maybeSingle();
-        if (profile?.role) role = profile.role;
+        if (updated) profile = updated;
       } catch (err) {
         console.error('[signIn] Admin client error:', err);
       }
     }
 
-    if (!role) {
+    if (!profile) {
       try {
-        const { data: profile } = await supabase
+        const { data: updated } = await supabase
           .from('profiles')
-          .update({
-            is_verified: true,
-            last_login_at: new Date().toISOString()
-          })
+          .update(updatePayload)
           .eq('id', data.user.id)
-          .select('role')
+          .select('role, status')
           .maybeSingle();
-        if (profile?.role) role = profile.role;
+        if (updated) profile = updated;
       } catch (err) {
         console.error('[signIn] User client error:', err);
       }
     }
 
-    role = normalizeRole(role || data.user.user_metadata?.role);
-    if (role === 'instructor') {
-      redirectUrl = '/instructor';
-    } else if (role === 'admin' || role === 'developer') {
-      redirectUrl = '/admin';
+    // Never fall back to user-editable user_metadata.role
+    role = normalizeRole(profile?.role || 'student');
+    status = normalizeRole(profile?.status || 'active');
+
+    if (status === 'suspended') {
+      await supabase.auth.signOut().catch(() => {});
+      return { error: 'Your account has been suspended. Please contact an administrator.' };
     }
   }
 
+  const roleHome = getRoleHomePath(role);
+  const candidateNext = sanitizeRedirectPath(requestedNext, roleHome);
+  const nextPathOnly = candidateNext.split(/[?#]/)[0];
+  let redirectUrl = candidateNext;
+
+  if (nextPathOnly.startsWith('/admin') && !isAdminRole(role)) {
+    redirectUrl = roleHome;
+  } else if (nextPathOnly.startsWith('/super-admin') && role !== 'super_admin' && role !== 'superadmin' && role !== 'platform_owner' && role !== 'root_admin') {
+    redirectUrl = roleHome;
+  } else if (nextPathOnly.startsWith('/instructor') && !isInstructorRole(role)) {
+    redirectUrl = roleHome;
+  }
+
+  invalidateUserAuthCache();
+  revalidatePath('/', 'layout');
   return { redirectTo: redirectUrl };
 }
 
@@ -275,12 +353,12 @@ export async function signOut() {
   }
 
   try {
-    // Clear all Supabase auth cookies explicitly
     const { cookies } = await import('next/headers');
     const cookieStore = await cookies();
     const allCookies = cookieStore.getAll();
+    invalidateUserAuthCache(allCookies);
     for (const cookie of allCookies) {
-      if (cookie.name.startsWith('sb-') || cookie.name.includes('supabase')) {
+      if (cookie.name.startsWith('sb-') || cookie.name.includes('supabase') || cookie.name.includes('auth-token')) {
         cookieStore.delete(cookie.name);
       }
     }
@@ -348,37 +426,41 @@ export async function resetPasswordRequest(formData: FormData) {
 
 export async function updatePassword(formData: FormData) {
   const supabase = await createClient();
-  const password = formData.get('password') as string;
+  const password = String(formData.get('password') || '');
 
-  const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[@$!%*?&])[A-Za-z\d@$!%*?&]{8,}$/;
-  if (!password || !passwordRegex.test(password)) {
-    return { error: 'Password must be at least 8 characters long and include an uppercase letter, a lowercase letter, a number, and a special character (@$!%*?&)' };
+  const passwordErr = validatePasswordStrength(password);
+  if (passwordErr) {
+    return { error: passwordErr };
+  }
+
+  const { data: { user: currentUser }, error: sessionErr } = await supabase.auth.getUser();
+  if (sessionErr || !currentUser) {
+    return { error: 'Your password reset session has expired. Please request a new reset link.' };
   }
 
   const { error } = await supabase.auth.updateUser({
-    password: password
+    password,
   });
 
   if (error) {
-    return { error: error.message };
+    return { error: formatAuthError(error, 'reset') };
   }
 
-  // Retrieve user ID to send a notification
   try {
-    const { data: { user } } = await supabase.auth.getUser();
-    if (user) {
-      await supabase.from('notifications').insert({
-        user_id: user.id,
-        type: 'system',
-        message: 'Your password was successfully updated.',
-        link: '/profile'
-      });
-    }
+    await supabase.from('notifications').insert({
+      user_id: currentUser.id,
+      type: 'system',
+      message: 'Your password was successfully updated.',
+      link: '/profile',
+    });
   } catch {
     // Non-fatal
   }
 
-  redirect('/login?message=Password updated successfully. Please sign in with your new password.');
+  invalidateUserAuthCache();
+  return {
+    redirectTo: '/login?message=' + encodeURIComponent('Password updated successfully. Please sign in with your new password.'),
+  };
 }
 
 export async function getLoginConfig() {

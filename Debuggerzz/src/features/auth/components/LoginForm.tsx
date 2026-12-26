@@ -6,6 +6,7 @@ import Image from 'next/image';
 import { useSearchParams, useRouter, usePathname } from 'next/navigation';
 import { signIn, resendVerificationEmail } from '@/features/auth/actions/auth';
 import { createClient } from '@/lib/supabase/client';
+import { isValidEmail, normalizeEmail, sanitizeRedirectPath } from '@/lib/auth-validation';
 import Button from '@/components/ui/Button';
 import Input from '@/components/ui/Input';
 import { Mail, Lock, RefreshCw, CheckCircle2, AlertCircle } from 'lucide-react';
@@ -24,12 +25,16 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
   const searchParams = useSearchParams();
   const message = searchParams.get('message');
   const urlError = searchParams.get('error');
+  const nextParam = searchParams.get('next');
+  const safeNext = nextParam ? sanitizeRedirectPath(nextParam, '') : '';
+
   const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState<{ email?: string; password?: string }>({});
   const [isLoading, setIsLoading] = useState(false);
   const [resendCooldown, setResendCooldown] = useState(0);
   const [isResending, setIsResending] = useState(false);
   const [resendMessage, setResendMessage] = useState<{ type: 'error' | 'success'; text: string } | null>(null);
-  
+
   const router = useRouter();
   const pathname = usePathname();
   const supabase = React.useMemo(() => createClient(), []);
@@ -38,6 +43,7 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
   const redirectingRef = useRef(false);
   const submittingRef = useRef(false);
   const submitTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const redirectResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (urlError) {
@@ -48,28 +54,35 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
   useEffect(() => {
     if (resendCooldown <= 0) return;
     const timer = setInterval(() => {
-      setResendCooldown(prev => prev - 1);
+      setResendCooldown((prev) => Math.max(0, prev - 1));
     }, 1000);
     return () => clearInterval(timer);
   }, [resendCooldown]);
 
+  // Verify existing session with the Auth server (getUser), NOT getSession(),
+  // to prevent infinite redirect loops when cookies hold an expired or revoked token.
   useEffect(() => {
     let cancelled = false;
 
-    supabase.auth.getSession().then(({ data: { session }, error: userError }) => {
-      const user = session?.user ?? null;
-      if (cancelled) return;
-      if (userError || !user) return;
+    const hasAuthCookie =
+      typeof document !== 'undefined' && /(?:^|;\s*)(?:sb-|supabase-)/.test(document.cookie || '');
+    if (!hasAuthCookie) {
+      return () => {
+        if (submitTimeoutRef.current) clearTimeout(submitTimeoutRef.current);
+        if (redirectResetTimerRef.current) clearTimeout(redirectResetTimerRef.current);
+      };
+    }
 
-      if (redirectingRef.current) return;
-
-      const destination = `${baseUrl || ''}/dashboard`;
-
-      if (pathname === destination || pathname?.startsWith(`${baseUrl || ''}/dashboard`)) return;
-
-      redirectingRef.current = true;
-      router.replace(destination);
-    }).catch(() => {});
+    supabase.auth
+      .getUser()
+      .then(({ data: { user }, error: userError }) => {
+        if (cancelled || userError || !user || redirectingRef.current) return;
+        const destination = safeNext || `${baseUrl || ''}/dashboard`;
+        if (pathname === destination) return;
+        redirectingRef.current = true;
+        router.replace(destination);
+      })
+      .catch(() => {});
 
     return () => {
       cancelled = true;
@@ -77,20 +90,50 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
         clearTimeout(submitTimeoutRef.current);
         submitTimeoutRef.current = null;
       }
+      if (redirectResetTimerRef.current) {
+        clearTimeout(redirectResetTimerRef.current);
+        redirectResetTimerRef.current = null;
+      }
     };
-  }, [baseUrl, pathname, router, supabase]);
+  }, [baseUrl, pathname, router, safeNext, supabase]);
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
-    setFormData(prev => ({ ...prev, [e.target.name]: e.target.value }));
+    const { name, value } = e.target;
+    setFormData((prev) => ({ ...prev, [name]: value }));
+    if (fieldErrors[name as 'email' | 'password']) {
+      setFieldErrors((prev) => ({ ...prev, [name]: undefined }));
+    }
+    if (error) setError('');
   };
 
-  async function handleSubmit(e?: React.FormEvent | React.KeyboardEvent) {
-    if (e) e.preventDefault();
+  async function handleSubmit(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
     if (submittingRef.current || isLoading || redirectingRef.current) return;
+
+    const email = normalizeEmail(formData.email);
+    const password = formData.password;
+    const nextErrors: { email?: string; password?: string } = {};
+
+    if (!email) {
+      nextErrors.email = 'Email is required.';
+    } else if (!isValidEmail(email)) {
+      nextErrors.email = 'Please enter a valid email address.';
+    }
+    if (!password) {
+      nextErrors.password = 'Password is required.';
+    }
+
+    if (nextErrors.email || nextErrors.password) {
+      setFieldErrors(nextErrors);
+      return;
+    }
+
     submittingRef.current = true;
     setIsLoading(true);
     setError('');
+    setFieldErrors({});
     setResendMessage(null);
+
     if (submitTimeoutRef.current) clearTimeout(submitTimeoutRef.current);
     submitTimeoutRef.current = setTimeout(() => {
       if (!redirectingRef.current) {
@@ -101,8 +144,11 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
     }, 15000);
 
     const form = new FormData();
-    form.append('email', formData.email);
-    form.append('password', formData.password);
+    form.append('email', email);
+    form.append('password', password);
+    if (safeNext) {
+      form.append('next', safeNext);
+    }
     if (baseUrl) {
       form.append('baseUrl', baseUrl);
     }
@@ -116,7 +162,9 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
       } else if (result?.redirectTo) {
         redirectingRef.current = true;
         router.replace(result.redirectTo);
-        window.setTimeout(() => {
+        router.refresh();
+        if (redirectResetTimerRef.current) clearTimeout(redirectResetTimerRef.current);
+        redirectResetTimerRef.current = setTimeout(() => {
           submittingRef.current = false;
           setIsLoading(false);
         }, 8000);
@@ -137,29 +185,37 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
   }
 
   async function handleResendFromLogin() {
-    if (!formData.email) {
-      setResendMessage({ type: 'error', text: 'Please enter your email address above first.' });
+    const email = normalizeEmail(formData.email);
+    if (!email || !isValidEmail(email)) {
+      setResendMessage({ type: 'error', text: 'Please enter a valid email address above first.' });
       return;
     }
+    if (isResending || resendCooldown > 0) return;
+
     setIsResending(true);
     setResendMessage(null);
-
-    const result = await resendVerificationEmail(formData.email);
-    if (result.error) {
-      setResendMessage({ type: 'error', text: result.error });
+    try {
+      const result = await resendVerificationEmail(email);
+      if (result.error) {
+        setResendMessage({ type: 'error', text: result.error });
+      } else {
+        setResendMessage({ type: 'success', text: result.message || 'Verification email sent.' });
+        setResendCooldown(60);
+      }
+    } catch {
+      setResendMessage({ type: 'error', text: 'Could not resend verification email. Please try again.' });
+    } finally {
       setIsResending(false);
-    } else {
-      setResendMessage({ type: 'success', text: result.message || 'Verification email sent.' });
-      setIsResending(false);
-      setResendCooldown(60);
     }
   }
 
-  const isUnverifiedError = error && (
-    error.toLowerCase().includes('email not confirmed') || 
-    error.toLowerCase().includes('confirmation link') || 
-    error.toLowerCase().includes('verify')
-  );
+  const lowerError = error.toLowerCase();
+  const isUnverifiedError =
+    Boolean(error) &&
+    (lowerError.includes('email not confirmed') ||
+      lowerError.includes('confirmation link') ||
+      lowerError.includes('not verified') ||
+      lowerError.includes('verify your email'));
 
   return (
     <div className="auth-container">
@@ -170,23 +226,7 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
       </div>
 
       <div className="auth-card" style={{ position: 'relative' }}>
-        <Link 
-          href={baseUrl || "/"} 
-          style={{ 
-            position: 'absolute', 
-            top: 'var(--space-md)', 
-            left: 'var(--space-md)', 
-            color: 'var(--text-secondary)', 
-            textDecoration: 'none', 
-            display: 'flex', 
-            alignItems: 'center', 
-            gap: '4px', 
-            fontSize: 'var(--text-sm)',
-            transition: 'color 0.2s ease'
-          }}
-          onMouseEnter={(e) => e.currentTarget.style.color = 'var(--neon-cyan)'}
-          onMouseLeave={(e) => e.currentTarget.style.color = 'var(--text-secondary)'}
-        >
+        <Link href={baseUrl || '/'} className="auth-back-link">
           ← Home
         </Link>
         <div className="auth-header">
@@ -199,62 +239,70 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
               sizes="56px"
               priority
               unoptimized={Boolean(resolvedLogoUrl && !isOptimizableImageUrl(resolvedLogoUrl))}
-              style={{ width: '56px', height: '56px', borderRadius: '9999px', objectFit: 'cover', border: '1.5px solid rgba(56, 189, 248, 0.35)' }}
+              style={{ width: '56px', height: '56px', borderRadius: '9999px', objectFit: 'cover', border: '1.5px solid var(--border)' }}
             />
           </span>
           <h1 className="auth-title">{brandName ? `Sign in to ${brandName}` : 'Welcome Back'}</h1>
           <p className="auth-subtitle">Sign in to continue your learning journey</p>
         </div>
 
-        <div className="auth-form" onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(e); }}>
-          {message && !error && <div className="auth-success" style={{ color: 'var(--neon-lime)', background: 'rgba(57, 255, 20, 0.1)', padding: 'var(--space-sm)', borderRadius: 'var(--radius-sm)', border: '1px solid var(--neon-lime)' }}>{message}</div>}
-          
-          {error && (
-            isUnverifiedError ? (
-              <div style={{ background: 'rgba(234, 179, 8, 0.1)', border: '1px solid rgba(234, 179, 8, 0.3)', padding: 'var(--space-md)', borderRadius: 'var(--radius-md)', display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                <div style={{ color: '#facc15', fontWeight: 600, fontSize: 'var(--text-sm)' }}>Email not verified</div>
-                <div style={{ color: 'var(--text-secondary)', fontSize: 'var(--text-xs)', lineHeight: 1.4 }}>
+        <form className="auth-form" onSubmit={handleSubmit} noValidate>
+          {message && !error && <div className="auth-success" role="status">{message}</div>}
+
+          {error &&
+            (isUnverifiedError ? (
+              <div className="auth-warning" role="alert">
+                <div style={{ fontWeight: 600, fontSize: 'var(--text-sm)' }}>Email not verified</div>
+                <div style={{ fontSize: 'var(--text-xs)', lineHeight: 1.4 }}>
                   Please verify your email before signing in. Check your inbox or click below to resend.
                 </div>
-                <div style={{ display: 'flex', gap: '8px', marginTop: '4px' }}>
-                  <Button
-                    type="button"
-                    size="sm"
-                    variant="secondary"
-                    isLoading={isResending}
-                    disabled={resendCooldown > 0 || isResending}
-                    onClick={handleResendFromLogin}
-                    style={{ width: '100%' }}
-                  >
-                    {resendCooldown > 0 ? (
-                      <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                        <RefreshCw size={14} className="spin" /> Resend available in {resendCooldown}s
-                      </span>
-                    ) : (
-                      'Resend Verification Email'
-                    )}
-                  </Button>
-                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="secondary"
+                  isLoading={isResending}
+                  disabled={resendCooldown > 0 || isResending}
+                  onClick={handleResendFromLogin}
+                  style={{ width: '100%' }}
+                >
+                  {resendCooldown > 0 ? (
+                    <span style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                      <RefreshCw size={14} className="spin" /> Resend available in {resendCooldown}s
+                    </span>
+                  ) : (
+                    'Resend Verification Email'
+                  )}
+                </Button>
                 {resendMessage && (
-                  <div style={{ fontSize: 'var(--text-xs)', color: resendMessage.type === 'error' ? 'var(--neon-red)' : 'var(--neon-lime)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <div
+                    style={{
+                      fontSize: 'var(--text-xs)',
+                      color: resendMessage.type === 'error' ? 'var(--destructive)' : 'var(--success)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: '6px',
+                    }}
+                  >
                     {resendMessage.type === 'error' ? <AlertCircle size={14} /> : <CheckCircle2 size={14} />}
                     <span>{resendMessage.text}</span>
                   </div>
                 )}
               </div>
             ) : (
-              <div className="auth-error">{error}</div>
-            )
-          )}
+              <div className="auth-error" role="alert">{error}</div>
+            ))}
 
           <Input
             name="email"
             type="email"
             label="Email"
             placeholder="your@email.com"
+            autoComplete="email"
             icon={<Mail size={18} />}
             value={formData.email}
             onChange={handleChange}
+            error={fieldErrors.email}
+            disabled={isLoading}
             required
           />
 
@@ -264,17 +312,22 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
               type="password"
               label="Password"
               placeholder="••••••••"
+              autoComplete="current-password"
               icon={<Lock size={18} />}
               value={formData.password}
               onChange={handleChange}
+              error={fieldErrors.password}
+              disabled={isLoading}
               required
             />
             <div style={{ textAlign: 'right' }}>
-              <Link href={`${baseUrl || ''}/forgot-password`} style={{ fontSize: 'var(--text-sm)', color: 'var(--neon-cyan)', textDecoration: 'none' }}>Forgot Password?</Link>
+              <Link href={`${baseUrl || ''}/forgot-password`} style={{ fontSize: 'var(--text-sm)', color: 'var(--primary)', textDecoration: 'none' }}>
+                Forgot Password?
+              </Link>
             </div>
           </div>
 
-          <Button type="button" fullWidth isLoading={isLoading} size="lg" data-no-global-loader="true" onClick={() => handleSubmit()}>
+          <Button type="submit" fullWidth isLoading={isLoading} disabled={isLoading} size="lg" data-no-global-loader="true">
             Sign In
           </Button>
 
@@ -291,7 +344,7 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
           >
             Google Sign-In — Coming Soon
           </button>
-        </div>
+        </form>
 
         <div className="auth-footer">
           <p>
@@ -303,4 +356,3 @@ export default function LoginForm({ companyName, logoUrl, baseUrl }: LoginFormPr
     </div>
   );
 }
-

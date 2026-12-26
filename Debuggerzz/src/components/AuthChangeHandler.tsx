@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { usePathname } from 'next/navigation';
+import { isPublicClientPath } from '@/lib/auth-validation';
 
 if (typeof window !== 'undefined') {
   const originalError = console.error;
@@ -110,8 +111,13 @@ function hasSupabaseAuthCookie(): boolean {
  */
 export default function AuthChangeHandler() {
   const pathname = usePathname();
+  const pathnameRef = useRef(pathname);
   const lastUserRef = useRef<string | null>(null);
   const subscribedRef = useRef(false);
+
+  useEffect(() => {
+    pathnameRef.current = pathname;
+  }, [pathname]);
 
   useEffect(() => {
     if (subscribedRef.current || !hasSupabaseAuthCookie()) return;
@@ -174,7 +180,11 @@ export default function AuthChangeHandler() {
               // Ignore storage restrictions
             }
 
-            window.location.href = '/login';
+            // Do not hijack public/auth pages (e.g. /, /verify-email, /reset-password, /share/*)
+            if (!isPublicClientPath(pathnameRef.current)) {
+              const returnTo = `${window.location.pathname}${window.location.search || ''}`;
+              window.location.href = `/login?next=${encodeURIComponent(returnTo)}`;
+            }
           }
         });
 

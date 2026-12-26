@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
-import { getCurrentTenant, generateTenantBaseUrl } from '@/lib/tenant';
+import { sanitizeRedirectPath } from '@/lib/auth-validation';
 
 async function markProfileVerified(userId: string) {
   const payload = {
@@ -26,42 +26,32 @@ export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get('code');
   const token_hash = searchParams.get('token_hash');
-  const type = searchParams.get('type') as any;
+  const type = searchParams.get('type') as 'signup' | 'email' | 'recovery' | 'invite' | 'magiclink' | 'email_change' | null;
   const errorParam = searchParams.get('error');
   const errorCode = searchParams.get('error_code');
   const errorDesc = searchParams.get('error_description');
 
-  // if "next" is in param, use it as the redirect URL
-  const next = searchParams.get('next') ?? '/';
-  const redirectTo = searchParams.get('redirect_to') ?? next;
-  const isRecoveryFlow = type === 'recovery' || redirectTo.includes('/reset-password') || errorCode === 'otp_expired';
+  const next = searchParams.get('next');
+  const redirectTo = searchParams.get('redirect_to') ?? next ?? '/dashboard';
+  // Only classify as password recovery when the link or target actually indicates recovery
+  const isRecoveryFlow = type === 'recovery' || redirectTo.includes('/reset-password');
 
-  const tenant = await getCurrentTenant();
-  const baseUrl = generateTenantBaseUrl(tenant?.slug || '');
-
-  // If there's an OAuth/OTP error parameter, route recovery errors to /reset-password and others to /login
   if (errorParam || errorCode) {
     const errorMsg = errorDesc || errorParam || 'Link is invalid or has expired.';
-    const targetPath = isRecoveryFlow ? '/reset-password' : `${baseUrl || ''}/login`;
+    const targetPath = isRecoveryFlow ? '/reset-password' : '/verify-email';
     const codeParam = errorCode ? `&error_code=${encodeURIComponent(errorCode)}` : '';
     return NextResponse.redirect(`${origin}${targetPath}?error=${encodeURIComponent(errorMsg)}${codeParam}`);
   }
 
-  // Prevent open redirect: only allow relative paths starting with /
-  let safeRedirect = (redirectTo.startsWith('/') && !redirectTo.startsWith('//'))
-    ? redirectTo
-    : '/';
-
-  // If redirect doesn't already have the base url, add it
-  if (baseUrl && safeRedirect.startsWith('/') && !safeRedirect.startsWith(baseUrl)) {
-    safeRedirect = `${baseUrl}${safeRedirect}`;
-  }
+  const safeRedirect = isRecoveryFlow
+    ? '/reset-password'
+    : sanitizeRedirectPath(redirectTo, '/dashboard');
 
   if (token_hash && type) {
     const supabase = await createClient();
     const { data: verifyData, error } = await supabase.auth.verifyOtp({ token_hash, type });
     if (!error) {
-      if (verifyData.user) {
+      if (verifyData.user?.email_confirmed_at || verifyData.user) {
         await markProfileVerified(verifyData.user.id);
       }
       return NextResponse.redirect(`${origin}${safeRedirect}`);
@@ -70,7 +60,9 @@ export async function GET(request: Request) {
     const supabase = await createClient();
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
     if (!error && data.session && data.user) {
-      await markProfileVerified(data.user.id);
+      if (data.user.email_confirmed_at) {
+        await markProfileVerified(data.user.id);
+      }
 
       const connectDrive = searchParams.get('connect_drive') === 'true';
       const providerToken = data.session.provider_token;
@@ -87,7 +79,6 @@ export async function GET(request: Request) {
           );
         } catch (e) {
           console.error('Failed to initialize Google Drive storage on callback:', e);
-          // Never block login if Drive setup has a non-fatal error
         }
       }
 
@@ -96,7 +87,7 @@ export async function GET(request: Request) {
       const lowerMsg = error.message?.toLowerCase() || '';
       const isPkceMismatch = lowerMsg.includes('pkce') || lowerMsg.includes('code verifier');
       if (isPkceMismatch && !isRecoveryFlow) {
-        return NextResponse.redirect(`${origin}${baseUrl || ''}/verify-email?pkce_hint=1`);
+        return NextResponse.redirect(`${origin}/verify-email?pkce_hint=1`);
       }
       const isExpiredOrInvalid = lowerMsg.includes('expired') || lowerMsg.includes('invalid');
       const errorMsg = isPkceMismatch
@@ -106,13 +97,12 @@ export async function GET(request: Request) {
           ? 'Password reset link has expired or is invalid. Please request a new reset link.'
           : 'Verification link has expired or is invalid. Please request a new link below.'
         : error.message;
-      const targetPath = isRecoveryFlow ? '/reset-password' : `${baseUrl || ''}/verify-email`;
+      const targetPath = isRecoveryFlow ? '/reset-password' : '/verify-email';
       return NextResponse.redirect(`${origin}${targetPath}?error=${encodeURIComponent(errorMsg)}&error_code=otp_expired`);
     }
   }
 
-  // Fallback for missing/invalid token or OTP error
-  const fallbackTarget = isRecoveryFlow ? '/reset-password' : `${baseUrl || ''}/verify-email`;
+  const fallbackTarget = isRecoveryFlow ? '/reset-password' : '/verify-email';
   const fallbackMsg = isRecoveryFlow
     ? 'Password reset link has expired or is invalid. Please request a new reset link.'
     : 'Verification link has expired or is invalid. Please request a new link below.';
