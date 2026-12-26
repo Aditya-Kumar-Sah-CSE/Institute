@@ -1,4 +1,5 @@
 import vm from 'node:vm';
+import { createHash } from 'node:crypto';
 
 function runSandboxedJs(code: string, stdinStr: string, startMs: number): ExecutionResult {
   const logs: string[] = [];
@@ -217,8 +218,9 @@ function stripAnsi(str: string): string {
   return str.replace(/\x1b\[[0-9;]*[a-zA-Z]/g, '');
 }
 
-// ─── HIGH-SPEED IN-MEMORY RESULT CACHE (bounded LRU, 0ms response for repeat runs) ───
+// ─── HIGH-SPEED IN-MEMORY RESULT CACHE (bounded LRU, SHA-256 keys, in-flight coalescing) ───
 const executionCache = new Map<string, { result: ExecutionResult; timestamp: number }>();
+const inFlightExecutions = new Map<string, Promise<ExecutionResult>>();
 const CACHE_TTL_MS = 90 * 1000; // 90 seconds TTL
 const CACHE_MAX_ENTRIES = 200;
 
@@ -233,28 +235,62 @@ function setCachedExecution(key: string, result: ExecutionResult): void {
 }
 
 function getCacheKey(language: string, code: string, stdin: string): string {
-  return `${language.toLowerCase()}:${code.trim()}:${stdin.trim()}`;
+  return createHash('sha256')
+    .update(language.toLowerCase())
+    .update('\0')
+    .update(code.trim())
+    .update('\0')
+    .update(stdin.trim())
+    .digest('hex');
 }
 
 /**
  * Executes source code across multi-tiered resilient execution engines.
+ * Deduplicates simultaneous identical (language, code, stdin) runs via in-flight coalescing.
  */
 export async function executeCodeResiliently(req: ExecutionRequest): Promise<ExecutionResult> {
   const startMs = Date.now();
   const langKey = (req.language || 'python').toLowerCase();
-  let codeToSend = req.code || '';
+  const rawCode = req.code || '';
   const stdinToSend = req.stdin || '';
 
   // 1. Check in-memory execution cache for instant response
-  const cacheKey = getCacheKey(langKey, codeToSend, stdinToSend);
+  const cacheKey = getCacheKey(langKey, rawCode, stdinToSend);
   const cached = executionCache.get(cacheKey);
   if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
+    executionCache.delete(cacheKey);
+    executionCache.set(cacheKey, cached);
     return {
       ...cached.result,
       executionTimeMs: 1, // Instant from cache
       message: 'Result retrieved from fast compiler cache.',
     };
   }
+
+  // 2. Coalesce concurrent identical executions so duplicate calls share 1 sandbox run
+  const existingFlight = inFlightExecutions.get(cacheKey);
+  if (existingFlight) {
+    return existingFlight;
+  }
+
+  const runPromise = executeCodeUncached(req, langKey, rawCode, stdinToSend, cacheKey, startMs);
+  inFlightExecutions.set(cacheKey, runPromise);
+  try {
+    return await runPromise;
+  } finally {
+    inFlightExecutions.delete(cacheKey);
+  }
+}
+
+async function executeCodeUncached(
+  req: ExecutionRequest,
+  langKey: string,
+  codeInput: string,
+  stdinToSend: string,
+  cacheKey: string,
+  startMs: number
+): Promise<ExecutionResult> {
+  let codeToSend = codeInput;
 
   if (langKey === 'java') {
     codeToSend = codeToSend.replace(/\bpublic\s+class\b/g, 'class');

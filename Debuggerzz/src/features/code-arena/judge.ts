@@ -279,21 +279,26 @@ export const judgeService: JudgeService = {
       signature
     );
 
-    if (firstResult.status === 'COMPILATION_ERROR' || firstResult.status === 'SYSTEM_ERROR') {
+    if (
+      firstResult.status === 'COMPILATION_ERROR' ||
+      firstResult.status === 'SYSTEM_ERROR' ||
+      firstResult.status === 'TIME_LIMIT_EXCEEDED'
+    ) {
       return {
         status: firstResult.status,
         passedTests: 0,
         totalTests: testCases.length,
+        executionTimeMs: firstResult.executionTimeMs ?? undefined,
         compilerOutput: firstResult.stderr,
         runtimeOutput: JSON.stringify([firstResult]),
       };
     }
 
-    // 2. If Test Case 1 compiled successfully, run remaining test cases in bounded batches of 4
-    let allResults: SingleTestResult[] = [firstResult];
+    // 2. If Test Case 1 compiled and finished within limits, run remaining tests in bounded batches of 5
+    const allResults: SingleTestResult[] = [firstResult];
     if (testCases.length > 1) {
       const remaining = testCases.slice(1);
-      const batchSize = 4;
+      const batchSize = 5;
       for (let i = 0; i < remaining.length; i += batchSize) {
         const batch = remaining.slice(i, i + batchSize);
         const batchResults = await Promise.all(

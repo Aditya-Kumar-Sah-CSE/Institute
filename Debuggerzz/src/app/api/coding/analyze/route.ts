@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { createHash } from 'node:crypto';
 import { getCodeArenaActor } from '@/features/code-arena/server';
 import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiGuard';
 import { createAdminClient } from '@/lib/supabase/server';
@@ -6,8 +7,80 @@ import { decryptKey } from '@/lib/security/encryption';
 import { GoogleGenAI } from '@google/genai';
 import { analyzeCodeWithSmartAgent } from '@/features/code-arena/lib/smartCodeAnalyzer';
 
-// In-memory cache for fast repeated analysis of the same code + problem
-const analysisCache = new Map<string, any>();
+const ANALYSIS_PROMPT_VERSION = 'v2';
+const ANALYSIS_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
+const ANALYSIS_CACHE_MAX_ENTRIES = 300;
+const AI_PROVIDER_TIMEOUT_MS = 12_000;
+const MAX_ANALYZE_CODE_CHARS = 100_000;
+
+interface AnalysisCacheEntry {
+  analysis: any;
+  source: 'real_ai' | 'heuristic';
+  expiresAt: number;
+}
+
+// Bounded LRU cache + in-flight coalescing keyed by full SHA-256 hash
+const gAnalyze = globalThis as unknown as {
+  __slAnalysisCache?: Map<string, AnalysisCacheEntry>;
+  __slAnalysisInFlight?: Map<string, Promise<{ analysis: any; source: 'real_ai' | 'heuristic' | 'heuristic_fallback' }>>;
+};
+if (!gAnalyze.__slAnalysisCache) gAnalyze.__slAnalysisCache = new Map();
+if (!gAnalyze.__slAnalysisInFlight) gAnalyze.__slAnalysisInFlight = new Map();
+
+const analysisCache = gAnalyze.__slAnalysisCache;
+const inFlightAnalysis = gAnalyze.__slAnalysisInFlight;
+
+function buildAnalysisCacheKey(parts: {
+  problemKey: string;
+  language: string;
+  constraints: string;
+  code: string;
+}): string {
+  return createHash('sha256')
+    .update(ANALYSIS_PROMPT_VERSION)
+    .update('\0')
+    .update(parts.problemKey)
+    .update('\0')
+    .update(parts.language.toLowerCase())
+    .update('\0')
+    .update(parts.constraints.trim())
+    .update('\0')
+    .update(parts.code.trim())
+    .digest('hex');
+}
+
+function getCachedAnalysis(key: string): AnalysisCacheEntry | null {
+  const entry = analysisCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    analysisCache.delete(key);
+    return null;
+  }
+  // Refresh LRU recency
+  analysisCache.delete(key);
+  analysisCache.set(key, entry);
+  return entry;
+}
+
+function setCachedAnalysis(key: string, analysis: any, source: 'real_ai' | 'heuristic'): void {
+  if (analysisCache.has(key)) {
+    analysisCache.delete(key);
+  } else if (analysisCache.size >= ANALYSIS_CACHE_MAX_ENTRIES) {
+    const oldestKey = analysisCache.keys().next().value;
+    if (oldestKey !== undefined) analysisCache.delete(oldestKey);
+  }
+  analysisCache.set(key, { analysis, source, expiresAt: Date.now() + ANALYSIS_CACHE_TTL_MS });
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms}ms`)), ms);
+    promise.then(
+      (v) => { clearTimeout(timer); resolve(v); },
+      (e) => { clearTimeout(timer); reject(e); }
+    );
+  });
+}
 
 async function getAvailableAiCredentials(userId?: string): Promise<{ provider: 'groq' | 'gemini'; apiKey: string } | null> {
   const admin = await createAdminClient();
@@ -88,6 +161,9 @@ export async function POST(request: Request) {
     if (!code || typeof code !== 'string') {
       return NextResponse.json({ error: 'Code is required' }, { status: 400 });
     }
+    if (code.length > MAX_ANALYZE_CODE_CHARS) {
+      return NextResponse.json({ error: 'Code exceeds maximum analyzable length.' }, { status: 413 });
+    }
 
     // Handle concise follow-up cross-question inside the Analysis / Celebration modal
     if (typeof followUpQuestion === 'string' && followUpQuestion.trim().length > 0) {
@@ -124,6 +200,7 @@ Student Follow-up Question: ${q}`;
                 temperature: 0.25,
                 max_tokens: 260,
               }),
+              signal: AbortSignal.timeout(AI_PROVIDER_TIMEOUT_MS),
             });
             const data = await res.json();
             if (data.choices?.[0]?.message?.content) {
@@ -138,10 +215,14 @@ Student Follow-up Question: ${q}`;
         const client = new GoogleGenAI({ apiKey: aiCreds.apiKey });
         for (const m of ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite']) {
           try {
-            const res = await client.models.generateContent({
-              model: m,
-              contents: [{ role: 'user', parts: [{ text: `${qSystem}\n\n${qPrompt}` }] }],
-            });
+            const res = await withTimeout(
+              client.models.generateContent({
+                model: m,
+                contents: [{ role: 'user', parts: [{ text: `${qSystem}\n\n${qPrompt}` }] }],
+              }),
+              AI_PROVIDER_TIMEOUT_MS,
+              `Gemini(${m})`
+            );
             if (res.text) {
               followUpAnswer = res.text.trim();
               break;
@@ -163,53 +244,71 @@ Student Follow-up Question: ${q}`;
       });
     }
 
-    // Cache key
-    const cacheKey = `${problemId || problemTitle}:${language}:${code.trim().slice(0, 500)}`;
-    if (analysisCache.has(cacheKey)) {
+    // Full SHA-256 cache key (problem + language + prompt version + constraints + full code)
+    const cacheKey = buildAnalysisCacheKey({
+      problemKey: String(problemId || problemTitle),
+      language,
+      constraints: String(constraints || ''),
+      code,
+    });
+    const shortKey = cacheKey.slice(0, 16);
+
+    const cached = getCachedAnalysis(cacheKey);
+    if (cached) {
       return NextResponse.json({
         success: true,
-        analysis: analysisCache.get(cacheKey),
+        analysis: cached.analysis,
         source: 'cache',
+        promptVersion: ANALYSIS_PROMPT_VERSION,
+        cacheKey: shortKey,
       });
     }
 
-    // Fetch problem details if not supplied
-    let desc = '';
-    let constr = constraints;
-    if (problemId) {
-      const { data: prob } = await supabase
-        .from('coding_problems')
-        .select('title, description, constraints')
-        .eq('id', problemId)
-        .maybeSingle();
-
-      if (prob) {
-        desc = prob.description || '';
-        constr = constr || prob.constraints || '';
-      }
-    }
-
-    const aiCreds = await getAvailableAiCredentials(user.id);
-    if (!aiCreds) {
-      // Fallback to smart heuristic analyzer
-      const fallback = analyzeCodeWithSmartAgent(
-        code,
-        language,
-        metadata,
-        problemTitle,
-        passedTests,
-        totalTests,
-        runtimeMs,
-        memoryMb
-      );
+    // Coalesce concurrent identical AI requests so rapid duplicate calls hit the LLM only once
+    const existingFlight = inFlightAnalysis.get(cacheKey);
+    if (existingFlight) {
+      const shared = await existingFlight;
       return NextResponse.json({
         success: true,
-        analysis: fallback,
-        source: 'heuristic',
+        analysis: shared.analysis,
+        source: shared.source === 'real_ai' ? 'cache' : shared.source,
+        promptVersion: ANALYSIS_PROMPT_VERSION,
+        cacheKey: shortKey,
       });
     }
 
-    const systemInstruction = `You are an elite competitive programming and algorithmic code judge.
+    const computePromise = (async (): Promise<{ analysis: any; source: 'real_ai' | 'heuristic' | 'heuristic_fallback' }> => {
+      // Fetch problem details and credentials in parallel
+      const [probRes, aiCreds] = await Promise.all([
+        problemId
+          ? supabase
+              .from('coding_problems')
+              .select('title, description, constraints')
+              .eq('id', problemId)
+              .maybeSingle()
+          : Promise.resolve({ data: null }),
+        getAvailableAiCredentials(user.id),
+      ]);
+
+      const desc = probRes?.data?.description || '';
+      const constr = constraints || probRes?.data?.constraints || '';
+
+      if (!aiCreds) {
+        const fallback = analyzeCodeWithSmartAgent(
+          code,
+          language,
+          metadata,
+          problemTitle,
+          passedTests,
+          totalTests,
+          runtimeMs,
+          memoryMb
+        );
+        setCachedAnalysis(cacheKey, fallback, 'heuristic');
+        return { analysis: fallback, source: 'heuristic' };
+      }
+
+      const systemInstruction = `You are an elite competitive programming and algorithmic code judge.
 Analyze the student's exact code implementation for the given problem.
 Evaluate:
 1. Exact Time Complexity Big-O (e.g. "O(N)", "O(N log N)", "O(1)", etc.) with 1 crisp sentence explaining their exact loops/recursion logic.
@@ -237,7 +336,7 @@ Output MUST be valid JSON matching this exact structure:
   "optimizationTip": "..."
 }`;
 
-    const userPrompt = `Problem Title: ${problemTitle}
+      const userPrompt = `Problem Title: ${problemTitle}
 ${desc ? `Description:\n${desc.slice(0, 1000)}\n` : ''}
 ${constr ? `Constraints:\n${constr}\n` : ''}
 Language: ${language}
@@ -248,109 +347,116 @@ Student's Written Code:
 ${code}
 \`\`\``;
 
-    let aiResultText = '';
+      let aiResultText = '';
 
-    if (aiCreds.provider === 'groq') {
-      const groqModels = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
-      for (const m of groqModels) {
-        try {
-          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${aiCreds.apiKey}`,
-            },
-            body: JSON.stringify({
-              model: m,
-              messages: [
-                { role: 'system', content: systemInstruction },
-                { role: 'user', content: userPrompt },
-              ],
-              response_format: { type: 'json_object' },
-              temperature: 0.2,
-            }),
-          });
-          const data = await res.json();
-          if (data.choices?.[0]?.message?.content) {
-            aiResultText = data.choices[0].message.content;
-            break;
+      if (aiCreds.provider === 'groq') {
+        const groqModels = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
+        for (const m of groqModels) {
+          try {
+            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+              method: 'POST',
+              headers: {
+                'Content-Type': 'application/json',
+                Authorization: `Bearer ${aiCreds.apiKey}`,
+              },
+              body: JSON.stringify({
+                model: m,
+                messages: [
+                  { role: 'system', content: systemInstruction },
+                  { role: 'user', content: userPrompt },
+                ],
+                response_format: { type: 'json_object' },
+                temperature: 0.2,
+              }),
+              signal: AbortSignal.timeout(AI_PROVIDER_TIMEOUT_MS),
+            });
+            const data = await res.json();
+            if (data.choices?.[0]?.message?.content) {
+              aiResultText = data.choices[0].message.content;
+              break;
+            }
+          } catch {
+            // Try next model
           }
-        } catch {
-          // Try next model
         }
       }
-    }
 
-    if (!aiResultText && aiCreds.provider === 'gemini') {
-      const client = new GoogleGenAI({ apiKey: aiCreds.apiKey });
-      const geminiModels = ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'];
-      for (const m of geminiModels) {
-        try {
-          const res = await client.models.generateContent({
-            model: m,
-            contents: [{ role: 'user', parts: [{ text: `${systemInstruction}\n\n${userPrompt}` }] }],
-            config: { responseMimeType: 'application/json' },
-          });
-          if (res.text) {
-            aiResultText = res.text;
-            break;
+      if (!aiResultText && aiCreds.provider === 'gemini') {
+        const client = new GoogleGenAI({ apiKey: aiCreds.apiKey });
+        const geminiModels = ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'];
+        for (const m of geminiModels) {
+          try {
+            const res = await withTimeout(
+              client.models.generateContent({
+                model: m,
+                contents: [{ role: 'user', parts: [{ text: `${systemInstruction}\n\n${userPrompt}` }] }],
+                config: { responseMimeType: 'application/json' },
+              }),
+              AI_PROVIDER_TIMEOUT_MS,
+              `Gemini(${m})`
+            );
+            if (res.text) {
+              aiResultText = res.text;
+              break;
+            }
+          } catch {
+            // Try next
           }
-        } catch {
-          // Try next
         }
       }
-    }
 
-    if (aiResultText) {
-      try {
-        const parsed = JSON.parse(aiResultText);
-        const analysis = {
-          analyzedTime: parsed.analyzedTime || 'O(N)',
-          timeExplanation: parsed.timeExplanation || 'Linear iteration over input elements',
-          analyzedSpace: parsed.analyzedSpace || 'O(1)',
-          spaceExplanation: parsed.spaceExplanation || 'Constant auxiliary memory usage',
-          overallRating: Number(parsed.overallRating || 9.0),
-          ratingLabel: parsed.ratingLabel || 'Optimal Solution',
-          keyLogic: Array.isArray(parsed.keyLogic) && parsed.keyLogic.length > 0 ? parsed.keyLogic : [
-            'Approach: Problem-specific algorithmic solution',
-            'Iteration: Elements processed in sequence',
-            'Memory: In-place scalar variables',
-          ],
-          optimizationTip: parsed.optimizationTip || 'Optimal implementation!',
-          isOptimal: Number(parsed.overallRating || 9.0) >= 8.5,
-          isRealAi: true,
-        };
-
-        // Cache result (limit cache to 200 items)
-        if (analysisCache.size > 200) analysisCache.clear();
-        analysisCache.set(cacheKey, analysis);
-
-        return NextResponse.json({
-          success: true,
-          analysis,
-          source: 'real_ai',
-        });
-      } catch (parseErr) {
-        console.error('[AI_ANALYZE_PARSE_ERROR]', parseErr);
+      if (aiResultText) {
+        try {
+          const parsed = JSON.parse(aiResultText);
+          const analysis = {
+            analyzedTime: parsed.analyzedTime || 'O(N)',
+            timeExplanation: parsed.timeExplanation || 'Linear iteration over input elements',
+            analyzedSpace: parsed.analyzedSpace || 'O(1)',
+            spaceExplanation: parsed.spaceExplanation || 'Constant auxiliary memory usage',
+            overallRating: Number(parsed.overallRating || 9.0),
+            ratingLabel: parsed.ratingLabel || 'Optimal Solution',
+            keyLogic: Array.isArray(parsed.keyLogic) && parsed.keyLogic.length > 0 ? parsed.keyLogic : [
+              'Approach: Problem-specific algorithmic solution',
+              'Iteration: Elements processed in sequence',
+              'Memory: In-place scalar variables',
+            ],
+            optimizationTip: parsed.optimizationTip || 'Optimal implementation!',
+            isOptimal: Number(parsed.overallRating || 9.0) >= 8.5,
+            isRealAi: true,
+          };
+          setCachedAnalysis(cacheKey, analysis, 'real_ai');
+          return { analysis, source: 'real_ai' };
+        } catch (parseErr) {
+          console.error('[AI_ANALYZE_PARSE_ERROR]', parseErr);
+        }
       }
-    }
 
-    // Fallback if AI call failed
-    const fallback = analyzeCodeWithSmartAgent(
-      code,
-      language,
-      metadata,
-      problemTitle,
-      passedTests,
-      totalTests,
-      runtimeMs,
-      memoryMb
-    );
-    return NextResponse.json({
-      success: true,
-      analysis: fallback,
-      source: 'heuristic_fallback',
-    });
+      const fallback = analyzeCodeWithSmartAgent(
+        code,
+        language,
+        metadata,
+        problemTitle,
+        passedTests,
+        totalTests,
+        runtimeMs,
+        memoryMb
+      );
+      return { analysis: fallback, source: 'heuristic_fallback' };
+    })();
+
+    inFlightAnalysis.set(cacheKey, computePromise);
+    try {
+      const outcome = await computePromise;
+      return NextResponse.json({
+        success: true,
+        analysis: outcome.analysis,
+        source: outcome.source,
+        promptVersion: ANALYSIS_PROMPT_VERSION,
+        cacheKey: shortKey,
+      });
+    } finally {
+      inFlightAnalysis.delete(cacheKey);
+    }
   } catch (err: any) {
     return NextResponse.json({ error: err.message || 'Internal error' }, { status: 500 });
   }

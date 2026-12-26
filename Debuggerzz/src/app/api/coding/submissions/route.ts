@@ -16,26 +16,32 @@ import { hydrateBattleConfig } from '@/features/code-arena/lib/battleConfig';
 import { finalizeBattleIfEligible } from '@/features/code-arena/lib/battleFinalizer';
 import { syncCompetitiveParticipantStats } from '@/features/code-arena/lib/battleStatsSync';
 
-// Short 5-second submission deduplication cache (userId + problemId + language + codeHash)
+// Short 5-second SHA-256 submission deduplication + in-flight lock
 const submissionDedupeMap = new Map<string, number>();
+const activeSubmissionLocks = new Set<string>();
 
-function isDuplicateSubmission(userId: string, problemId: string, language: string, sourceCode: string): boolean {
-  const hash = createHash('md5').update(sourceCode.trim()).digest('hex');
-  const key = `${userId}:${problemId}:${language}:${hash}`;
+function buildSubmissionDedupeKey(userId: string, problemId: string, language: string, sourceCode: string): string {
+  const hash = createHash('sha256').update(sourceCode.trim()).digest('hex');
+  return `${userId}:${problemId}:${language}:${hash}`;
+}
+
+function acquireSubmissionLock(key: string): boolean {
   const now = Date.now();
-  const lastTime = submissionDedupeMap.get(key);
-
-  if (lastTime && now - lastTime < 5000) {
-    return true;
+  if (activeSubmissionLocks.has(key)) {
+    return false;
   }
+  const lastTime = submissionDedupeMap.get(key);
+  if (lastTime && now - lastTime < 5000) {
+    return false;
+  }
+  activeSubmissionLocks.add(key);
   submissionDedupeMap.set(key, now);
-  // Cleanup old dedupe entries periodically
   if (submissionDedupeMap.size > 500) {
     for (const [k, time] of submissionDedupeMap.entries()) {
       if (now - time > 10000) submissionDedupeMap.delete(k);
     }
   }
-  return false;
+  return true;
 }
 
 export async function POST(request: Request) {
@@ -50,6 +56,7 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: { code: 'RATE_LIMIT_EXCEEDED', message: rl.error } }, { status: 429 });
   }
 
+  let dedupeKey: string | null = null;
   try {
     const body = await request.json();
     const { problemId, battleId = null, language, sourceCode, isVirtualPractice = false } = body as {
@@ -67,10 +74,12 @@ export async function POST(request: Request) {
       );
     }
 
-    // Submission Deduplication Check
-    if (isDuplicateSubmission(user.id, problemId, language, sourceCode)) {
+    // Race-free SHA-256 submission deduplication & in-flight lock
+    dedupeKey = buildSubmissionDedupeKey(user.id, problemId, language, sourceCode);
+    if (!acquireSubmissionLock(dedupeKey)) {
+      dedupeKey = null;
       return NextResponse.json(
-        { success: false, error: { code: 'DUPLICATE_SUBMISSION', message: 'Identical solution was submitted seconds ago. Please wait before re-submitting.' } },
+        { success: false, error: { code: 'DUPLICATE_SUBMISSION', message: 'Identical solution is already running or was submitted seconds ago.' } },
         { status: 429 }
       );
     }
@@ -122,14 +131,14 @@ export async function POST(request: Request) {
 
     let { data: problem, error: problemErr } = await dbClient
       .from('coding_problems')
-      .select('id, title, difficulty, time_limit_ms, memory_limit_mb, supported_languages, is_published, created_by')
+      .select('id, title, difficulty, time_limit_ms, memory_limit_mb, supported_languages, signature, is_published, created_by')
       .eq('id', problemId)
       .single();
 
     if ((problemErr || !problem) && adminClient) {
       const fallback = await supabase
         .from('coding_problems')
-        .select('id, title, difficulty, time_limit_ms, memory_limit_mb, supported_languages, is_published, created_by')
+        .select('id, title, difficulty, time_limit_ms, memory_limit_mb, supported_languages, signature, is_published, created_by')
         .eq('id', problemId)
         .single();
       problem = fallback.data;
@@ -363,7 +372,7 @@ export async function POST(request: Request) {
         problemId,
         language,
         sourceCode,
-        signature: null,
+        signature: (problem as any).signature || null,
         testCases: testCasesToRun,
         timeLimitMs: problem.time_limit_ms,
         memoryLimitMb: problem.memory_limit_mb,
@@ -580,6 +589,10 @@ export async function POST(request: Request) {
       { success: false, error: { code: 'SERVER_ERROR', message: err.message || 'Submission failed' } },
       { status: 500 }
     );
+  } finally {
+    if (dedupeKey) {
+      activeSubmissionLocks.delete(dedupeKey);
+    }
   }
 }
 

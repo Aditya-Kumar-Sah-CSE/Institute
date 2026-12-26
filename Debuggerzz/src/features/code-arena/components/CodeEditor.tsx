@@ -51,6 +51,48 @@ import {
 } from '../lib/saveManager';
 import { practiceAndBattleClipboardProps, recordInternalCopy, isInternalPaste, showExternalPasteWarning } from '../lib/clipboardPolicy';
 import { highlightErrorInMonaco } from '../lib/errorHighlighter';
+import {
+  canRunInClientJsWorker,
+  runJsInClientWorker,
+  runJsSampleTestsClient,
+  validateClientSyntax,
+} from '../lib/clientSampleRunner';
+
+const CLIENT_AI_PROMPT_VERSION = 'v2';
+const CLIENT_AI_CACHE_MAX = 60;
+const clientAiAnalysisCache = new Map<string, { analysis: SmartAgentAnalysis; source: 'real_ai' | 'heuristic' }>();
+
+async function computeClientAnalysisKey(problemKey: string, language: string, code: string): Promise<string> {
+  const payload = `${CLIENT_AI_PROMPT_VERSION}\0${problemKey}\0${language.toLowerCase()}\0${code.trim()}`;
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    try {
+      const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(payload));
+      const hex = Array.from(new Uint8Array(buf)).map((b) => b.toString(16).padStart(2, '0')).join('');
+      return hex;
+    } catch {
+      // Fallback below
+    }
+  }
+  // FNV-1a 64-bit fallback for non-secure contexts
+  let h1 = 0x811c9dc5;
+  let h2 = 0x9e3779b9;
+  for (let i = 0; i < payload.length; i++) {
+    const c = payload.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193);
+    h2 = Math.imul(h2 ^ c, 0x85ebca6b);
+  }
+  return `${(h1 >>> 0).toString(16).padStart(8, '0')}${(h2 >>> 0).toString(16).padStart(8, '0')}:${payload.length}`;
+}
+
+function setClientAiCache(key: string, analysis: SmartAgentAnalysis, source: 'real_ai' | 'heuristic'): void {
+  if (clientAiAnalysisCache.has(key)) {
+    clientAiAnalysisCache.delete(key);
+  } else if (clientAiAnalysisCache.size >= CLIENT_AI_CACHE_MAX) {
+    const oldest = clientAiAnalysisCache.keys().next().value;
+    if (oldest !== undefined) clientAiAnalysisCache.delete(oldest);
+  }
+  clientAiAnalysisCache.set(key, { analysis, source });
+}
 
 
 const Editor = dynamic(() => import('@monaco-editor/react'), {
@@ -136,15 +178,100 @@ function CodeAnalysisRatingSection({
       memoryMb
     )
   );
-  const [isAiLoading, setIsAiLoading] = useState<boolean>(true);
-  const [isRealAi, setIsRealAi] = useState<boolean>(false);
+  const [isAiLoading, setIsAiLoading] = useState<boolean>(false);
+  const [aiStatus, setAiStatus] = useState<'idle' | 'loading' | 'real_ai' | 'cached' | 'heuristic' | 'error'>('idle');
+  const [aiError, setAiError] = useState<string | null>(null);
   const [crossQuestion, setCrossQuestion] = useState<string>('');
   const [crossAnswer, setCrossAnswer] = useState<string | null>(null);
   const [isCrossLoading, setIsCrossLoading] = useState<boolean>(false);
+  const aiAbortRef = useRef<AbortController | null>(null);
+  const aiInFlightRef = useRef<boolean>(false);
+  const crossInFlightRef = useRef<boolean>(false);
+
+  const isRealAi = aiStatus === 'real_ai' || aiStatus === 'cached';
+
+  // Reset AI state when code/language/problem changes; cancel any pending request. Never auto-call AI.
+  useEffect(() => {
+    if (aiAbortRef.current) {
+      aiAbortRef.current.abort();
+      aiAbortRef.current = null;
+    }
+    aiInFlightRef.current = false;
+    setIsAiLoading(false);
+    setAiError(null);
+    setAiStatus('idle');
+    setCrossAnswer(null);
+
+    return () => {
+      if (aiAbortRef.current) {
+        aiAbortRef.current.abort();
+        aiAbortRef.current = null;
+      }
+    };
+  }, [code, language, problemId, problemTitle]);
+
+  const handleRequestAiAnalysis = async () => {
+    if (!code.trim() || aiInFlightRef.current) return;
+    aiInFlightRef.current = true;
+    setIsAiLoading(true);
+    setAiError(null);
+    setAiStatus('loading');
+
+    const controller = new AbortController();
+    aiAbortRef.current = controller;
+
+    try {
+      const cacheKey = await computeClientAnalysisKey(String(problemId || problemTitle || 'problem'), language, code);
+      const cached = clientAiAnalysisCache.get(cacheKey);
+      if (cached) {
+        setComplexity(cached.analysis);
+        setAiStatus(cached.source === 'real_ai' ? 'cached' : 'heuristic');
+        return;
+      }
+
+      const res = await fetch('/api/coding/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          problemId,
+          problemTitle,
+          language,
+          code,
+          runtimeMs,
+          memoryMb,
+          passedTests,
+          totalTests,
+          metadata,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data?.analysis) {
+        setAiError(data?.error?.message || data?.error || 'AI analysis failed. Please try again.');
+        setAiStatus('error');
+        return;
+      }
+
+      setComplexity(data.analysis);
+      const src: 'real_ai' | 'heuristic' = data.source === 'real_ai' || data.source === 'cache' ? 'real_ai' : 'heuristic';
+      setClientAiCache(cacheKey, data.analysis, src);
+      setAiStatus(data.source === 'cache' ? 'cached' : src === 'real_ai' ? 'real_ai' : 'heuristic');
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      setAiError('Could not reach AI analysis service. Please try again.');
+      setAiStatus('error');
+    } finally {
+      aiInFlightRef.current = false;
+      aiAbortRef.current = null;
+      setIsAiLoading(false);
+    }
+  };
 
   const handleInlineCrossQuestion = async (promptText?: string) => {
     const q = (promptText ?? crossQuestion).trim();
-    if (!q || isCrossLoading) return;
+    if (!q || isCrossLoading || crossInFlightRef.current) return;
+    crossInFlightRef.current = true;
     setCrossQuestion(q);
     setIsCrossLoading(true);
     try {
@@ -170,44 +297,10 @@ function CodeAnalysisRatingSection({
     } catch {
       setCrossAnswer('Could not fetch quick answer. Click "Cross Question with Agent ->" to ask Smart Agent directly.');
     } finally {
+      crossInFlightRef.current = false;
       setIsCrossLoading(false);
     }
   };
-
-  // Live real AI code evaluation request
-  useEffect(() => {
-    let cancelled = false;
-    setIsAiLoading(true);
-
-    fetch('/api/coding/analyze', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        problemId,
-        problemTitle,
-        language,
-        code,
-        runtimeMs,
-        memoryMb,
-        passedTests,
-        totalTests,
-        metadata
-      })
-    })
-      .then(res => res.json())
-      .then(data => {
-        if (!cancelled && data?.analysis) {
-          setComplexity(data.analysis);
-          setIsRealAi(data.source === 'real_ai');
-          setIsAiLoading(false);
-        }
-      })
-      .catch(() => {
-        if (!cancelled) setIsAiLoading(false);
-      });
-
-    return () => { cancelled = true; };
-  }, [code, language, problemId, problemTitle, runtimeMs, memoryMb, passedTests, totalTests]);
 
   const overallRating = complexity.overallRating;
   const ratingLabel = complexity.ratingLabel;
@@ -411,23 +504,60 @@ function CodeAnalysisRatingSection({
           padding: '14px',
         }}>
           {/* Right Header */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '8px', paddingRight: '32px' }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', borderBottom: '1px solid var(--border)', paddingBottom: '8px', paddingRight: '32px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
               <Brain size={15} style={{ color: 'var(--primary)' }} />
               <span style={{ fontSize: '12px', fontWeight: 800, color: 'var(--foreground)', textTransform: 'uppercase', letterSpacing: '0.4px' }}>
                 AI Code Analysis
               </span>
             </div>
-            {isRealAi ? (
-              <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 8px', borderRadius: '4px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)' }}>
-                Smart Code Analysis
-              </span>
-            ) : isAiLoading ? (
-              <span style={{ fontSize: '10px', color: 'var(--primary)' }}>🤖 Analyzing with AI...</span>
-            ) : (
-              <span style={{ fontSize: '9.5px', color: 'var(--primary)', fontWeight: 700 }}>⚡ Smart Analyzer</span>
-            )}
+            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+              {aiStatus === 'cached' && (
+                <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)' }}>
+                  Cached ✓
+                </span>
+              )}
+              {aiStatus === 'real_ai' && (
+                <span style={{ fontSize: '9.5px', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)' }}>
+                  AI Analyzed
+                </span>
+              )}
+              <button
+                type="button"
+                onClick={handleRequestAiAnalysis}
+                disabled={isAiLoading || !code.trim()}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '5px',
+                  fontSize: '10.5px',
+                  fontWeight: 700,
+                  padding: '4px 10px',
+                  borderRadius: '6px',
+                  background: isRealAi ? 'var(--secondary)' : 'var(--primary)',
+                  color: isRealAi ? 'var(--foreground)' : 'var(--primary-foreground)',
+                  border: isRealAi ? '1px solid var(--border)' : 'none',
+                  cursor: isAiLoading || !code.trim() ? 'not-allowed' : 'pointer',
+                  opacity: isAiLoading || !code.trim() ? 0.65 : 1,
+                }}
+              >
+                {isAiLoading ? <LoaderCircle size={11} className="animate-spin" /> : <Brain size={11} />}
+                {isAiLoading ? 'Analyzing...' : aiStatus === 'error' ? 'Retry AI Analysis' : isRealAi ? 'Re-check Cache' : 'AI Analysis'}
+              </button>
+            </div>
           </div>
+
+          {aiError && (
+            <div style={{ fontSize: '11px', color: '#f87171', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)', borderRadius: '6px', padding: '6px 9px' }}>
+              {aiError}
+            </div>
+          )}
+
+          {aiStatus === 'idle' && (
+            <div style={{ fontSize: '10.5px', color: 'var(--muted-foreground)', background: 'var(--secondary)', border: '1px dashed var(--border)', borderRadius: '6px', padding: '6px 9px' }}>
+              Local estimate shown for instant feedback. Click <strong>AI Analysis</strong> above for on-demand AI review (0 AI calls run during submission).
+            </div>
+          )}
 
           {/* Key Algorithmic Logic */}
           {complexity.keyLogic && complexity.keyLogic.length > 0 && (
@@ -667,21 +797,44 @@ function CodeAnalysisRatingSection({
         boxShadow: 'var(--shadow-card)'
       }}>
         {/* Rating Header */}
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid var(--border)', paddingBottom: '10px' }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px', borderBottom: '1px solid var(--border)', paddingBottom: '10px' }}>
           <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
               <div style={{ fontSize: '11px', textTransform: 'uppercase', color: 'var(--muted-foreground)', fontWeight: 700, letterSpacing: '0.5px' }}>
-                Solution Quality & Efficiency Rating
+                Solution Quality &amp; Efficiency Rating
               </div>
-              {isRealAi ? (
-                <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                  Smart Code Analysis
+              {aiStatus === 'cached' && (
+                <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)' }}>
+                  Cached ✓
                 </span>
-              ) : isAiLoading ? (
-                <span style={{ fontSize: '9px', color: 'var(--primary)', display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                  🤖 Analyzing with AI...
+              )}
+              {aiStatus === 'real_ai' && (
+                <span style={{ fontSize: '9px', fontWeight: 800, padding: '2px 7px', borderRadius: '4px', background: 'var(--subtle-green)', color: 'var(--primary)', border: '1px solid var(--border)' }}>
+                  AI Analyzed
                 </span>
-              ) : null}
+              )}
+              <button
+                type="button"
+                onClick={handleRequestAiAnalysis}
+                disabled={isAiLoading || !code.trim()}
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '4px',
+                  fontSize: '10px',
+                  fontWeight: 700,
+                  padding: '3px 9px',
+                  borderRadius: '6px',
+                  background: isRealAi ? 'var(--secondary)' : 'var(--primary)',
+                  color: isRealAi ? 'var(--foreground)' : 'var(--primary-foreground)',
+                  border: isRealAi ? '1px solid var(--border)' : 'none',
+                  cursor: isAiLoading || !code.trim() ? 'not-allowed' : 'pointer',
+                  opacity: isAiLoading || !code.trim() ? 0.65 : 1,
+                }}
+              >
+                {isAiLoading ? <LoaderCircle size={10} className="animate-spin" /> : <Brain size={10} />}
+                {isAiLoading ? 'Analyzing...' : aiStatus === 'error' ? 'Retry' : 'AI Analysis'}
+              </button>
             </div>
             <div style={{ display: 'flex', alignItems: 'center', gap: '8px', marginTop: '2px' }}>
               <span style={{ fontSize: '22px', fontWeight: 900, color: 'var(--primary)', letterSpacing: '-0.5px' }}>
@@ -943,32 +1096,81 @@ export default function CodeEditor({
     }
   }, [showSuccessModal]);
 
-  // Real-time parallel background Smart Agent code analyzer state
-  const [liveAnalysis, setLiveAnalysis] = useState<SmartAgentAnalysis>(() =>
-    analyzeCodeWithSmartAgent(code, language, problem.metadata, problem.title)
-  );
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  // On-demand AI Analysis state (ZERO automatic AI calls on load, typing, or submit)
+  const [toolbarAiResult, setToolbarAiResult] = useState<SmartAgentAnalysis | null>(null);
+  const [toolbarAiStatus, setToolbarAiStatus] = useState<'idle' | 'loading' | 'real_ai' | 'cached' | 'heuristic' | 'error'>('idle');
+  const [toolbarAiError, setToolbarAiError] = useState<string | null>(null);
+  const [showToolbarAiModal, setShowToolbarAiModal] = useState(false);
+  const toolbarAiAbortRef = useRef<AbortController | null>(null);
+  const toolbarAiInFlightRef = useRef<boolean>(false);
 
-  // Background debounced code analyzer (runs continuously in parallel as user writes code)
+  // Cancel pending on-demand AI request when code/language/problem changes
   useEffect(() => {
-    setIsAnalyzing(true);
-    const timer = setTimeout(() => {
-      const result = analyzeCodeWithSmartAgent(
-        code,
-        language,
-        problem.metadata,
-        problem.title,
-        submissionResult?.passed_tests,
-        submissionResult?.total_tests,
-        submissionResult?.execution_time_ms || 12,
-        submissionResult?.memory_used_mb || 14.5
-      );
-      setLiveAnalysis(result);
-      setIsAnalyzing(false);
-    }, 500);
+    if (toolbarAiAbortRef.current) {
+      toolbarAiAbortRef.current.abort();
+      toolbarAiAbortRef.current = null;
+    }
+    toolbarAiInFlightRef.current = false;
+    setToolbarAiStatus('idle');
+    setToolbarAiError(null);
+  }, [code, language, problemId]);
 
-    return () => clearTimeout(timer);
-  }, [code, language, problem.metadata, problem.title, submissionResult]);
+  const handleToolbarAiAnalysis = async () => {
+    if (!code.trim() || toolbarAiInFlightRef.current) return;
+    setShowToolbarAiModal(true);
+    toolbarAiInFlightRef.current = true;
+    setToolbarAiStatus('loading');
+    setToolbarAiError(null);
+
+    const controller = new AbortController();
+    toolbarAiAbortRef.current = controller;
+
+    try {
+      const cacheKey = await computeClientAnalysisKey(String(problemId || problem.title), language, code);
+      const cached = clientAiAnalysisCache.get(cacheKey);
+      if (cached) {
+        setToolbarAiResult(cached.analysis);
+        setToolbarAiStatus(cached.source === 'real_ai' ? 'cached' : 'heuristic');
+        return;
+      }
+
+      const res = await fetch('/api/coding/analyze', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        signal: controller.signal,
+        body: JSON.stringify({
+          problemId,
+          problemTitle: problem.title,
+          language,
+          code,
+          runtimeMs: submissionResult?.execution_time_ms ?? execResult?.executionTimeMs ?? 0,
+          memoryMb: submissionResult?.memory_used_mb ?? 0,
+          passedTests: submissionResult?.passed_tests ?? batchResult?.passedTests ?? 0,
+          totalTests: submissionResult?.total_tests ?? batchResult?.totalTests ?? testCases.length,
+          metadata: problem.metadata,
+        }),
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data?.analysis) {
+        setToolbarAiError(data?.error?.message || data?.error || 'AI analysis failed.');
+        setToolbarAiStatus('error');
+        return;
+      }
+
+      setToolbarAiResult(data.analysis);
+      const src: 'real_ai' | 'heuristic' = data.source === 'real_ai' || data.source === 'cache' ? 'real_ai' : 'heuristic';
+      setClientAiCache(cacheKey, data.analysis, src);
+      setToolbarAiStatus(data.source === 'cache' ? 'cached' : src === 'real_ai' ? 'real_ai' : 'heuristic');
+    } catch (err: any) {
+      if (err?.name === 'AbortError') return;
+      setToolbarAiError('Could not reach AI analysis service.');
+      setToolbarAiStatus('error');
+    } finally {
+      toolbarAiInFlightRef.current = false;
+      toolbarAiAbortRef.current = null;
+    }
+  };
 
   const [pastSolutionData, setPastSolutionData] = useState<any>(null);
   const [loadingPastSolution, setLoadingPastSolution] = useState(false);
@@ -1418,6 +1620,87 @@ export default function CodeEditor({
       setActiveRightTab('split');
     }
 
+    // 1. Synchronous client-side pre-flight validation (0ms, zero network/AI calls)
+    const syntaxCheck = validateClientSyntax(code, language);
+    if (!syntaxCheck.valid) {
+      const errMsg = syntaxCheck.error || 'Syntax validation failed.';
+      if (isLeetCodeType) {
+        setBatchResult({
+          status: 'COMPILATION_ERROR',
+          compilerOutput: errMsg,
+          passedTests: 0,
+          totalTests: testCases.length,
+          runtimeOutput: JSON.stringify(
+            testCases.map((tc) => ({
+              status: 'COMPILATION_ERROR',
+              input: tc.input,
+              expectedOutput: tc.expectedOutput,
+              actualOutput: '',
+              passed: false,
+              stderr: errMsg,
+            }))
+          ),
+        });
+      } else {
+        setExecResult({
+          status: 'COMPILATION_ERROR',
+          stdout: '',
+          stderr: errMsg,
+          compileStdout: '',
+          compileStderr: errMsg,
+          exitCode: 1,
+          signal: null,
+          executionTimeMs: 1,
+          memoryUsedMb: null,
+          message: 'Client syntax check failed.',
+        } as NormalizedExecutionResult);
+      }
+      setActiveTab('error');
+      setRunning(false);
+      return;
+    }
+
+    // 2. Safe isolated Web Worker execution for JavaScript sample preview (non-authoritative)
+    if (canRunInClientJsWorker(language)) {
+      try {
+        if (isLeetCodeType) {
+          const clientBatch = await runJsSampleTestsClient({
+            code,
+            testCases: testCases.map((tc) => ({
+              input: tc.input,
+              expectedOutput: tc.expectedOutput,
+            })),
+            signature: problem.signature || null,
+            timeoutMs: 800,
+          });
+          setBatchResult(clientBatch);
+          setActiveTab(
+            clientBatch.status === 'COMPILATION_ERROR' || clientBatch.status === 'SYSTEM_ERROR'
+              ? 'error'
+              : 'output'
+          );
+        } else {
+          const clientRes = await runJsInClientWorker({
+            code,
+            stdin: customInput,
+            timeoutMs: 800,
+          });
+          setExecResult(clientRes);
+          setActiveTab(
+            clientRes.status === 'COMPILATION_ERROR' ||
+              clientRes.status === 'RUNTIME_ERROR' ||
+              clientRes.status === 'TIME_LIMIT_EXCEEDED' ||
+              clientRes.status === 'SYSTEM_ERROR'
+              ? 'error'
+              : 'output'
+          );
+        }
+      } finally {
+        setRunning(false);
+      }
+      return;
+    }
+
     try {
       const body: any = {
         code,
@@ -1508,20 +1791,26 @@ export default function CodeEditor({
       setActiveRightTab('split');
     }
 
+    const isLocalProblem = problemId.startsWith('local-');
     try {
+      const submitBody: Record<string, any> = {
+        problemId,
+        language,
+        sourceCode: code,
+      };
+      // Only send client testCases/signature for offline local-* problems; DB problems use server-authoritative hidden tests
+      if (isLocalProblem) {
+        submitBody.signature = problem.signature || null;
+        submitBody.testCases = testCases.map(tc => ({
+          input: tc.input,
+          expectedOutput: tc.expectedOutput,
+        }));
+      }
+
       const res = await fetch('/api/coding/submissions', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          problemId,
-          language,
-          sourceCode: code,
-          signature: problem.signature || null,
-          testCases: testCases.map(tc => ({
-            input: tc.input,
-            expectedOutput: tc.expectedOutput
-          })),
-        }),
+        body: JSON.stringify(submitBody),
       });
 
       const payload = await res.json();
@@ -1695,27 +1984,42 @@ export default function CodeEditor({
               ))}
             </select>
 
-            {/* Live Background Smart Agent Analyzer Indicator */}
-            <div 
+            {/* Explicit On-Demand AI Analysis Button (never runs automatically) */}
+            <button
+              type="button"
+              onClick={handleToolbarAiAnalysis}
+              disabled={!code.trim() || toolbarAiStatus === 'loading'}
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: '5px',
                 fontSize: '11px',
-                color: 'var(--primary)',
+                color: toolbarAiStatus === 'cached' || toolbarAiStatus === 'real_ai' ? 'var(--primary)' : 'var(--foreground)',
                 background: 'var(--subtle-green)',
                 border: '1px solid var(--border)',
                 borderRadius: '6px',
-                padding: '3px 8px',
-                cursor: 'default'
+                padding: '3px 9px',
+                cursor: !code.trim() || toolbarAiStatus === 'loading' ? 'not-allowed' : 'pointer',
+                opacity: !code.trim() ? 0.55 : 1,
+                fontWeight: 650,
               }}
-              title="Debuggerzz AI actively evaluates algorithmic complexity and code efficiency in the background"
+              title="Run AI code analysis on demand (never triggered automatically on submit)"
             >
-              <Brain size={12} className={isAnalyzing ? 'animate-pulse' : ''} style={{ color: isAnalyzing ? '#d97706' : 'var(--primary)' }} />
-              <span style={{ fontWeight: 650 }}>
-                {isAnalyzing ? 'Debuggerzz AI: Analyzing…' : `AI: ${liveAnalysis.analyzedTime} • ${liveAnalysis.analyzedSpace} • ${liveAnalysis.overallRating}/10`}
+              {toolbarAiStatus === 'loading' ? (
+                <LoaderCircle size={12} className="animate-spin" style={{ color: 'var(--primary)' }} />
+              ) : (
+                <Brain size={12} style={{ color: 'var(--primary)' }} />
+              )}
+              <span>
+                {toolbarAiStatus === 'loading'
+                  ? 'Analyzing…'
+                  : toolbarAiStatus === 'cached'
+                  ? 'AI Analysis (Cached)'
+                  : toolbarAiStatus === 'real_ai'
+                  ? 'AI Analysis ✓'
+                  : 'AI Analysis'}
               </span>
-            </div>
+            </button>
           </div>
 
           <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -2095,6 +2399,63 @@ export default function CodeEditor({
               </button>
             </div>
           </div>
+
+          {/* On-Demand AI Analysis Panel (only visible after explicit click) */}
+          {showToolbarAiModal && (
+            <div
+              style={{
+                margin: '8px 10px 0',
+                padding: '10px 12px',
+                borderRadius: '8px',
+                background: 'var(--card)',
+                border: '1px solid var(--border)',
+                display: 'flex',
+                flexDirection: 'column',
+                gap: '6px',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px' }}>
+                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', fontWeight: 800, color: 'var(--primary)' }}>
+                  <Brain size={13} />
+                  AI Code Analysis
+                  {toolbarAiStatus === 'cached' && <span style={{ fontSize: '10px', opacity: 0.85 }}>(Cached)</span>}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setShowToolbarAiModal(false)}
+                  aria-label="Close AI analysis panel"
+                  style={{ background: 'transparent', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', padding: 2, display: 'inline-flex' }}
+                >
+                  <X size={13} />
+                </button>
+              </div>
+              {toolbarAiStatus === 'loading' && (
+                <div style={{ fontSize: '11.5px', color: 'var(--muted-foreground)' }}>Analyzing your code on demand…</div>
+              )}
+              {toolbarAiStatus === 'error' && (
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', fontSize: '11.5px', color: '#f87171' }}>
+                  <span>{toolbarAiError || 'AI analysis failed.'}</span>
+                  <button
+                    type="button"
+                    onClick={handleToolbarAiAnalysis}
+                    style={{ fontSize: '11px', fontWeight: 700, padding: '2px 8px', borderRadius: '6px', background: 'var(--secondary)', border: '1px solid var(--border)', color: 'var(--foreground)', cursor: 'pointer' }}
+                  >
+                    Retry
+                  </button>
+                </div>
+              )}
+              {toolbarAiResult && toolbarAiStatus !== 'loading' && toolbarAiStatus !== 'error' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '4px', fontSize: '11.5px', color: 'var(--foreground)' }}>
+                  <div style={{ display: 'flex', gap: '12px', flexWrap: 'wrap', fontFamily: 'monospace', fontWeight: 700 }}>
+                    <span style={{ color: 'var(--primary)' }}>TC: {toolbarAiResult.analyzedTime}</span>
+                    <span>SC: {toolbarAiResult.analyzedSpace}</span>
+                    <span>Score: {toolbarAiResult.overallRating}/10</span>
+                  </div>
+                  <div style={{ color: 'var(--muted-foreground)', lineHeight: 1.4 }}>{toolbarAiResult.optimizationTip}</div>
+                </div>
+              )}
+            </div>
+          )}
 
           {/* Tab Navigation */}
           <div className="oj-tabs-bar">
