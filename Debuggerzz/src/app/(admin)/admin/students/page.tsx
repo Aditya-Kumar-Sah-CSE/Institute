@@ -58,55 +58,64 @@ export default async function AdminStudentsPage() {
       </div>
 
       {/* Overview Panel */}
-      <div className="dashboard-stats-grid">
-        <Card variant="glass" padding="lg" className="stat-card hover-lift">
-          <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-primary) 10%, transparent)', color: 'var(--accent-primary)' }}>
-            <Users size={24} />
+      <div className="dashboard-stats-grid" style={{ gridAutoRows: 'auto', gap: 'var(--space-md)' }}>
+        <Card variant="glass" padding="md" className="stat-card hover-lift" style={{ minHeight: 0, padding: '16px 18px', alignItems: 'center' }}>
+          <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-primary) 12%, transparent)', color: 'var(--accent-primary)', width: '42px', height: '42px', borderRadius: '10px' }}>
+            <Users size={20} />
           </div>
-          <div className="stat-card-content">
-            <div className="stat-card-value" style={{ color: 'var(--accent-primary)' }}>
+          <div className="stat-card-content" style={{ minWidth: 0 }}>
+            <div className="stat-card-value" style={{ color: 'var(--accent-primary)', fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
               {totalMembers}
             </div>
             <div className="text-secondary stat-card-label">Total Members</div>
-            <div style={{ fontSize: '0.75rem', color: 'var(--text-muted)', marginTop: '4px' }}>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px', whiteSpace: 'nowrap' }}>
               {students.length} Std • {instructors.length} Fac
             </div>
           </div>
         </Card>
         
-        <Card variant="glass" padding="lg" className="stat-card hover-lift">
-          <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-secondary) 10%, transparent)', color: 'var(--accent-secondary)' }}>
-            <Activity size={24} />
+        <Card variant="glass" padding="md" className="stat-card hover-lift" style={{ minHeight: 0, padding: '16px 18px', alignItems: 'center' }}>
+          <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-secondary) 12%, transparent)', color: 'var(--accent-secondary)', width: '42px', height: '42px', borderRadius: '10px' }}>
+            <Activity size={20} />
           </div>
-          <div className="stat-card-content">
-            <div className="stat-card-value" style={{ color: 'var(--accent-secondary)' }}>
+          <div className="stat-card-content" style={{ minWidth: 0 }}>
+            <div className="stat-card-value" style={{ color: 'var(--accent-secondary)', fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
               {activeStudents}
             </div>
             <div className="text-secondary stat-card-label">Active (7d)</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              Last 7 days
+            </div>
           </div>
         </Card>
 
-        <Card variant="glass" padding="lg" className="stat-card hover-lift">
-          <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-warning) 10%, transparent)', color: 'var(--accent-warning)' }}>
-            <CheckCircle size={24} />
+        <Card variant="glass" padding="md" className="stat-card hover-lift" style={{ minHeight: 0, padding: '16px 18px', alignItems: 'center' }}>
+          <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-warning) 12%, transparent)', color: 'var(--accent-warning)', width: '42px', height: '42px', borderRadius: '10px' }}>
+            <CheckCircle size={20} />
           </div>
-          <div className="stat-card-content">
-            <div className="stat-card-value" style={{ color: 'var(--accent-warning)' }}>
+          <div className="stat-card-content" style={{ minWidth: 0 }}>
+            <div className="stat-card-value" style={{ color: 'var(--accent-warning)', fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
               {avgCompletion}%
             </div>
             <div className="text-secondary stat-card-label">Avg Completion</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              Across enrollments
+            </div>
           </div>
         </Card>
 
-        <Card variant="glass" padding="lg" className="stat-card hover-lift">
-          <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-success) 10%, transparent)', color: 'var(--accent-success)' }}>
-            <Zap size={24} />
+        <Card variant="glass" padding="md" className="stat-card hover-lift" style={{ minHeight: 0, padding: '16px 18px', alignItems: 'center' }}>
+          <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-success) 12%, transparent)', color: 'var(--accent-success)', width: '42px', height: '42px', borderRadius: '10px' }}>
+            <Zap size={20} />
           </div>
-          <div className="stat-card-content">
-            <div className="stat-card-value" style={{ color: 'var(--accent-success)' }}>
-              {totalXPEarned}
+          <div className="stat-card-content" style={{ minWidth: 0 }}>
+            <div className="stat-card-value" style={{ color: 'var(--accent-success)', fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
+              {totalXPEarned.toLocaleString('en-IN')}
             </div>
             <div className="text-secondary stat-card-label">Total XP Earned</div>
+            <div style={{ fontSize: '0.72rem', color: 'var(--text-muted)', marginTop: '2px' }}>
+              Lifetime student XP
+            </div>
           </div>
         </Card>
       </div>

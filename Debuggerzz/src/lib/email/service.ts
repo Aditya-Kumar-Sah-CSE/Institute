@@ -2,6 +2,7 @@ import {
   DEFAULT_EMAIL_TIMEZONE,
   MAX_EMAIL_ATTEMPTS,
   buildDedupKey,
+  formatIstDateTime,
   getEmailRuntimeConfig,
   getLocalClockParts,
   getLocalDateKey,
@@ -10,12 +11,16 @@ import {
   type EmailNotificationType,
 } from './config';
 import {
+  countCourseTotalLessons,
   countSheetTotalQuestions,
-  getStudentDailyDigestStats,
+  fetchVerifiedWeeklyContests,
+  getStudentDailyReportData,
   getStudentWeeklyDigestStats,
+  type WeeklyContestCardItem,
 } from './progress';
 import {
-  buildDailyProgressEmail,
+  buildCourseEnrollmentEmail,
+  buildDailyStudentReportEmail,
   buildEnrollmentEmail,
   buildWeeklySummaryEmail,
   type RenderedEmail,
@@ -47,15 +52,27 @@ export function defaultEmailPreferences(userId: string): EmailPreferencesRecord 
   };
 }
 
+export function isEligibleStudentProfile(
+  profile: { role?: string | null; status?: string | null; email?: string | null } | null | undefined
+): boolean {
+  if (!profile) return false;
+  const email = normalizeEmail(profile.email);
+  const role = String(profile.role || '').toLowerCase();
+  return Boolean(email && role === 'student' && profile.status !== 'suspended');
+}
+
 export function isNotificationAllowedByPrefs(
   prefs: EmailPreferencesRecord | null | undefined,
   type: EmailNotificationType
 ): boolean {
   if (!prefs) return true;
   if (prefs.unsubscribed_all) return false;
-  if (type === 'sheet_enrollment') return prefs.enrollment_confirmation_enabled !== false;
+  if (type === 'sheet_enrollment' || type === 'course_enrollment') {
+    return prefs.enrollment_confirmation_enabled !== false;
+  }
   if (type === 'daily_progress') return prefs.daily_progress_enabled !== false;
   if (type === 'weekly_summary') return prefs.weekly_summary_enabled !== false;
+  if (type === 'coding_battle') return true;
   return false;
 }
 
@@ -186,27 +203,34 @@ async function claimDeliveryLogRow(args: {
   dedupKey: string;
   scheduledDateIst: string;
   sheetId?: string | null;
+  courseId?: string | null;
   status?: 'pending' | 'processing' | 'suppressed' | 'skipped';
   lockedBy?: string | null;
   lastError?: string | null;
   metadata?: Record<string, unknown>;
 }): Promise<{ id: string; claimed: boolean }> {
   const rowStatus = args.status || 'pending';
+  const payload: Record<string, unknown> = {
+    user_id: args.userId,
+    recipient_email: normalizeEmail(args.email),
+    notification_type: args.type,
+    dedup_key: args.dedupKey,
+    sheet_id: args.sheetId || null,
+    scheduled_date_ist: args.scheduledDateIst,
+    status: rowStatus,
+    locked_at: rowStatus === 'processing' ? new Date().toISOString() : null,
+    locked_by: rowStatus === 'processing' ? args.lockedBy || 'worker' : null,
+    last_error: args.lastError || null,
+    metadata: args.metadata || {},
+  };
+  // Include course_id only when provided so legacy inserts work even before migration 166 is applied
+  if (args.courseId) {
+    payload.course_id = args.courseId;
+  }
+
   const { data, error } = await args.adminClient
     .from('email_delivery_logs')
-    .insert({
-      user_id: args.userId,
-      recipient_email: normalizeEmail(args.email),
-      notification_type: args.type,
-      dedup_key: args.dedupKey,
-      sheet_id: args.sheetId || null,
-      scheduled_date_ist: args.scheduledDateIst,
-      status: rowStatus,
-      locked_at: rowStatus === 'processing' ? new Date().toISOString() : null,
-      locked_by: rowStatus === 'processing' ? args.lockedBy || 'worker' : null,
-      last_error: args.lastError || null,
-      metadata: args.metadata || {},
-    })
+    .insert(payload)
     .select('id')
     .single();
 
@@ -325,11 +349,12 @@ export async function enqueueSheetEnrollmentEmail(args: {
   const dedupKey = buildDedupKey('sheet_enrollment', userId, sheetId);
 
   const [{ data: profile }, { data: sheet }, prefsMap] = await Promise.all([
-    adminClient.from('profiles').select('id, name, email').eq('id', userId).maybeSingle(),
-    adminClient.from('coding_sheets').select('id, title, sheet_type').eq('id', sheetId).maybeSingle(),
+    adminClient.from('profiles').select('id, name, email, role, status').eq('id', userId).maybeSingle(),
+    adminClient.from('coding_sheets').select('id, title, slug, sheet_type').eq('id', sheetId).maybeSingle(),
     getPreferencesMap(adminClient, [userId]),
   ]);
 
+  if (!isEligibleStudentProfile(profile)) return { logId: null, outcome: 'non_student_skipped' };
   const email = normalizeEmail(profile?.email);
   if (!email || !sheet) return { logId: null, outcome: 'missing_profile_or_sheet' };
 
@@ -373,8 +398,75 @@ export async function enqueueSheetEnrollmentEmail(args: {
     scheduledDateIst: dateKey,
     sheetId,
     status: 'pending',
-    metadata: { sheetTitle: sheet.title },
+    metadata: { sheetTitle: sheet.title, sheetSlug: sheet.slug || null },
   });
+  if (!claim.claimed) return { logId: null, outcome: 'duplicate_skipped' };
+
+  return { logId: claim.id, outcome: 'enqueued' };
+}
+
+/**
+ * Durably enqueue a course enrollment confirmation email for students only.
+ * Gracefully returns 'migration_166_pending' if migration 166 has not yet been applied.
+ */
+export async function enqueueCourseEnrollmentEmail(args: {
+  adminClient: any;
+  userId: string;
+  courseId: string;
+}): Promise<{ logId: string | null; outcome: string }> {
+  const { adminClient, userId, courseId } = args;
+  const dateKey = getLocalDateKey(new Date(), DEFAULT_EMAIL_TIMEZONE);
+  const dedupKey = buildDedupKey('course_enrollment', userId, courseId);
+
+  const [{ data: profile }, { data: course }, prefsMap] = await Promise.all([
+    adminClient.from('profiles').select('id, name, email, role, status').eq('id', userId).maybeSingle(),
+    adminClient.from('courses').select('id, title, lesson_count, is_deleted').eq('id', courseId).maybeSingle(),
+    getPreferencesMap(adminClient, [userId]),
+  ]);
+
+  if (!isEligibleStudentProfile(profile)) return { logId: null, outcome: 'non_student_skipped' };
+  const email = normalizeEmail(profile?.email);
+  if (!email || !course || course.is_deleted === true) {
+    return { logId: null, outcome: 'missing_profile_or_course' };
+  }
+
+  const prefs = prefsMap.get(userId);
+  const tryInsert = async (status: 'pending' | 'suppressed', lastError?: string | null) => {
+    try {
+      return await claimDeliveryLogRow({
+        adminClient,
+        userId,
+        email,
+        type: 'course_enrollment',
+        dedupKey,
+        scheduledDateIst: dateKey,
+        courseId,
+        status,
+        lastError,
+        metadata: { courseTitle: course.title },
+      });
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : String(err);
+      if (msg.includes('course_id') || msg.includes('notification_type_check')) {
+        console.warn('[COURSE ENROLL EMAIL] Skipping enqueue until migration 166 is applied.');
+        return null;
+      }
+      throw err;
+    }
+  };
+
+  if (!isNotificationAllowedByPrefs(prefs, 'course_enrollment')) {
+    await tryInsert('suppressed', 'Opted out by user preference');
+    return { logId: null, outcome: 'opted_out' };
+  }
+
+  if (await isEmailSuppressed(adminClient, email)) {
+    await tryInsert('suppressed', 'Recipient address is suppressed');
+    return { logId: null, outcome: 'suppressed' };
+  }
+
+  const claim = await tryInsert('pending');
+  if (!claim) return { logId: null, outcome: 'migration_166_pending' };
   if (!claim.claimed) return { logId: null, outcome: 'duplicate_skipped' };
 
   return { logId: claim.id, outcome: 'enqueued' };
@@ -386,25 +478,50 @@ async function renderJobEmail(args: {
   profile: any;
   envCfg: ReturnType<typeof getEmailRuntimeConfig>;
   now: Date;
+  weeklyContests?: WeeklyContestCardItem[];
 }): Promise<{ rendered: RenderedEmail | null; oneClickApiUrl: string }> {
-  const { adminClient, row, profile, envCfg, now } = args;
+  const { adminClient, row, profile, envCfg, now, weeklyContests } = args;
   const type = row.notification_type as EmailNotificationType;
   const links = buildUnsubscribeUrls(envCfg.siteUrl, row.user_id, type);
 
   if (type === 'sheet_enrollment' && row.sheet_id) {
     const { data: sheet } = await adminClient
       .from('coding_sheets')
-      .select('id, title, sheet_type')
+      .select('id, title, slug, sheet_type')
       .eq('id', row.sheet_id)
       .maybeSingle();
     if (!sheet) return { rendered: null, oneClickApiUrl: links.oneClickApiUrl };
     const totalQuestions = await countSheetTotalQuestions(adminClient, sheet.id, sheet.sheet_type);
     return {
       rendered: buildEnrollmentEmail({
-        studentName: profile?.name || 'Coder',
+        studentName: profile?.name || 'Student',
         sheetTitle: sheet.title,
         sheetId: sheet.id,
+        sheetSlug: sheet.slug || null,
         totalQuestions,
+        enrolledDateLabel: formatIstDateTime(now.getTime(), DEFAULT_EMAIL_TIMEZONE),
+        siteUrl: envCfg.siteUrl,
+        links,
+      }),
+      oneClickApiUrl: links.oneClickApiUrl,
+    };
+  }
+
+  if (type === 'course_enrollment' && row.course_id) {
+    const { data: course } = await adminClient
+      .from('courses')
+      .select('id, title, lesson_count, is_deleted')
+      .eq('id', row.course_id)
+      .maybeSingle();
+    if (!course || course.is_deleted === true) return { rendered: null, oneClickApiUrl: links.oneClickApiUrl };
+    const totalLessons = await countCourseTotalLessons(adminClient, course.id, course.lesson_count);
+    return {
+      rendered: buildCourseEnrollmentEmail({
+        studentName: profile?.name || 'Student',
+        courseTitle: course.title,
+        courseId: course.id,
+        totalLessons,
+        enrolledDateLabel: formatIstDateTime(now.getTime(), DEFAULT_EMAIL_TIMEZONE),
         siteUrl: envCfg.siteUrl,
         links,
       }),
@@ -413,19 +530,24 @@ async function renderJobEmail(args: {
   }
 
   if (type === 'daily_progress') {
-    const stats = await getStudentDailyDigestStats(adminClient, row.user_id, row.scheduled_date_ist);
+    const contests = weeklyContests ?? (await fetchVerifiedWeeklyContests(envCfg.siteUrl, now));
+    const dateLabel = new Intl.DateTimeFormat('en-IN', {
+      timeZone: DEFAULT_EMAIL_TIMEZONE,
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date(`${row.scheduled_date_ist}T12:00:00+05:30`));
+    const reportData = await getStudentDailyReportData({
+      adminClient,
+      userId: row.user_id,
+      studentName: profile?.name || 'Student',
+      dateKey: row.scheduled_date_ist,
+      dateLabel,
+      siteUrl: envCfg.siteUrl,
+      weeklyContests: contests,
+      links,
+    });
     return {
-      rendered: buildDailyProgressEmail({
-        studentName: profile?.name || 'Coder',
-        dateLabel: row.scheduled_date_ist,
-        solvedToday: stats.solvedToday,
-        totalSolvedAcrossSheets: stats.totalSolvedAcrossSheets,
-        remainingQuestions: stats.remainingQuestions,
-        progressPct: stats.progressPct,
-        recentCompleted: stats.recentCompleted,
-        siteUrl: envCfg.siteUrl,
-        links,
-      }),
+      rendered: buildDailyStudentReportEmail(reportData),
       oneClickApiUrl: links.oneClickApiUrl,
     };
   }
@@ -433,9 +555,10 @@ async function renderJobEmail(args: {
   const stats = await getStudentWeeklyDigestStats(adminClient, row.user_id, now);
   return {
     rendered: buildWeeklySummaryEmail({
-      studentName: profile?.name || 'Coder',
+      studentName: profile?.name || 'Student',
       weekLabel: stats.weekLabel,
       totalSolvedThisWeek: stats.totalSolvedThisWeek,
+      totalAttemptedThisWeek: stats.totalAttemptedThisWeek,
       totalEnrolledSheets: stats.totalEnrolledSheets,
       totalSolvedAcrossSheets: stats.totalSolvedAcrossSheets,
       totalQuestionsAcrossSheets: stats.totalQuestionsAcrossSheets,
@@ -444,6 +567,18 @@ async function renderJobEmail(args: {
       bestDayLabel: stats.bestDayLabel,
       bestDayCount: stats.bestDayCount,
       sheetBreakdown: stats.sheetBreakdown,
+      courseBreakdown: stats.courseBreakdown,
+      coursesProgressedCount: stats.coursesProgressedCount,
+      coursesCompletedCount: stats.coursesCompletedCount,
+      sheetsProgressedCount: stats.sheetsProgressedCount,
+      sheetsCompletedCount: stats.sheetsCompletedCount,
+      badgesEarnedThisWeek: stats.badgesEarnedThisWeek,
+      weeklyXpEarned: stats.weeklyXpEarned,
+      lifetimeXp: stats.lifetimeXp,
+      currentRank: stats.currentRank,
+      previousWeekRank: stats.previousWeekRank,
+      bestAchievement: stats.bestAchievement,
+      nextGoals: stats.nextGoals,
       externalPlatforms: stats.externalPlatforms,
       contestsParticipated: stats.contestsParticipated,
       siteUrl: envCfg.siteUrl,
@@ -488,9 +623,24 @@ export async function deliverClaimedJobById(args: {
   }
 
   const [{ data: profile }, prefsMap] = await Promise.all([
-    adminClient.from('profiles').select('id, name, email').eq('id', row.user_id).maybeSingle(),
+    adminClient.from('profiles').select('id, name, email, role, status').eq('id', row.user_id).maybeSingle(),
     getPreferencesMap(adminClient, [row.user_id]),
   ]);
+
+  if (!isEligibleStudentProfile(profile)) {
+    await releaseDailyQuota(adminClient, dateKey);
+    await adminClient
+      .from('email_delivery_logs')
+      .update({
+        status: 'suppressed',
+        locked_at: null,
+        locked_by: null,
+        next_retry_at: null,
+        last_error: 'Recipient is not an active student account',
+      })
+      .eq('id', row.id);
+    return { outcome: 'non_student_skipped' };
+  }
 
   const email = normalizeEmail(profile?.email || row.recipient_email);
   const type = row.notification_type as EmailNotificationType;
@@ -553,19 +703,54 @@ export async function sendSheetEnrollmentEmail(args: {
   return deliverClaimedJobById({ adminClient: args.adminClient, logId: enqueued.logId });
 }
 
-async function listUniqueEnrolledStudentIds(
-  adminClient: any,
-  offset = 0,
-  limit = 100
-): Promise<string[]> {
-  const { data } = await adminClient
-    .from('coding_sheet_enrollments')
-    .select('user_id')
-    .order('user_id', { ascending: true })
-    .range(offset, offset + limit * 5 - 1);
+export async function sendCourseEnrollmentEmail(args: {
+  adminClient: any;
+  userId: string;
+  courseId: string;
+}): Promise<{ outcome: string }> {
+  const enqueued = await enqueueCourseEnrollmentEmail(args);
+  if (!enqueued.logId) return { outcome: enqueued.outcome };
+  return deliverClaimedJobById({ adminClient: args.adminClient, logId: enqueued.logId });
+}
 
-  const unique = Array.from(new Set<string>((data || []).map((r: any) => String(r.user_id || '')).filter(Boolean)));
-  return unique.slice(0, limit);
+async function listEligibleStudentProfiles(
+  adminClient: any,
+  limit = 100
+): Promise<Array<{ id: string; name: string | null; email: string; role: string; status: string | null }>> {
+  const [sheetEnrolls, courseEnrolls] = await Promise.all([
+    adminClient.from('coding_sheet_enrollments').select('user_id').limit(5000),
+    adminClient.from('enrollments').select('user_id').eq('status', 'approved').limit(5000),
+  ]);
+
+  const uniqueIds = Array.from(
+    new Set<string>(
+      [
+        ...(sheetEnrolls.data || []).map((r: any) => String(r.user_id || '')),
+        ...(courseEnrolls.data || []).map((r: any) => String(r.user_id || '')),
+      ].filter(Boolean)
+    )
+  ).sort();
+
+  if (uniqueIds.length === 0) return [];
+
+  const eligible: Array<{ id: string; name: string | null; email: string; role: string; status: string | null }> = [];
+  for (let i = 0; i < uniqueIds.length; i += 200) {
+    const chunk = uniqueIds.slice(i, i + 200);
+    const { data: profiles } = await adminClient
+      .from('profiles')
+      .select('id, name, email, role, status')
+      .in('id', chunk)
+      .eq('role', 'student');
+
+    for (const p of profiles || []) {
+      if (isEligibleStudentProfile(p)) {
+        eligible.push(p);
+      }
+    }
+    if (eligible.length >= limit) break;
+  }
+
+  return eligible.sort((a, b) => a.id.localeCompare(b.id)).slice(0, limit);
 }
 
 export interface BatchCronSummary {
@@ -611,19 +796,23 @@ export async function processDailyProgressBatch(args: {
   if (!schedule.isEnabled) {
     return { ...summary, reason: 'email_automation_disabled' };
   }
+  if (!ignoreScheduleWindow && clock.weekday === schedule.weeklySendDayIst) {
+    return { ...summary, reason: 'sunday_replaced_by_weekly_report' };
+  }
   if (!ignoreScheduleWindow && clock.hour < schedule.dailySendHourIst) {
     return { ...summary, reason: `before_send_hour_${schedule.dailySendHourIst}_ist` };
   }
 
   const workerId = makeWorkerId('daily');
-  const studentIds = await listUniqueEnrolledStudentIds(adminClient, 0, Math.min(200, Math.max(1, limit)));
-  if (studentIds.length === 0) return summary;
+  const studentProfiles = await listEligibleStudentProfiles(adminClient, Math.min(200, Math.max(1, limit)));
+  if (studentProfiles.length === 0) return summary;
 
-  const [{ data: profiles }, prefsMap] = await Promise.all([
-    adminClient.from('profiles').select('id, name, email, status').in('id', studentIds),
+  const studentIds = studentProfiles.map((p) => p.id);
+  const [prefsMap, weeklyContests] = await Promise.all([
     getPreferencesMap(adminClient, studentIds),
+    fetchVerifiedWeeklyContests(schedule.envCfg.siteUrl, now),
   ]);
-  const profileMap = new Map<string, any>((profiles || []).map((p: any) => [p.id, p]));
+  const profileMap = new Map<string, any>(studentProfiles.map((p) => [p.id, p]));
 
   const dateLabel = new Intl.DateTimeFormat('en-IN', {
     timeZone: schedule.timezone,
@@ -634,11 +823,11 @@ export async function processDailyProgressBatch(args: {
   for (const userId of studentIds) {
     summary.scanned++;
     const profile = profileMap.get(userId);
-    const email = normalizeEmail(profile?.email);
-    if (!email || profile?.status === 'suspended') {
+    if (!isEligibleStudentProfile(profile)) {
       summary.skipped++;
       continue;
     }
+    const email = normalizeEmail(profile.email);
 
     const prefs = prefsMap.get(userId);
     if (!isNotificationAllowedByPrefs(prefs, 'daily_progress')) {
@@ -676,26 +865,25 @@ export async function processDailyProgressBatch(args: {
       break;
     }
 
-    const stats = await getStudentDailyDigestStats(adminClient, userId, clock.dateKey);
     const links = buildUnsubscribeUrls(schedule.envCfg.siteUrl, userId, 'daily_progress');
-    const rendered = buildDailyProgressEmail({
-      studentName: profile?.name || 'Coder',
+    const reportData = await getStudentDailyReportData({
+      adminClient,
+      userId,
+      studentName: profile?.name || 'Student',
+      dateKey: clock.dateKey,
       dateLabel,
-      solvedToday: stats.solvedToday,
-      totalSolvedAcrossSheets: stats.totalSolvedAcrossSheets,
-      remainingQuestions: stats.remainingQuestions,
-      progressPct: stats.progressPct,
-      recentCompleted: stats.recentCompleted,
       siteUrl: schedule.envCfg.siteUrl,
+      weeklyContests,
       links,
     });
+    const rendered = buildDailyStudentReportEmail(reportData);
 
     const outcome = await dispatchAndFinalizeLog({
       adminClient,
       logId: claim.id,
       userId,
       email,
-      name: profile?.name || 'Coder',
+      name: profile?.name || 'Student',
       type: 'daily_progress',
       rendered,
       oneClickApiUrl: links.oneClickApiUrl,
@@ -751,23 +939,21 @@ export async function processWeeklySummaryBatch(args: {
   }
 
   const workerId = makeWorkerId('weekly');
-  const studentIds = await listUniqueEnrolledStudentIds(adminClient, 0, Math.min(200, Math.max(1, limit)));
-  if (studentIds.length === 0) return summary;
+  const studentProfiles = await listEligibleStudentProfiles(adminClient, Math.min(200, Math.max(1, limit)));
+  if (studentProfiles.length === 0) return summary;
 
-  const [{ data: profiles }, prefsMap] = await Promise.all([
-    adminClient.from('profiles').select('id, name, email, status').in('id', studentIds),
-    getPreferencesMap(adminClient, studentIds),
-  ]);
-  const profileMap = new Map<string, any>((profiles || []).map((p: any) => [p.id, p]));
+  const studentIds = studentProfiles.map((p) => p.id);
+  const prefsMap = await getPreferencesMap(adminClient, studentIds);
+  const profileMap = new Map<string, any>(studentProfiles.map((p) => [p.id, p]));
 
   for (const userId of studentIds) {
     summary.scanned++;
     const profile = profileMap.get(userId);
-    const email = normalizeEmail(profile?.email);
-    if (!email || profile?.status === 'suspended') {
+    if (!isEligibleStudentProfile(profile)) {
       summary.skipped++;
       continue;
     }
+    const email = normalizeEmail(profile.email);
 
     const prefs = prefsMap.get(userId);
     if (!isNotificationAllowedByPrefs(prefs, 'weekly_summary')) {
@@ -808,9 +994,10 @@ export async function processWeeklySummaryBatch(args: {
     const stats = await getStudentWeeklyDigestStats(adminClient, userId, now);
     const links = buildUnsubscribeUrls(schedule.envCfg.siteUrl, userId, 'weekly_summary');
     const rendered = buildWeeklySummaryEmail({
-      studentName: profile?.name || 'Coder',
+      studentName: profile?.name || 'Student',
       weekLabel: stats.weekLabel,
       totalSolvedThisWeek: stats.totalSolvedThisWeek,
+      totalAttemptedThisWeek: stats.totalAttemptedThisWeek,
       totalEnrolledSheets: stats.totalEnrolledSheets,
       totalSolvedAcrossSheets: stats.totalSolvedAcrossSheets,
       totalQuestionsAcrossSheets: stats.totalQuestionsAcrossSheets,
@@ -819,6 +1006,18 @@ export async function processWeeklySummaryBatch(args: {
       bestDayLabel: stats.bestDayLabel,
       bestDayCount: stats.bestDayCount,
       sheetBreakdown: stats.sheetBreakdown,
+      courseBreakdown: stats.courseBreakdown,
+      coursesProgressedCount: stats.coursesProgressedCount,
+      coursesCompletedCount: stats.coursesCompletedCount,
+      sheetsProgressedCount: stats.sheetsProgressedCount,
+      sheetsCompletedCount: stats.sheetsCompletedCount,
+      badgesEarnedThisWeek: stats.badgesEarnedThisWeek,
+      weeklyXpEarned: stats.weeklyXpEarned,
+      lifetimeXp: stats.lifetimeXp,
+      currentRank: stats.currentRank,
+      previousWeekRank: stats.previousWeekRank,
+      bestAchievement: stats.bestAchievement,
+      nextGoals: stats.nextGoals,
       externalPlatforms: stats.externalPlatforms,
       contestsParticipated: stats.contestsParticipated,
       siteUrl: schedule.envCfg.siteUrl,
@@ -830,7 +1029,7 @@ export async function processWeeklySummaryBatch(args: {
       logId: claim.id,
       userId,
       email,
-      name: profile?.name || 'Coder',
+      name: profile?.name || 'Student',
       type: 'weekly_summary',
       rendered,
       oneClickApiUrl: links.oneClickApiUrl,
@@ -839,6 +1038,28 @@ export async function processWeeklySummaryBatch(args: {
 
     if (outcome === 'sent') {
       summary.sent++;
+      // Best-effort weekly rank snapshot for future rank-improvement comparisons (no-op if migration 166 pending)
+      if (stats.currentRank != null) {
+        try {
+          const { error: snapErr } = await adminClient
+            .from('weekly_leaderboard_snapshots')
+            .upsert(
+              {
+                week_start_ist: stats.weekStartDateKey,
+                user_id: userId,
+                rank: stats.currentRank,
+                xp: stats.lifetimeXp,
+                captured_at: now.toISOString(),
+              },
+              { onConflict: 'week_start_ist,user_id' }
+            );
+          if (snapErr && snapErr.code !== '42P01') {
+            console.warn('[WEEKLY SNAPSHOT] Non-critical upsert warning:', snapErr.message);
+          }
+        } catch {
+          // Ignore snapshot errors before migration 166
+        }
+      }
     } else if (outcome === 'failed') {
       summary.failed++;
     } else if (outcome === 'permanent_failed') {
@@ -927,9 +1148,25 @@ export async function processRetryQueueBatch(args: {
     }
 
     const [{ data: profile }, prefsMap] = await Promise.all([
-      adminClient.from('profiles').select('id, name, email').eq('id', row.user_id).maybeSingle(),
+      adminClient.from('profiles').select('id, name, email, role, status').eq('id', row.user_id).maybeSingle(),
       getPreferencesMap(adminClient, [row.user_id]),
     ]);
+
+    if (!isEligibleStudentProfile(profile)) {
+      await releaseDailyQuota(adminClient, dateKey);
+      await adminClient
+        .from('email_delivery_logs')
+        .update({
+          status: 'suppressed',
+          locked_at: null,
+          locked_by: null,
+          next_retry_at: null,
+          last_error: 'Recipient is not an active student account',
+        })
+        .eq('id', row.id);
+      summary.suppressed++;
+      continue;
+    }
 
     const email = normalizeEmail(profile?.email || row.recipient_email);
     const type = row.notification_type as EmailNotificationType;
@@ -1025,6 +1262,7 @@ export async function getEmailAdminAnalytics(adminClient: any): Promise<EmailAdm
   try {
     const [
       enrollmentsRes,
+      courseEnrollmentsRes,
       sentTodayRes,
       weeklySentRes,
       failedRes,
@@ -1033,6 +1271,7 @@ export async function getEmailAdminAnalytics(adminClient: any): Promise<EmailAdm
       syncRes,
     ] = await Promise.all([
       adminClient.from('coding_sheet_enrollments').select('user_id'),
+      adminClient.from('enrollments').select('user_id').eq('status', 'approved'),
       adminClient
         .from('email_delivery_logs')
         .select('*', { count: 'exact', head: true })
@@ -1061,7 +1300,10 @@ export async function getEmailAdminAnalytics(adminClient: any): Promise<EmailAdm
       unsubRes.error?.code === '42P01' ||
       syncRes.error?.code === '42P01';
 
-    const enrolledSet = new Set<string>((enrollmentsRes.data || []).map((r: any) => String(r.user_id || '')).filter(Boolean));
+    const enrolledSet = new Set<string>([
+      ...(enrollmentsRes.data || []).map((r: any) => String(r.user_id || '')),
+      ...(courseEnrollmentsRes.data || []).map((r: any) => String(r.user_id || '')),
+    ].filter(Boolean));
 
     const platformOrder: Array<'LEETCODE' | 'CODEFORCES' | 'CODECHEF'> = ['LEETCODE', 'CODEFORCES', 'CODECHEF'];
     const syncMap = new Map<string, { ok: number; error: number; rateLimited: number; pending: number }>();

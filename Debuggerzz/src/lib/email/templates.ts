@@ -9,11 +9,82 @@ export interface EmailFooterLinks {
   managePreferencesUrl: string;
 }
 
+export interface CodingBattleEmailData {
+  studentName: string;
+  subject: string;
+  heading: string;
+  bodyText: string;
+  battleTitle?: string | null;
+  battleStartIstLabel?: string | null;
+  durationMinutes?: number | null;
+  joinCode?: string | null;
+  ctaLabel: string;
+  ctaUrl: string;
+  links: EmailFooterLinks;
+}
+
 export interface SheetEnrollmentEmailData {
   studentName: string;
   sheetTitle: string;
   sheetId: string;
+  sheetSlug?: string | null;
   totalQuestions: number;
+  enrolledDateLabel?: string;
+  siteUrl: string;
+  links: EmailFooterLinks;
+}
+
+export interface CourseEnrollmentEmailData {
+  studentName: string;
+  courseTitle: string;
+  courseId: string;
+  totalLessons: number;
+  enrolledDateLabel: string;
+  siteUrl: string;
+  links: EmailFooterLinks;
+}
+
+export interface DailyCourseProgressItem {
+  courseTitle: string;
+  courseUrl: string;
+  completedLessons: number;
+  totalLessons: number;
+  pendingLessons: number;
+  progressPct: number;
+  latestActivityLabel: string | null;
+}
+
+export interface DailySheetProgressItem {
+  sheetTitle: string;
+  sheetUrl: string;
+  totalQuestions: number;
+  solvedQuestions: number;
+  remainingQuestions: number;
+  progressPct: number;
+  recentSolved: string[];
+}
+
+export interface WeeklyContestCardItem {
+  title: string;
+  platform: string;
+  startTimeIstLabel: string;
+  registerUrl: string;
+  registrationStatus: string;
+  deadlineLabel?: string | null;
+}
+
+export interface DailyStudentReportEmailData {
+  studentName: string;
+  dateLabel: string;
+  activitySummary: string;
+  courses: DailyCourseProgressItem[];
+  sheets: DailySheetProgressItem[];
+  contests: WeeklyContestCardItem[];
+  solvedToday: number;
+  totalSolvedAcrossSheets: number;
+  remainingAcrossSheets: number;
+  overallSheetProgressPct: number;
+  recentCompleted: Array<{ title: string; sheetTitle: string }>;
   siteUrl: string;
   links: EmailFooterLinks;
 }
@@ -38,6 +109,20 @@ export interface WeeklySheetProgressItem {
   solvedThisWeek: number;
 }
 
+export interface WeeklyCourseProgressItem {
+  courseTitle: string;
+  completedLessons: number;
+  totalLessons: number;
+  progressPct: number;
+  completedThisWeek: number;
+  isCompleted: boolean;
+}
+
+export interface WeeklyBadgeItem {
+  name: string;
+  description: string | null;
+}
+
 export interface ExternalPlatformWeeklySummary {
   platform: 'LEETCODE' | 'CODEFORCES' | 'CODECHEF';
   handle: string;
@@ -53,6 +138,7 @@ export interface WeeklySummaryEmailData {
   studentName: string;
   weekLabel: string;
   totalSolvedThisWeek: number;
+  totalAttemptedThisWeek?: number;
   totalEnrolledSheets: number;
   totalSolvedAcrossSheets: number;
   totalQuestionsAcrossSheets: number;
@@ -61,6 +147,18 @@ export interface WeeklySummaryEmailData {
   bestDayLabel: string | null;
   bestDayCount: number;
   sheetBreakdown: WeeklySheetProgressItem[];
+  courseBreakdown?: WeeklyCourseProgressItem[];
+  coursesProgressedCount?: number;
+  coursesCompletedCount?: number;
+  sheetsProgressedCount?: number;
+  sheetsCompletedCount?: number;
+  badgesEarnedThisWeek?: WeeklyBadgeItem[];
+  weeklyXpEarned?: number | null;
+  lifetimeXp?: number | null;
+  currentRank?: number | null;
+  previousWeekRank?: number | null;
+  bestAchievement?: string | null;
+  nextGoals?: string[];
   externalPlatforms: ExternalPlatformWeeklySummary[];
   contestsParticipated: number;
   siteUrl: string;
@@ -75,6 +173,23 @@ export function escapeHtml(value: string | number | null | undefined): string {
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
 }
+
+// Strict Debuggerzz email palette: White / Black / Green / pure neutral Gray (zero blue/purple tint)
+const COLORS = {
+  bg: '#f5f5f5',
+  card: '#ffffff',
+  surface: '#fafafa',
+  border: '#e5e5e5',
+  text: '#111111',
+  muted: '#525252',
+  subtle: '#737373',
+  headerBg: '#0a0a0a',
+  green: '#15803d',
+  greenBright: '#22c55e',
+  greenSoft: '#f0fdf4',
+  greenBorder: '#bbf7d0',
+  barTrack: '#e5e5e5',
+};
 
 function wrapEmailLayout(args: {
   preheader: string;
@@ -91,34 +206,34 @@ function wrapEmailLayout(args: {
   <meta name="viewport" content="width=device-width,initial-scale=1" />
   <title>${escapeHtml(args.heading)}</title>
 </head>
-<body style="margin:0;padding:0;background:#0a0a0a;color:#f4f4f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<body style="margin:0;padding:0;background:${COLORS.bg};color:${COLORS.text};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
   <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(args.preheader)}</span>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0a0a0a;padding:24px 12px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${COLORS.bg};padding:20px 10px;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#141414;border:1px solid #27272a;border-radius:14px;overflow:hidden;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:12px;overflow:hidden;">
           <tr>
-            <td style="padding:20px 24px;border-bottom:1px solid #27272a;">
-              <span style="display:inline-block;color:#22c55e;font-weight:800;font-size:15px;letter-spacing:0.04em;">DEBUGGERZZ</span>
-              <span style="color:#71717a;font-size:12px;margin-left:8px;">Smart Learn</span>
+            <td style="padding:18px 24px;background:${COLORS.headerBg};">
+              <span style="display:inline-block;color:${COLORS.greenBright};font-weight:800;font-size:15px;letter-spacing:0.05em;">DEBUGGERZZ</span>
+              <span style="color:#a3a3a3;font-size:12px;margin-left:8px;">Student Learning Report</span>
             </td>
           </tr>
           <tr>
             <td style="padding:24px;">
-              <h1 style="margin:0 0 12px 0;font-size:21px;line-height:1.3;color:#ffffff;">${escapeHtml(args.heading)}</h1>
+              <h1 style="margin:0 0 12px 0;font-size:21px;line-height:1.3;color:${COLORS.text};">${escapeHtml(args.heading)}</h1>
               ${args.bodyHtml}
               <div style="margin-top:24px;">
-                <a href="${escapeHtml(args.ctaUrl)}" style="display:inline-block;background:#22c55e;color:#052e16;font-weight:700;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:8px;">
+                <a href="${escapeHtml(args.ctaUrl)}" style="display:inline-block;background:${COLORS.green};color:#ffffff;font-weight:700;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:8px;">
                   ${escapeHtml(args.ctaLabel)} &rarr;
                 </a>
               </div>
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 24px;border-top:1px solid #27272a;color:#a1a1aa;font-size:12px;line-height:1.5;">
-              <p style="margin:0 0 8px 0;">You received this because you are enrolled in a Debuggerzz coding sheet.</p>
-              <a href="${escapeHtml(args.links.managePreferencesUrl)}" style="color:#22c55e;text-decoration:none;margin-right:14px;">Manage email preferences</a>
-              <a href="${escapeHtml(args.links.unsubscribeUrl)}" style="color:#a1a1aa;text-decoration:underline;">Unsubscribe</a>
+            <td style="padding:16px 24px;background:${COLORS.surface};border-top:1px solid ${COLORS.border};color:${COLORS.subtle};font-size:12px;line-height:1.5;">
+              <p style="margin:0 0 8px 0;">You received this automated learning email because you have an active Debuggerzz student account.</p>
+              <a href="${escapeHtml(args.links.managePreferencesUrl)}" style="color:${COLORS.green};font-weight:600;text-decoration:none;margin-right:14px;">Manage email preferences</a>
+              <a href="${escapeHtml(args.links.unsubscribeUrl)}" style="color:${COLORS.subtle};text-decoration:underline;">Unsubscribe</a>
             </td>
           </tr>
         </table>
@@ -129,130 +244,250 @@ function wrapEmailLayout(args: {
 </html>`;
 }
 
-function statCell(label: string, value: string | number, accent = '#22c55e'): string {
-  return `<td width="33%" style="padding:6px;">
-    <div style="background:#1c1c1c;border:1px solid #27272a;border-radius:10px;padding:12px;text-align:center;">
-      <div style="font-size:20px;font-weight:800;color:${accent};font-variant-numeric:tabular-nums;">${escapeHtml(value)}</div>
-      <div style="font-size:11px;color:#a1a1aa;margin-top:4px;text-transform:uppercase;letter-spacing:0.03em;">${escapeHtml(label)}</div>
+function statCell(label: string, value: string | number, accent = COLORS.green): string {
+  return `<td width="33%" style="padding:4px;">
+    <div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:11px 8px;text-align:center;">
+      <div style="font-size:19px;font-weight:800;color:${accent};font-variant-numeric:tabular-nums;">${escapeHtml(value)}</div>
+      <div style="font-size:10px;color:${COLORS.subtle};margin-top:3px;text-transform:uppercase;letter-spacing:0.04em;">${escapeHtml(label)}</div>
     </div>
   </td>`;
 }
 
+function progressBar(pct: number): string {
+  const clamped = Math.min(100, Math.max(0, Math.round(pct)));
+  return `<div style="width:100%;height:7px;background:${COLORS.barTrack};border-radius:999px;overflow:hidden;margin-top:6px;">
+    <div style="width:${clamped}%;height:100%;background:${COLORS.green};"></div>
+  </div>`;
+}
+
+function sectionHeader(title: string): string {
+  return `<div style="margin:20px 0 8px 0;font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.05em;color:${COLORS.green};border-bottom:1px solid ${COLORS.border};padding-bottom:5px;">${escapeHtml(title)}</div>`;
+}
+
 export function buildEnrollmentEmail(data: SheetEnrollmentEmailData): RenderedEmail {
-  const safeName = data.studentName || 'Coder';
-  const sheetUrl = `${data.siteUrl}/code-arena/sheets/${encodeURIComponent(data.sheetId)}`;
+  const safeName = data.studentName || 'Student';
+  const ref = encodeURIComponent(data.sheetSlug || data.sheetId);
+  const sheetUrl = `${data.siteUrl}/code-arena/sheets/${ref}`;
   const motivation =
-    'Every expert started with problem #1. Stay consistent, solve one step at a time, and watch your problem-solving skills compound.';
+    'Every consistent session compounds. Start with one problem today and keep your momentum steady.';
 
   const bodyHtml = `
-    <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#d4d4d8;">
-      Hi <strong style="color:#fff;">${escapeHtml(safeName)}</strong>, your enrollment is confirmed!
+    <p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">
+      Hi <strong style="color:${COLORS.text};">${escapeHtml(safeName)}</strong>, your coding sheet enrollment is confirmed!
     </p>
-    <div style="background:#1c1c1c;border:1px solid rgba(34,197,94,0.35);border-radius:10px;padding:16px;margin:16px 0;">
-      <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:#22c55e;font-weight:700;">Enrolled Coding Sheet</div>
-      <div style="font-size:17px;font-weight:700;color:#fff;margin-top:4px;">${escapeHtml(data.sheetTitle)}</div>
-      <div style="font-size:13px;color:#a1a1aa;margin-top:6px;">Total questions to master: <strong style="color:#fff;">${escapeHtml(data.totalQuestions)}</strong></div>
+    <div style="background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};border-radius:10px;padding:15px;margin:14px 0;">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:${COLORS.green};font-weight:700;">Coding Sheet Enrolled</div>
+      <div style="font-size:17px;font-weight:700;color:${COLORS.text};margin-top:4px;">${escapeHtml(data.sheetTitle)}</div>
+      <div style="font-size:13px;color:${COLORS.muted};margin-top:6px;">
+        Total questions: <strong style="color:${COLORS.text};">${escapeHtml(data.totalQuestions)}</strong>
+        ${data.enrolledDateLabel ? ` · Enrolled: <strong style="color:${COLORS.text};">${escapeHtml(data.enrolledDateLabel)}</strong>` : ''}
+      </div>
     </div>
-    <p style="margin:0;font-size:14px;line-height:1.6;color:#d4d4d8;">${escapeHtml(motivation)}</p>
+    <p style="margin:0;font-size:14px;line-height:1.6;color:${COLORS.muted};">${escapeHtml(motivation)}</p>
   `;
 
-  const subject = `Enrolled: ${data.sheetTitle} (${data.totalQuestions} questions)`;
-  const text = [
-    `Hi ${safeName},`,
-    '',
-    `Your enrollment in "${data.sheetTitle}" is confirmed!`,
-    `Total questions in this sheet: ${data.totalQuestions}`,
-    '',
-    motivation,
-    '',
-    `Start solving: ${sheetUrl}`,
-    '',
-    `Manage preferences: ${data.links.managePreferencesUrl}`,
-    `Unsubscribe: ${data.links.unsubscribeUrl}`,
-  ].join('\n');
-
   return {
-    subject,
+    subject: `Enrolled: ${data.sheetTitle} (${data.totalQuestions} questions)`,
     html: wrapEmailLayout({
       preheader: `Enrollment confirmed for ${data.sheetTitle} — ${data.totalQuestions} questions ready.`,
       heading: `You're enrolled in ${data.sheetTitle}`,
       bodyHtml,
-      ctaLabel: 'Start Solving Now',
+      ctaLabel: 'Start Sheet',
       ctaUrl: sheetUrl,
       links: data.links,
     }),
-    text,
+    text: [
+      `Hi ${safeName},`,
+      '',
+      `Your enrollment in "${data.sheetTitle}" is confirmed!`,
+      `Total questions: ${data.totalQuestions}`,
+      data.enrolledDateLabel ? `Enrolled on: ${data.enrolledDateLabel}` : '',
+      '',
+      motivation,
+      '',
+      `Start Sheet: ${sheetUrl}`,
+      `Manage preferences: ${data.links.managePreferencesUrl}`,
+      `Unsubscribe: ${data.links.unsubscribeUrl}`,
+    ].filter(Boolean).join('\n'),
   };
 }
 
-export function buildDailyProgressEmail(data: DailyProgressEmailData): RenderedEmail {
-  const safeName = data.studentName || 'Coder';
-  const sheetsUrl = `${data.siteUrl}/code-arena/sheets`;
+export function buildCourseEnrollmentEmail(data: CourseEnrollmentEmailData): RenderedEmail {
+  const safeName = data.studentName || 'Student';
+  const courseUrl = `${data.siteUrl}/courses/${encodeURIComponent(data.courseId)}`;
+
+  const bodyHtml = `
+    <p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">
+      Hi <strong style="color:${COLORS.text};">${escapeHtml(safeName)}</strong>, your course enrollment is confirmed!
+    </p>
+    <div style="background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};border-radius:10px;padding:15px;margin:14px 0;">
+      <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:${COLORS.green};font-weight:700;">Course Enrolled</div>
+      <div style="font-size:17px;font-weight:700;color:${COLORS.text};margin-top:4px;">${escapeHtml(data.courseTitle)}</div>
+      <div style="font-size:13px;color:${COLORS.muted};margin-top:6px;">
+        Lessons: <strong style="color:${COLORS.text};">${escapeHtml(data.totalLessons)}</strong>
+        · Enrolled: <strong style="color:${COLORS.text};">${escapeHtml(data.enrolledDateLabel)}</strong>
+      </div>
+    </div>
+    <p style="margin:0;font-size:14px;line-height:1.6;color:${COLORS.muted};">Jump into lesson 1 whenever you are ready and track your progress directly on Debuggerzz.</p>
+  `;
+
+  return {
+    subject: `Enrolled: ${data.courseTitle}`,
+    html: wrapEmailLayout({
+      preheader: `Enrollment confirmed for ${data.courseTitle}.`,
+      heading: `You're enrolled in ${data.courseTitle}`,
+      bodyHtml,
+      ctaLabel: 'Open Course',
+      ctaUrl: courseUrl,
+      links: data.links,
+    }),
+    text: [
+      `Hi ${safeName},`,
+      '',
+      `Your enrollment in "${data.courseTitle}" is confirmed!`,
+      `Lessons: ${data.totalLessons}`,
+      `Enrolled on: ${data.enrolledDateLabel}`,
+      '',
+      `Open Course: ${courseUrl}`,
+      `Manage preferences: ${data.links.managePreferencesUrl}`,
+      `Unsubscribe: ${data.links.unsubscribeUrl}`,
+    ].join('\n'),
+  };
+}
+
+export function buildDailyStudentReportEmail(data: DailyStudentReportEmailData): RenderedEmail {
+  const safeName = data.studentName || 'Student';
+  const dashboardUrl = `${data.siteUrl}/dashboard`;
   const hasSolved = data.solvedToday > 0;
+  const hasCourses = data.courses.length > 0;
+  const hasSheets = data.sheets.length > 0;
 
   const subject = hasSolved
-    ? `Daily Progress (${data.dateLabel}): ${data.solvedToday} solved today`
-    : `Keep your streak going — ${data.remainingQuestions} questions waiting`;
-
-  const heading = hasSolved
-    ? `Great work today, ${safeName}!`
-    : `Gentle reminder, ${safeName}`;
+    ? `Daily Learning Report (${data.dateLabel}): ${data.solvedToday} solved today`
+    : `Daily Learning Report (${data.dateLabel}): Your plan on Debuggerzz`;
 
   const motivation = hasSolved
-    ? "You're doing great! Keep your consistency going. Every problem you solve brings you closer to your goal."
-    : 'No pressure — even solving 1 small problem today keeps your momentum alive. Ready for a quick warm-up?';
+    ? `You solved ${data.solvedToday} coding sheet question${data.solvedToday === 1 ? '' : 's'} today — keep building that consistency one step at a time.`
+    : hasCourses || hasSheets
+      ? 'No sheet solves logged yet for this day. Even one focused lesson or problem keeps your learning rhythm alive.'
+      : 'Welcome to Debuggerzz! Enroll in a course or coding sheet to start tracking your daily progress here.';
 
-  const recentHtml =
-    hasSolved && data.recentCompleted.length > 0
-      ? `<div style="margin-top:18px;">
-           <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#22c55e;margin-bottom:8px;">Recently Completed</div>
-           <ul style="margin:0;padding-left:18px;color:#d4d4d8;font-size:13px;line-height:1.7;">
-             ${data.recentCompleted
-               .slice(0, 6)
-               .map(
-                 (item) =>
-                   `<li><strong style="color:#fff;">${escapeHtml(item.title)}</strong> <span style="color:#a1a1aa;">(${escapeHtml(item.sheetTitle)})</span></li>`
-               )
-               .join('')}
-           </ul>
-         </div>`
+  const coursesHtml = hasCourses
+    ? `${sectionHeader('My Courses')}
+       ${data.courses
+         .map(
+           (c) => `<div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-bottom:8px;">
+             <div style="font-size:14px;font-weight:700;color:${COLORS.text};">${escapeHtml(c.courseTitle)}</div>
+             <div style="font-size:12px;color:${COLORS.muted};margin-top:4px;">
+               <strong>${escapeHtml(c.progressPct)}%</strong> complete · ${escapeHtml(c.completedLessons)}/${escapeHtml(c.totalLessons)} lessons · ${escapeHtml(c.pendingLessons)} pending
+               ${c.latestActivityLabel ? `<br/>Latest activity: ${escapeHtml(c.latestActivityLabel)}` : ''}
+             </div>
+             ${progressBar(c.progressPct)}
+             <div style="margin-top:9px;">
+               <a href="${escapeHtml(c.courseUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;border:1px solid ${COLORS.greenBorder};background:${COLORS.greenSoft};padding:5px 10px;border-radius:6px;">Continue Learning &rarr;</a>
+             </div>
+           </div>`
+         )
+         .join('')}`
+    : '';
+
+  const sheetsHtml = hasSheets
+    ? `${sectionHeader('My Coding Sheets')}
+       ${data.sheets
+         .map(
+           (s) => `<div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-bottom:8px;">
+             <div style="font-size:14px;font-weight:700;color:${COLORS.text};">${escapeHtml(s.sheetTitle)}</div>
+             <div style="font-size:12px;color:${COLORS.muted};margin-top:4px;">
+               <strong>${escapeHtml(s.progressPct)}%</strong> complete · ${escapeHtml(s.solvedQuestions)}/${escapeHtml(s.totalQuestions)} solved · ${escapeHtml(s.remainingQuestions)} remaining
+             </div>
+             ${progressBar(s.progressPct)}
+             ${
+               s.recentSolved.length > 0
+                 ? `<div style="font-size:11px;color:${COLORS.subtle};margin-top:6px;">Recent: ${s.recentSolved.slice(0, 3).map((t) => escapeHtml(t)).join(', ')}</div>`
+                 : ''
+             }
+             <div style="margin-top:9px;">
+               <a href="${escapeHtml(s.sheetUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;border:1px solid ${COLORS.greenBorder};background:${COLORS.greenSoft};padding:5px 10px;border-radius:6px;">Continue Sheet &rarr;</a>
+             </div>
+           </div>`
+         )
+         .join('')}`
+    : '';
+
+  const contestsHtml =
+    data.contests.length > 0
+      ? `${sectionHeader('This Week Contests')}
+         ${data.contests
+           .map(
+             (ct) => `<div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-bottom:8px;">
+               <div style="font-size:13px;font-weight:700;color:${COLORS.text};">${escapeHtml(ct.title)} <span style="font-size:11px;font-weight:600;color:${COLORS.subtle};">· ${escapeHtml(ct.platform)}</span></div>
+               <div style="font-size:12px;color:${COLORS.muted};margin-top:4px;">
+                 Start: ${escapeHtml(ct.startTimeIstLabel)} · Status: ${escapeHtml(ct.registrationStatus)}
+                 ${ct.deadlineLabel ? ` · Deadline: ${escapeHtml(ct.deadlineLabel)}` : ''}
+               </div>
+               <div style="margin-top:8px;">
+                 <a href="${escapeHtml(ct.registerUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:#ffffff;text-decoration:none;background:${COLORS.headerBg};padding:5px 10px;border-radius:6px;margin-right:8px;">Register Now</a>
+                 <a href="${escapeHtml(`${data.siteUrl}/code-arena`)}" style="display:inline-block;font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;">Open Contest Page &rarr;</a>
+               </div>
+             </div>`
+           )
+           .join('')}`
       : '';
 
   const bodyHtml = `
-    <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#d4d4d8;">${escapeHtml(motivation)}</p>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px -6px;">
-      <tr>
-        ${statCell('Solved Today', data.solvedToday, hasSolved ? '#22c55e' : '#f59e0b')}
-        ${statCell('Total Solved', data.totalSolvedAcrossSheets, '#ffffff')}
-        ${statCell('Remaining', data.remainingQuestions, '#a1a1aa')}
-      </tr>
-    </table>
-    <div style="margin:14px 0 4px 0;font-size:12px;color:#a1a1aa;">Overall sheet progress: <strong style="color:#22c55e;">${escapeHtml(data.progressPct)}%</strong></div>
-    <div style="width:100%;height:8px;background:#27272a;border-radius:999px;overflow:hidden;">
-      <div style="width:${Math.min(100, Math.max(0, data.progressPct))}%;height:100%;background:#22c55e;"></div>
+    <p style="margin:0 0 8px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">
+      Good morning <strong style="color:${COLORS.text};">${escapeHtml(safeName)}</strong> (${escapeHtml(data.dateLabel)}). ${escapeHtml(data.activitySummary)}
+    </p>
+    ${
+      hasSheets
+        ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px -4px;">
+             <tr>
+               ${statCell('Solved Today', data.solvedToday, COLORS.green)}
+               ${statCell('Sheet Solved', data.totalSolvedAcrossSheets, COLORS.text)}
+               ${statCell('Remaining', data.remainingAcrossSheets, COLORS.muted)}
+             </tr>
+           </table>`
+        : ''
+    }
+    ${coursesHtml}
+    ${sheetsHtml}
+    ${contestsHtml}
+    <div style="margin-top:18px;background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};border-radius:8px;padding:12px;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${COLORS.green};margin-bottom:4px;">Daily Motivation</div>
+      <div style="font-size:13px;line-height:1.5;color:${COLORS.text};">${escapeHtml(motivation)}</div>
     </div>
-    ${recentHtml}
   `;
 
   const textLines = [
-    `Hi ${safeName} (${data.dateLabel}),`,
+    `Good morning ${safeName} (${data.dateLabel})`,
+    data.activitySummary,
     '',
-    motivation,
-    '',
-    `Solved today: ${data.solvedToday}`,
-    `Total solved across enrolled sheets: ${data.totalSolvedAcrossSheets}`,
-    `Remaining questions: ${data.remainingQuestions}`,
-    `Progress: ${data.progressPct}%`,
   ];
-  if (hasSolved && data.recentCompleted.length > 0) {
-    textLines.push('', 'Recently completed:');
-    data.recentCompleted.slice(0, 6).forEach((item) => {
-      textLines.push(`- ${item.title} (${item.sheetTitle})`);
+  if (hasCourses) {
+    textLines.push('MY COURSES:');
+    data.courses.forEach((c) => {
+      textLines.push(`- ${c.courseTitle}: ${c.completedLessons}/${c.totalLessons} (${c.progressPct}%, ${c.pendingLessons} pending) -> ${c.courseUrl}`);
     });
+    textLines.push('');
+  }
+  if (hasSheets) {
+    textLines.push('MY CODING SHEETS:');
+    data.sheets.forEach((s) => {
+      textLines.push(`- ${s.sheetTitle}: ${s.solvedQuestions}/${s.totalQuestions} (${s.progressPct}%, ${s.remainingQuestions} remaining) -> ${s.sheetUrl}`);
+    });
+    textLines.push('');
+  }
+  if (data.contests.length > 0) {
+    textLines.push('THIS WEEK CONTESTS:');
+    data.contests.forEach((ct) => {
+      textLines.push(`- ${ct.title} (${ct.platform}) · ${ct.startTimeIstLabel} · ${ct.registerUrl}`);
+    });
+    textLines.push('');
   }
   textLines.push(
+    motivation,
     '',
-    `Open Coding Sheets: ${sheetsUrl}`,
+    `Open Debuggerzz: ${dashboardUrl}`,
     `Manage preferences: ${data.links.managePreferencesUrl}`,
     `Unsubscribe: ${data.links.unsubscribeUrl}`
   );
@@ -260,152 +495,324 @@ export function buildDailyProgressEmail(data: DailyProgressEmailData): RenderedE
   return {
     subject,
     html: wrapEmailLayout({
-      preheader: hasSolved
-        ? `${data.solvedToday} solved today — ${data.progressPct}% overall progress.`
-        : `Take 15 minutes for one question today. ${data.remainingQuestions} remaining.`,
-      heading,
+      preheader: data.activitySummary,
+      heading: `Good morning, ${safeName}`,
       bodyHtml,
-      ctaLabel: hasSolved ? 'Continue Solving' : 'Solve One Question',
-      ctaUrl: sheetsUrl,
+      ctaLabel: 'Open Debuggerzz',
+      ctaUrl: dashboardUrl,
       links: data.links,
     }),
     text: textLines.join('\n'),
   };
 }
 
+/**
+ * Backwards-compatible wrapper used by existing callers/tests.
+ */
+export function buildDailyProgressEmail(data: DailyProgressEmailData): RenderedEmail {
+  const safeName = data.studentName || 'Student';
+  const sheetsUrl = `${data.siteUrl}/code-arena/sheets`;
+  const hasSolved = data.solvedToday > 0;
+  const motivation = hasSolved
+    ? "You're doing great! Keep your consistency going. Every problem you solve brings you closer to your goal."
+    : 'Gentle reminder — even solving 1 small problem today keeps your momentum alive.';
+
+  const recentHtml =
+    hasSolved && data.recentCompleted.length > 0
+      ? `${sectionHeader('Recently Completed')}
+         <ul style="margin:0;padding-left:18px;color:${COLORS.muted};font-size:13px;line-height:1.7;">
+           ${data.recentCompleted
+             .slice(0, 6)
+             .map(
+               (item) =>
+                 `<li><strong style="color:${COLORS.text};">${escapeHtml(item.title)}</strong> <span style="color:${COLORS.subtle};">(${escapeHtml(item.sheetTitle)})</span></li>`
+             )
+             .join('')}
+         </ul>`
+      : '';
+
+  const bodyHtml = `
+    <p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">${escapeHtml(motivation)}</p>
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px -4px;">
+      <tr>
+        ${statCell('Solved Today', data.solvedToday, COLORS.green)}
+        ${statCell('Total Solved', data.totalSolvedAcrossSheets, COLORS.text)}
+        ${statCell('Remaining', data.remainingQuestions, COLORS.muted)}
+      </tr>
+    </table>
+    <div style="margin-top:12px;font-size:12px;color:${COLORS.muted};">Overall sheet progress: <strong style="color:${COLORS.green};">${escapeHtml(data.progressPct)}%</strong></div>
+    ${progressBar(data.progressPct)}
+    ${recentHtml}
+  `;
+
+  return {
+    subject: hasSolved
+      ? `Daily Progress (${data.dateLabel}): ${data.solvedToday} solved today`
+      : `Keep your streak going — ${data.remainingQuestions} questions waiting`,
+    html: wrapEmailLayout({
+      preheader: hasSolved
+        ? `${data.solvedToday} solved today — ${data.progressPct}% overall progress.`
+        : `Gentle reminder: ${data.remainingQuestions} questions remaining.`,
+      heading: hasSolved ? `Great work today, ${safeName}!` : `Gentle reminder, ${safeName}`,
+      bodyHtml,
+      ctaLabel: hasSolved ? 'Continue Solving' : 'Open Debuggerzz',
+      ctaUrl: sheetsUrl,
+      links: data.links,
+    }),
+    text: [
+      `Hi ${safeName} (${data.dateLabel}),`,
+      '',
+      motivation,
+      `Solved today: ${data.solvedToday}`,
+      `Total solved across enrolled sheets: ${data.totalSolvedAcrossSheets}`,
+      `Remaining questions: ${data.remainingQuestions}`,
+      `Progress: ${data.progressPct}%`,
+      '',
+      `Open Coding Sheets: ${sheetsUrl}`,
+      `Manage preferences: ${data.links.managePreferencesUrl}`,
+      `Unsubscribe: ${data.links.unsubscribeUrl}`,
+    ].join('\n'),
+  };
+}
+
 export function buildWeeklySummaryEmail(data: WeeklySummaryEmailData): RenderedEmail {
-  const safeName = data.studentName || 'Coder';
-  const profileUrl = `${data.siteUrl}/code-arena/profile`;
+  const safeName = data.studentName || 'Student';
+  const leaderboardUrl = `${data.siteUrl}/leaderboard`;
+  const dashboardUrl = `${data.siteUrl}/dashboard`;
   const maxDayCount = Math.max(1, ...data.dailyActivity.map((d) => d.count));
 
   const activityBarsHtml = data.dailyActivity
     .map((day) => {
-      const pct = day.count > 0 ? Math.max(14, Math.round((day.count / maxDayCount) * 100)) : 4;
-      const color = day.count > 0 ? '#22c55e' : '#27272a';
+      const pct = day.count > 0 ? Math.max(16, Math.round((day.count / maxDayCount) * 100)) : 5;
+      const color = day.count > 0 ? COLORS.green : COLORS.barTrack;
       return `<td width="14.28%" style="vertical-align:bottom;text-align:center;padding:0 3px;">
-        <div style="font-size:10px;color:#d4d4d8;margin-bottom:4px;">${day.count}</div>
-        <div style="height:56px;display:flex;align-items:flex-end;justify-content:center;">
-          <div style="width:100%;height:${pct}%;background:${color};border-radius:4px 4px 0 0;"></div>
+        <div style="font-size:10px;color:${COLORS.text};margin-bottom:4px;font-weight:700;">${day.count}</div>
+        <div style="height:52px;vertical-align:bottom;">
+          <div style="width:100%;height:${pct}%;background:${color};border-radius:4px 4px 0 0;margin-top:${Math.round(((100 - pct) * 52) / 100)}px;"></div>
         </div>
-        <div style="font-size:10px;color:#a1a1aa;margin-top:4px;">${escapeHtml(day.label)}</div>
+        <div style="font-size:10px;color:${COLORS.subtle};margin-top:4px;">${escapeHtml(day.label)}</div>
       </td>`;
     })
     .join('');
 
+  const rankDeltaText =
+    data.currentRank != null && data.previousWeekRank != null
+      ? (() => {
+          const diff = data.previousWeekRank - data.currentRank;
+          if (diff > 0) return `Up ${diff} from #${data.previousWeekRank}`;
+          if (diff < 0) return `Down ${Math.abs(diff)} from #${data.previousWeekRank}`;
+          return `Same as last week (#${data.previousWeekRank})`;
+        })()
+      : 'Previous week rank not recorded yet';
+
+  const coursesHtml =
+    data.courseBreakdown && data.courseBreakdown.length > 0
+      ? `${sectionHeader('Course-wise Progress')}
+         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+           ${data.courseBreakdown
+             .map(
+               (c) => `<tr>
+                 <td style="padding:7px 4px;border-bottom:1px solid ${COLORS.border};font-size:12px;color:${COLORS.text};">${escapeHtml(c.courseTitle)}</td>
+                 <td style="padding:7px 4px;border-bottom:1px solid ${COLORS.border};font-size:12px;color:${COLORS.green};text-align:right;white-space:nowrap;">+${escapeHtml(c.completedThisWeek)} wk</td>
+                 <td style="padding:7px 4px;border-bottom:1px solid ${COLORS.border};font-size:12px;color:${COLORS.muted};text-align:right;white-space:nowrap;">${escapeHtml(c.completedLessons)}/${escapeHtml(c.totalLessons)} (${escapeHtml(c.progressPct)}%)</td>
+               </tr>`
+             )
+             .join('')}
+         </table>`
+      : '';
+
   const sheetRowsHtml = data.sheetBreakdown
     .map(
       (s) => `<tr>
-        <td style="padding:8px 6px;border-bottom:1px solid #27272a;font-size:13px;color:#ffffff;">${escapeHtml(s.sheetTitle)}</td>
-        <td style="padding:8px 6px;border-bottom:1px solid #27272a;font-size:12px;color:#22c55e;text-align:right;white-space:nowrap;">+${escapeHtml(s.solvedThisWeek)} wk</td>
-        <td style="padding:8px 6px;border-bottom:1px solid #27272a;font-size:12px;color:#d4d4d8;text-align:right;white-space:nowrap;">${escapeHtml(s.solved)}/${escapeHtml(s.total)} (${escapeHtml(s.progressPct)}%)</td>
+        <td style="padding:7px 4px;border-bottom:1px solid ${COLORS.border};font-size:12px;color:${COLORS.text};">${escapeHtml(s.sheetTitle)}</td>
+        <td style="padding:7px 4px;border-bottom:1px solid ${COLORS.border};font-size:12px;color:${COLORS.green};text-align:right;white-space:nowrap;">+${escapeHtml(s.solvedThisWeek)} wk</td>
+        <td style="padding:7px 4px;border-bottom:1px solid ${COLORS.border};font-size:12px;color:${COLORS.muted};text-align:right;white-space:nowrap;">${escapeHtml(s.solved)}/${escapeHtml(s.total)} (${escapeHtml(s.progressPct)}%)</td>
       </tr>`
     )
     .join('');
 
-  const externalHtml =
-    data.externalPlatforms.length > 0
-      ? `<div style="margin-top:20px;">
-           <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#f59e0b;margin-bottom:8px;">External Coding Platforms (Tracked Separately)</div>
-           <p style="margin:0 0 8px 0;font-size:11px;color:#a1a1aa;">Counts below are kept separate from Smart Learn sheet totals to avoid double-counting overlapping problems.</p>
-           <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
-             ${data.externalPlatforms
-               .map(
-                 (p) => `<tr>
-                   <td style="padding:6px;border-bottom:1px solid #27272a;font-size:12px;color:#fff;"><strong>${escapeHtml(p.platform)}</strong> <span style="color:#a1a1aa;">@${escapeHtml(p.handle)}</span></td>
-                   <td style="padding:6px;border-bottom:1px solid #27272a;font-size:12px;color:#d4d4d8;text-align:right;">
-                     ${p.totalSolved !== null ? `${escapeHtml(p.totalSolved)} solved` : 'N/A'}
-                     ${p.rating !== null ? ` · Rating ${escapeHtml(p.rating)}` : ''}
-                     ${p.contestsTotal !== null ? ` · ${escapeHtml(p.contestsTotal)} contests` : ''}
-                   </td>
-                 </tr>`
-               )
-               .join('')}
-           </table>
+  const badgesHtml =
+    data.badgesEarnedThisWeek && data.badgesEarnedThisWeek.length > 0
+      ? `${sectionHeader('Badges Earned This Week')}
+         <div style="display:block;">
+           ${data.badgesEarnedThisWeek
+             .map(
+               (b) => `<div style="background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};border-radius:8px;padding:10px 12px;margin-bottom:6px;">
+                 <div style="font-size:13px;font-weight:700;color:${COLORS.text};">${escapeHtml(b.name)}</div>
+                 ${b.description ? `<div style="font-size:12px;color:${COLORS.muted};margin-top:2px;">${escapeHtml(b.description)}</div>` : ''}
+               </div>`
+             )
+             .join('')}
          </div>`
       : '';
 
-  const achievementLine =
-    data.totalSolvedThisWeek >= 15
-      ? 'Strong week — you hit high consistency across your sheets!'
-      : data.totalSolvedThisWeek > 0
-        ? 'Solid progress this week. Aim for +2 more problems next week!'
-        : 'New week, fresh slate — pick one sheet and kick off Monday with a single win.';
+  const goalsHtml =
+    data.nextGoals && data.nextGoals.length > 0
+      ? `${sectionHeader('Suggested Next Goals')}
+         <ul style="margin:0;padding-left:18px;font-size:13px;line-height:1.65;color:${COLORS.muted};">
+           ${data.nextGoals.map((g) => `<li>${escapeHtml(g)}</li>`).join('')}
+         </ul>`
+      : '';
+
+  const externalHtml =
+    data.externalPlatforms.length > 0
+      ? `${sectionHeader('External Coding Platforms (Tracked Separately)')}
+         <p style="margin:0 0 8px 0;font-size:11px;color:${COLORS.subtle};">Counts below are kept separate from Smart Learn sheet totals to avoid double-counting overlapping problems.</p>
+         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">
+           ${data.externalPlatforms
+             .map(
+               (p) => `<tr>
+                 <td style="padding:6px 4px;border-bottom:1px solid ${COLORS.border};font-size:12px;color:${COLORS.text};"><strong>${escapeHtml(p.platform)}</strong> <span style="color:${COLORS.subtle};">@${escapeHtml(p.handle)}</span></td>
+                 <td style="padding:6px 4px;border-bottom:1px solid ${COLORS.border};font-size:12px;color:${COLORS.muted};text-align:right;">
+                   ${p.totalSolved !== null ? `${escapeHtml(p.totalSolved)} solved` : 'N/A'}
+                   ${p.rating !== null ? ` · Rating ${escapeHtml(p.rating)}` : ''}
+                   ${p.contestsTotal !== null ? ` · ${escapeHtml(p.contestsTotal)} contests` : ''}
+                 </td>
+               </tr>`
+             )
+             .join('')}
+         </table>`
+      : '';
 
   const bodyHtml = `
-    <p style="margin:0 0 12px 0;font-size:13px;color:#a1a1aa;">Week of ${escapeHtml(data.weekLabel)} · ${escapeHtml(data.totalEnrolledSheets)} enrolled sheet(s)</p>
-    <p style="margin:0 0 14px 0;font-size:14px;line-height:1.6;color:#d4d4d8;">${escapeHtml(achievementLine)}</p>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px -6px;">
+    <p style="margin:0 0 12px 0;font-size:13px;color:${COLORS.subtle};">Week of ${escapeHtml(data.weekLabel)} · ${escapeHtml(data.totalEnrolledSheets)} enrolled sheet(s)</p>
+    ${
+      data.bestAchievement
+        ? `<div style="background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};border-radius:8px;padding:11px 12px;margin-bottom:12px;font-size:13px;color:${COLORS.text};">
+             <strong style="color:${COLORS.green};">Best achievement:</strong> ${escapeHtml(data.bestAchievement)}
+           </div>`
+        : ''
+    }
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:8px -4px;">
       <tr>
-        ${statCell('Sheet Solved (Wk)', data.totalSolvedThisWeek, '#22c55e')}
-        ${statCell('Overall Complete', `${data.overallCompletionPct}%`, '#ffffff')}
-        ${statCell('Contests', data.contestsParticipated, '#f59e0b')}
+        ${statCell('Solved (Week)', data.totalSolvedThisWeek, COLORS.green)}
+        ${statCell('Attempted (Week)', data.totalAttemptedThisWeek ?? data.totalSolvedThisWeek, COLORS.text)}
+        ${statCell('XP (Week)', data.weeklyXpEarned != null ? `+${data.weeklyXpEarned}` : '0', COLORS.green)}
       </tr>
     </table>
-    <div style="margin-top:16px;background:#1c1c1c;border:1px solid #27272a;border-radius:10px;padding:12px;">
-      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#a1a1aa;margin-bottom:8px;">
-        Daily Sheet Activity ${data.bestDayLabel && data.bestDayCount > 0 ? `· Best: ${escapeHtml(data.bestDayLabel)} (${escapeHtml(data.bestDayCount)})` : ''}
+    <div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-top:10px;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${COLORS.subtle};margin-bottom:8px;">
+        Leaderboard Snapshot
+      </div>
+      <div style="font-size:13px;color:${COLORS.text};line-height:1.6;">
+        Rank: <strong>${data.currentRank != null ? `#${escapeHtml(data.currentRank)}` : 'Unranked'}</strong>
+        · Lifetime XP: <strong>${escapeHtml(data.lifetimeXp ?? 0)}</strong>
+        <br/><span style="font-size:12px;color:${COLORS.subtle};">${escapeHtml(rankDeltaText)}</span>
+        <br/><a href="${escapeHtml(leaderboardUrl)}" style="font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;">Open Leaderboard &rarr;</a>
+      </div>
+    </div>
+    <div style="margin-top:12px;background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;">
+      <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${COLORS.subtle};margin-bottom:8px;">
+        Daily Activity ${data.bestDayLabel && data.bestDayCount > 0 ? `· Best: ${escapeHtml(data.bestDayLabel)} (${escapeHtml(data.bestDayCount)})` : ''}
       </div>
       <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
         <tr>${activityBarsHtml}</tr>
       </table>
     </div>
-    ${
-      sheetRowsHtml
-        ? `<div style="margin-top:18px;">
-             <div style="font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:#22c55e;margin-bottom:6px;">Sheet-wise Progress (Smart Learn)</div>
-             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">${sheetRowsHtml}</table>
-           </div>`
-        : ''
-    }
+    ${coursesHtml}
+    ${sheetRowsHtml ? `${sectionHeader('Sheet-wise Progress')}<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-collapse:collapse;">${sheetRowsHtml}</table>` : ''}
+    ${badgesHtml}
+    ${goalsHtml}
     ${externalHtml}
   `;
 
-  const textLines = [
-    `Weekly Progress Summary (${data.weekLabel}) — Hi ${safeName},`,
-    '',
-    achievementLine,
-    '',
-    `Smart Learn sheet questions solved this week: ${data.totalSolvedThisWeek}`,
-    `Total enrolled sheets: ${data.totalEnrolledSheets}`,
-    `Overall completion: ${data.totalSolvedAcrossSheets}/${data.totalQuestionsAcrossSheets} (${data.overallCompletionPct}%)`,
-    data.bestDayLabel && data.bestDayCount > 0
-      ? `Best-performing day: ${data.bestDayLabel} (${data.bestDayCount} solved)`
-      : 'Best-performing day: No sheet solves logged this week',
-    `Contests participated: ${data.contestsParticipated}`,
-    '',
-    'Sheet-wise progress:',
-    ...data.sheetBreakdown.map(
-      (s) => `- ${s.sheetTitle}: +${s.solvedThisWeek} this week (${s.solved}/${s.total}, ${s.progressPct}%)`
-    ),
-  ];
+  return {
+    subject: `Weekly Learning Wrap-Up (${data.weekLabel}): ${data.totalSolvedThisWeek} solved`,
+    html: wrapEmailLayout({
+      preheader: `${data.totalSolvedThisWeek} solved · ${data.weeklyXpEarned != null ? `+${data.weeklyXpEarned} XP` : 'Weekly summary'} · ${data.overallCompletionPct}% sheet completion.`,
+      heading: `Weekly Learning Wrap-Up, ${safeName}`,
+      bodyHtml,
+      ctaLabel: 'Open Debuggerzz',
+      ctaUrl: dashboardUrl,
+      links: data.links,
+    }),
+    text: [
+      `Weekly Learning Wrap-Up (${data.weekLabel}) — Hi ${safeName},`,
+      '',
+      data.bestAchievement ? `Best achievement: ${data.bestAchievement}` : '',
+      `Questions solved this week: ${data.totalSolvedThisWeek}`,
+      `Problems attempted this week: ${data.totalAttemptedThisWeek ?? data.totalSolvedThisWeek}`,
+      `Weekly XP earned: ${data.weeklyXpEarned ?? 0}`,
+      `Lifetime XP: ${data.lifetimeXp ?? 0}`,
+      `Leaderboard rank: ${data.currentRank != null ? `#${data.currentRank}` : 'Unranked'} (${rankDeltaText})`,
+      `Overall sheet completion: ${data.totalSolvedAcrossSheets}/${data.totalQuestionsAcrossSheets} (${data.overallCompletionPct}%)`,
+      data.badgesEarnedThisWeek?.length
+        ? `Badges earned: ${data.badgesEarnedThisWeek.map((b) => b.name).join(', ')}`
+        : '',
+      '',
+      `Open Leaderboard: ${leaderboardUrl}`,
+      `Open Debuggerzz: ${dashboardUrl}`,
+      `Manage preferences: ${data.links.managePreferencesUrl}`,
+      `Unsubscribe: ${data.links.unsubscribeUrl}`,
+    ].filter(Boolean).join('\n'),
+  };
+}
 
-  if (data.externalPlatforms.length > 0) {
-    textLines.push('', 'External Platforms (kept separate to avoid double-counting):');
-    data.externalPlatforms.forEach((p) => {
-      textLines.push(
-        `- ${p.platform} (@${p.handle}): ${p.totalSolved ?? 'N/A'} solved, rating ${p.rating ?? 'N/A'}, contests ${p.contestsTotal ?? 'N/A'}`
-      );
-    });
-  }
+export function buildCodingBattleEmail(data: CodingBattleEmailData): RenderedEmail {
+  const safeName = data.studentName || 'Student';
+  const paragraphs = String(data.bodyText || '')
+    .split(/\n{2,}/)
+    .map((p) => p.trim())
+    .filter(Boolean);
 
-  textLines.push(
-    '',
-    `View coding profile: ${profileUrl}`,
-    `Manage preferences: ${data.links.managePreferencesUrl}`,
-    `Unsubscribe: ${data.links.unsubscribeUrl}`
+  const bodyParagraphsHtml = paragraphs.length
+    ? paragraphs
+        .map(
+          (p) =>
+            `<p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">${escapeHtml(p).replace(/\n/g, '<br/>')}</p>`
+        )
+        .join('')
+    : '';
+
+  const hasBattleMeta = Boolean(
+    data.battleTitle || data.battleStartIstLabel || data.durationMinutes || data.joinCode
   );
 
+  const battleCardHtml = hasBattleMeta
+    ? `<div style="background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};border-radius:10px;padding:15px;margin:14px 0;">
+        <div style="font-size:11px;text-transform:uppercase;letter-spacing:0.05em;color:${COLORS.green};font-weight:700;">Coding Battle Details</div>
+        ${data.battleTitle ? `<div style="font-size:16px;font-weight:700;color:${COLORS.text};margin-top:4px;">${escapeHtml(data.battleTitle)}</div>` : ''}
+        <div style="font-size:13px;color:${COLORS.muted};margin-top:6px;line-height:1.6;">
+          ${data.battleStartIstLabel ? `Start: <strong style="color:${COLORS.text};">${escapeHtml(data.battleStartIstLabel)}</strong><br/>` : ''}
+          ${data.durationMinutes ? `Duration: <strong style="color:${COLORS.text};">${escapeHtml(data.durationMinutes)} min</strong><br/>` : ''}
+          ${data.joinCode ? `Join Code: <span style="display:inline-block;background:${COLORS.headerBg};color:${COLORS.greenBright};font-family:monospace;font-weight:700;padding:2px 8px;border-radius:5px;letter-spacing:0.06em;">${escapeHtml(data.joinCode)}</span>` : ''}
+        </div>
+      </div>`
+    : '';
+
+  const bodyHtml = `
+    <p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">
+      Hi <strong style="color:${COLORS.text};">${escapeHtml(safeName)}</strong>,
+    </p>
+    ${battleCardHtml}
+    ${bodyParagraphsHtml}
+  `;
+
+  const textLines = [
+    `Hi ${safeName},`,
+    '',
+    data.battleTitle ? `Battle: ${data.battleTitle}` : '',
+    data.battleStartIstLabel ? `Start: ${data.battleStartIstLabel}` : '',
+    data.durationMinutes ? `Duration: ${data.durationMinutes} min` : '',
+    data.joinCode ? `Join Code: ${data.joinCode}` : '',
+    '',
+    ...paragraphs,
+    '',
+    `${data.ctaLabel}: ${data.ctaUrl}`,
+    `Manage preferences: ${data.links.managePreferencesUrl}`,
+    `Unsubscribe: ${data.links.unsubscribeUrl}`,
+  ].filter((line, idx, arr) => line !== '' || (idx > 0 && arr[idx - 1] !== ''));
+
   return {
-    subject: `Weekly Summary (${data.weekLabel}): ${data.totalSolvedThisWeek} solved across ${data.totalEnrolledSheets} sheets`,
+    subject: data.subject.trim() || 'Coding Battle Update — Debuggerzz',
     html: wrapEmailLayout({
-      preheader: `${data.totalSolvedThisWeek} sheet solves this week · ${data.overallCompletionPct}% overall.`,
-      heading: `Your Weekly Coding Summary`,
+      preheader: data.battleTitle ? `${data.battleTitle} — ${data.subject}` : data.subject,
+      heading: data.heading.trim() || data.subject.trim() || 'Coding Battle Announcement',
       bodyHtml,
-      ctaLabel: 'Open Coding Profile',
-      ctaUrl: profileUrl,
+      ctaLabel: data.ctaLabel.trim() || 'Open Code Arena',
+      ctaUrl: data.ctaUrl,
       links: data.links,
     }),
     text: textLines.join('\n'),
   };
 }
-

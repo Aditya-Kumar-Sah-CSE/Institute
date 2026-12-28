@@ -8,9 +8,18 @@ import Link from 'next/link';
 import { BookOpen, FileText, Users, ExternalLink, Table, Pin, PinOff, UserPlus, Code2 } from 'lucide-react';
 import ExpandableSettingsCard from './components/ExpandableSettingsCard';
 import EmailAnalyticsCard from './components/EmailAnalyticsCard';
+import BattleEmailManager from './components/BattleEmailManager';
+import { getOrCreateProfile } from '@/lib/profile';
+import { isAdminRole } from '@/lib/role-utils';
+import { isSuperAdmin } from '@/lib/super-admin';
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+  const profile = user ? await getOrCreateProfile(user) : null;
+  const isAdminOrDev = Boolean(
+    user && (isSuperAdmin({ email: user.email, role: profile?.role }) || isAdminRole(profile?.role))
+  );
 
   // Fetch Analytics
   const { count: studentCount } = await supabase.from('profiles').select('*', { count: 'exact', head: true }).eq('role', 'student');
@@ -74,14 +83,14 @@ export default async function AdminDashboardPage() {
         <h1 className="text-gradient">Admin Overview</h1>
       </div>
 
-      <div className="dashboard-stats-grid">
+      <div className="dashboard-stats-grid" style={{ gridAutoRows: 'auto', gap: 'var(--space-md)' }}>
         <Link href="/admin/students" style={{ textDecoration: 'none' }}>
-          <Card variant="glass" padding="lg" className="stat-card hover-lift" style={{ height: '100%' }}>
-            <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-primary) 10%, transparent)', color: 'var(--accent-primary)' }}>
-              <Users size={24} />
+          <Card variant="glass" padding="md" className="stat-card hover-lift" style={{ height: '100%', minHeight: 0, padding: '16px 18px' }}>
+            <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-primary) 12%, transparent)', color: 'var(--accent-primary)', width: '42px', height: '42px', borderRadius: '10px' }}>
+              <Users size={20} />
             </div>
             <div className="stat-card-content">
-              <div className="stat-card-value" style={{ color: 'var(--accent-primary)' }}>
+              <div className="stat-card-value" style={{ color: 'var(--accent-primary)', fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
                 {studentCount || 0}
               </div>
               <div className="text-secondary stat-card-label">Total Students</div>
@@ -90,12 +99,12 @@ export default async function AdminDashboardPage() {
         </Link>
         
         <Link href="/admin/courses" style={{ textDecoration: 'none' }}>
-          <Card variant="glass" padding="lg" className="stat-card hover-lift" style={{ height: '100%' }}>
-            <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-secondary) 10%, transparent)', color: 'var(--accent-secondary)' }}>
-              <BookOpen size={24} />
+          <Card variant="glass" padding="md" className="stat-card hover-lift" style={{ height: '100%', minHeight: 0, padding: '16px 18px' }}>
+            <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-secondary) 12%, transparent)', color: 'var(--accent-secondary)', width: '42px', height: '42px', borderRadius: '10px' }}>
+              <BookOpen size={20} />
             </div>
             <div className="stat-card-content">
-              <div className="stat-card-value" style={{ color: 'var(--accent-secondary)' }}>
+              <div className="stat-card-value" style={{ color: 'var(--accent-secondary)', fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
                 {courseCount || 0}
               </div>
               <div className="text-secondary stat-card-label">Total Courses</div>
@@ -104,12 +113,12 @@ export default async function AdminDashboardPage() {
         </Link>
 
         <Link href="/instructor/code-arena" style={{ textDecoration: 'none' }}>
-          <Card variant="glass" padding="lg" className="stat-card hover-lift" style={{ height: '100%' }}>
-            <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--neon-gold) 10%, transparent)', color: 'var(--neon-gold)' }}>
-              <Code2 size={24} />
+          <Card variant="glass" padding="md" className="stat-card hover-lift" style={{ height: '100%', minHeight: 0, padding: '16px 18px' }}>
+            <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--neon-gold) 12%, transparent)', color: 'var(--neon-gold)', width: '42px', height: '42px', borderRadius: '10px' }}>
+              <Code2 size={20} />
             </div>
             <div className="stat-card-content">
-              <div className="stat-card-value" style={{ color: 'var(--neon-gold)' }}>
+              <div className="stat-card-value" style={{ color: 'var(--neon-gold)', fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
                 {sheetCount || 0}
               </div>
               <div className="text-secondary stat-card-label">Coding Sheets</div>
@@ -118,12 +127,12 @@ export default async function AdminDashboardPage() {
         </Link>
 
         <Link href="/admin/instructor-requests" style={{ textDecoration: 'none' }}>
-          <Card variant="glass" padding="lg" className="stat-card hover-lift" style={{ height: '100%' }}>
-            <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-success) 10%, transparent)', color: 'var(--accent-success)' }}>
-              <UserPlus size={24} />
+          <Card variant="glass" padding="md" className="stat-card hover-lift" style={{ height: '100%', minHeight: 0, padding: '16px 18px' }}>
+            <div className="stat-card-icon" style={{ background: 'color-mix(in srgb, var(--accent-success) 12%, transparent)', color: 'var(--accent-success)', width: '42px', height: '42px', borderRadius: '10px' }}>
+              <UserPlus size={20} />
             </div>
             <div className="stat-card-content">
-              <div className="stat-card-value" style={{ color: 'var(--accent-success)' }}>
+              <div className="stat-card-value" style={{ color: 'var(--accent-success)', fontSize: '1.35rem', fontVariantNumeric: 'tabular-nums' }}>
                 {instructorRequestCount || 0}
               </div>
               <div className="text-secondary stat-card-label">Faculty Requests</div>
@@ -203,7 +212,12 @@ export default async function AdminDashboardPage() {
         </Card>
       </div>
 
-      <EmailAnalyticsCard />
+      {isAdminOrDev && (
+        <>
+          <EmailAnalyticsCard />
+          <BattleEmailManager />
+        </>
+      )}
     </div>
   );
 }

@@ -519,8 +519,14 @@ body.sidebar-is-collapsed:not(.agent-drawer-open):not(.mentor-drawer-open) .side
   }
 }
 
-/* Equal-height, information-dense dashboard feature cards. */
+/* Equal-height, information-dense dashboard feature cards (scoped away from compact admin KPI stat cards). */
 .dashboard-stats-grid {
+  align-items: stretch;
+  grid-auto-rows: auto;
+}
+
+.dashboard-main-container > .dashboard-stats-grid,
+.dashboard-stats-grid.dashboard-stats-grid--cards {
   align-items: stretch;
   grid-auto-rows: minmax(270px, 1fr);
 }
@@ -823,7 +829,7 @@ body.sidebar-is-collapsed:not(.agent-drawer-open):not(.mentor-drawer-open) .side
 
 @media (max-width: 768px) {
   .dashboard-stats-grid {
-    grid-auto-rows: minmax(260px, 1fr);
+    grid-auto-rows: auto;
   }
 
   .dashboard-main-container > .dashboard-stats-grid,

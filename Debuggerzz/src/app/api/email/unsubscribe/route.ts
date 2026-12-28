@@ -27,9 +27,12 @@ async function applyUnsubscribe(
       patch.daily_progress_enabled = true;
       patch.weekly_summary_enabled = true;
     }
-  } else if (scope === 'sheet_enrollment') {
+  } else if (scope === 'sheet_enrollment' || scope === 'course_enrollment') {
     patch.enrollment_confirmation_enabled = resubscribe;
     if (resubscribe) patch.unsubscribed_all = false;
+  } else if (scope === 'coding_battle') {
+    patch.unsubscribed_all = !resubscribe;
+    patch.unsubscribed_at = resubscribe ? null : nowIso;
   } else if (scope === 'daily_progress') {
     patch.daily_progress_enabled = resubscribe;
     if (resubscribe) patch.unsubscribed_all = false;
@@ -110,8 +113,10 @@ export async function POST(request: Request) {
       if (
         body?.scope === 'all' ||
         body?.scope === 'sheet_enrollment' ||
+        body?.scope === 'course_enrollment' ||
         body?.scope === 'daily_progress' ||
-        body?.scope === 'weekly_summary'
+        body?.scope === 'weekly_summary' ||
+        body?.scope === 'coding_battle'
       ) {
         scopeOverride = body.scope;
       }
@@ -137,7 +142,11 @@ export async function POST(request: Request) {
     );
   }
 
-  const effectiveScope = scopeOverride ?? payload.scope;
+  // Prevent a scoped token from re-enabling unrelated categories on resubscribe
+  const effectiveScope =
+    scopeOverride !== null && (!resubscribe || payload.scope === 'all' || scopeOverride === payload.scope)
+      ? scopeOverride
+      : payload.scope;
   try {
     await applyUnsubscribe(adminClient, payload.userId, effectiveScope, resubscribe);
     return NextResponse.json({

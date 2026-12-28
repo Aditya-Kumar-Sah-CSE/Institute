@@ -1,7 +1,9 @@
 'use server';
 
+import { after } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
+import { deliverClaimedJobById, enqueueCourseEnrollmentEmail } from '@/lib/email/service';
 
 const ALLOWED_ADMIN_ROLES = ['super_admin', 'superadmin', 'admin', 'instructor', 'developer', 'platform_owner'];
 
@@ -66,6 +68,26 @@ export async function adminApproveEnrollment(enrollmentId: string) {
         });
       } catch (notifErr) {
         console.warn('Non-critical notification insert warning:', notifErr);
+      }
+
+      try {
+        const enqueued = await enqueueCourseEnrollmentEmail({
+          adminClient: adminSupabase,
+          userId: enrollment.user_id,
+          courseId,
+        });
+        if (enqueued.logId) {
+          const jobId = enqueued.logId;
+          after(async () => {
+            try {
+              await deliverClaimedJobById({ adminClient: adminSupabase, logId: jobId });
+            } catch (err) {
+              console.error('[COURSE APPROVE EMAIL] Deferred delivery error:', err);
+            }
+          });
+        }
+      } catch (mailErr) {
+        console.warn('[COURSE APPROVE EMAIL] Non-critical enqueue warning:', mailErr);
       }
     }
   }

@@ -1,7 +1,7 @@
 export const DEFAULT_EMAIL_TIMEZONE = 'Asia/Kolkata';
 export const DEFAULT_DAILY_SEND_HOUR_IST = 8;
 export const DEFAULT_WEEKLY_SEND_DAY_IST = 0; // Sunday
-export const DEFAULT_WEEKLY_SEND_HOUR_IST = 9;
+export const DEFAULT_WEEKLY_SEND_HOUR_IST = 8; // Sunday 8:00 AM IST (replaces daily report)
 export const DEFAULT_DAILY_EMAIL_CAP = 240; // Leaves 60/day headroom for Supabase Auth SMTP sharing Brevo's 300/day free tier
 export const DEFAULT_PLATFORM_SYNC_TTL_MINUTES = 360; // 6 hours
 export const MAX_EMAIL_ATTEMPTS = 3;
@@ -11,7 +11,12 @@ export const DEFAULT_SMTP_PORT = 587;
 export const DEFAULT_EMAIL_FROM_ADDRESS = 'iamsmartlearner4@gmail.com';
 export const DEFAULT_EMAIL_FROM_NAME = 'Debuggerzz';
 
-export type EmailNotificationType = 'sheet_enrollment' | 'daily_progress' | 'weekly_summary';
+export type EmailNotificationType =
+  | 'sheet_enrollment'
+  | 'course_enrollment'
+  | 'daily_progress'
+  | 'weekly_summary'
+  | 'coding_battle';
 export type UnsubscribeScope = 'all' | EmailNotificationType;
 
 export interface EmailRuntimeConfig {
@@ -197,4 +202,53 @@ export function getRetryBackoffMs(attemptNumber: number): number {
 
 export function normalizeEmail(email: string | null | undefined): string {
   return String(email || '').trim().toLowerCase();
+}
+
+const VERIFIED_CONTEST_HOSTS = new Set([
+  'codeforces.com',
+  'www.codeforces.com',
+  'codechef.com',
+  'www.codechef.com',
+  'leetcode.com',
+  'www.leetcode.com',
+  'geeksforgeeks.org',
+  'www.geeksforgeeks.org',
+  'practice.geeksforgeeks.org',
+  'naukri.com',
+  'www.naukri.com',
+  'codingninjas.com',
+  'www.codingninjas.com',
+]);
+
+/**
+ * Validate external URLs before placing them in student emails.
+ * Accepts only HTTPS links (optionally restricted to verified contest hosts).
+ */
+export function isSafeExternalUrl(
+  rawUrl: string | null | undefined,
+  options?: { verifiedContestHostOnly?: boolean }
+): boolean {
+  if (!rawUrl || typeof rawUrl !== 'string') return false;
+  try {
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'https:') return false;
+    if (options?.verifiedContestHostOnly) {
+      return VERIFIED_CONTEST_HOSTS.has(parsed.hostname.toLowerCase());
+    }
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export function formatIstDateTime(ms: number, timeZone = DEFAULT_EMAIL_TIMEZONE): string {
+  return new Intl.DateTimeFormat('en-IN', {
+    timeZone,
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(new Date(ms)) + ' IST';
 }

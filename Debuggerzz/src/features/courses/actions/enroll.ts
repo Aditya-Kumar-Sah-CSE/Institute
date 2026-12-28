@@ -1,9 +1,11 @@
 'use server';
 
+import { after } from 'next/server';
 import { createClient, createAdminClient } from '@/lib/supabase/server';
 import { revalidatePath } from 'next/cache';
 import { awardXP } from '@/features/auth/actions/auth';
 import { XP_VALUES } from '@/lib/constants';
+import { deliverClaimedJobById, enqueueCourseEnrollmentEmail } from '@/lib/email/service';
 
 export async function enrollInCourse(courseId: string) {
   const supabase = await createClient();
@@ -78,6 +80,28 @@ export async function enrollInCourse(courseId: string) {
         link: `/courses/${courseId}`
       });
       await awardXP(user.id, XP_VALUES.COURSE_JOIN, 'Joined a Course', 'enrollment', courseId);
+
+      // Durable enrollment confirmation email for eligible students (non-blocking if migration 166 pending)
+      try {
+        const adminClient = await createAdminClient();
+        const enqueued = await enqueueCourseEnrollmentEmail({
+          adminClient,
+          userId: user.id,
+          courseId,
+        });
+        if (enqueued.logId) {
+          const jobId = enqueued.logId;
+          after(async () => {
+            try {
+              await deliverClaimedJobById({ adminClient, logId: jobId });
+            } catch (err) {
+              console.error('[COURSE ENROLL EMAIL] Deferred delivery error:', err);
+            }
+          });
+        }
+      } catch (err) {
+        console.warn('[COURSE ENROLL EMAIL] Non-critical enqueue warning:', err);
+      }
     }
   }
 

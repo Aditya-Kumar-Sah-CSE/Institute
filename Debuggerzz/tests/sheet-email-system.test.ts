@@ -43,6 +43,7 @@ const {
   DEFAULT_EMAIL_FROM_NAME,
   DEFAULT_SMTP_HOST,
   DEFAULT_SMTP_PORT,
+  DEFAULT_WEEKLY_SEND_HOUR_IST,
   buildDedupKey,
   getEmailRuntimeConfig,
   getIstDayBounds,
@@ -50,6 +51,7 @@ const {
   getLocalDateKey,
   getRetryBackoffMs,
   getWeeklyIstWindow,
+  isSafeExternalUrl,
 } = (await import(new URL('../src/lib/email/config.ts', import.meta.url).href)) as typeof ConfigMod;
 
 const {
@@ -62,7 +64,10 @@ const { classifySmtpError, sendTransactionalEmail } = (await import(
 )) as typeof TransportMod;
 
 const {
+  buildCodingBattleEmail,
+  buildCourseEnrollmentEmail,
   buildDailyProgressEmail,
+  buildDailyStudentReportEmail,
   buildEnrollmentEmail,
   buildWeeklySummaryEmail,
   escapeHtml,
@@ -70,8 +75,15 @@ const {
 
 const {
   defaultEmailPreferences,
+  isEligibleStudentProfile,
   isNotificationAllowedByPrefs,
+  processDailyProgressBatch,
 } = (await import(new URL('../src/lib/email/service.ts', import.meta.url).href)) as typeof ServiceMod;
+
+import type * as ProgressMod from '../src/lib/email/progress';
+const { getStudentDailyReportData, getStudentWeeklyDigestStats } = (await import(
+  new URL('../src/lib/email/progress.ts', import.meta.url).href
+)) as typeof ProgressMod;
 
 const TEST_SECRET = 'unit-test-hmac-secret-value-12345';
 const SAMPLE_USER = '11111111-2222-4333-8444-555555555555';
@@ -451,11 +463,432 @@ test('migration 165 enforces atomic FOR UPDATE SKIP LOCKED claiming, quota RPCs,
   assert.ok(sql.includes('DEFAULT 240'));
 });
 
-test('GitHub Actions email workflow prevents overlaps and minimizes private-repo minutes', () => {
+test('GitHub Actions email workflow prevents overlaps, replaces Sunday daily with weekly at 8 AM IST', () => {
   const wfPath = new URL('../../.github/workflows/sheet-email-notifications.yml', import.meta.url);
   const wf = fs.readFileSync(wfPath, 'utf8');
   assert.ok(wf.includes('group: sheet-email-notifications'));
   assert.ok(wf.includes('cancel-in-progress: false'));
   assert.ok(!wf.includes('*/30 * * * *'));
+  assert.ok(wf.includes("cron: '30 2 * * 1-6'"));
+  assert.ok(wf.includes("cron: '30 2 * * 0'"));
+  assert.ok(wf.includes('EVENT_SCHEDULE:-}" = "30 2 * * 1-6"'));
+  assert.ok(wf.includes('EVENT_SCHEDULE:-}" = "30 2 * * 0"'));
   assert.ok(wf.includes('0 4,8,12,16,20 * * *'));
+  assert.equal(DEFAULT_WEEKLY_SEND_HOUR_IST, 8);
+});
+
+// Minimal chainable mock Supabase client for isolated unit/integration tests
+function createMockAdminClient(tables: Record<string, any[]>, options?: { missingTables?: string[]; rpcImpl?: (name: string, args: any) => any }) {
+  const missingSet = new Set(options?.missingTables || []);
+
+  function makeBuilder(tableName: string) {
+    const state = {
+      filters: [] as Array<(row: any) => boolean>,
+      head: false,
+      countExact: false,
+      limitCount: null as number | null,
+      orderCol: null as string | null,
+      orderAsc: true,
+      singleMode: false,
+      maybeSingleMode: false,
+    };
+
+    const resolveRows = () => {
+      if (missingSet.has(tableName)) {
+        return { data: null, count: 0, error: { code: '42P01', message: `relation "public.${tableName}" does not exist` } };
+      }
+      let rows = (tables[tableName] || []).filter((r) => state.filters.every((fn) => fn(r)));
+      if (state.orderCol) {
+        const col = state.orderCol;
+        rows = [...rows].sort((a, b) => {
+          const av = String(a[col] ?? '');
+          const bv = String(b[col] ?? '');
+          return state.orderAsc ? av.localeCompare(bv) : bv.localeCompare(av);
+        });
+      }
+      const totalCount = rows.length;
+      if (state.limitCount !== null) rows = rows.slice(0, state.limitCount);
+      if (state.singleMode) {
+        return rows[0] ? { data: rows[0], count: 1, error: null } : { data: null, count: 0, error: { code: 'PGRST116', message: 'Not found' } };
+      }
+      if (state.maybeSingleMode) {
+        return { data: rows[0] || null, count: rows[0] ? 1 : 0, error: null };
+      }
+      if (state.head) {
+        return { data: null, count: totalCount, error: null };
+      }
+      return { data: rows, count: state.countExact ? totalCount : null, error: null };
+    };
+
+    const builder: any = {
+      select(_cols?: string, opts?: { count?: string; head?: boolean }) {
+        if (opts?.head) state.head = true;
+        if (opts?.count === 'exact') state.countExact = true;
+        return builder;
+      },
+      eq(col: string, val: any) {
+        state.filters.push((r) => r[col] === val);
+        return builder;
+      },
+      neq(col: string, val: any) {
+        state.filters.push((r) => r[col] !== val);
+        return builder;
+      },
+      in(col: string, vals: any[]) {
+        const set = new Set(vals);
+        state.filters.push((r) => set.has(r[col]));
+        return builder;
+      },
+      gt(col: string, val: any) {
+        state.filters.push((r) => (r[col] ?? 0) > val);
+        return builder;
+      },
+      gte(col: string, val: any) {
+        state.filters.push((r) => String(r[col] ?? '') >= String(val));
+        return builder;
+      },
+      lt(col: string, val: any) {
+        state.filters.push((r) => String(r[col] ?? '') < String(val));
+        return builder;
+      },
+      or(expr: string) {
+        if (expr === 'last_login_at.not.is.null,xp.gt.0') {
+          state.filters.push((r) => Boolean(r.last_login_at) || Number(r.xp || 0) > 0);
+        }
+        return builder;
+      },
+      order(col: string, opts?: { ascending?: boolean }) {
+        state.orderCol = col;
+        state.orderAsc = opts?.ascending !== false;
+        return builder;
+      },
+      limit(n: number) {
+        state.limitCount = n;
+        return builder;
+      },
+      single() {
+        state.singleMode = true;
+        return builder;
+      },
+      maybeSingle() {
+        state.maybeSingleMode = true;
+        return builder;
+      },
+      then(onFulfilled: any, onRejected: any) {
+        return Promise.resolve(resolveRows()).then(onFulfilled, onRejected);
+      },
+    };
+    return builder;
+  }
+
+  return {
+    from: (tableName: string) => makeBuilder(tableName),
+    rpc: async (name: string, args: any) => (options?.rpcImpl ? options.rpcImpl(name, args) : { data: null, error: null }),
+  };
+}
+
+test('student-only recipient filter strictly rejects admin, instructor, developer, super_admin, mentor, and suspended users', () => {
+  assert.equal(isEligibleStudentProfile({ email: 's@example.com', role: 'student', status: 'active' }), true);
+  assert.equal(isEligibleStudentProfile({ email: 's@example.com', role: 'student', status: null }), true);
+  assert.equal(isEligibleStudentProfile({ email: 'a@example.com', role: 'admin', status: 'active' }), false);
+  assert.equal(isEligibleStudentProfile({ email: 'i@example.com', role: 'instructor', status: 'active' }), false);
+  assert.equal(isEligibleStudentProfile({ email: 'd@example.com', role: 'developer', status: 'active' }), false);
+  assert.equal(isEligibleStudentProfile({ email: 'sa@example.com', role: 'super_admin', status: 'active' }), false);
+  assert.equal(isEligibleStudentProfile({ email: 'm@example.com', role: 'mentor', status: 'active' }), false);
+  assert.equal(isEligibleStudentProfile({ email: 's@example.com', role: 'student', status: 'suspended' }), false);
+  assert.equal(isEligibleStudentProfile({ email: '', role: 'student', status: 'active' }), false);
+  assert.equal(isEligibleStudentProfile(null), false);
+});
+
+test('course_enrollment preference gating and dedup key work independently from sheet_enrollment', () => {
+  const prefs = defaultEmailPreferences(SAMPLE_USER);
+  assert.equal(isNotificationAllowedByPrefs(prefs, 'course_enrollment'), true);
+  assert.equal(
+    isNotificationAllowedByPrefs({ ...prefs, enrollment_confirmation_enabled: false }, 'course_enrollment'),
+    false
+  );
+  assert.equal(
+    isNotificationAllowedByPrefs({ ...prefs, unsubscribed_all: true }, 'course_enrollment'),
+    false
+  );
+  assert.notEqual(
+    buildDedupKey('course_enrollment', SAMPLE_USER, 'course-1'),
+    buildDedupKey('sheet_enrollment', SAMPLE_USER, 'course-1')
+  );
+});
+
+test('isSafeExternalUrl accepts verified HTTPS contest hosts and rejects unsafe schemes or unknown domains', () => {
+  assert.equal(isSafeExternalUrl('https://codeforces.com/contest/2000', { verifiedContestHostOnly: true }), true);
+  assert.equal(isSafeExternalUrl('https://www.codechef.com/START200', { verifiedContestHostOnly: true }), true);
+  assert.equal(isSafeExternalUrl('https://leetcode.com/contest/weekly-contest-450', { verifiedContestHostOnly: true }), true);
+  assert.equal(isSafeExternalUrl('https://practice.geeksforgeeks.org/contest/gfg-weekly', { verifiedContestHostOnly: true }), true);
+  assert.equal(isSafeExternalUrl('https://www.naukri.com/code360/contests/weekly', { verifiedContestHostOnly: true }), true);
+
+  assert.equal(isSafeExternalUrl('http://codeforces.com/contest/2000', { verifiedContestHostOnly: true }), false);
+  assert.equal(isSafeExternalUrl('javascript:alert(1)', { verifiedContestHostOnly: true }), false);
+  assert.equal(isSafeExternalUrl('https://evil.example.com/contest/1', { verifiedContestHostOnly: true }), false);
+  assert.equal(isSafeExternalUrl('not-a-url', { verifiedContestHostOnly: true }), false);
+  assert.equal(isSafeExternalUrl(null, { verifiedContestHostOnly: true }), false);
+});
+
+test('processDailyProgressBatch blocks daily reports on Sunday so weekly wrap-up replaces it', async () => {
+  const sundayMorningIst = new Date('2026-12-27T02:30:00Z'); // Sun 8:00 AM IST
+  const mockAdmin = createMockAdminClient({
+    email_schedule_config: [
+      { id: 1, timezone: 'Asia/Kolkata', daily_send_hour_ist: 8, weekly_send_day_ist: 0, weekly_send_hour_ist: 8, daily_email_cap: 240, is_enabled: true },
+    ],
+    coding_sheet_enrollments: [{ user_id: SAMPLE_USER }],
+    enrollments: [],
+  });
+
+  const summary = await processDailyProgressBatch({ adminClient: mockAdmin, now: sundayMorningIst });
+  assert.equal(summary.reason, 'sunday_replaced_by_weekly_report');
+  assert.equal(summary.sent, 0);
+});
+
+test('multiple students receive isolated personalized daily & weekly reports with no overlap double-counting or fake rank delta', async () => {
+  const s1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const s2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const tables = {
+    profiles: [
+      { id: s1, name: 'Aarav', email: 'aarav@example.com', role: 'student', status: 'active', is_verified: true, last_login_at: '2026-12-20T00:00:00Z', xp: 450 },
+      { id: s2, name: 'Diya', email: 'diya@example.com', role: 'student', status: 'active', is_verified: true, last_login_at: '2026-12-20T00:00:00Z', xp: 900 },
+      { id: 'admin-1', name: 'Admin', email: 'admin@example.com', role: 'admin', status: 'active', is_verified: true, last_login_at: '2026-12-20T00:00:00Z', xp: 5000 },
+    ],
+    enrollments: [
+      { user_id: s1, course_id: 'c1', status: 'approved', courses: { id: 'c1', title: 'FastAPI Mastery', lesson_count: 4, is_deleted: false } },
+    ],
+    lessons: [
+      { id: 'l1', course_id: 'c1' },
+      { id: 'l2', course_id: 'c1' },
+      { id: 'l3', course_id: 'c1' },
+      { id: 'l4', course_id: 'c1' },
+    ],
+    lesson_progress: [
+      { user_id: s1, lesson_id: 'l1', completed: true, completed_at: '2026-12-24T10:00:00Z' },
+      { user_id: s1, lesson_id: 'l2', completed: true, completed_at: '2026-12-25T10:00:00Z' },
+    ],
+    coding_sheet_enrollments: [
+      { user_id: s1, sheet_id: 'sh1', coding_sheets: { id: 'sh1', title: 'DSA Freshers', slug: 'dsa-freshers', sheet_type: 'DSA' } },
+      { user_id: s1, sheet_id: 'sh2', coding_sheets: { id: 'sh2', title: 'Beginner Coder', slug: 'beginner-coder', sheet_type: 'DSA' } },
+    ],
+    coding_sheet_problems: [
+      { sheet_id: 'sh1', problem_id: 'p1', coding_problems: { id: 'p1', title: 'Two Sum' } },
+      { sheet_id: 'sh1', problem_id: 'p2', coding_problems: { id: 'p2', title: 'Valid Parentheses' } },
+      { sheet_id: 'sh2', problem_id: 'p1', coding_problems: { id: 'p1', title: 'Two Sum' } }, // Overlapping problem!
+    ],
+    coding_submissions: [
+      { student_id: s1, problem_id: 'p1', status: 'ACCEPTED', created_at: '2026-12-26T06:00:00Z' },
+      { student_id: s1, problem_id: 'p1', status: 'ACCEPTED', created_at: '2026-12-26T07:00:00Z' }, // Duplicate accepted!
+      { student_id: s1, problem_id: 'p2', status: 'WRONG_ANSWER', created_at: '2026-12-26T08:00:00Z' },
+    ],
+    user_badges: [
+      { user_id: s1, earned_at: '2026-12-25T12:00:00Z', badges: { name: 'XP Rookie', description: 'Earned 20 XP' } },
+    ],
+    xp_log: [
+      { user_id: s1, xp_amount: 50, created_at: '2026-12-25T12:00:00Z' },
+      { user_id: s1, xp_amount: 20, created_at: '2026-12-26T06:00:00Z' },
+      { user_id: s1, xp_amount: 300, created_at: '2026-11-01T06:00:00Z' }, // Older than this week!
+    ],
+    student_external_accounts: [],
+  };
+
+  const mockAdmin = createMockAdminClient(tables, {
+    missingTables: ['contest_registrations', 'weekly_leaderboard_snapshots'],
+  });
+
+  const contests = [
+    {
+      title: 'Codeforces Round 999',
+      platform: 'CODEFORCES',
+      startTimeIstLabel: 'Sat, 2 Jan, 8:05 pm IST',
+      registerUrl: 'https://codeforces.com/contest/999',
+      registrationStatus: 'Not tracked',
+      deadlineLabel: null,
+    },
+  ];
+
+  const [report1, report2] = await Promise.all([
+    getStudentDailyReportData({
+      adminClient: mockAdmin,
+      userId: s1,
+      studentName: 'Aarav',
+      dateKey: '2026-12-26',
+      dateLabel: 'Dec 26',
+      siteUrl: 'https://example.com',
+      weeklyContests: contests,
+      links: LINKS,
+    }),
+    getStudentDailyReportData({
+      adminClient: mockAdmin,
+      userId: s2,
+      studentName: 'Diya',
+      dateKey: '2026-12-26',
+      dateLabel: 'Dec 26',
+      siteUrl: 'https://example.com',
+      weeklyContests: contests,
+      links: LINKS,
+    }),
+  ]);
+
+  // Student 1: 1 unique solved (p1 NOT double-counted across sh1 & sh2 or duplicate submissions), 2 unique questions
+  assert.equal(report1.solvedToday, 1);
+  assert.equal(report1.totalSolvedAcrossSheets, 1);
+  assert.equal(report1.remainingAcrossSheets, 1);
+  assert.equal(report1.overallSheetProgressPct, 50);
+  assert.equal(report1.courses.length, 1);
+  assert.equal(report1.courses[0].completedLessons, 2);
+  assert.equal(report1.courses[0].pendingLessons, 2);
+  assert.equal(report1.courses[0].progressPct, 50);
+  assert.equal(report1.sheets[0].sheetUrl, 'https://example.com/code-arena/sheets/dsa-freshers');
+
+  // Student 2: clean empty data with zero cross-leakage from Student 1
+  assert.equal(report2.courses.length, 0);
+  assert.equal(report2.sheets.length, 0);
+  assert.equal(report2.solvedToday, 0);
+  assert.equal(report2.totalSolvedAcrossSheets, 0);
+
+  // Weekly report for Student 1
+  const weekly = await getStudentWeeklyDigestStats(mockAdmin, s1, new Date('2026-12-27T02:30:00Z'));
+  assert.equal(weekly.totalSolvedThisWeek, 1); // p1 counted ONCE despite 2 overlapping sheets & 2 ACCEPTED rows
+  assert.equal(weekly.totalAttemptedThisWeek, 2); // p1 + p2 distinct attempted
+  assert.equal(weekly.weeklyXpEarned, 70); // Only this week's xp_log (50 + 20)
+  assert.equal(weekly.lifetimeXp, 450); // profiles.xp (distinct from weekly!)
+  assert.equal(weekly.currentRank, 2); // Diya (900) > Aarav (450); Admin (5000) excluded!
+  assert.equal(weekly.previousWeekRank, null); // Missing snapshot table handled honestly
+  assert.equal(weekly.contestsParticipated, 0); // Missing contest_registrations handled honestly
+  assert.deepEqual(weekly.badgesEarnedThisWeek, [{ name: 'XP Rookie', description: 'Earned 20 XP' }]);
+  assert.equal(weekly.coursesProgressedCount, 1);
+  assert.equal(weekly.coursesCompletedCount, 0);
+});
+
+test('all email templates obey strict white/black/green/gray palette with zero blue or purple hex codes', () => {
+  const renderedList = [
+    buildEnrollmentEmail({
+      studentName: 'Adi',
+      sheetTitle: 'DSA Sheet',
+      sheetId: 'id-1',
+      sheetSlug: 'dsa-sheet',
+      totalQuestions: 100,
+      enrolledDateLabel: 'Dec 28, 2026',
+      siteUrl: 'https://example.com',
+      links: LINKS,
+    }),
+    buildCourseEnrollmentEmail({
+      studentName: 'Adi',
+      courseTitle: 'FastAPI Mastery',
+      courseId: 'course-1',
+      totalLessons: 12,
+      enrolledDateLabel: 'Dec 28, 2026',
+      siteUrl: 'https://example.com',
+      links: LINKS,
+    }),
+    buildCodingBattleEmail({
+      studentName: 'Adi <script>alert(1)</script>',
+      subject: 'Weekend SDE Battle',
+      heading: 'Get Ready for Battle',
+      bodyText: 'Round starts sharply at 8 PM IST.\n\nUse the join code above.',
+      battleTitle: 'Weekend SDE Battle #4',
+      battleStartIstLabel: 'Sat, 2 Jan, 8:00 pm IST',
+      durationMinutes: 90,
+      joinCode: 'BCE-X9K2P',
+      ctaLabel: 'Open Code Arena',
+      ctaUrl: 'https://example.com/code-arena',
+      links: LINKS,
+    }),
+    buildDailyStudentReportEmail({
+      studentName: 'Adi',
+      dateLabel: 'Dec 28',
+      activitySummary: 'You are tracking 1 active course.',
+      courses: [
+        {
+          courseTitle: 'FastAPI Mastery',
+          courseUrl: 'https://example.com/courses/course-1',
+          completedLessons: 3,
+          totalLessons: 10,
+          pendingLessons: 7,
+          progressPct: 30,
+          latestActivityLabel: 'Dec 27, 8:00 pm IST',
+        },
+      ],
+      sheets: [
+        {
+          sheetTitle: 'DSA Sheet',
+          sheetUrl: 'https://example.com/code-arena/sheets/dsa-sheet',
+          totalQuestions: 100,
+          solvedQuestions: 25,
+          remainingQuestions: 75,
+          progressPct: 25,
+          recentSolved: ['Two Sum'],
+        },
+      ],
+      contests: [
+        {
+          title: 'Weekly Contest',
+          platform: 'LEETCODE',
+          startTimeIstLabel: 'Sun, 3 Jan, 8:00 am IST',
+          registerUrl: 'https://leetcode.com/contest/weekly-contest',
+          registrationStatus: 'Not tracked',
+          deadlineLabel: null,
+        },
+      ],
+      solvedToday: 1,
+      totalSolvedAcrossSheets: 25,
+      remainingAcrossSheets: 75,
+      overallSheetProgressPct: 25,
+      recentCompleted: [{ title: 'Two Sum', sheetTitle: 'DSA Sheet' }],
+      siteUrl: 'https://example.com',
+      links: LINKS,
+    }),
+    buildDailyProgressEmail({
+      studentName: 'Adi',
+      dateLabel: 'Dec 28',
+      solvedToday: 0,
+      totalSolvedAcrossSheets: 5,
+      remainingQuestions: 95,
+      progressPct: 5,
+      recentCompleted: [],
+      siteUrl: 'https://example.com',
+      links: LINKS,
+    }),
+    buildWeeklySummaryEmail({
+      studentName: 'Adi',
+      weekLabel: 'Dec 21 – Dec 27',
+      totalSolvedThisWeek: 4,
+      totalAttemptedThisWeek: 6,
+      totalEnrolledSheets: 1,
+      totalSolvedAcrossSheets: 25,
+      totalQuestionsAcrossSheets: 100,
+      overallCompletionPct: 25,
+      dailyActivity: [{ label: 'Mon', count: 2 }, { label: 'Tue', count: 2 }],
+      bestDayLabel: 'Mon',
+      bestDayCount: 2,
+      sheetBreakdown: [{ sheetTitle: 'DSA Sheet', solved: 25, total: 100, progressPct: 25, solvedThisWeek: 4 }],
+      courseBreakdown: [{ courseTitle: 'FastAPI Mastery', completedLessons: 3, totalLessons: 10, progressPct: 30, completedThisWeek: 2, isCompleted: false }],
+      badgesEarnedThisWeek: [{ name: 'XP Rookie', description: 'Earned 20 XP' }],
+      weeklyXpEarned: 70,
+      lifetimeXp: 450,
+      currentRank: 2,
+      previousWeekRank: null,
+      bestAchievement: 'Earned the "XP Rookie" badge!',
+      nextGoals: ['Complete 2 lessons in FastAPI Mastery (7 remaining).'],
+      externalPlatforms: [],
+      contestsParticipated: 0,
+      siteUrl: 'https://example.com',
+      links: LINKS,
+    }),
+  ];
+
+  for (const email of renderedList) {
+    assert.ok(!email.html.includes('<script>alert(1)</script>'));
+    const hexMatches = email.html.match(/#[0-9a-fA-F]{6}/g) || [];
+    for (const hex of hexMatches) {
+      const r = parseInt(hex.slice(1, 3), 16);
+      const g = parseInt(hex.slice(3, 5), 16);
+      const b = parseInt(hex.slice(5, 7), 16);
+      // Reject any blue/purple dominant color (b exceeds g by >15, or blue/purple where b >= g and b exceeds r by >15)
+      const isBlueOrPurple = b - g > 15 || (b >= g && b - r > 15);
+      assert.equal(isBlueOrPurple, false, `Unexpected blue/purple hex code ${hex} in email template`);
+    }
+  }
 });

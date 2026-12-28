@@ -1,12 +1,25 @@
-import { getLocalDateKey, getIstDayBounds, getWeeklyIstWindow } from './config';
+import {
+  formatIstDateTime,
+  getIstDayBounds,
+  getLocalDateKey,
+  getWeeklyIstWindow,
+  isSafeExternalUrl,
+} from './config';
 import type {
+  DailyCourseProgressItem,
+  DailySheetProgressItem,
+  DailyStudentReportEmailData,
+  EmailFooterLinks,
   ExternalPlatformWeeklySummary,
+  WeeklyBadgeItem,
+  WeeklyCourseProgressItem,
   WeeklySheetProgressItem,
 } from './templates';
 
 interface SheetRow {
   id: string;
   title: string;
+  slug: string | null;
   sheet_type: string | null;
 }
 
@@ -21,8 +34,10 @@ export interface StudentDailyDigestStats {
 }
 
 export interface StudentWeeklyDigestStats {
+  weekStartDateKey: string;
   weekLabel: string;
   totalSolvedThisWeek: number;
+  totalAttemptedThisWeek: number;
   totalEnrolledSheets: number;
   totalSolvedAcrossSheets: number;
   totalQuestionsAcrossSheets: number;
@@ -31,8 +46,34 @@ export interface StudentWeeklyDigestStats {
   bestDayLabel: string | null;
   bestDayCount: number;
   sheetBreakdown: WeeklySheetProgressItem[];
+  courseBreakdown: WeeklyCourseProgressItem[];
+  coursesProgressedCount: number;
+  coursesCompletedCount: number;
+  sheetsProgressedCount: number;
+  sheetsCompletedCount: number;
+  badgesEarnedThisWeek: WeeklyBadgeItem[];
+  weeklyXpEarned: number;
+  lifetimeXp: number;
+  currentRank: number | null;
+  previousWeekRank: number | null;
+  bestAchievement: string | null;
+  nextGoals: string[];
   externalPlatforms: ExternalPlatformWeeklySummary[];
   contestsParticipated: number;
+}
+
+export interface WeeklyContestCardItem {
+  title: string;
+  platform: string;
+  startTimeIstLabel: string;
+  registerUrl: string;
+  registrationStatus: string;
+  deadlineLabel?: string | null;
+}
+
+function isMissingRelationError(error: unknown): boolean {
+  const code = (error as { code?: string } | null)?.code;
+  return code === '42P01';
 }
 
 /**
@@ -81,9 +122,25 @@ export async function countSheetTotalQuestions(
   return Number(count || 0);
 }
 
+/**
+ * Count total lessons for a course using real lesson rows (falling back to courses.lesson_count).
+ */
+export async function countCourseTotalLessons(
+  adminClient: any,
+  courseId: string,
+  fallbackLessonCount?: number | null
+): Promise<number> {
+  const { count } = await adminClient
+    .from('lessons')
+    .select('*', { count: 'exact', head: true })
+    .eq('course_id', courseId);
+  return Math.max(Number(count || 0), Number(fallbackLessonCount || 0));
+}
+
 interface EnrolledSheetMeta {
   sheetId: string;
   sheetTitle: string;
+  sheetSlug: string | null;
   sheetType: string;
   totalQuestions: number;
   dsaProblemIds: string[];
@@ -96,7 +153,7 @@ async function loadEnrolledSheetMetadata(
 ): Promise<EnrolledSheetMeta[]> {
   const { data: enrollments } = await adminClient
     .from('coding_sheet_enrollments')
-    .select('sheet_id, coding_sheets(id, title, sheet_type)')
+    .select('sheet_id, coding_sheets(id, title, slug, sheet_type)')
     .eq('user_id', userId);
 
   const sheets: SheetRow[] = [];
@@ -106,6 +163,7 @@ async function loadEnrolledSheetMetadata(
       sheets.push({
         id: sheetObj.id,
         title: sheetObj.title || 'Coding Sheet',
+        slug: sheetObj.slug || null,
         sheet_type: sheetObj.sheet_type || 'DSA',
       });
     }
@@ -136,6 +194,7 @@ async function loadEnrolledSheetMetadata(
         return {
           sheetId: sheet.id,
           sheetTitle: sheet.title,
+          sheetSlug: sheet.slug,
           sheetType,
           totalQuestions: dsaProblemIds.length,
           dsaProblemIds,
@@ -147,6 +206,7 @@ async function loadEnrolledSheetMetadata(
       return {
         sheetId: sheet.id,
         sheetTitle: sheet.title,
+        sheetSlug: sheet.slug,
         sheetType,
         totalQuestions,
         dsaProblemIds: [],
@@ -156,6 +216,121 @@ async function loadEnrolledSheetMetadata(
   );
 
   return metaList;
+}
+
+interface CourseProgressComputed {
+  courseId: string;
+  courseTitle: string;
+  totalLessons: number;
+  completedLessons: number;
+  pendingLessons: number;
+  progressPct: number;
+  latestActivityMs: number | null;
+  completedInWindow: number;
+  isCompleted: boolean;
+}
+
+async function loadStudentCourseProgress(
+  adminClient: any,
+  userId: string,
+  windowStartMs?: number,
+  windowEndMs?: number
+): Promise<CourseProgressComputed[]> {
+  const { data: enrollments } = await adminClient
+    .from('enrollments')
+    .select('course_id, enrolled_at, courses(id, title, lesson_count, is_deleted)')
+    .eq('user_id', userId)
+    .eq('status', 'approved');
+
+  const activeCourses: Array<{ id: string; title: string; lessonCount: number }> = [];
+  const seen = new Set<string>();
+  for (const row of enrollments || []) {
+    const courseObj = Array.isArray(row.courses) ? row.courses[0] : row.courses;
+    if (!courseObj?.id || courseObj.is_deleted === true || seen.has(courseObj.id)) continue;
+    seen.add(courseObj.id);
+    activeCourses.push({
+      id: String(courseObj.id),
+      title: String(courseObj.title || 'Course'),
+      lessonCount: Number(courseObj.lesson_count || 0),
+    });
+  }
+
+  if (activeCourses.length === 0) return [];
+
+  const courseIds = activeCourses.map((c) => c.id);
+  const { data: lessonRows } = await adminClient
+    .from('lessons')
+    .select('id, course_id')
+    .in('course_id', courseIds);
+
+  const lessonsByCourse = new Map<string, string[]>();
+  const allLessonIds: string[] = [];
+  for (const cid of courseIds) lessonsByCourse.set(cid, []);
+  for (const lesson of lessonRows || []) {
+    const lid = String(lesson.id || '');
+    const cid = String(lesson.course_id || '');
+    if (!lid || !lessonsByCourse.has(cid)) continue;
+    lessonsByCourse.get(cid)!.push(lid);
+    allLessonIds.push(lid);
+  }
+
+  const completedMap = new Map<string, number>();
+  if (allLessonIds.length > 0) {
+    const { data: progressRows } = await adminClient
+      .from('lesson_progress')
+      .select('lesson_id, completed_at')
+      .eq('user_id', userId)
+      .eq('completed', true)
+      .in('lesson_id', allLessonIds);
+
+    for (const row of progressRows || []) {
+      const lid = String(row.lesson_id || '');
+      if (!lid) continue;
+      const ts = row.completed_at ? new Date(row.completed_at).getTime() : NaN;
+      completedMap.set(lid, Number.isFinite(ts) ? ts : 0);
+    }
+  }
+
+  return activeCourses.map((course) => {
+    const lessonIds = lessonsByCourse.get(course.id) || [];
+    let completedLessons = 0;
+    let completedInWindow = 0;
+    let latestActivityMs: number | null = null;
+
+    for (const lid of lessonIds) {
+      if (!completedMap.has(lid)) continue;
+      completedLessons++;
+      const ts = completedMap.get(lid) || 0;
+      if (ts > 0 && (latestActivityMs === null || ts > latestActivityMs)) {
+        latestActivityMs = ts;
+      }
+      if (
+        windowStartMs !== undefined &&
+        windowEndMs !== undefined &&
+        ts >= windowStartMs &&
+        ts < windowEndMs
+      ) {
+        completedInWindow++;
+      }
+    }
+
+    const totalLessons = Math.max(lessonIds.length, course.lessonCount, completedLessons);
+    const pendingLessons = Math.max(0, totalLessons - completedLessons);
+    const progressPct =
+      totalLessons > 0 ? Math.min(100, Math.round((completedLessons / totalLessons) * 100)) : 0;
+
+    return {
+      courseId: course.id,
+      courseTitle: course.title,
+      totalLessons,
+      completedLessons,
+      pendingLessons,
+      progressPct,
+      latestActivityMs,
+      completedInWindow,
+      isCompleted: totalLessons > 0 && completedLessons >= totalLessons,
+    };
+  });
 }
 
 interface NormalizedSolveEvent {
@@ -325,6 +500,80 @@ function dedupeRecentEvents(eventsBySheet: Map<string, NormalizedSolveEvent[]>):
 }
 
 /**
+ * Fetch verified contests happening during the current IST week from the app's
+ * existing CDN-cached `/api/coding/contests` endpoint (called ONCE per batch).
+ * Returns [] cleanly on any network error; never fabricates deadlines or status.
+ */
+export async function fetchVerifiedWeeklyContests(
+  siteUrl: string,
+  now: Date = new Date()
+): Promise<WeeklyContestCardItem[]> {
+  const cleanBase = siteUrl.replace(/\/+$/, '');
+  if (!cleanBase || cleanBase.startsWith('http://localhost')) {
+    return [];
+  }
+
+  try {
+    const res = await fetch(`${cleanBase}/api/coding/contests`, {
+      signal: AbortSignal.timeout(6000),
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return [];
+    const payload = await res.json();
+    const rawList = Array.isArray(payload?.contests) ? payload.contests : [];
+
+    // Compute remaining current IST week (today through Sunday 23:59:59 IST)
+    const nowMs = now.getTime();
+    const todayKey = getLocalDateKey(now, 'Asia/Kolkata');
+    const todayStartMs = new Date(`${todayKey}T00:00:00+05:30`).getTime();
+    const weekdayLabel = new Intl.DateTimeFormat('en-US', {
+      timeZone: 'Asia/Kolkata',
+      weekday: 'short',
+    }).format(now);
+    const weekdayOffsetMap: Record<string, number> = {
+      Mon: 6,
+      Tue: 5,
+      Wed: 4,
+      Thu: 3,
+      Fri: 2,
+      Sat: 1,
+      Sun: 0,
+    };
+    const daysUntilSundayEnd = (weekdayOffsetMap[weekdayLabel] ?? 6) + 1;
+    const weekEndMs = todayStartMs + daysUntilSundayEnd * 24 * 60 * 60 * 1000;
+
+    return rawList
+      .filter((c: any) => {
+        const startTime = Number(c?.startTime);
+        const endTime = Number(c?.endTime);
+        return (
+          typeof c?.title === 'string' &&
+          c.title.trim().length > 0 &&
+          typeof c?.platform === 'string' &&
+          Number.isFinite(startTime) &&
+          Number.isFinite(endTime) &&
+          endTime >= nowMs &&
+          startTime <= weekEndMs &&
+          isSafeExternalUrl(c?.registerUrl, { verifiedContestHostOnly: true })
+        );
+      })
+      .sort((a: any, b: any) => Number(a.startTime) - Number(b.startTime))
+      .slice(0, 6)
+      .map((c: any) => ({
+        title: String(c.title).trim(),
+        platform: String(c.platform).trim(),
+        startTimeIstLabel: formatIstDateTime(Number(c.startTime), 'Asia/Kolkata'),
+        registerUrl: String(c.registerUrl).trim(),
+        registrationStatus:
+          c.status === 'LIVE' ? 'Live now (registration not tracked)' : 'Not tracked',
+        deadlineLabel: null,
+      }));
+  } catch {
+    return [];
+  }
+}
+
+/**
  * Compute daily progress digest stats for one enrolled student in Asia/Kolkata.
  */
 export async function getStudentDailyDigestStats(
@@ -374,8 +623,190 @@ export async function getStudentDailyDigestStats(
 }
 
 /**
- * Compute weekly consolidated progress summary with strict separation between
- * Smart Learn sheet progress and external coding platform stats (no double-counting).
+ * Build the full personalized Daily Student Learning Report payload (Mon–Sat).
+ */
+export async function getStudentDailyReportData(args: {
+  adminClient: any;
+  userId: string;
+  studentName: string;
+  dateKey: string;
+  dateLabel: string;
+  siteUrl: string;
+  weeklyContests: WeeklyContestCardItem[];
+  links: EmailFooterLinks;
+}): Promise<DailyStudentReportEmailData> {
+  const { adminClient, userId, studentName, dateKey, dateLabel, siteUrl, weeklyContests, links } = args;
+  const cleanSiteUrl = siteUrl.replace(/\/+$/, '');
+
+  const [sheets, courseProgress] = await Promise.all([
+    loadEnrolledSheetMetadata(adminClient, userId),
+    loadStudentCourseProgress(adminClient, userId),
+  ]);
+
+  let solvedToday = 0;
+  let totalSolvedAcrossSheets = 0;
+  let remainingAcrossSheets = 0;
+  let overallSheetProgressPct = 0;
+  let recentCompleted: Array<{ title: string; sheetTitle: string }> = [];
+  let sheetCards: DailySheetProgressItem[] = [];
+
+  if (sheets.length > 0) {
+    const { eventsBySheet, uniqueSolvedKeys, uniqueTotalQuestions } = await fetchUserSheetSolveEvents(
+      adminClient,
+      userId,
+      sheets
+    );
+    const { startIso, endIso } = getIstDayBounds(dateKey);
+    const startMs = new Date(startIso).getTime();
+    const endMs = new Date(endIso).getTime();
+
+    const dedupedEvents = dedupeRecentEvents(eventsBySheet);
+    const todayEvents = dedupedEvents.filter((e) => e.solvedAtMs >= startMs && e.solvedAtMs < endMs);
+    solvedToday = todayEvents.length;
+    recentCompleted = todayEvents.slice(0, 6).map((e) => ({ title: e.title, sheetTitle: e.sheetTitle }));
+
+    totalSolvedAcrossSheets = uniqueSolvedKeys.size;
+    const totalQuestions = Math.max(totalSolvedAcrossSheets, uniqueTotalQuestions);
+    remainingAcrossSheets = Math.max(0, totalQuestions - totalSolvedAcrossSheets);
+    overallSheetProgressPct =
+      totalQuestions > 0 ? Math.min(100, Math.round((totalSolvedAcrossSheets / totalQuestions) * 100)) : 0;
+
+    sheetCards = sheets.map((s) => {
+      const evs = [...(eventsBySheet.get(s.sheetId) || [])].sort((a, b) => b.solvedAtMs - a.solvedAtMs);
+      const solved = evs.length;
+      const total = Math.max(solved, s.totalQuestions);
+      const remaining = Math.max(0, total - solved);
+      const pct = total > 0 ? Math.min(100, Math.round((solved / total) * 100)) : 0;
+      const ref = encodeURIComponent(s.sheetSlug || s.sheetId);
+      return {
+        sheetTitle: s.sheetTitle,
+        sheetUrl: `${cleanSiteUrl}/code-arena/sheets/${ref}`,
+        totalQuestions: total,
+        solvedQuestions: solved,
+        remainingQuestions: remaining,
+        progressPct: pct,
+        recentSolved: evs.slice(0, 3).map((e) => e.title),
+      };
+    });
+  }
+
+  const courses: DailyCourseProgressItem[] = courseProgress.map((c) => ({
+    courseTitle: c.courseTitle,
+    courseUrl: `${cleanSiteUrl}/courses/${encodeURIComponent(c.courseId)}`,
+    completedLessons: c.completedLessons,
+    totalLessons: c.totalLessons,
+    pendingLessons: c.pendingLessons,
+    progressPct: c.progressPct,
+    latestActivityLabel: c.latestActivityMs ? formatIstDateTime(c.latestActivityMs, 'Asia/Kolkata') : null,
+  }));
+
+  const parts: string[] = [];
+  if (courses.length > 0) parts.push(`${courses.length} active course${courses.length === 1 ? '' : 's'}`);
+  if (sheetCards.length > 0) parts.push(`${sheetCards.length} coding sheet${sheetCards.length === 1 ? '' : 's'}`);
+  const enrolledText =
+    parts.length > 0 ? `You are tracking ${parts.join(' and ')}.` : 'Here is your Debuggerzz update.';
+  const activitySummary =
+    solvedToday > 0
+      ? `${enrolledText} You solved ${solvedToday} sheet question${solvedToday === 1 ? '' : 's'} so far for ${dateLabel}.`
+      : enrolledText;
+
+  return {
+    studentName,
+    dateLabel,
+    activitySummary,
+    courses,
+    sheets: sheetCards,
+    contests: weeklyContests,
+    solvedToday,
+    totalSolvedAcrossSheets,
+    remainingAcrossSheets,
+    overallSheetProgressPct,
+    recentCompleted,
+    siteUrl: cleanSiteUrl,
+    links,
+  };
+}
+
+/**
+ * Authoritative student leaderboard rank matching `src/app/(dashboard)/leaderboard/page.tsx`.
+ * Returns null if the user is not currently eligible for the student leaderboard.
+ */
+async function computeAuthoritativeStudentRank(
+  adminClient: any,
+  profile: { role?: string | null; is_verified?: boolean | null; last_login_at?: string | null; xp?: number | null } | null
+): Promise<number | null> {
+  if (!profile) return null;
+  const xp = Number(profile.xp || 0);
+  const eligible =
+    String(profile.role || '').toLowerCase() === 'student' &&
+    profile.is_verified === true &&
+    (Boolean(profile.last_login_at) || xp > 0);
+  if (!eligible) return null;
+
+  let query = adminClient
+    .from('profiles')
+    .select('id', { count: 'exact', head: true })
+    .eq('role', 'student')
+    .eq('is_verified', true)
+    .or('last_login_at.not.is.null,xp.gt.0')
+    .gt('xp', xp);
+
+  const superAdminEmail = (process.env.SUPER_ADMIN_EMAIL || '').trim();
+  if (superAdminEmail) {
+    query = query.neq('email', superAdminEmail);
+  }
+
+  const { count, error } = await query;
+  if (error) return null;
+  return Number(count || 0) + 1;
+}
+
+async function safeCountContestRegistrations(
+  adminClient: any,
+  userId: string,
+  startIso: string,
+  endIso: string
+): Promise<number> {
+  try {
+    const res = await adminClient
+      .from('contest_registrations')
+      .select('id')
+      .eq('user_id', userId)
+      .gte('created_at', startIso)
+      .lt('created_at', endIso);
+    if (res?.error) {
+      if (isMissingRelationError(res.error)) return 0;
+      return 0;
+    }
+    return Array.isArray(res?.data) ? res.data.length : 0;
+  } catch {
+    return 0;
+  }
+}
+
+async function safeGetPreviousWeekRank(
+  adminClient: any,
+  userId: string,
+  prevWeekStartKey: string
+): Promise<number | null> {
+  try {
+    const res = await adminClient
+      .from('weekly_leaderboard_snapshots')
+      .select('rank')
+      .eq('user_id', userId)
+      .eq('week_start_ist', prevWeekStartKey)
+      .maybeSingle();
+    if (res?.error && isMissingRelationError(res.error)) return null;
+    return typeof res?.data?.rank === 'number' ? res.data.rank : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Compute weekly consolidated learning wrap-up with strict separation between
+ * Smart Learn progress, weekly XP vs lifetime XP, real badges, leaderboard rank,
+ * and external coding platform stats (no double-counting, no fabrication).
  */
 export async function getStudentWeeklyDigestStats(
   adminClient: any,
@@ -385,20 +816,54 @@ export async function getStudentWeeklyDigestStats(
   const window = getWeeklyIstWindow(now);
   const startMs = new Date(window.startIso).getTime();
   const endMs = new Date(window.endIso).getTime();
+  const prevWeekStartKey = getLocalDateKey(
+    new Date(startMs - 7 * 24 * 60 * 60 * 1000),
+    'Asia/Kolkata'
+  );
 
-  const [sheets, externalAccountsRes, contestRegsRes] = await Promise.all([
+  const [
+    sheets,
+    courseProgress,
+    externalAccountsRes,
+    contestsParticipated,
+    submissionsRes,
+    badgesRes,
+    xpLogRes,
+    profileRes,
+    previousWeekRank,
+  ] = await Promise.all([
     loadEnrolledSheetMetadata(adminClient, userId),
+    loadStudentCourseProgress(adminClient, userId, startMs, endMs),
     adminClient
       .from('student_external_accounts')
       .select('platform, username, problems_solved, rating, rank, last_synced_at, metadata')
       .eq('student_id', userId)
       .in('platform', ['LEETCODE', 'CODEFORCES', 'CODECHEF']),
+    safeCountContestRegistrations(adminClient, userId, window.startIso, window.endIso),
     adminClient
-      .from('contest_registrations')
-      .select('id, platform, verified_at, created_at')
+      .from('coding_submissions')
+      .select('problem_id')
+      .eq('student_id', userId)
+      .gte('created_at', window.startIso)
+      .lt('created_at', window.endIso),
+    adminClient
+      .from('user_badges')
+      .select('earned_at, badges(name, description)')
+      .eq('user_id', userId)
+      .gte('earned_at', window.startIso)
+      .lt('earned_at', window.endIso),
+    adminClient
+      .from('xp_log')
+      .select('xp_amount')
       .eq('user_id', userId)
       .gte('created_at', window.startIso)
       .lt('created_at', window.endIso),
+    adminClient
+      .from('profiles')
+      .select('id, xp, role, is_verified, last_login_at, email')
+      .eq('id', userId)
+      .maybeSingle(),
+    safeGetPreviousWeekRank(adminClient, userId, prevWeekStartKey),
   ]);
 
   const { eventsBySheet, uniqueSolvedKeys, uniqueTotalQuestions } = await fetchUserSheetSolveEvents(
@@ -451,6 +916,46 @@ export async function getStudentWeeklyDigestStats(
     };
   });
 
+  const courseBreakdown: WeeklyCourseProgressItem[] = courseProgress.map((c) => ({
+    courseTitle: c.courseTitle,
+    completedLessons: c.completedLessons,
+    totalLessons: c.totalLessons,
+    progressPct: c.progressPct,
+    completedThisWeek: c.completedInWindow,
+    isCompleted: c.isCompleted,
+  }));
+
+  const coursesProgressedCount = courseBreakdown.filter((c) => c.completedThisWeek > 0).length;
+  const coursesCompletedCount = courseBreakdown.filter((c) => c.isCompleted).length;
+  const sheetsProgressedCount = sheetBreakdown.filter((s) => s.solvedThisWeek > 0).length;
+  const sheetsCompletedCount = sheetBreakdown.filter((s) => s.total > 0 && s.solved >= s.total).length;
+
+  const attemptedProblemIds = new Set<string>(
+    (submissionsRes.data || [])
+      .map((r: any) => String(r.problem_id || ''))
+      .filter(Boolean)
+  );
+  const totalAttemptedThisWeek = attemptedProblemIds.size;
+
+  const badgesEarnedThisWeek: WeeklyBadgeItem[] = [];
+  for (const row of badgesRes.data || []) {
+    const bObj = Array.isArray(row.badges) ? row.badges[0] : row.badges;
+    if (bObj?.name) {
+      badgesEarnedThisWeek.push({
+        name: String(bObj.name),
+        description: bObj.description ? String(bObj.description) : null,
+      });
+    }
+  }
+
+  const weeklyXpEarned = (xpLogRes.data || []).reduce(
+    (sum: number, row: any) => sum + (Number(row.xp_amount) || 0),
+    0
+  );
+  const profileRow = profileRes?.data || null;
+  const lifetimeXp = Number(profileRow?.xp || 0);
+  const currentRank = await computeAuthoritativeStudentRank(adminClient, profileRow);
+
   // External platforms tracked strictly separately from Smart Learn totals
   const externalPlatforms: ExternalPlatformWeeklySummary[] = (externalAccountsRes.data || []).map(
     (acct: any) => {
@@ -491,15 +996,39 @@ export async function getStudentWeeklyDigestStats(
     }
   );
 
-  // Count distinct contest registrations logged on Smart Learn this week (no double-counting)
-  const contestsParticipated = (contestRegsRes.data || []).length;
-
   const totalSolvedAcrossSheets = uniqueSolvedKeys.size;
   const totalQuestionsAcrossSheets = Math.max(totalSolvedAcrossSheets, uniqueTotalQuestions);
   const overallCompletionPct =
     totalQuestionsAcrossSheets > 0
       ? Math.min(100, Math.round((totalSolvedAcrossSheets / totalQuestionsAcrossSheets) * 100))
       : 0;
+
+  let bestAchievement: string | null = null;
+  if (coursesCompletedCount > 0 && courseBreakdown.some((c) => c.isCompleted && c.completedThisWeek > 0)) {
+    const c = courseBreakdown.find((item) => item.isCompleted && item.completedThisWeek > 0)!;
+    bestAchievement = `Completed course "${c.courseTitle}"!`;
+  } else if (badgesEarnedThisWeek.length > 0) {
+    bestAchievement = `Earned the "${badgesEarnedThisWeek[0].name}" badge!`;
+  } else if (bestDayLabel && bestDayCount > 0) {
+    bestAchievement = `Solved ${bestDayCount} sheet question${bestDayCount === 1 ? '' : 's'} on ${bestDayLabel}.`;
+  } else if (weeklyXpEarned > 0) {
+    bestAchievement = `Earned +${weeklyXpEarned} XP on Debuggerzz this week.`;
+  }
+
+  const nextGoals: string[] = [];
+  const incompleteCourse = courseBreakdown.find((c) => c.totalLessons > c.completedLessons);
+  if (incompleteCourse) {
+    const remaining = incompleteCourse.totalLessons - incompleteCourse.completedLessons;
+    nextGoals.push(`Complete ${Math.min(2, remaining)} lesson${remaining === 1 ? '' : 's'} in ${incompleteCourse.courseTitle} (${remaining} remaining).`);
+  }
+  const incompleteSheet = sheetBreakdown.find((s) => s.total > s.solved);
+  if (incompleteSheet) {
+    const remaining = incompleteSheet.total - incompleteSheet.solved;
+    nextGoals.push(`Solve ${Math.min(3, remaining)} question${remaining === 1 ? '' : 's'} in ${incompleteSheet.sheetTitle} (${remaining} remaining).`);
+  }
+  if (nextGoals.length === 0 && (coursesProgressedCount > 0 || sheetsProgressedCount > 0)) {
+    nextGoals.push('Explore a new course or coding sheet on Debuggerzz to keep building momentum.');
+  }
 
   const formatShort = (key: string) =>
     new Intl.DateTimeFormat('en-US', {
@@ -509,8 +1038,10 @@ export async function getStudentWeeklyDigestStats(
     }).format(new Date(`${key}T12:00:00+05:30`));
 
   return {
+    weekStartDateKey: window.weekStartDateKey,
     weekLabel: `${formatShort(window.weekStartDateKey)} – ${formatShort(window.weekEndDateKey)}`,
     totalSolvedThisWeek: weeklyUniqueEvents.length,
+    totalAttemptedThisWeek,
     totalEnrolledSheets: sheets.length,
     totalSolvedAcrossSheets,
     totalQuestionsAcrossSheets,
@@ -519,8 +1050,19 @@ export async function getStudentWeeklyDigestStats(
     bestDayLabel,
     bestDayCount,
     sheetBreakdown,
+    courseBreakdown,
+    coursesProgressedCount,
+    coursesCompletedCount,
+    sheetsProgressedCount,
+    sheetsCompletedCount,
+    badgesEarnedThisWeek,
+    weeklyXpEarned,
+    lifetimeXp,
+    currentRank,
+    previousWeekRank,
+    bestAchievement,
+    nextGoals,
     externalPlatforms,
     contestsParticipated,
   };
 }
-

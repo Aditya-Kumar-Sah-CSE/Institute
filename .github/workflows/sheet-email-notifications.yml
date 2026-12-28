@@ -2,10 +2,10 @@ name: Coding Sheet Email Notifications
 
 on:
   schedule:
-    # 08:00 AM IST daily (02:30 UTC) — 30 runs/month
-    - cron: '30 2 * * *'
-    # 09:00 AM IST every Sunday (03:30 UTC) — ~4 runs/month
-    - cron: '30 3 * * 0'
+    # 08:00 AM IST Mon–Sat (02:30 UTC) — Sunday replaced by weekly learning wrap-up
+    - cron: '30 2 * * 1-6'
+    # 08:00 AM IST every Sunday (02:30 UTC) — ~4 runs/month
+    - cron: '30 2 * * 0'
     # Drain durable pending jobs & exponential retries 5x/day (04:00–20:00 UTC) — 150 runs/month
     # Cuts private-repo Actions minutes by ~89% vs every-30-min (184 vs 1,474 runs/month)
     - cron: '0 4,8,12,16,20 * * *'
@@ -67,9 +67,9 @@ jobs:
               retries) path="/api/cron/email-retries" ;;
               *) echo "::error::Unknown manual job: ${MANUAL_JOB}"; exit 1 ;;
             esac
-          elif [ "${EVENT_SCHEDULE:-}" = "30 2 * * *" ]; then
+          elif [ "${EVENT_SCHEDULE:-}" = "30 2 * * 1-6" ]; then
             path="/api/cron/sheet-daily-emails"
-          elif [ "${EVENT_SCHEDULE:-}" = "30 3 * * 0" ]; then
+          elif [ "${EVENT_SCHEDULE:-}" = "30 2 * * 0" ]; then
             path="/api/cron/sheet-weekly-emails"
           else
             path="/api/cron/email-retries"
