@@ -1,0 +1,75 @@
+name: Incremental Coding Platform Sync
+
+on:
+  schedule:
+    # Run every 6 hours (minute 15 to avoid top-of-hour traffic spikes)
+    - cron: '15 */6 * * *'
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: 'Max stale accounts to sync in this run'
+        required: false
+        default: '20'
+        type: string
+
+permissions: {}
+
+concurrency:
+  group: sync-coding-platforms
+  cancel-in-progress: false
+
+jobs:
+  sync-platforms:
+    name: Trigger /api/cron/sync-coding-platforms
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    env:
+      CRON_SECRET: ${{ secrets.CRON_SECRET }}
+      PRODUCTION_APP_URL: ${{ vars.PRODUCTION_APP_URL || secrets.PRODUCTION_APP_URL }}
+      SYNC_LIMIT: ${{ github.event.inputs.limit || '20' }}
+
+    steps:
+      - name: Call incremental coding platform sync endpoint
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          if [ -z "${CRON_SECRET:-}" ]; then
+            echo "::error::Missing required GitHub Repository Secret: CRON_SECRET"
+            exit 1
+          fi
+
+          clean_secret="$(printf '%s' "$CRON_SECRET" | tr -d '\r\n')"
+          echo "::add-mask::${clean_secret}"
+
+          raw_base_url="$(printf '%s' "${PRODUCTION_APP_URL:-}" | tr -d '[:space:]')"
+          if [ -z "$raw_base_url" ]; then
+            echo "::error::Missing PRODUCTION_APP_URL repository variable or secret"
+            exit 1
+          fi
+
+          limit="$(printf '%s' "${SYNC_LIMIT:-20}" | tr -cd '0-9')"
+          if [ -z "$limit" ]; then limit=20; fi
+
+          endpoint="${raw_base_url%/}/api/cron/sync-coding-platforms?limit=${limit}"
+          curl_cfg="$(mktemp)"
+          response_file="$(mktemp)"
+          trap 'rm -f "$curl_cfg" "$response_file"' EXIT
+          chmod 600 "$curl_cfg"
+
+          escaped_secret="$(printf '%s' "$clean_secret" | sed 's/\\/\\\\/g; s/"/\\"/g')"
+          printf 'header = "Authorization: Bearer %s"\n' "$escaped_secret" > "$curl_cfg"
+          printf 'header = "Accept: application/json"\n' >> "$curl_cfg"
+
+          http_code="$(curl -sS -o "$response_file" -w "%{http_code}" --connect-timeout 10 --max-time 90 -K "$curl_cfg" "$endpoint")"
+          if [ "$http_code" -ne 200 ]; then
+            echo "::error::Platform sync returned HTTP ${http_code}."
+            head -c 300 "$response_file" | tr '\r\n' ' '
+            echo ""
+            exit 1
+          fi
+
+          echo "Platform sync succeeded (HTTP 200):"
+          head -c 500 "$response_file" | tr '\r\n' ' '
+          echo ""
+

@@ -1,0 +1,200 @@
+export const DEFAULT_EMAIL_TIMEZONE = 'Asia/Kolkata';
+export const DEFAULT_DAILY_SEND_HOUR_IST = 8;
+export const DEFAULT_WEEKLY_SEND_DAY_IST = 0; // Sunday
+export const DEFAULT_WEEKLY_SEND_HOUR_IST = 9;
+export const DEFAULT_DAILY_EMAIL_CAP = 240; // Leaves 60/day headroom for Supabase Auth SMTP sharing Brevo's 300/day free tier
+export const DEFAULT_PLATFORM_SYNC_TTL_MINUTES = 360; // 6 hours
+export const MAX_EMAIL_ATTEMPTS = 3;
+
+export const DEFAULT_SMTP_HOST = 'smtp-relay.brevo.com';
+export const DEFAULT_SMTP_PORT = 587;
+export const DEFAULT_EMAIL_FROM_ADDRESS = 'iamsmartlearner4@gmail.com';
+export const DEFAULT_EMAIL_FROM_NAME = 'Debuggerzz';
+
+export type EmailNotificationType = 'sheet_enrollment' | 'daily_progress' | 'weekly_summary';
+export type UnsubscribeScope = 'all' | EmailNotificationType;
+
+export interface EmailRuntimeConfig {
+  provider: 'brevo_smtp' | 'unconfigured';
+  smtpHost: string;
+  smtpPort: number;
+  smtpUser: string;
+  smtpPassword: string;
+  smtpSecure: boolean;
+  fromAddress: string;
+  fromName: string;
+  replyTo?: string;
+  siteUrl: string;
+  dailyCap: number;
+  dailySendHourIst: number;
+  weeklySendDayIst: number;
+  weeklySendHourIst: number;
+  timezone: string;
+}
+
+export function getEmailRuntimeConfig(env: Record<string, string | undefined> = process.env): EmailRuntimeConfig {
+  const smtpHost = (env.SMTP_HOST || DEFAULT_SMTP_HOST).trim();
+  const parsedPort = Number.parseInt(env.SMTP_PORT || '', 10);
+  const smtpPort =
+    Number.isFinite(parsedPort) && parsedPort >= 1 && parsedPort <= 65535
+      ? parsedPort
+      : DEFAULT_SMTP_PORT;
+  const smtpUser = (env.SMTP_USER || '').trim();
+  const smtpPassword = (env.SMTP_PASSWORD || '').trim();
+  const isConfigured = Boolean(smtpHost && smtpUser && smtpPassword);
+
+  const siteUrl = (
+    env.NEXT_PUBLIC_SITE_URL ||
+    env.NEXT_PUBLIC_APP_URL ||
+    'http://localhost:3000'
+  ).replace(/\/+$/, '');
+
+  const parsedCap = Number.parseInt(env.EMAIL_DAILY_CAP || '', 10);
+  const parsedDailyHour = Number.parseInt(env.EMAIL_DAILY_SEND_HOUR_IST || '', 10);
+  const parsedWeeklyDay = Number.parseInt(env.EMAIL_WEEKLY_SEND_DAY_IST || '', 10);
+  const parsedWeeklyHour = Number.parseInt(env.EMAIL_WEEKLY_SEND_HOUR_IST || '', 10);
+
+  return {
+    provider: isConfigured ? 'brevo_smtp' : 'unconfigured',
+    smtpHost,
+    smtpPort,
+    smtpUser,
+    smtpPassword,
+    smtpSecure: smtpPort === 465,
+    fromAddress: (env.EMAIL_FROM_ADDRESS || DEFAULT_EMAIL_FROM_ADDRESS).trim(),
+    fromName: (env.EMAIL_FROM_NAME || DEFAULT_EMAIL_FROM_NAME).trim(),
+    replyTo: (env.EMAIL_REPLY_TO || '').trim() || undefined,
+    siteUrl,
+    dailyCap: Number.isFinite(parsedCap) && parsedCap > 0 ? parsedCap : DEFAULT_DAILY_EMAIL_CAP,
+    dailySendHourIst:
+      Number.isFinite(parsedDailyHour) && parsedDailyHour >= 0 && parsedDailyHour <= 23
+        ? parsedDailyHour
+        : DEFAULT_DAILY_SEND_HOUR_IST,
+    weeklySendDayIst:
+      Number.isFinite(parsedWeeklyDay) && parsedWeeklyDay >= 0 && parsedWeeklyDay <= 6
+        ? parsedWeeklyDay
+        : DEFAULT_WEEKLY_SEND_DAY_IST,
+    weeklySendHourIst:
+      Number.isFinite(parsedWeeklyHour) && parsedWeeklyHour >= 0 && parsedWeeklyHour <= 23
+        ? parsedWeeklyHour
+        : DEFAULT_WEEKLY_SEND_HOUR_IST,
+    timezone: (env.EMAIL_TIMEZONE || DEFAULT_EMAIL_TIMEZONE).trim(),
+  };
+}
+
+/**
+ * Format a Date into YYYY-MM-DD in Asia/Kolkata (or supplied IANA timezone).
+ */
+export function getLocalDateKey(date: Date = new Date(), timeZone = DEFAULT_EMAIL_TIMEZONE): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(date);
+
+  const year = parts.find((p) => p.type === 'year')?.value || '1970';
+  const month = parts.find((p) => p.type === 'month')?.value || '01';
+  const day = parts.find((p) => p.type === 'day')?.value || '01';
+  return `${year}-${month}-${day}`;
+}
+
+/**
+ * Return local hour (0..23) and weekday (0=Sun..6=Sat) in the target timezone.
+ */
+export function getLocalClockParts(
+  date: Date = new Date(),
+  timeZone = DEFAULT_EMAIL_TIMEZONE
+): { dateKey: string; hour: number; weekday: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    hour12: false,
+    weekday: 'short',
+  }).formatToParts(date);
+
+  const year = parts.find((p) => p.type === 'year')?.value || '1970';
+  const month = parts.find((p) => p.type === 'month')?.value || '01';
+  const day = parts.find((p) => p.type === 'day')?.value || '01';
+  const rawHour = Number.parseInt(parts.find((p) => p.type === 'hour')?.value || '0', 10);
+  const hour = rawHour === 24 ? 0 : rawHour;
+  const weekdayMap: Record<string, number> = {
+    Sun: 0,
+    Mon: 1,
+    Tue: 2,
+    Wed: 3,
+    Thu: 4,
+    Fri: 5,
+    Sat: 6,
+  };
+  const weekdayStr = parts.find((p) => p.type === 'weekday')?.value || 'Sun';
+
+  return {
+    dateKey: `${year}-${month}-${day}`,
+    hour: Number.isFinite(hour) ? hour : 0,
+    weekday: weekdayMap[weekdayStr] ?? 0,
+  };
+}
+
+/**
+ * Compute UTC ISO bounds covering the exact IST calendar day [start, endExclusive).
+ */
+export function getIstDayBounds(dateKey: string): { startIso: string; endIso: string } {
+  const start = new Date(`${dateKey}T00:00:00+05:30`);
+  const end = new Date(start.getTime() + 24 * 60 * 60 * 1000);
+  return { startIso: start.toISOString(), endIso: end.toISOString() };
+}
+
+/**
+ * Return the 7-day rolling window ending at the IST day containing `now`.
+ * Used on Sunday morning summaries to cover Mon..Sun cleanly.
+ */
+export function getWeeklyIstWindow(now: Date = new Date()): {
+  weekStartDateKey: string;
+  weekEndDateKey: string;
+  dayKeys: string[];
+  startIso: string;
+  endIso: string;
+} {
+  const endKey = getLocalDateKey(now, DEFAULT_EMAIL_TIMEZONE);
+  const endStart = new Date(`${endKey}T00:00:00+05:30`);
+  const dayKeys: string[] = [];
+  for (let offset = 6; offset >= 0; offset--) {
+    const d = new Date(endStart.getTime() - offset * 24 * 60 * 60 * 1000);
+    dayKeys.push(getLocalDateKey(d, DEFAULT_EMAIL_TIMEZONE));
+  }
+  const startIso = new Date(`${dayKeys[0]}T00:00:00+05:30`).toISOString();
+  const endIso = new Date(endStart.getTime() + 24 * 60 * 60 * 1000).toISOString();
+  return {
+    weekStartDateKey: dayKeys[0],
+    weekEndDateKey: dayKeys[6],
+    dayKeys,
+    startIso,
+    endIso,
+  };
+}
+
+export function buildDedupKey(
+  type: EmailNotificationType,
+  userId: string,
+  suffix: string
+): string {
+  return `${type}:${userId}:${suffix}`;
+}
+
+/**
+ * Exponential backoff delay for transient delivery failures:
+ * attempt 1 -> 5m, attempt 2 -> 20m, attempt 3 -> 60m.
+ */
+export function getRetryBackoffMs(attemptNumber: number): number {
+  const scheduleMinutes = [5, 20, 60];
+  const idx = Math.max(0, Math.min(scheduleMinutes.length - 1, attemptNumber - 1));
+  return scheduleMinutes[idx] * 60 * 1000;
+}
+
+export function normalizeEmail(email: string | null | undefined): string {
+  return String(email || '').trim().toLowerCase();
+}

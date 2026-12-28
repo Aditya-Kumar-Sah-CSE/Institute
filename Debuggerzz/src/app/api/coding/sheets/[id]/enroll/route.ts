@@ -1,5 +1,6 @@
-import { NextResponse } from 'next/server';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { NextResponse, after } from 'next/server';
+import { getCodeArenaActor, getOptionalAdminClient } from '@/features/code-arena/server';
+import { deliverClaimedJobById, enqueueSheetEnrollmentEmail } from '@/lib/email/service';
 
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -82,6 +83,35 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
       { success: false, error: { code: 'DATABASE_ERROR', message: enrollError.message } },
       { status: 500 }
     );
+  }
+
+  // 1) Durably enqueue job in PostgreSQL BEFORE returning HTTP 201 (survives restarts/crashes)
+  let queuedLogId: string | null = null;
+  const adminClient = await getOptionalAdminClient();
+  if (adminClient) {
+    try {
+      const enqueued = await enqueueSheetEnrollmentEmail({
+        adminClient,
+        userId: user.id,
+        sheetId: id,
+      });
+      queuedLogId = enqueued.logId;
+    } catch (err) {
+      // Never block enrollment if migration 165 is pending; log loudly for ops visibility
+      console.error('[SHEET ENROLL EMAIL] Durable enqueue failed:', err);
+    }
+  }
+
+  // 2) Best-effort immediate atomic delivery outside response path (cron retries if skipped/crashed)
+  if (queuedLogId && adminClient) {
+    const jobId = queuedLogId;
+    after(async () => {
+      try {
+        await deliverClaimedJobById({ adminClient, logId: jobId });
+      } catch (err) {
+        console.error('[SHEET ENROLL EMAIL] Deferred immediate delivery error:', err);
+      }
+    });
   }
 
   return NextResponse.json({ success: true, message: 'Enrolled successfully.' }, { status: 201 });

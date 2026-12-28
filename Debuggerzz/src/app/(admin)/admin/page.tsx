@@ -7,6 +7,7 @@ import { revalidatePath } from 'next/cache';
 import Link from 'next/link';
 import { BookOpen, FileText, Users, ExternalLink, Table, Pin, PinOff, UserPlus, Code2 } from 'lucide-react';
 import ExpandableSettingsCard from './components/ExpandableSettingsCard';
+import EmailAnalyticsCard from './components/EmailAnalyticsCard';
 
 export default async function AdminDashboardPage() {
   const supabase = await createClient();
@@ -201,6 +202,8 @@ export default async function AdminDashboardPage() {
           </div>
         </Card>
       </div>
+
+      <EmailAnalyticsCard />
     </div>
   );
 }
