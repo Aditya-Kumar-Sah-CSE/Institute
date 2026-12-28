@@ -5,7 +5,9 @@ import { isAdminRole } from '@/lib/role-utils';
 import { isSuperAdmin } from '@/lib/super-admin';
 import { getOptionalAdminClient } from '@/features/code-arena/server';
 import { getComprehensiveEmailAnalytics } from '@/lib/email/service';
+import { getBrevoAnalyticsDashboardData } from '@/lib/email/brevoClient';
 import EmailAnalyticsCharts from './EmailAnalyticsCharts';
+import BrevoAnalyticsSection from './BrevoAnalyticsSection';
 import {
   Mail,
   Send,
@@ -34,7 +36,10 @@ export default async function EmailAnalyticsCard() {
   const adminClient = await getOptionalAdminClient();
   if (!adminClient) return null;
 
-  const stats = await getComprehensiveEmailAnalytics(adminClient);
+  const [stats, brevoData] = await Promise.all([
+    getComprehensiveEmailAnalytics(adminClient),
+    getBrevoAnalyticsDashboardData(adminClient),
+  ]);
   const appQuotaPct =
     stats.dailyCap > 0 ? Math.min(100, Math.round((stats.sentToday / stats.dailyCap) * 100)) : 0;
 
@@ -142,6 +147,7 @@ export default async function EmailAnalyticsCard() {
           ))}
         </div>
       </div>
+      <BrevoAnalyticsSection initial={brevoData} />
     </Card>
   );
 }

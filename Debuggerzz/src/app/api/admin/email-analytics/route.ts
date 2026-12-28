@@ -6,6 +6,7 @@ import { normalizeRole } from '@/lib/role-utils';
 import { isSuperAdmin } from '@/lib/super-admin';
 import { getOptionalAdminClient } from '@/features/code-arena/server';
 import { getComprehensiveEmailAnalytics } from '@/lib/email/service';
+import { getBrevoAnalyticsDashboardData } from '@/lib/email/brevoClient';
 
 export const dynamic = 'force-dynamic';
 
@@ -30,6 +31,9 @@ export async function GET() {
     return NextResponse.json({ success: false, error: 'Admin client unavailable' }, { status: 500 });
   }
 
-  const analytics = await getComprehensiveEmailAnalytics(adminClient);
-  return NextResponse.json({ success: true, data: analytics });
+  const [analytics, brevo] = await Promise.all([
+    getComprehensiveEmailAnalytics(adminClient),
+    getBrevoAnalyticsDashboardData(adminClient),
+  ]);
+  return NextResponse.json({ success: true, data: { ...analytics, brevo } });
 }

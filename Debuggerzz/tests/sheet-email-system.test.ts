@@ -5,6 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import type * as ConfigMod from '../src/lib/email/config';
+import type * as BrevoMod from '../src/lib/email/brevoClient';
 import type * as SanitizeMod from '../src/lib/email/sanitize';
 import type * as TokensMod from '../src/lib/email/tokens';
 import type * as TransportMod from '../src/lib/email/transport';
@@ -62,6 +63,14 @@ const {
   isSafeExternalUrl,
   mapNotificationTypeToCategory,
 } = (await import(new URL('../src/lib/email/config.ts', import.meta.url).href)) as typeof ConfigMod;
+
+const {
+  buildBrevoEventDedupKey,
+  classifyBrevoSourceAttribution,
+  normalizeBrevoDailyReport,
+  normalizeBrevoEventType,
+  syncBrevoAnalytics,
+} = (await import(new URL('../src/lib/email/brevoClient.ts', import.meta.url).href)) as typeof BrevoMod;
 
 const {
   sanitizeEmailHtml,
@@ -1048,4 +1057,162 @@ test('migration 168 enforces priority queueing, scheduled_for, RLS, and expanded
   assert.ok(sql.includes('FOR UPDATE SKIP LOCKED'));
   assert.ok(sql.includes("'manual_campaign'"));
   assert.ok(sql.includes("'battle_winner'"));
+});
+
+test('Brevo event normalization, idempotent dedup key, and source attribution isolate stats cleanly', () => {
+  assert.equal(normalizeBrevoEventType('hardBounce'), 'hard_bounce');
+  assert.equal(normalizeBrevoEventType('softBounce'), 'soft_bounce');
+  assert.equal(normalizeBrevoEventType('uniqueOpened'), 'opened');
+  assert.equal(normalizeBrevoEventType('click'), 'clicked');
+  assert.equal(normalizeBrevoEventType('invalid'), 'invalid_email');
+  assert.equal(normalizeBrevoEventType('blocked'), 'blocked');
+  assert.equal(normalizeBrevoEventType('spam'), 'spam');
+  assert.equal(normalizeBrevoEventType('error'), 'error');
+  assert.equal(normalizeBrevoEventType('unknown_event'), null);
+
+  const keyA = buildBrevoEventDedupKey({
+    messageId: '<m1@brevo>',
+    eventType: 'delivered',
+    recipientEmail: 'Student@Example.com',
+    occurredAtIso: '2026-12-28T10:00:00.123Z',
+  });
+  const keyB = buildBrevoEventDedupKey({
+    messageId: '<m1@brevo>',
+    eventType: 'delivered',
+    recipientEmail: 'student@example.com',
+    occurredAtIso: '2026-12-28T10:00:00.999Z',
+  });
+  assert.equal(keyA, keyB); // Duplicate webhook retries produce the exact same hash
+
+  assert.equal(
+    classifyBrevoSourceAttribution({ appNotificationType: 'daily_progress' }),
+    'automated_student'
+  );
+  assert.equal(
+    classifyBrevoSourceAttribution({ tag: 'battle_start' }),
+    'manual_campaign'
+  );
+  assert.equal(
+    classifyBrevoSourceAttribution({ subject: 'Confirm your email address' }),
+    'supabase_auth'
+  );
+  assert.equal(
+    classifyBrevoSourceAttribution({ subject: 'External newsletter' }),
+    'unattributed'
+  );
+
+  const daily = normalizeBrevoDailyReport({
+    date: '2026-12-28',
+    requests: 25,
+    delivered: 24,
+    opens: 12,
+    uniqueOpens: 10,
+    clicks: 3,
+    hardBounces: 1,
+    softBounces: 0,
+    blocked: 0,
+  });
+  assert.equal(daily?.date_utc, '2026-12-28');
+  assert.equal(daily?.hard_bounces, 1);
+  assert.equal(normalizeBrevoDailyReport({ date: 'bad-date' }), null);
+});
+
+test('syncBrevoAnalytics handles missing API key, pagination, API errors, and never overwrites webhook events', async () => {
+  const savedStates: any[] = [];
+  const upsertCalls: Array<{ table: string; opts: any; count: number }> = [];
+  const fakeAdmin = {
+    from(table: string) {
+      return {
+        select() {
+          return this;
+        },
+        in() {
+          return Promise.resolve({ data: [], error: null });
+        },
+        upsert(rows: any, opts?: any) {
+          upsertCalls.push({ table, opts, count: Array.isArray(rows) ? rows.length : 1 });
+          if (table === 'brevo_sync_state') savedStates.push(rows);
+          return Promise.resolve({ error: null });
+        },
+      };
+    },
+  };
+
+  // 1) Missing BREVO_API_KEY reports unconfigured honestly
+  const unconf = await syncBrevoAnalytics(fakeAdmin, { apiKey: '' });
+  assert.equal(unconf.ok, false);
+  assert.equal(unconf.status, 'unconfigured');
+
+  // 2) Paginated sync with mocked fetch + ignoreDuplicates: true on brevo_webhook_events
+  const fakeKey = 'xkeysib-secret-test-value-999';
+  const fetchedUrls: string[] = [];
+  const okRes = await syncBrevoAnalytics(fakeAdmin, {
+    apiKey: fakeKey,
+    daysBack: 7,
+    pageLimit: 10,
+    maxEventPages: 3,
+    now: new Date('2026-12-28T12:00:00Z'),
+    fetchImpl: (async (url: string | URL | Request) => {
+      const u = String(url);
+      fetchedUrls.push(u);
+      if (u.endsWith('/account')) {
+        return new Response(JSON.stringify({ plan: [{ type: 'free', credits: 250 }] }), { status: 200 });
+      }
+      if (u.includes('/smtp/statistics/reports')) {
+        return new Response(
+          JSON.stringify({ reports: [{ date: '2026-12-28', requests: 10, delivered: 9, hardBounces: 1 }] }),
+          { status: 200 }
+        );
+      }
+      if (u.includes('offset=0')) {
+        return new Response(
+          JSON.stringify({
+            events: Array.from({ length: 10 }, (_, idx) => ({
+              event: 'delivered',
+              email: `u${idx}@example.com`,
+              messageId: `<msg-${idx}@brevo>`,
+              date: '2026-12-28T10:00:00Z',
+            })),
+          }),
+          { status: 200 }
+        );
+      }
+      return new Response(
+        JSON.stringify({
+          events: [{ event: 'opened', email: 'u1@example.com', messageId: '<msg-1@brevo>', date: '2026-12-28T11:00:00Z' }],
+        }),
+        { status: 200 }
+      );
+    }) as typeof fetch,
+  });
+
+  assert.equal(okRes.ok, true);
+  assert.equal(okRes.daysSynced, 1);
+  assert.equal(okRes.eventsFetched, 11);
+  assert.equal(okRes.accountCreditsRemaining, 250);
+  assert.ok(fetchedUrls.some((u) => u.includes('offset=10')));
+  const evUpsert = upsertCalls.find((c) => c.table === 'brevo_webhook_events');
+  assert.equal(evUpsert?.opts?.ignoreDuplicates, true);
+
+  // 3) Error response redacts API key
+  const errRes = await syncBrevoAnalytics(fakeAdmin, {
+    apiKey: fakeKey,
+    fetchImpl: (async () => new Response(`bad key ${fakeKey}`, { status: 401 })) as typeof fetch,
+  });
+  assert.equal(errRes.ok, false);
+  assert.equal(errRes.status, 'error');
+  assert.ok(!String(errRes.error).includes(fakeKey));
+});
+
+test('migration 169 creates idempotent webhook, daily API snapshot, and sync state tables with admin-only RLS', () => {
+  const sql = fs.readFileSync(
+    new URL('../supabase/migrations/169_brevo_analytics_and_webhook_events.sql', import.meta.url),
+    'utf8'
+  );
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.brevo_webhook_events'));
+  assert.ok(sql.includes('event_dedup_key TEXT NOT NULL UNIQUE'));
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.brevo_daily_stats'));
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.brevo_sync_state'));
+  assert.ok(sql.includes("'supabase_auth'"));
+  assert.ok(sql.includes('ENABLE ROW LEVEL SECURITY'));
 });
