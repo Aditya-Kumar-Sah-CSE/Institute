@@ -252,7 +252,7 @@ export default async function LandingPage() {
           <div className="footer-links">
             <div className="link-group">
               <h4>Connect</h4>
-              <a href="https://portfolio-two-ashen-zseywond41.vercel.app/" target="_blank" rel="noopener noreferrer">Meet Developer</a>
+              <a href="https://adityakumarsah.cv/" target="_blank" rel="noopener noreferrer">Meet Developer</a>
               <a href="mailto:iambestadi@gmail.com">Contact Support</a>
             </div>
             <div className="link-group">
@@ -264,10 +264,10 @@ export default async function LandingPage() {
         </div>
         <div className="footer-bottom">
           <p>&copy; {new Date().getFullYear()} {companyName}. All rights reserved.</p>
-          <div style={{ display: 'flex', gap: '1rem' }}>
-            <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" aria-label="Twitter" style={{ color: 'var(--text-muted)' }}>Twitter</a>
-            <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" style={{ color: 'var(--text-muted)' }}>LinkedIn</a>
-            <a href="https://github.com" target="_blank" rel="noopener noreferrer" aria-label="GitHub" style={{ color: 'var(--text-muted)' }}>GitHub</a>
+          <div style={{ display: 'flex', gap: '1rem', flexWrap: 'wrap' }}>
+            <a href="https://www.linkedin.com/company/debuggerzz" target="_blank" rel="noopener noreferrer" aria-label="LinkedIn" style={{ color: 'var(--text-muted)' }}>LinkedIn</a>
+            <a href="https://github.com/Debuggerzz1" target="_blank" rel="noopener noreferrer" aria-label="GitHub" style={{ color: 'var(--text-muted)' }}>GitHub</a>
+            <a href="https://www.instagram.com/bce_debuggerzz/" target="_blank" rel="noopener noreferrer" aria-label="Instagram" style={{ color: 'var(--text-muted)' }}>Instagram</a>
           </div>
         </div>
       </footer>

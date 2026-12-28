@@ -322,7 +322,7 @@ export default async function LeaderboardPage({
               return (
                 <a 
                   key={dev.id}
-                  href={isSuperAdmin ? "https://portfolio-two-ashen-zseywond41.vercel.app/" : `/users/${dev.id}`} 
+                  href={isSuperAdmin ? "https://adityakumarsah.cv/" : `/users/${dev.id}`} 
                   target={isSuperAdmin ? "_blank" : "_self"} 
                   rel="noopener noreferrer" 
                   style={{ textDecoration: 'none' }}
