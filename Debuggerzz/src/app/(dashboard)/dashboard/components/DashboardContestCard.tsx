@@ -24,33 +24,123 @@ const PLATFORM_NAMES: Record<UnifiedContest['platform'], string> = {
   CODE360: 'Code360',
 };
 
-function ContestCountdown({ targetTime, prefix }: { targetTime: number; prefix: string }) {
-  const [now, setNow] = useState(() => Date.now());
+type ContestUrgency = 'live' | 'today' | 'upcoming';
 
-  useEffect(() => {
-    setNow(Date.now());
-    const clock = window.setInterval(() => {
-      if (!document.hidden) {
-        setNow(Date.now());
-      }
-    }, 1000);
-    return () => window.clearInterval(clock);
-  }, []);
-
+function isSameLocalDay(a: number, b: number) {
+  const first = new Date(a);
+  const second = new Date(b);
   return (
-    <span className="contest-card-countdown">
-      <Clock3 size={13} /> {prefix} {formatTimeLeft(targetTime - now)}
-    </span>
+    first.getFullYear() === second.getFullYear() &&
+    first.getMonth() === second.getMonth() &&
+    first.getDate() === second.getDate()
   );
 }
 
-function formatTimeLeft(milliseconds: number) {
+function getContestUrgency(contest: UnifiedContest, now: number): ContestUrgency {
+  if (contest.startTime <= now && contest.endTime > now) return 'live';
+  if (contest.startTime > now && isSameLocalDay(contest.startTime, now)) return 'today';
+  return 'upcoming';
+}
+
+function formatDuration(contest: UnifiedContest) {
+  const rawSeconds =
+    contest.duration > 0
+      ? contest.duration
+      : Math.max(0, Math.round((contest.endTime - contest.startTime) / 1000));
+  const days = Math.floor(rawSeconds / 86400);
+  const hours = Math.floor((rawSeconds % 86400) / 3600);
+  const minutes = Math.floor((rawSeconds % 3600) / 60);
+  if (days > 0) return hours > 0 ? `${days}d ${hours}h` : `${days}d`;
+  if (hours > 0) return minutes > 0 ? `${hours}h ${minutes}m` : `${hours}h`;
+  return `${Math.max(1, minutes)}m`;
+}
+
+function splitTimeParts(milliseconds: number) {
   const totalSeconds = Math.max(0, Math.floor(milliseconds / 1000));
-  const days = Math.floor(totalSeconds / 86400);
-  const hours = Math.floor((totalSeconds % 86400) / 3600);
-  const minutes = Math.floor((totalSeconds % 3600) / 60);
-  const seconds = totalSeconds % 60;
-  return days > 0 ? `${days}d ${hours}h ${minutes}m` : `${hours}h ${minutes}m ${seconds}s`;
+  return {
+    days: Math.floor(totalSeconds / 86400),
+    hours: Math.floor((totalSeconds % 86400) / 3600),
+    minutes: Math.floor((totalSeconds % 3600) / 60),
+    seconds: totalSeconds % 60,
+  };
+}
+
+function padUnit(value: number) {
+  return String(value).padStart(2, '0');
+}
+
+function ContestCountdownPanel({ contest }: { contest: UnifiedContest }) {
+  const [tick, setTick] = useState(() => Date.now());
+
+  useEffect(() => {
+    setTick(Date.now());
+    const clock = window.setInterval(() => {
+      if (!document.hidden) {
+        setTick(Date.now());
+      }
+    }, 1000);
+    return () => window.clearInterval(clock);
+  }, [contest.id]);
+
+  const urgency = getContestUrgency(contest, tick);
+  const isLive = urgency === 'live';
+  const targetTime = isLive ? contest.endTime : contest.startTime;
+  const parts = splitTimeParts(targetTime - tick);
+  const totalWindow = Math.max(1, contest.endTime - contest.startTime);
+  const liveProgress = isLive ? Math.min(1, Math.max(0.03, (tick - contest.startTime) / totalWindow)) : 0;
+
+  const statusLabel = isLive
+    ? 'Live now · Ends in'
+    : urgency === 'today'
+      ? 'Today · Starts in'
+      : 'Starts in';
+
+  const segments = [
+    { label: 'Days', value: padUnit(parts.days) },
+    { label: 'Hrs', value: padUnit(parts.hours) },
+    { label: 'Min', value: padUnit(parts.minutes) },
+    { label: 'Sec', value: padUnit(parts.seconds) },
+  ];
+
+  return (
+    <div
+      className={`contest-visual-panel is-${urgency}`}
+      role="timer"
+      aria-live="off"
+      aria-label={`${statusLabel} ${parts.days} days ${parts.hours} hours ${parts.minutes} minutes ${parts.seconds} seconds`}
+    >
+      <div className="contest-panel-head">
+        <span className="contest-panel-status">
+          <span className="contest-status-dot" aria-hidden="true" />
+          <Clock3 size={12} aria-hidden="true" />
+          <span>{statusLabel}</span>
+        </span>
+        <span className="contest-duration-pill" title="Contest duration">
+          {formatDuration(contest)}
+        </span>
+      </div>
+
+      <div className="contest-timer-grid">
+        {segments.map((segment) => (
+          <div key={segment.label} className="contest-timer-tile">
+            <span className="contest-timer-value">{segment.value}</span>
+            <span className="contest-timer-unit">{segment.label}</span>
+          </div>
+        ))}
+      </div>
+
+      <div className="contest-panel-track" aria-hidden="true">
+        {isLive ? (
+          <span
+            className="contest-panel-progress"
+            style={{ transform: `scaleX(${liveProgress})` }}
+          />
+        ) : (
+          <span className="contest-panel-sweep" />
+        )}
+      </div>
+    </div>
+  );
 }
 
 function sortContests(items: UnifiedContest[], now: number) {
@@ -124,7 +214,6 @@ export default function DashboardContestCard() {
       ? `${contestTitleCharacters.slice(0, maxContestTitleChars).join('')}...`
       : contestTitleCharacters.join('');
   const isLive = !!contest && contest.startTime <= now && contest.endTime > now;
-  const targetTime = contest ? (isLive ? contest.endTime : contest.startTime) : 0;
   const timeLabel = useMemo(() => (value: number) => new Date(value).toLocaleString(undefined, {
     month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
   }), []);
@@ -159,11 +248,11 @@ export default function DashboardContestCard() {
             <div className="stat-card-meta">
               <span>Starts {timeLabel(contest.startTime)}</span>
               <span>Ends {timeLabel(contest.endTime)}</span>
-              <ContestCountdown targetTime={targetTime} prefix={isLive ? 'Ends in' : 'Starts in'} />
             </div>
+            <ContestCountdownPanel contest={contest} />
             <div className="contest-card-footer">
-              {contest.registerUrl ? <a href={contest.registerUrl} target="_blank" rel="noopener noreferrer" className="contest-card-action">
-                Go <ExternalLink size={12} />
+              {contest.registerUrl ? <a href={contest.registerUrl} target="_blank" rel="noopener noreferrer" className={`contest-card-action${isLive ? ' is-live' : ''}`}>
+                {isLive ? 'Join' : 'Go'} <ExternalLink size={12} />
               </a> : <span className="contest-card-no-link">Contest details</span>}
               {contests.length > 1 && (
                 <div className="contest-card-controls" aria-label="Contest carousel controls">

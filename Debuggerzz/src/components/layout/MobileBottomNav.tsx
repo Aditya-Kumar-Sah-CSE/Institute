@@ -8,7 +8,7 @@ import {
   BookOpen, 
   Trophy, 
   HelpCircle, 
-  MessageSquare,
+  FileSpreadsheet,
   Users,
   FileCheck,
   Code,
@@ -29,7 +29,7 @@ const studentItems: NavItem[] = [
   { label: 'Courses', href: '/courses', icon: BookOpen },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
   { label: 'Profile', href: '/code-arena/profile', icon: User },
-  { label: 'Chat', href: '/dashboard/chat', icon: MessageSquare },
+  { label: 'Sheets', href: '/code-arena/sheets', icon: FileSpreadsheet },
 ];
 
 const instructorItems: NavItem[] = [

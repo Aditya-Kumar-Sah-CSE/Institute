@@ -26,6 +26,7 @@
 
 .card.dashboard-contest-card .contest-card-content {
   align-items: stretch;
+  gap: 8px;
   width: 100%;
   min-width: 0;
   flex: 1 1 auto;
@@ -117,13 +118,191 @@
   overflow-wrap: anywhere;
 }
 
-.card.dashboard-contest-card .contest-card-countdown {
-  color: var(--contest-accent);
-  flex-wrap: wrap;
-  max-width: 100%;
+.card.dashboard-contest-card .contest-visual-panel {
+  --panel-accent: var(--primary);
+  --panel-surface: var(--subtle-green);
+  --panel-border: var(--subtle-green-border);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 100%;
   min-width: 0;
-  line-height: 1.4;
-  overflow-wrap: anywhere;
+  margin: auto 0;
+  padding: 10px 11px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-md);
+  background: var(--panel-surface);
+}
+
+.card.dashboard-contest-card .contest-visual-panel.is-today {
+  --panel-accent: var(--warning);
+  --panel-surface: var(--warning-subtle);
+  --panel-border: var(--warning-border);
+}
+
+.card.dashboard-contest-card .contest-visual-panel.is-live {
+  --panel-accent: var(--destructive);
+  --panel-surface: var(--destructive-subtle);
+  --panel-border: var(--destructive-border);
+}
+
+.card.dashboard-contest-card .contest-panel-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+
+.card.dashboard-contest-card .contest-panel-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  color: var(--panel-accent);
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1.2;
+  letter-spacing: 0.02em;
+}
+
+.card.dashboard-contest-card .contest-status-dot {
+  position: relative;
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  border-radius: 9999px;
+  background: var(--panel-accent);
+}
+
+.card.dashboard-contest-card .contest-status-dot::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--panel-accent);
+  opacity: 0.45;
+  animation: contestDotPulse 2s ease-out infinite;
+  will-change: transform, opacity;
+}
+
+.card.dashboard-contest-card .contest-visual-panel.is-live .contest-status-dot::after {
+  animation-duration: 1.3s;
+}
+
+.card.dashboard-contest-card .contest-duration-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius-pill);
+  color: var(--text-primary);
+  background: var(--card);
+  font-size: 0.66rem;
+  font-weight: 700;
+  line-height: 1.2;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.card.dashboard-contest-card .contest-timer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+  width: 100%;
+  min-width: 0;
+}
+
+.card.dashboard-contest-card .contest-timer-tile {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  min-width: 0;
+  padding: 6px 4px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--card);
+}
+
+.card.dashboard-contest-card .contest-timer-value {
+  color: var(--text-primary);
+  font-size: 0.96rem;
+  font-weight: 750;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+}
+
+.card.dashboard-contest-card .contest-visual-panel.is-live .contest-timer-value {
+  color: var(--destructive);
+}
+
+.card.dashboard-contest-card .contest-visual-panel.is-today .contest-timer-value {
+  color: var(--warning-foreground);
+}
+
+.card.dashboard-contest-card .contest-timer-unit {
+  color: var(--text-muted);
+  font-size: 0.58rem;
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.card.dashboard-contest-card .contest-panel-track {
+  position: relative;
+  width: 100%;
+  height: 4px;
+  overflow: hidden;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--panel-accent) 18%, transparent);
+}
+
+.card.dashboard-contest-card .contest-panel-progress {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--panel-accent);
+  transform-origin: left center;
+  transition: transform 350ms linear;
+  will-change: transform;
+}
+
+.card.dashboard-contest-card .contest-panel-sweep {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--panel-accent);
+  opacity: 0.72;
+  transform: translate3d(-110%, 0, 0);
+  animation: contestTrackSweep 2.8s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  will-change: transform;
+}
+
+@keyframes contestDotPulse {
+  0% {
+    transform: scale(1);
+    opacity: 0.5;
+  }
+  70%,
+  100% {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+
+@keyframes contestTrackSweep {
+  0% {
+    transform: translate3d(-110%, 0, 0);
+  }
+  100% {
+    transform: translate3d(260%, 0, 0);
+  }
 }
 
 .card.dashboard-contest-card .contest-card-action {
@@ -148,6 +327,18 @@
   overflow-wrap: anywhere;
   box-shadow: var(--shadow-sm);
   transition: background-color 140ms ease, border-color 140ms ease;
+}
+
+.card.dashboard-contest-card .contest-card-action.is-live {
+  border-color: var(--destructive);
+  color: var(--destructive-foreground);
+  background: var(--destructive);
+}
+
+.card.dashboard-contest-card .contest-card-action.is-live:hover,
+.card.dashboard-contest-card .contest-card-action.is-live:focus-visible {
+  border-color: var(--destructive);
+  background: color-mix(in srgb, var(--destructive) 86%, #000);
 }
 
 .card.dashboard-contest-card .contest-card-action:hover,
@@ -178,8 +369,8 @@
   gap: 8px;
   width: 100%;
   min-width: 0;
-  margin-top: auto;
-  padding-top: 8px;
+  margin-top: 0;
+  padding-top: 4px;
 }
 
 .card.dashboard-contest-card .contest-card-no-link {
@@ -239,6 +430,23 @@
     font-size: 0.9rem;
   }
 
+  .card.dashboard-contest-card .contest-visual-panel {
+    padding: 9px;
+    gap: 7px;
+  }
+
+  .card.dashboard-contest-card .contest-timer-grid {
+    gap: 5px;
+  }
+
+  .card.dashboard-contest-card .contest-timer-tile {
+    padding: 5px 2px;
+  }
+
+  .card.dashboard-contest-card .contest-timer-value {
+    font-size: 0.9rem;
+  }
+
   .card.dashboard-contest-card .contest-card-action {
     min-height: 28px;
   }
@@ -250,7 +458,19 @@
 
 @media (prefers-reduced-motion: reduce) {
   .card.dashboard-contest-card .contest-card-action,
-  .card.dashboard-contest-card .contest-card-controls button {
+  .card.dashboard-contest-card .contest-card-controls button,
+  .card.dashboard-contest-card .contest-panel-progress {
     transition: none;
+  }
+
+  .card.dashboard-contest-card .contest-status-dot::after,
+  .card.dashboard-contest-card .contest-panel-sweep {
+    animation: none;
+  }
+
+  .card.dashboard-contest-card .contest-panel-sweep {
+    width: 100%;
+    transform: none;
+    opacity: 0.35;
   }
 }
