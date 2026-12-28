@@ -183,7 +183,7 @@ export default function BattleEmailManager() {
     }
   }, []);
 
-  const loadRecipients = useCallback(async () => {
+  const loadRecipients = useCallback(async (signal?: AbortSignal) => {
     setLoadingRecipients(true);
     try {
       const params = new URLSearchParams();
@@ -194,15 +194,22 @@ export default function BattleEmailManager() {
       if (activityFilter !== 'all') params.set('activity', activityFilter);
       const res = await fetch(`/api/admin/email-composer/recipients?${params.toString()}`, {
         cache: 'no-store',
+        signal,
       });
       if (!res.ok) return;
       const json = await res.json();
+      if (signal?.aborted) return;
       setRecipients(Array.isArray(json.recipients) ? json.recipients : []);
       setTotalMatched(Number(json.totalMatched || 0));
       setCourses(Array.isArray(json.courses) ? json.courses : []);
       setSheets(Array.isArray(json.sheets) ? json.sheets : []);
+    } catch (err: unknown) {
+      if ((err as { name?: string } | null)?.name === 'AbortError' || signal?.aborted) {
+        return;
+      }
+      // Keep UI calm on transient dev-server reconnects
     } finally {
-      setLoadingRecipients(false);
+      if (!signal?.aborted) setLoadingRecipients(false);
     }
   }, [searchQ, roleFilter, courseFilter, sheetFilter, activityFilter]);
 
@@ -211,10 +218,14 @@ export default function BattleEmailManager() {
   }, [loadCampaigns]);
 
   useEffect(() => {
+    const controller = new AbortController();
     const timer = setTimeout(() => {
-      void loadRecipients();
+      void loadRecipients(controller.signal);
     }, 250);
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      controller.abort();
+    };
   }, [loadRecipients]);
 
   const parsedManualEmails = useMemo(() => {

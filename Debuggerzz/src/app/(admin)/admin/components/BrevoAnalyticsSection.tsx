@@ -50,31 +50,47 @@ export default function BrevoAnalyticsSection({
   const [sourceFilter, setSourceFilter] = useState('all');
   const [loadingEvents, setLoadingEvents] = useState(false);
 
-  const loadEvents = useCallback(async (targetPage: number, evType: string, src: string) => {
-    setLoadingEvents(true);
-    try {
-      const params = new URLSearchParams({
-        page: String(targetPage),
-        pageSize: '15',
-      });
-      if (evType !== 'all') params.set('eventType', evType);
-      if (src !== 'all') params.set('source', src);
-      const res = await fetch(`/api/admin/brevo-sync?${params.toString()}`, { cache: 'no-store' });
-      if (!res.ok) return;
-      const json = await res.json();
-      if (json.dashboard) setData(json.dashboard);
-      setEvents(Array.isArray(json.events) ? json.events : []);
-      setTotalEvents(Number(json.total || 0));
-      setHasNextPage(Boolean(json.hasNextPage));
-    } finally {
-      setLoadingEvents(false);
-    }
-  }, []);
+  const loadEvents = useCallback(
+    async (targetPage: number, evType: string, src: string, signal?: AbortSignal) => {
+      setLoadingEvents(true);
+      try {
+        const params = new URLSearchParams({
+          page: String(targetPage),
+          pageSize: '15',
+        });
+        if (evType !== 'all') params.set('eventType', evType);
+        if (src !== 'all') params.set('source', src);
+        const res = await fetch(`/api/admin/brevo-sync?${params.toString()}`, {
+          cache: 'no-store',
+          signal,
+        });
+        if (!res.ok) return;
+        const json = await res.json();
+        if (signal?.aborted) return;
+        if (json.dashboard) setData(json.dashboard);
+        setEvents(Array.isArray(json.events) ? json.events : []);
+        setTotalEvents(Number(json.total || 0));
+        setHasNextPage(Boolean(json.hasNextPage));
+      } catch (err: unknown) {
+        if ((err as { name?: string } | null)?.name === 'AbortError' || signal?.aborted) {
+          return;
+        }
+        setSyncBanner({
+          kind: 'err',
+          text: 'Could not load Brevo event history (network interrupted or server restarting).',
+        });
+      } finally {
+        if (!signal?.aborted) setLoadingEvents(false);
+      }
+    },
+    []
+  );
 
   useEffect(() => {
-    if (data.migration169Ready) {
-      void loadEvents(page, eventFilter, sourceFilter);
-    }
+    if (!data.migration169Ready) return;
+    const controller = new AbortController();
+    void loadEvents(page, eventFilter, sourceFilter, controller.signal);
+    return () => controller.abort();
   }, [data.migration169Ready, page, eventFilter, sourceFilter, loadEvents]);
 
   const handleSync = async () => {
