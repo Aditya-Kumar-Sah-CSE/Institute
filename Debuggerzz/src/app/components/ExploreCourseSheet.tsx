@@ -6,7 +6,7 @@ import Link from 'next/link';
 import { 
   X, BookOpen, FileText, MessageSquare, HelpCircle, 
   Users, Star, Award, Layers,
-  Vote, ThumbsUp, Loader2, Lock, ArrowRight, PlayCircle,
+  Vote, ThumbsUp, Lock, ArrowRight, PlayCircle,
   Tag, AlertCircle
 } from 'lucide-react';
 import { getExploreCourseDetails, getExploreCourseLessonsPage } from './LandingPreviewActions';
@@ -246,7 +246,7 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
         <div className="explore-sheet-body" ref={bodyRef}>
           {loading ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 1rem', gap: '1rem' }}>
-              <Loader2 className="animate-spin" size={36} color="var(--primary)" />
+              <span className="ui-spinner ui-spinner--lg" aria-hidden="true" />
               <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>Fetching course modules & interactions...</p>
             </div>
           ) : error ? (
@@ -410,6 +410,8 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                         <img 
                           src={course.profiles.avatar_url} 
                           alt={course.profiles.name || 'Instructor'} 
+                          loading="lazy"
+                          decoding="async"
                           style={{ width: '48px', height: '48px', borderRadius: '50%', objectFit: 'cover', border: '2px solid var(--primary)' }}
                         />
                       ) : (
@@ -729,7 +731,7 @@ export default function ExploreCourseSheet({ courseId, onClose }: ExploreCourseS
                       {students.sample.map((stu: any) => (
                         <div key={stu.id} className="explore-card-item" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px' }}>
                           {stu.avatarUrl ? (
-                            <img src={stu.avatarUrl} alt={stu.name} style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
+                            <img src={stu.avatarUrl} alt={stu.name} loading="lazy" decoding="async" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
                           ) : (
                             <div style={{
                               width: '36px',

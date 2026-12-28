@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { 
   X, Code, FileText, Users, Star,
-  PlayCircle, Loader2, Lock, ArrowRight,
+  PlayCircle, Lock, ArrowRight,
   Trophy, CheckCircle, AlertCircle, Flame
 } from 'lucide-react';
 import { getExploreSheetDetails, getExploreSheetProblemsPage } from './LandingPreviewActions';
@@ -246,7 +246,7 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
         <div className="explore-sheet-body" ref={bodyRef}>
           {loading ? (
             <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', padding: '4rem 1rem', gap: '1rem' }}>
-              <Loader2 className="animate-spin" size={36} color="var(--primary)" />
+              <span className="ui-spinner ui-spinner--lg" aria-hidden="true" />
               <p style={{ color: 'var(--muted-foreground)', fontSize: '0.9rem' }}>Fetching DSA problems & stats...</p>
             </div>
           ) : error ? (
@@ -294,7 +294,7 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                     </h3>
                     {pageLoading && (
                       <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', fontSize: '0.78rem', color: 'var(--primary)', fontWeight: 600 }}>
-                        <Loader2 className="animate-spin" size={14} /> Loading page...
+                        <span className="ui-spinner ui-spinner--sm" aria-hidden="true" /> Loading page...
                       </span>
                     )}
                   </div>
@@ -472,7 +472,7 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                               #{idx + 1}
                             </div>
                             {s.avatarUrl ? (
-                              <img src={s.avatarUrl} alt={s.name} style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }} />
+                              <img src={s.avatarUrl} alt={s.name} loading="lazy" decoding="async" style={{ width: '34px', height: '34px', borderRadius: '50%', objectFit: 'cover' }} />
                             ) : (
                               <div style={{
                                 width: '34px',
@@ -580,7 +580,7 @@ export default function ExploreDSASheet({ sheetId, onClose }: ExploreDSASheetPro
                       {students.sample.map((stu: any) => (
                         <div key={stu.id} className="explore-card-item" style={{ display: 'flex', alignItems: 'center', gap: '10px', padding: '10px' }}>
                           {stu.avatarUrl ? (
-                            <img src={stu.avatarUrl} alt={stu.name} style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
+                            <img src={stu.avatarUrl} alt={stu.name} loading="lazy" decoding="async" style={{ width: '36px', height: '36px', borderRadius: '50%', objectFit: 'cover' }} />
                           ) : (
                             <div style={{
                               width: '36px',

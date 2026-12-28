@@ -227,7 +227,7 @@ export default function DashboardContestCard() {
       <div className="dashboard-primary-header contest-card-header">
         <Link href="/code-arena" className="stat-card-icon dashboard-primary-icon dashboard-primary-icon-link" aria-label="Open Contests" style={{ background: 'transparent', borderRadius: 0 }}>
           {contest ? (
-            <img src={PLATFORM_LOGOS[contest.platform]} alt={`${PLATFORM_NAMES[contest.platform]} logo`} width={38} height={38} style={{ objectFit: 'contain' }} />
+            <img src={PLATFORM_LOGOS[contest.platform]} alt={`${PLATFORM_NAMES[contest.platform]} logo`} width={38} height={38} decoding="async" style={{ objectFit: 'contain' }} />
           ) : (
             <Clock3 size={24} aria-label="Contest" />
           )}

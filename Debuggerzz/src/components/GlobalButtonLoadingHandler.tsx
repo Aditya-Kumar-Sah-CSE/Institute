@@ -29,6 +29,7 @@ export default function GlobalButtonLoadingHandler() {
   const timersRef = useRef<Set<ReturnType<typeof setTimeout>>>(new Set());
   const progressTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const progressResetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const progressRafRef = useRef<number | null>(null);
   const lastPathnameRef = useRef(pathname);
 
   const finishProgressRef = useRef<() => void>(() => {});
@@ -88,13 +89,22 @@ export default function GlobalButtonLoadingHandler() {
       progressResetTimerRef.current = null;
       clearTrackedTimeout(progressTimeoutRef.current);
 
+      if (progressRafRef.current !== null) {
+        cancelAnimationFrame(progressRafRef.current);
+        progressRafRef.current = null;
+      }
+
       bar.classList.remove('is-done');
       if (progressActiveRef.current) {
-        // Restart animation cleanly for rapid successive navigations
+        // Restart animation cleanly without forcing synchronous layout reflow
         bar.classList.remove('is-active');
-        void bar.offsetWidth;
+        progressRafRef.current = requestAnimationFrame(() => {
+          progressRafRef.current = null;
+          bar.classList.add('is-active');
+        });
+      } else {
+        bar.classList.add('is-active');
       }
-      bar.classList.add('is-active');
       progressActiveRef.current = true;
 
       progressTimeoutRef.current = schedule(() => {
@@ -342,6 +352,10 @@ export default function GlobalButtonLoadingHandler() {
         clearTimeout(id);
       }
       timers.clear();
+      if (progressRafRef.current !== null) {
+        cancelAnimationFrame(progressRafRef.current);
+        progressRafRef.current = null;
+      }
       progressTimeoutRef.current = null;
       progressResetTimerRef.current = null;
 

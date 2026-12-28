@@ -194,7 +194,7 @@ export default function LandingEventsSection({ events }: { events: ClubEvent[] }
           )}
 
           <div className="event-lightbox-frame" onClick={(e) => e.stopPropagation()}>
-            <img src={activeLightboxUrl} alt={activeLightboxEvent?.title || 'Event photo'} />
+            <img src={activeLightboxUrl} alt={activeLightboxEvent?.title || 'Event photo'} decoding="async" />
             <div className="event-lightbox-caption">
               <span>{activeLightboxEvent?.title}</span>
               {activeLightboxPhotos.length > 1 && (

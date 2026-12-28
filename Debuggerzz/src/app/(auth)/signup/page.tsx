@@ -1,5 +1,6 @@
 import { Suspense } from 'react';
 import SignupForm from '@/features/auth/components/SignupForm';
+import PageSkeleton from '@/components/ui/PageSkeleton';
 import type { Metadata } from 'next';
 import { getCompanySettingsCached } from '@/lib/sheet-cache';
 import { getCurrentTenant } from '@/lib/tenant';
@@ -19,7 +20,7 @@ export default async function SignupPage() {
   const logoUrl = tenant?.logo || settings?.logo_url;
 
   return (
-    <Suspense fallback={<div className="flex min-h-screen items-center justify-center">Loading...</div>}>
+    <Suspense fallback={<PageSkeleton variant="auth" label="Loading signup..." />}>
       <SignupForm companyName={companyName} logoUrl={logoUrl} tenantId={tenant?.id} />
     </Suspense>
   );

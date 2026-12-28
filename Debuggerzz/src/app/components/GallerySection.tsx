@@ -1,7 +1,7 @@
 'use client';
 import React, { useState, useRef, useEffect, useCallback } from 'react';
 import Image from 'next/image';
-import { ChevronLeft, ChevronRight, X, Maximize2, Loader2, Download, ChevronDown, ChevronUp } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X, Maximize2, Download, ChevronDown, ChevronUp } from 'lucide-react';
 import { isOptimizableImageUrl, sanitizeClubPhotoUrl } from '@/lib/club-utils';
 
 interface GalleryItem {
@@ -424,7 +424,7 @@ export default function GallerySection({ items }: { items: GalleryItem[] }) {
                   }} 
                 />
                 <div style={{ position: 'absolute', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: '12px', background: 'var(--card)', padding: '16px 28px', borderRadius: '16px', border: '1px solid var(--border)', boxShadow: 'var(--shadow-lg)' }}>
-                  <Loader2 size={32} className="animate-spin" style={{ color: 'var(--primary)' }} />
+                  <span className="ui-spinner ui-spinner--lg" aria-hidden="true" />
                   <span style={{ color: 'var(--foreground)', fontSize: '0.95rem', fontWeight: 500 }}>Loading Preview...</span>
                 </div>
               </div>

@@ -95,7 +95,7 @@ const nextConfig: NextConfig = {
     ],
   },
   experimental: {
-    optimizePackageImports: ['lucide-react'],
+    optimizePackageImports: ['lucide-react', 'date-fns', 'framer-motion'],
     serverActions: {
       bodySizeLimit: '5mb',
     },

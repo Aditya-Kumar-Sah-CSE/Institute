@@ -1,14 +1,16 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import dynamic from 'next/dynamic';
 import Image from 'next/image';
 import { Plus, User, Play } from 'lucide-react';
 import { fetchStoryFeed } from '@/features/stories/actions/stories';
 import { createClient } from '@/lib/supabase/client';
 import type { Story, StoryItem } from '@/types/database';
-import StoryComposerSheet from './StoryComposerSheet';
-import StoryViewerCanvas from './StoryViewerCanvas';
 import './StoryCarousel.css';
+
+const StoryComposerSheet = dynamic(() => import('./StoryComposerSheet'), { ssr: false });
+const StoryViewerCanvas = dynamic(() => import('./StoryViewerCanvas'), { ssr: false });
 
 interface StoryFeedData {
   myStory: Story | null;
@@ -377,11 +379,13 @@ export default function StoryCarousel({ currentUserId, currentUserAvatar }: { cu
       </div>
 
       {/* Overlays */}
-      <StoryComposerSheet 
-        isOpen={composeOpen} 
-        onClose={() => setComposeOpen(false)} 
-        onStoryAdded={() => window.dispatchEvent(new Event('story-added'))}
-      />
+      {composeOpen && (
+        <StoryComposerSheet
+          isOpen={composeOpen}
+          onClose={() => setComposeOpen(false)}
+          onStoryAdded={() => window.dispatchEvent(new Event('story-added'))}
+        />
+      )}
       
       {viewerActive && playableStories.length > 0 && (
         <StoryViewerCanvas 

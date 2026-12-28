@@ -79,6 +79,8 @@ export default async function AdminFeedbackPage(props: {
                     <img 
                       src={fb.image_url} 
                       alt="Feedback Screenshot" 
+                      loading="lazy"
+                      decoding="async"
                       style={{ maxWidth: '100%', maxHeight: '400px', borderRadius: '8px', border: '1px solid var(--glass-border)' }} 
                     />
                   </div>

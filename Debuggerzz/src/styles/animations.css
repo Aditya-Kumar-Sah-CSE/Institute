@@ -532,6 +532,62 @@
   min-height: 420px;
 }
 
+.ui-skeleton-auth-wrap {
+  min-height: min(100dvh, 760px);
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px 12px;
+}
+
+.ui-skeleton-auth-card {
+  width: min(100%, 420px);
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl, 12px);
+  padding: 28px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ui-skeleton-chat-shell {
+  display: grid;
+  grid-template-columns: minmax(220px, 290px) minmax(0, 1fr);
+  gap: 12px;
+  min-height: min(72dvh, 620px);
+}
+
+.ui-skeleton-chat-list,
+.ui-skeleton-chat-pane {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl, 12px);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+
+.ui-skeleton-chat-messages {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 8px 0;
+}
+
+.ui-skeleton-bubble {
+  height: 44px;
+  border-radius: 12px;
+  max-width: 100%;
+}
+
+.ui-skeleton-bubble--self {
+  align-self: flex-end;
+}
+
 @media (max-width: 1024px) {
   .ui-skeleton-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -542,6 +598,16 @@
   .ui-skeleton-lesson-split {
     grid-template-columns: minmax(0, 1fr);
     min-height: 0;
+  }
+}
+
+@media (max-width: 768px) {
+  .ui-skeleton-chat-shell {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 60dvh;
+  }
+  .ui-skeleton-chat-list {
+    display: none;
   }
 }
 

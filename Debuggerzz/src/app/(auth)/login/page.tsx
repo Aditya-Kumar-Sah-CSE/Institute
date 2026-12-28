@@ -1,4 +1,5 @@
 import LoginForm from '@/features/auth/components/LoginForm';
+import PageSkeleton from '@/components/ui/PageSkeleton';
 import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { getCompanySettingsCached } from '@/lib/sheet-cache';
@@ -20,7 +21,7 @@ export default async function LoginPage() {
 
   return (
     <main>
-      <Suspense fallback={<div className="auth-container"><div className="auth-card" style={{ padding: 'var(--space-2xl)', textAlign: 'center' }}>Loading...</div></div>}>
+      <Suspense fallback={<PageSkeleton variant="auth" label="Loading login..." />}>
         <LoginForm companyName={companyName} logoUrl={logoUrl} />
       </Suspense>
     </main>

@@ -8,7 +8,9 @@ type SkeletonVariant =
   | 'table'
   | 'settings'
   | 'lesson'
-  | 'hub';
+  | 'hub'
+  | 'auth'
+  | 'chat';
 
 interface PageSkeletonProps {
   variant?: SkeletonVariant;
@@ -234,6 +236,52 @@ export default function PageSkeleton({
             <div className="ui-skeleton" style={{ height: '220px', borderRadius: '12px' }} />
           </div>
         </>
+      )}
+
+      {variant === 'auth' && (
+        <div className="ui-skeleton-auth-wrap">
+          <div className="ui-skeleton-auth-card">
+            <div className="ui-skeleton ui-skeleton--circle" style={{ width: '56px', height: '56px', alignSelf: 'center' }} />
+            <div className="ui-skeleton ui-skeleton--title" style={{ width: '58%', alignSelf: 'center' }} />
+            <div className="ui-skeleton ui-skeleton--line" style={{ width: '76%', alignSelf: 'center' }} />
+            <div className="ui-skeleton" style={{ height: '42px', width: '100%', borderRadius: '8px', marginTop: '6px' }} />
+            <div className="ui-skeleton" style={{ height: '42px', width: '100%', borderRadius: '8px' }} />
+            <div className="ui-skeleton ui-skeleton--btn" style={{ height: '42px', width: '100%', marginTop: '4px' }} />
+          </div>
+        </div>
+      )}
+
+      {variant === 'chat' && (
+        <div className="ui-skeleton-chat-shell">
+          <div className="ui-skeleton-chat-list">
+            <div className="ui-skeleton" style={{ height: '36px', width: '100%', borderRadius: '8px' }} />
+            {Array.from({ length: 6 }).map((_, i) => (
+              <div key={i} className="ui-skeleton-row-main" style={{ padding: '6px 0' }}>
+                <div className="ui-skeleton ui-skeleton--circle" style={{ width: '36px', height: '36px' }} />
+                <div className="ui-skeleton-row-text">
+                  <div className="ui-skeleton ui-skeleton--line" style={{ width: '62%' }} />
+                  <div className="ui-skeleton ui-skeleton--line" style={{ width: '84%', height: '10px' }} />
+                </div>
+              </div>
+            ))}
+          </div>
+          <div className="ui-skeleton-chat-pane">
+            <div className="ui-skeleton-row-main" style={{ paddingBottom: '10px', borderBottom: '1px solid var(--border)' }}>
+              <div className="ui-skeleton ui-skeleton--circle" style={{ width: '36px', height: '36px' }} />
+              <div className="ui-skeleton-row-text">
+                <div className="ui-skeleton ui-skeleton--line" style={{ width: '160px', height: '14px' }} />
+                <div className="ui-skeleton ui-skeleton--line" style={{ width: '96px', height: '10px' }} />
+              </div>
+            </div>
+            <div className="ui-skeleton-chat-messages">
+              <div className="ui-skeleton ui-skeleton-bubble" style={{ width: '58%' }} />
+              <div className="ui-skeleton ui-skeleton-bubble ui-skeleton-bubble--self" style={{ width: '48%' }} />
+              <div className="ui-skeleton ui-skeleton-bubble" style={{ width: '66%' }} />
+              <div className="ui-skeleton ui-skeleton-bubble ui-skeleton-bubble--self" style={{ width: '52%' }} />
+            </div>
+            <div className="ui-skeleton" style={{ height: '44px', width: '100%', borderRadius: '10px', marginTop: 'auto' }} />
+          </div>
+        </div>
       )}
 
       {variant === 'lesson' && (

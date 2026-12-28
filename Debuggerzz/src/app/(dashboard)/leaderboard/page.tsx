@@ -330,7 +330,7 @@ export default async function LeaderboardPage({
                   <Card variant="glass" padding="md" className="hover-lift" style={{ display: 'flex', flexDirection: 'row', alignItems: 'center', textAlign: 'left', gap: 'var(--space-md)', width: '100%' }}>
                     <div style={{ position: 'relative', width: 64, height: 64, borderRadius: '50%', overflow: 'hidden', border: '2px solid var(--glass-border)', flexShrink: 0 }}>
                       {dev.avatar_url ? (
-                        <img src={dev.avatar_url} alt={dev.name || 'Developer'} style={{ objectFit: 'cover', width: '100%', height: '100%' }} />
+                        <img src={dev.avatar_url} alt={dev.name || 'Developer'} loading="lazy" decoding="async" style={{ objectFit: 'cover', width: '100%', height: '100%' }} />
                       ) : (
                         <div style={{ width: '100%', height: '100%', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.5rem', background: 'var(--bg-elevated)', color: 'var(--neon-cyan)' }}>
                           <User size={24} opacity={0.5} />

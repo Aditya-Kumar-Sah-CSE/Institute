@@ -539,7 +539,7 @@ export default function DashboardCompanionHub({
                     onMouseLeave={() => setHoveredTile(null)}
                   >
                     {b.icon.startsWith('http') ? (
-                      <img src={b.icon} alt={b.name} width={18} height={18} style={{ objectFit: 'contain' }} />
+                      <img src={b.icon} alt={b.name} width={18} height={18} loading="lazy" decoding="async" style={{ objectFit: 'contain' }} />
                     ) : (
                       <span>{b.icon}</span>
                     )}
@@ -558,7 +558,7 @@ export default function DashboardCompanionHub({
                     onMouseLeave={() => setHoveredTile(null)}
                   >
                     {b.icon.startsWith('http') ? (
-                      <img src={b.icon} alt={b.name} width={18} height={18} style={{ objectFit: 'contain' }} />
+                      <img src={b.icon} alt={b.name} width={18} height={18} loading="lazy" decoding="async" style={{ objectFit: 'contain' }} />
                     ) : (
                       <span>{b.icon}</span>
                     )}

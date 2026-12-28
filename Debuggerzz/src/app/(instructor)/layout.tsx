@@ -1,16 +1,13 @@
 import { redirect } from 'next/navigation';
 import { getAuthorizedProfile, INSTRUCTOR_ROLES } from '@/lib/auth';
+import { getCompanySettingsCached } from '@/lib/sheet-cache';
 import Sidebar from '@/components/layout/Sidebar';
 import Navbar from '@/components/layout/Navbar';
 import '../(dashboard)/DashboardLayout.css';
 import { signOut } from '@/features/auth/actions/auth';
 import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 
-import { 
-  DynamicPwaRegister as PwaRegister, 
-  DynamicPWAInstallPrompt as PWAInstallPrompt, 
-  DynamicFeedbackWidget as FeedbackWidget 
-} from '@/components/DynamicWrappers';
+import { DynamicFeedbackWidget as FeedbackWidget } from '@/components/DynamicWrappers';
 import { Analytics } from "@vercel/analytics/react";
 
 import MobileBottomNav from '@/components/layout/MobileBottomNav';
@@ -21,15 +18,18 @@ export default async function InstructorLayout({
 }: {
   children: React.ReactNode;
 }) {
-  const { supabase, profile } = await getAuthorizedProfile({
-    allowedRoles: INSTRUCTOR_ROLES,
-    onUnauthenticated: '/login',
-    onUnauthorized: '/dashboard',
-  });
+  const [{ profile }, settings] = await Promise.all([
+    getAuthorizedProfile({
+      allowedRoles: INSTRUCTOR_ROLES,
+      onUnauthenticated: '/login',
+      onUnauthorized: '/dashboard',
+    }),
+    getCompanySettingsCached(),
+  ]);
 
   if (!profile) {
     return (
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', height: '100vh', gap: '20px', textAlign: 'center', color: 'white' }}>
+      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', minHeight: '100dvh', gap: '20px', textAlign: 'center', color: 'var(--foreground)', padding: '24px' }}>
         <div>
           <h3>Profile Not Found!</h3>
           <p>Your user profile seems to be missing from the database.</p>
@@ -47,11 +47,6 @@ export default async function InstructorLayout({
   if (profile.role === 'instructor' && (profile.status === 'pending' || profile.status === 'rejected')) {
     redirect('/apply-instructor');
   }
-
-  const { data: settings } = await supabase
-    .from('company_settings')
-    .select('company_name, logo_url')
-    .single();
 
   return (
     <div className="dashboard-shell">
@@ -75,8 +70,6 @@ export default async function InstructorLayout({
         </div>
       </div>
       <MobileBottomNav view="instructor" />
-      <PwaRegister />
-      <PWAInstallPrompt />
       <FeedbackWidget />
       <Analytics />
     </div>
