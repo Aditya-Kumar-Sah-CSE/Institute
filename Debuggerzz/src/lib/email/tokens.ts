@@ -9,11 +9,22 @@ export interface UnsubscribeTokenPayload {
 
 const VALID_SCOPES = new Set<UnsubscribeScope>([
   'all',
+  'signup_confirmation',
+  'password_reset',
   'sheet_enrollment',
   'course_enrollment',
   'daily_progress',
   'weekly_summary',
+  'contest_notification',
   'coding_battle',
+  'battle_invitation',
+  'battle_reminder',
+  'battle_registration',
+  'battle_start',
+  'battle_result',
+  'battle_winner',
+  'manual_campaign',
+  'transactional',
 ]);
 
 const DEFAULT_TTL_SECONDS = 90 * 24 * 60 * 60; // 90 days

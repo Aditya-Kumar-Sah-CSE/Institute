@@ -1,9 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { getCodeArenaActor, getOptionalAdminClient, shouldRetryWithAdminClient } from '@/features/code-arena/server';
 import { invalidateBattleAiGuardCache } from '@/features/code-arena/lib/battleAiGuard';
 import { hydrateBattleConfig, resolveBattleParticipationMode } from '@/features/code-arena/lib/battleConfig';
 import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
 import { executeWithMissingColumnFallback } from '@/features/code-arena/lib/schemaFallback';
+import { enqueueBattleRegistrationEmail } from '@/lib/email/battleEmails';
+import { deliverClaimedJobById } from '@/lib/email/service';
 
 export async function POST(request: Request) {
   const { supabase, user, profile, isInstructor } = await getCodeArenaActor();
@@ -301,6 +303,32 @@ export async function POST(request: Request) {
 
     invalidateBattleLeaderboardCache(hydratedBattle.id);
     invalidateBattleAiGuardCache(user.id);
+
+    // Durable battle registration confirmation email (non-blocking if migration 168 pending)
+    if (adminClient) {
+      try {
+        const queued = await enqueueBattleRegistrationEmail({
+          adminClient,
+          userId: user.id,
+          battleId: hydratedBattle.id,
+          battleTitle: hydratedBattle.title,
+          joinCode: hydratedBattle.join_code,
+          durationMinutes: hydratedBattle.duration_minutes,
+        });
+        if (queued.logId) {
+          const jobId = queued.logId;
+          after(async () => {
+            try {
+              await deliverClaimedJobById({ adminClient, logId: jobId });
+            } catch (err) {
+              console.warn('[BATTLE REG EMAIL] Deferred send warning:', err);
+            }
+          });
+        }
+      } catch (err) {
+        console.warn('[BATTLE REG EMAIL] Non-critical enqueue warning:', err);
+      }
+    }
 
     return NextResponse.json({
       success: true,

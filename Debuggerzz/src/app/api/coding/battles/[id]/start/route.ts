@@ -1,10 +1,11 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, after } from 'next/server';
 import { revalidateTag } from 'next/cache';
-import { getCodeArenaActor } from '@/features/code-arena/server';
+import { getCodeArenaActor, getOptionalAdminClient } from '@/features/code-arena/server';
 import { invalidateBattleAiGuardCache } from '@/features/code-arena/lib/battleAiGuard';
 import { hydrateBattleBranding } from '@/features/code-arena/lib/battleBranding';
 import { hydrateBattleConfig } from '@/features/code-arena/lib/battleConfig';
 import { invalidateBattleLeaderboardCache } from '@/features/code-arena/lib/battleService';
+import { enqueueBattleParticipantsEventEmails } from '@/lib/email/battleEmails';
 
 export async function POST(
   request: Request,
@@ -121,6 +122,25 @@ export async function POST(
     revalidateTag(`battle-problems-${battleId}`, { expire: 0 });
     invalidateBattleLeaderboardCache(battleId);
     invalidateBattleAiGuardCache();
+
+    // Queue LIVE NOW notification emails asynchronously for registered student participants
+    const adminClient = await getOptionalAdminClient();
+    if (adminClient) {
+      after(async () => {
+        try {
+          await enqueueBattleParticipantsEventEmails({
+            adminClient,
+            battleId,
+            battleTitle: updatedBattle.title || 'Coding Battle',
+            eventType: 'battle_start',
+            joinCode: updatedBattle.join_code || null,
+            durationMinutes: updatedBattle.duration_minutes || null,
+          });
+        } catch (err) {
+          console.warn('[BATTLE START EMAIL] Non-critical enqueue warning:', err);
+        }
+      });
+    }
 
     return NextResponse.json({
       success: true,

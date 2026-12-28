@@ -5,6 +5,7 @@ import test from 'node:test';
 import { fileURLToPath } from 'node:url';
 
 import type * as ConfigMod from '../src/lib/email/config';
+import type * as SanitizeMod from '../src/lib/email/sanitize';
 import type * as TokensMod from '../src/lib/email/tokens';
 import type * as TransportMod from '../src/lib/email/transport';
 import type * as TemplatesMod from '../src/lib/email/templates';
@@ -38,21 +39,36 @@ registerHooksFn?.({
 });
 
 const {
+  BREVO_FREE_DAILY_LIMIT,
+  DEFAULT_CANONICAL_APP_HOST,
+  DEFAULT_CANONICAL_APP_URL,
   DEFAULT_DAILY_EMAIL_CAP,
   DEFAULT_EMAIL_FROM_ADDRESS,
   DEFAULT_EMAIL_FROM_NAME,
   DEFAULT_SMTP_HOST,
   DEFAULT_SMTP_PORT,
   DEFAULT_WEEKLY_SEND_HOUR_IST,
+  EMAIL_CATEGORY_LABELS,
+  NOTIFICATION_PRIORITY,
   buildDedupKey,
+  getCanonicalAppUrl,
   getEmailRuntimeConfig,
   getIstDayBounds,
   getLocalClockParts,
   getLocalDateKey,
+  getNextSendingWindowIso,
   getRetryBackoffMs,
   getWeeklyIstWindow,
   isSafeExternalUrl,
+  mapNotificationTypeToCategory,
 } = (await import(new URL('../src/lib/email/config.ts', import.meta.url).href)) as typeof ConfigMod;
+
+const {
+  sanitizeEmailHtml,
+  sanitizeEmailHref,
+  sanitizeHeaderText,
+  stripHtmlToText,
+} = (await import(new URL('../src/lib/email/sanitize.ts', import.meta.url).href)) as typeof SanitizeMod;
 
 const {
   createUnsubscribeToken,
@@ -64,8 +80,10 @@ const { classifySmtpError, sendTransactionalEmail } = (await import(
 )) as typeof TransportMod;
 
 const {
+  buildBattleLifecycleEmail,
   buildCodingBattleEmail,
   buildCourseEnrollmentEmail,
+  buildCustomCampaignEmail,
   buildDailyProgressEmail,
   buildDailyStudentReportEmail,
   buildEnrollmentEmail,
@@ -881,6 +899,8 @@ test('all email templates obey strict white/black/green/gray palette with zero b
 
   for (const email of renderedList) {
     assert.ok(!email.html.includes('<script>alert(1)</script>'));
+    assert.ok(email.html.includes('Open App'));
+    assert.ok(email.html.includes(DEFAULT_CANONICAL_APP_HOST) || email.html.includes('example.com'));
     const hexMatches = email.html.match(/#[0-9a-fA-F]{6}/g) || [];
     for (const hex of hexMatches) {
       const r = parseInt(hex.slice(1, 3), 16);
@@ -891,4 +911,141 @@ test('all email templates obey strict white/black/green/gray palette with zero b
       assert.equal(isBlueOrPurple, false, `Unexpected blue/purple hex code ${hex} in email template`);
     }
   }
+});
+
+test('HTML sanitizer strips scripts, event handlers, javascript URLs, and keeps safe formatting', () => {
+  const dirty =
+    '<p onclick="alert(1)">Hello <strong>World</strong></p>' +
+    '<script>evil()</script>' +
+    '<iframe src="https://evil.test"></iframe>' +
+    '<a href="javascript:alert(1)">bad</a>' +
+    '<a href="https://institute-ashen.vercel.app">good</a>' +
+    '<span style="color:#15803d;background:url(javascript:1)">styled</span>';
+
+  const clean = sanitizeEmailHtml(dirty);
+  assert.ok(!clean.includes('<script'));
+  assert.ok(!clean.includes('evil()'));
+  assert.ok(!clean.includes('<iframe'));
+  assert.ok(!clean.includes('onclick'));
+  assert.ok(!clean.includes('javascript:'));
+  assert.ok(clean.includes('<strong>World</strong>'));
+  assert.ok(clean.includes('href="https://institute-ashen.vercel.app/'));
+  assert.ok(clean.includes('color:#15803d'));
+  assert.ok(!clean.includes('url('));
+  assert.ok(stripHtmlToText(clean).includes('Hello World'));
+  assert.equal(sanitizeEmailHref('data:text/html,hi'), null);
+  assert.equal(sanitizeEmailHref('//evil.com'), null);
+  assert.equal(sanitizeEmailHref('/code-arena'), '/code-arena');
+});
+
+test('header injection sanitizer strips CR/LF and transport guards subject/headers', async () => {
+  assert.equal(sanitizeHeaderText('Hello\r\nBcc: evil@test.com'), 'Hello Bcc: evil@test.com');
+
+  let captured: Record<string, unknown> = {};
+  const result = await sendTransactionalEmail(
+    {
+      ...SAMPLE_MESSAGE,
+      subject: 'Update\r\nBcc: attacker@evil.com',
+      toName: 'Alice\r\nInjected',
+      headers: {
+        'X-Custom\r\nEvil': 'value\r\nInjected',
+      },
+    },
+    TEST_SMTP_CONFIG,
+    {
+      transporter: {
+        sendMail: async (opts) => {
+          captured = opts as Record<string, unknown>;
+          return { messageId: 'ok', accepted: ['student@example.com'], rejected: [] };
+        },
+      },
+    }
+  );
+  assert.equal(result.ok, true);
+  assert.ok(!String(captured.subject).includes('\r'));
+  assert.ok(!String(captured.subject).includes('\n'));
+  const toObj = captured.to as { name: string };
+  assert.ok(!toObj.name.includes('\r'));
+  assert.ok(!toObj.name.includes('\n'));
+});
+
+test('quota rollover schedules next IST sending day and priority orders critical sends before bulk campaigns', () => {
+  assert.equal(BREVO_FREE_DAILY_LIMIT, 300);
+  assert.equal(DEFAULT_DAILY_EMAIL_CAP, 240);
+  assert.ok(NOTIFICATION_PRIORITY.battle_start < NOTIFICATION_PRIORITY.daily_progress);
+  assert.ok(NOTIFICATION_PRIORITY.sheet_enrollment < NOTIFICATION_PRIORITY.manual_campaign);
+  assert.ok(NOTIFICATION_PRIORITY.signup_confirmation === 1);
+
+  const evening = new Date('2026-12-28T15:00:00Z'); // 8:30 PM IST Dec 28
+  const next = getNextSendingWindowIso(evening, 8, 'Asia/Kolkata');
+  assert.equal(next.dateKey, '2026-12-29');
+  assert.equal(next.scheduledForIso, '2026-12-29T02:30:00.000Z'); // 8:00 AM IST Dec 29
+});
+
+test('all 9 dashboard categories map cleanly and canonical branding appears in custom + battle lifecycle emails', () => {
+  assert.equal(Object.keys(EMAIL_CATEGORY_LABELS).length, 9);
+  assert.equal(mapNotificationTypeToCategory('signup_confirmation'), 'signup_confirmation');
+  assert.equal(mapNotificationTypeToCategory('password_reset'), 'password_reset');
+  assert.equal(mapNotificationTypeToCategory('course_enrollment'), 'enrollment_confirmation');
+  assert.equal(mapNotificationTypeToCategory('battle_winner'), 'battle_notifications');
+  assert.equal(mapNotificationTypeToCategory('manual_campaign'), 'manual_campaigns');
+  assert.equal(getCanonicalAppUrl({}), DEFAULT_CANONICAL_APP_URL);
+
+  const custom = buildCustomCampaignEmail({
+    recipientName: 'Riya',
+    topic: 'Institute Notice',
+    subject: 'New Course Live',
+    heading: 'FastAPI v2 is Live',
+    bodyHtml: '<p>Start learning now!</p><script>bad()</script>',
+    ctaLabel: 'Open Courses',
+    ctaUrl: `${DEFAULT_CANONICAL_APP_URL}/courses`,
+    siteUrl: DEFAULT_CANONICAL_APP_URL,
+    links: LINKS,
+  });
+  assert.ok(custom.html.includes('DEBUGGERZZ'));
+  assert.ok(custom.html.includes('Open App'));
+  assert.ok(custom.html.includes(DEFAULT_CANONICAL_APP_HOST));
+  assert.ok(!custom.html.includes('<script>'));
+
+  const events = [
+    'battle_invitation',
+    'battle_reminder',
+    'battle_registration',
+    'battle_start',
+    'battle_result',
+    'battle_winner',
+  ] as const;
+  for (const eventType of events) {
+    const rendered = buildBattleLifecycleEmail({
+      eventType,
+      studentName: 'Adi',
+      battleTitle: 'Weekend SDE #7',
+      battleStartIstLabel: 'Sat, 2 Jan, 8:00 pm IST',
+      durationMinutes: 90,
+      joinCode: 'BCE-Z1X2C',
+      rank: eventType === 'battle_winner' ? 1 : 3,
+      score: 300,
+      solvedCount: 3,
+      siteUrl: DEFAULT_CANONICAL_APP_URL,
+      links: LINKS,
+    });
+    assert.ok(rendered.html.includes('Weekend SDE #7'));
+    assert.ok(rendered.html.includes('Open App'));
+    assert.ok(rendered.html.includes(DEFAULT_CANONICAL_APP_HOST));
+  }
+});
+
+test('migration 168 enforces priority queueing, scheduled_for, RLS, and expanded categories', () => {
+  const sql = fs.readFileSync(
+    new URL('../supabase/migrations/168_email_analytics_campaigns_and_battle_hooks.sql', import.meta.url),
+    'utf8'
+  );
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.email_templates'));
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.email_campaigns'));
+  assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.email_audit_logs'));
+  assert.ok(sql.includes('scheduled_for IS NULL OR scheduled_for <= NOW()'));
+  assert.ok(sql.includes('priority ASC'));
+  assert.ok(sql.includes('FOR UPDATE SKIP LOCKED'));
+  assert.ok(sql.includes("'manual_campaign'"));
+  assert.ok(sql.includes("'battle_winner'"));
 });

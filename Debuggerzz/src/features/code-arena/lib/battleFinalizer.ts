@@ -235,5 +235,37 @@ export async function finalizeBattleIfEligible(args: {
   });
 
   invalidateBattleLeaderboardCache(battleId);
+
+  // Best-effort durable enqueue of battle results & winner announcement emails (idempotent; non-blocking if migration 168 pending)
+  try {
+    const { enqueueBattleParticipantsEventEmails } = await import('@/lib/email/battleEmails');
+    const rankedParticipants = ranked.map((r) => ({
+      student_id: r.student_id,
+      rank: r.rank,
+      score: r.score,
+      solved_count: r.solved_count,
+    }));
+    await enqueueBattleParticipantsEventEmails({
+      adminClient,
+      battleId,
+      battleTitle: battle.title || 'Coding Battle',
+      eventType: 'battle_result',
+      joinCode: battle.join_code || null,
+      durationMinutes: battle.duration_minutes || null,
+      participants: rankedParticipants,
+    });
+    await enqueueBattleParticipantsEventEmails({
+      adminClient,
+      battleId,
+      battleTitle: battle.title || 'Coding Battle',
+      eventType: 'battle_winner',
+      joinCode: battle.join_code || null,
+      durationMinutes: battle.duration_minutes || null,
+      participants: rankedParticipants,
+    });
+  } catch (err) {
+    console.warn('[BATTLE FINALIZE EMAIL] Non-critical enqueue warning:', err);
+  }
+
   return { outcome: 'FINALIZED', pendingCount: 0, status: 'COMPLETED' };
 }

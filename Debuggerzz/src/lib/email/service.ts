@@ -1,13 +1,19 @@
 import {
+  BREVO_FREE_DAILY_LIMIT,
   DEFAULT_EMAIL_TIMEZONE,
+  EMAIL_CATEGORY_LABELS,
   MAX_EMAIL_ATTEMPTS,
+  NOTIFICATION_PRIORITY,
   buildDedupKey,
   formatIstDateTime,
   getEmailRuntimeConfig,
   getLocalClockParts,
   getLocalDateKey,
+  getNextSendingWindowIso,
   getRetryBackoffMs,
+  mapNotificationTypeToCategory,
   normalizeEmail,
+  type EmailAnalyticsCategoryKey,
   type EmailNotificationType,
 } from './config';
 import {
@@ -19,10 +25,13 @@ import {
   type WeeklyContestCardItem,
 } from './progress';
 import {
+  buildBattleLifecycleEmail,
   buildCourseEnrollmentEmail,
+  buildCustomCampaignEmail,
   buildDailyStudentReportEmail,
   buildEnrollmentEmail,
   buildWeeklySummaryEmail,
+  type BattleLifecycleEvent,
   type RenderedEmail,
 } from './templates';
 import { buildUnsubscribeUrls } from './tokens';
@@ -72,8 +81,8 @@ export function isNotificationAllowedByPrefs(
   }
   if (type === 'daily_progress') return prefs.daily_progress_enabled !== false;
   if (type === 'weekly_summary') return prefs.weekly_summary_enabled !== false;
-  if (type === 'coding_battle') return true;
-  return false;
+  // All battle, contest, manual campaign, and auth/transactional notifications respect global unsubscribe only
+  return true;
 }
 
 async function getPreferencesMap(
@@ -204,6 +213,11 @@ async function claimDeliveryLogRow(args: {
   scheduledDateIst: string;
   sheetId?: string | null;
   courseId?: string | null;
+  battleId?: string | null;
+  campaignId?: string | null;
+  priority?: number;
+  scheduledFor?: string | null;
+  sentBy?: string | null;
   status?: 'pending' | 'processing' | 'suppressed' | 'skipped';
   lockedBy?: string | null;
   lastError?: string | null;
@@ -223,10 +237,13 @@ async function claimDeliveryLogRow(args: {
     last_error: args.lastError || null,
     metadata: args.metadata || {},
   };
-  // Include course_id only when provided so legacy inserts work even before migration 166 is applied
-  if (args.courseId) {
-    payload.course_id = args.courseId;
-  }
+  // Include optional newer migration columns only when supplied so legacy inserts keep working
+  if (args.courseId) payload.course_id = args.courseId;
+  if (args.battleId) payload.battle_id = args.battleId;
+  if (args.campaignId) payload.campaign_id = args.campaignId;
+  if (args.priority !== undefined) payload.priority = args.priority;
+  if (args.scheduledFor) payload.scheduled_for = args.scheduledFor;
+  if (args.sentBy) payload.sent_by = args.sentBy;
 
   const { data, error } = await args.adminClient
     .from('email_delivery_logs')
@@ -526,6 +543,68 @@ async function renderJobEmail(args: {
         links,
       }),
       oneClickApiUrl: links.oneClickApiUrl,
+    };
+  }
+
+  if (type === 'manual_campaign') {
+    const meta = (row.metadata && typeof row.metadata === 'object' ? row.metadata : {}) as Record<string, any>;
+    const rawCta = String(meta.ctaUrl || '/dashboard');
+    const resolvedCta = rawCta.startsWith('/') ? `${envCfg.siteUrl}${rawCta}` : rawCta;
+    const unsubLinks = buildUnsubscribeUrls(envCfg.siteUrl, row.user_id, 'all');
+    return {
+      rendered: buildCustomCampaignEmail({
+        recipientName: profile?.name || 'Student',
+        topic: meta.topic || 'Announcement',
+        subject: String(meta.subject || 'Update from Debuggerzz'),
+        heading: String(meta.heading || meta.subject || 'Update from Debuggerzz'),
+        bodyHtml: String(meta.bodyHtml || ''),
+        ctaLabel: String(meta.ctaLabel || 'Open Debuggerzz'),
+        ctaUrl: resolvedCta,
+        siteUrl: envCfg.siteUrl,
+        links: unsubLinks,
+      }),
+      oneClickApiUrl: unsubLinks.oneClickApiUrl,
+    };
+  }
+
+  if (
+    type === 'battle_invitation' ||
+    type === 'battle_reminder' ||
+    type === 'battle_registration' ||
+    type === 'battle_start' ||
+    type === 'battle_result' ||
+    type === 'battle_winner'
+  ) {
+    const meta = (row.metadata && typeof row.metadata === 'object' ? row.metadata : {}) as Record<string, any>;
+    const battleId = row.battle_id || meta.battleId;
+    const battleRes = battleId
+      ? await adminClient
+          .from('coding_battles')
+          .select('id, title, start_time, duration_minutes, join_code')
+          .eq('id', battleId)
+          .maybeSingle()
+      : { data: null };
+    const b = battleRes?.data;
+    const battleTitle = String(b?.title || meta.battleTitle || 'Coding Battle');
+    const startMs = b?.start_time ? new Date(b.start_time).getTime() : NaN;
+    const unsubLinks = buildUnsubscribeUrls(envCfg.siteUrl, row.user_id, 'all');
+    return {
+      rendered: buildBattleLifecycleEmail({
+        eventType: type as BattleLifecycleEvent,
+        studentName: profile?.name || 'Student',
+        battleTitle,
+        battleStartIstLabel: Number.isFinite(startMs)
+          ? formatIstDateTime(startMs, DEFAULT_EMAIL_TIMEZONE)
+          : null,
+        durationMinutes: Number(b?.duration_minutes || meta.durationMinutes || 0) || null,
+        joinCode: b?.join_code || meta.joinCode || null,
+        rank: typeof meta.rank === 'number' ? meta.rank : null,
+        score: typeof meta.score === 'number' ? meta.score : null,
+        solvedCount: typeof meta.solvedCount === 'number' ? meta.solvedCount : null,
+        siteUrl: envCfg.siteUrl,
+        links: unsubLinks,
+      }),
+      oneClickApiUrl: unsubLinks.oneClickApiUrl,
     };
   }
 
@@ -1132,19 +1211,26 @@ export async function processRetryQueueBatch(args: {
 
     const reserved = await reserveDailyQuota(adminClient, dateKey, schedule.dailyEmailCap);
     if (!reserved) {
-      await adminClient
+      // Never drop emails and never burst tomorrow: defer cleanly to tomorrow's sending window preserving priority
+      const nextWindow = getNextSendingWindowIso(now, schedule.dailySendHourIst, schedule.timezone);
+      const deferUpdate: Record<string, unknown> = {
+        status: 'pending',
+        scheduled_date_ist: nextWindow.dateKey,
+        next_retry_at: nextWindow.scheduledForIso,
+        locked_at: null,
+        locked_by: null,
+        last_error: 'Daily cap reached; rolled over to next sending day',
+      };
+      const res = await adminClient
         .from('email_delivery_logs')
-        .update({
-          status: row.attempts > 0 ? 'failed' : 'pending',
-          locked_at: null,
-          locked_by: null,
-          next_retry_at: new Date(now.getTime() + 60 * 60 * 1000).toISOString(),
-          last_error: 'Daily cap reached; deferred atomically',
-        })
+        .update({ ...deferUpdate, scheduled_for: nextWindow.scheduledForIso })
         .eq('id', row.id);
+      if (res?.error && /scheduled_for/i.test(res.error.message || '')) {
+        await adminClient.from('email_delivery_logs').update(deferUpdate).eq('id', row.id);
+      }
       summary.reason = 'daily_email_cap_reached';
       summary.skipped++;
-      continue;
+      break;
     }
 
     const [{ data: profile }, prefsMap] = await Promise.all([
@@ -1346,4 +1432,180 @@ export async function getEmailAdminAnalytics(adminClient: any): Promise<EmailAdm
     };
   }
 }
+
+export interface CategoryBreakdownItem {
+  key: EmailAnalyticsCategoryKey;
+  label: string;
+  count: number;
+}
+
+export interface DailyUsagePoint {
+  dateKey: string;
+  label: string;
+  sent: number;
+  failed: number;
+  pending: number;
+}
+
+export interface ComprehensiveEmailAnalytics extends EmailAdminAnalytics {
+  sentToday: number;
+  sentThisMonth: number;
+  delivered: number;
+  pending: number;
+  scheduledForTomorrow: number;
+  retried: number;
+  bounced: number;
+  dailyCap: number;
+  remainingAppQuota: number;
+  brevoPoolLimit: number;
+  estimatedBrevoHeadroom: number;
+  authEmailsNote: string;
+  deliveryRatePct: number;
+  failureRatePct: number;
+  categories: CategoryBreakdownItem[];
+  dailyUsage14d: DailyUsagePoint[];
+  migration168Ready: boolean;
+}
+
+export async function getComprehensiveEmailAnalytics(
+  adminClient: any
+): Promise<ComprehensiveEmailAnalytics> {
+  const base = await getEmailAdminAnalytics(adminClient);
+  const now = new Date();
+  const todayIst = getLocalDateKey(now, DEFAULT_EMAIL_TIMEZONE);
+  const tomorrowKey = getLocalDateKey(
+    new Date(new Date(`${todayIst}T00:00:00+05:30`).getTime() + 24 * 60 * 60 * 1000),
+    DEFAULT_EMAIL_TIMEZONE
+  );
+  const monthPrefix = todayIst.slice(0, 7); // YYYY-MM
+  const monthStart = `${monthPrefix}-01`;
+
+  const dayKeys14: string[] = [];
+  const todayStartMs = new Date(`${todayIst}T00:00:00+05:30`).getTime();
+  for (let offset = 13; offset >= 0; offset--) {
+    dayKeys14.push(
+      getLocalDateKey(new Date(todayStartMs - offset * 24 * 60 * 60 * 1000), DEFAULT_EMAIL_TIMEZONE)
+    );
+  }
+  const rangeStartKey = dayKeys14[0] < monthStart ? dayKeys14[0] : monthStart;
+
+  const schedule = await getScheduleConfig(adminClient);
+  const dailyCap = schedule.dailyEmailCap;
+  const remainingAppQuota = Math.max(0, dailyCap - base.emailsSentToday);
+  const estimatedBrevoHeadroom = Math.max(0, BREVO_FREE_DAILY_LIMIT - base.emailsSentToday);
+
+  let logs: Array<{
+    notification_type: string;
+    status: string;
+    scheduled_date_ist: string;
+    attempts: number;
+  }> = [];
+  let bounced = 0;
+  let migration168Ready = true;
+
+  try {
+    const [logsRes, bounceRes, m168Check] = await Promise.all([
+      adminClient
+        .from('email_delivery_logs')
+        .select('notification_type, status, scheduled_date_ist, attempts')
+        .gte('scheduled_date_ist', rangeStartKey)
+        .limit(10000),
+      adminClient
+        .from('email_suppressions')
+        .select('*', { count: 'exact', head: true })
+        .in('reason', ['hard_bounce', 'soft_bounce_limit']),
+      adminClient
+        .from('email_campaigns')
+        .select('id', { count: 'exact', head: true }),
+    ]);
+    logs = Array.isArray(logsRes?.data) ? logsRes.data : [];
+    bounced = Number(bounceRes?.count || 0);
+    if (m168Check?.error?.code === '42P01') migration168Ready = false;
+  } catch {
+    migration168Ready = false;
+  }
+
+  let sentThisMonth = 0;
+  let delivered = 0;
+  let pending = 0;
+  let scheduledForTomorrow = 0;
+  let retried = 0;
+
+  const categoryCounts = new Map<EmailAnalyticsCategoryKey, number>();
+  const categoryOrder = Object.keys(EMAIL_CATEGORY_LABELS) as EmailAnalyticsCategoryKey[];
+  for (const k of categoryOrder) categoryCounts.set(k, 0);
+
+  const dayMap = new Map<string, { sent: number; failed: number; pending: number }>();
+  for (const k of dayKeys14) dayMap.set(k, { sent: 0, failed: 0, pending: 0 });
+
+  for (const row of logs) {
+    const d = String(row.scheduled_date_ist || '');
+    const status = String(row.status || '');
+    const attempts = Number(row.attempts || 0);
+
+    if (d >= monthStart && d.startsWith(monthPrefix) && status === 'sent') {
+      sentThisMonth++;
+    }
+    if (status === 'sent') delivered++;
+    if (status === 'pending') {
+      pending++;
+      if (d === tomorrowKey) scheduledForTomorrow++;
+    }
+    if (attempts > 1) retried++;
+
+    const catKey = mapNotificationTypeToCategory(row.notification_type);
+    categoryCounts.set(catKey, (categoryCounts.get(catKey) || 0) + 1);
+
+    const point = dayMap.get(d);
+    if (point) {
+      if (status === 'sent') point.sent++;
+      else if (status === 'failed' || status === 'permanent_failed') point.failed++;
+      else if (status === 'pending' || status === 'processing') point.pending++;
+    }
+  }
+
+  const totalAttemptsOutcome = delivered + base.failedEmails;
+  const deliveryRatePct =
+    totalAttemptsOutcome > 0 ? Math.round((delivered / totalAttemptsOutcome) * 100) : 100;
+  const failureRatePct =
+    totalAttemptsOutcome > 0 ? Math.round((base.failedEmails / totalAttemptsOutcome) * 100) : 0;
+
+  const dailyUsage14d: DailyUsagePoint[] = dayKeys14.map((dateKey) => {
+    const label = new Intl.DateTimeFormat('en-IN', {
+      timeZone: DEFAULT_EMAIL_TIMEZONE,
+      month: 'short',
+      day: 'numeric',
+    }).format(new Date(`${dateKey}T12:00:00+05:30`));
+    const bucket = dayMap.get(dateKey) || { sent: 0, failed: 0, pending: 0 };
+    return { dateKey, label, ...bucket };
+  });
+
+  return {
+    ...base,
+    sentToday: base.emailsSentToday,
+    sentThisMonth,
+    delivered,
+    pending,
+    scheduledForTomorrow,
+    retried,
+    bounced,
+    dailyCap,
+    remainingAppQuota,
+    brevoPoolLimit: BREVO_FREE_DAILY_LIMIT,
+    estimatedBrevoHeadroom,
+    authEmailsNote:
+      'Supabase Auth sends signup confirmation and password-reset emails independently through the same Brevo account (300/day shared pool). Application counters only track Debuggerzz app sends, so keep the 240/day safety buffer active.',
+    deliveryRatePct,
+    failureRatePct,
+    categories: categoryOrder.map((key) => ({
+      key,
+      label: EMAIL_CATEGORY_LABELS[key],
+      count: categoryCounts.get(key) || 0,
+    })),
+    dailyUsage14d,
+    migration168Ready,
+  };
+}
+
+export { NOTIFICATION_PRIORITY };
 

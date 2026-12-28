@@ -1,3 +1,5 @@
+import { sanitizeEmailHtml, stripHtmlToText } from './sanitize';
+
 export interface RenderedEmail {
   subject: string;
   html: string;
@@ -20,6 +22,41 @@ export interface CodingBattleEmailData {
   joinCode?: string | null;
   ctaLabel: string;
   ctaUrl: string;
+  siteUrl?: string;
+  links: EmailFooterLinks;
+}
+
+export interface CustomCampaignEmailData {
+  recipientName: string;
+  topic?: string | null;
+  subject: string;
+  heading: string;
+  bodyHtml: string;
+  ctaLabel: string;
+  ctaUrl: string;
+  siteUrl?: string;
+  links: EmailFooterLinks;
+}
+
+export type BattleLifecycleEvent =
+  | 'battle_invitation'
+  | 'battle_reminder'
+  | 'battle_registration'
+  | 'battle_start'
+  | 'battle_result'
+  | 'battle_winner';
+
+export interface BattleLifecycleEmailData {
+  eventType: BattleLifecycleEvent;
+  studentName: string;
+  battleTitle: string;
+  battleStartIstLabel?: string | null;
+  durationMinutes?: number | null;
+  joinCode?: string | null;
+  rank?: number | null;
+  score?: number | null;
+  solvedCount?: number | null;
+  siteUrl: string;
   links: EmailFooterLinks;
 }
 
@@ -191,6 +228,14 @@ const COLORS = {
   barTrack: '#e5e5e5',
 };
 
+function resolveCanonicalFooterHost(siteUrl: string): string {
+  try {
+    return new URL(siteUrl).hostname;
+  } catch {
+    return 'institute-ashen.vercel.app';
+  }
+}
+
 function wrapEmailLayout(args: {
   preheader: string;
   heading: string;
@@ -198,7 +243,15 @@ function wrapEmailLayout(args: {
   ctaLabel: string;
   ctaUrl: string;
   links: EmailFooterLinks;
+  siteUrl?: string;
+  headerBadge?: string;
 }): string {
+  const rawSiteUrl = (args.siteUrl || 'https://institute-ashen.vercel.app').replace(/\/+$/, '');
+  const canonicalUrl = rawSiteUrl.startsWith('https://') ? rawSiteUrl : 'https://institute-ashen.vercel.app';
+  const footerHost = resolveCanonicalFooterHost(canonicalUrl);
+  const logoUrl = 'https://institute-ashen.vercel.app/images/debuggerzz-logo.png';
+  const badgeText = args.headerBadge || 'Learning Platform';
+
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -213,9 +266,29 @@ function wrapEmailLayout(args: {
       <td align="center">
         <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:12px;overflow:hidden;">
           <tr>
-            <td style="padding:18px 24px;background:${COLORS.headerBg};">
-              <span style="display:inline-block;color:${COLORS.greenBright};font-weight:800;font-size:15px;letter-spacing:0.05em;">DEBUGGERZZ</span>
-              <span style="color:#a3a3a3;font-size:12px;margin-left:8px;">Student Learning Report</span>
+            <td style="padding:14px 22px;background:${COLORS.headerBg};">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;">
+                    <a href="${escapeHtml(canonicalUrl)}" style="text-decoration:none;display:inline-block;">
+                      <table role="presentation" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td style="vertical-align:middle;padding-right:10px;">
+                            <img src="${logoUrl}" alt="Debuggerzz" width="36" height="36" style="display:block;width:36px;height:36px;border-radius:50%;background:#ffffff;border:1px solid ${COLORS.greenBright};object-fit:cover;" />
+                          </td>
+                          <td style="vertical-align:middle;">
+                            <div style="color:${COLORS.greenBright};font-weight:800;font-size:15px;letter-spacing:0.05em;line-height:1.15;">DEBUGGERZZ</div>
+                            <div style="color:#a3a3a3;font-size:11px;line-height:1.2;margin-top:2px;">${escapeHtml(badgeText)}</div>
+                          </td>
+                        </tr>
+                      </table>
+                    </a>
+                  </td>
+                  <td align="right" style="vertical-align:middle;white-space:nowrap;">
+                    <a href="${escapeHtml(canonicalUrl)}" style="display:inline-block;background:${COLORS.greenBright};color:${COLORS.headerBg};font-weight:700;font-size:12px;text-decoration:none;padding:7px 12px;border-radius:6px;">Open App &rarr;</a>
+                  </td>
+                </tr>
+              </table>
             </td>
           </tr>
           <tr>
@@ -230,8 +303,11 @@ function wrapEmailLayout(args: {
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 24px;background:${COLORS.surface};border-top:1px solid ${COLORS.border};color:${COLORS.subtle};font-size:12px;line-height:1.5;">
-              <p style="margin:0 0 8px 0;">You received this automated learning email because you have an active Debuggerzz student account.</p>
+            <td style="padding:16px 24px;background:${COLORS.surface};border-top:1px solid ${COLORS.border};color:${COLORS.subtle};font-size:12px;line-height:1.6;">
+              <p style="margin:0 0 6px 0;color:${COLORS.muted};font-weight:600;">
+                Debuggerzz · <a href="${escapeHtml(canonicalUrl)}" style="color:${COLORS.green};text-decoration:none;">${escapeHtml(footerHost)}</a>
+              </p>
+              <p style="margin:0 0 8px 0;">You received this email because of your Debuggerzz account or enrollment settings.</p>
               <a href="${escapeHtml(args.links.managePreferencesUrl)}" style="color:${COLORS.green};font-weight:600;text-decoration:none;margin-right:14px;">Manage email preferences</a>
               <a href="${escapeHtml(args.links.unsubscribeUrl)}" style="color:${COLORS.subtle};text-decoration:underline;">Unsubscribe</a>
             </td>
@@ -812,7 +888,122 @@ export function buildCodingBattleEmail(data: CodingBattleEmailData): RenderedEma
       ctaLabel: data.ctaLabel.trim() || 'Open Code Arena',
       ctaUrl: data.ctaUrl,
       links: data.links,
+      siteUrl: data.siteUrl,
+      headerBadge: 'Coding Battle',
     }),
     text: textLines.join('\n'),
   };
+}
+
+export function buildCustomCampaignEmail(data: CustomCampaignEmailData): RenderedEmail {
+  const safeName = data.recipientName || 'Student';
+  const safeBodyHtml = sanitizeEmailHtml(data.bodyHtml);
+  const canonicalUrl = (data.siteUrl || 'https://institute-ashen.vercel.app').replace(/\/+$/, '');
+  const topicBadge = data.topic
+    ? `<div style="display:inline-block;margin-bottom:10px;padding:3px 9px;border-radius:999px;background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};color:${COLORS.green};font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;">${escapeHtml(data.topic)}</div>`
+    : '';
+
+  const bodyHtml = `
+    ${topicBadge}
+    <p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">
+      Hi <strong style="color:${COLORS.text};">${escapeHtml(safeName)}</strong>,
+    </p>
+    <div style="font-size:14px;line-height:1.65;color:${COLORS.muted};">${safeBodyHtml}</div>
+  `;
+
+  const plainBody = stripHtmlToText(safeBodyHtml);
+  return {
+    subject: data.subject.trim() || 'Update from Debuggerzz',
+    html: wrapEmailLayout({
+      preheader: plainBody.slice(0, 120) || data.subject,
+      heading: data.heading.trim() || data.subject.trim() || 'Debuggerzz Update',
+      bodyHtml,
+      ctaLabel: data.ctaLabel.trim() || 'Open Debuggerzz',
+      ctaUrl: data.ctaUrl,
+      links: data.links,
+      siteUrl: canonicalUrl,
+      headerBadge: data.topic || 'Announcement',
+    }),
+    text: [
+      `Hi ${safeName},`,
+      '',
+      plainBody,
+      '',
+      `${data.ctaLabel || 'Open Debuggerzz'}: ${data.ctaUrl}`,
+      `Open App: ${canonicalUrl}`,
+      `Manage preferences: ${data.links.managePreferencesUrl}`,
+      `Unsubscribe: ${data.links.unsubscribeUrl}`,
+    ].join('\n'),
+  };
+}
+
+export function buildBattleLifecycleEmail(data: BattleLifecycleEmailData): RenderedEmail {
+  const safeName = data.studentName || 'Student';
+  const cleanSiteUrl = data.siteUrl.replace(/\/+$/, '');
+  const arenaUrl = `${cleanSiteUrl}/code-arena`;
+
+  let subject = `Coding Battle: ${data.battleTitle}`;
+  let heading = data.battleTitle;
+  let bodyText = '';
+  let ctaLabel = 'Open Code Arena';
+
+  switch (data.eventType) {
+    case 'battle_invitation':
+      subject = `You're invited: ${data.battleTitle}`;
+      heading = `Battle Invitation: ${data.battleTitle}`;
+      bodyText = `You are invited to compete in "${data.battleTitle}" on Debuggerzz Code Arena. Enter the join code below to reserve your spot.`;
+      ctaLabel = 'Join Battle Lobby';
+      break;
+    case 'battle_reminder':
+      subject = `Reminder: ${data.battleTitle} starts soon`;
+      heading = `Upcoming Battle: ${data.battleTitle}`;
+      bodyText = `Friendly reminder that "${data.battleTitle}" is coming up soon. Keep your environment ready and log in a few minutes early.`;
+      ctaLabel = 'Enter Battle Lobby';
+      break;
+    case 'battle_registration':
+      subject = `Registered for ${data.battleTitle}`;
+      heading = `Registration confirmed!`;
+      bodyText = `You are officially registered for "${data.battleTitle}". Use your join code whenever the lobby opens.`;
+      ctaLabel = 'View Battle Lobby';
+      break;
+    case 'battle_start':
+      subject = `LIVE NOW: ${data.battleTitle}`;
+      heading = `${data.battleTitle} is live now!`;
+      bodyText = `The coding battle has started! Open Code Arena right away to solve problems and climb the leaderboard.`;
+      ctaLabel = 'Compete Now';
+      break;
+    case 'battle_result':
+      subject = `Results posted: ${data.battleTitle}`;
+      heading = `Final Results — ${data.battleTitle}`;
+      bodyText = `Thank you for competing in "${data.battleTitle}"!${
+        data.rank != null ? ` Your final rank: #${data.rank}.` : ''
+      }${data.solvedCount != null ? ` Problems solved: ${data.solvedCount}.` : ''}${
+        data.score != null ? ` Final score: ${data.score} pts.` : ''
+      }`;
+      ctaLabel = 'View Results';
+      break;
+    case 'battle_winner':
+      subject = `Congratulations! Winner in ${data.battleTitle}`;
+      heading = `You finished #1 in ${data.battleTitle}!`;
+      bodyText = `Huge congratulations on winning "${data.battleTitle}"!${
+        data.solvedCount != null ? ` Problems solved: ${data.solvedCount}.` : ''
+      }${data.score != null ? ` Final score: ${data.score} pts.` : ''} Open Code Arena to view your leaderboard standing and certificate eligibility.`;
+      ctaLabel = 'View Victory Board';
+      break;
+  }
+
+  return buildCodingBattleEmail({
+    studentName: safeName,
+    subject,
+    heading,
+    bodyText,
+    battleTitle: data.battleTitle,
+    battleStartIstLabel: data.battleStartIstLabel,
+    durationMinutes: data.durationMinutes,
+    joinCode: data.joinCode,
+    ctaLabel,
+    ctaUrl: arenaUrl,
+    siteUrl: cleanSiteUrl,
+    links: data.links,
+  });
 }

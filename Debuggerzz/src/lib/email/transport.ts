@@ -193,20 +193,30 @@ export async function sendTransactionalEmail(
     };
   }
 
-  const headers: Record<string, string> = { ...(message.headers || {}) };
-  if (message.tags && message.tags.length > 0 && !headers['X-Mailin-Tag']) {
-    headers['X-Mailin-Tag'] = message.tags.join(',');
+  const headers: Record<string, string> = {};
+  for (const [key, val] of Object.entries(message.headers || {})) {
+    const cleanKey = String(key).replace(/[\r\n\0:]+/g, '').trim();
+    const cleanVal = String(val).replace(/[\r\n\0]+/g, ' ').trim();
+    if (cleanKey && cleanVal) headers[cleanKey] = cleanVal;
   }
+  if (message.tags && message.tags.length > 0 && !headers['X-Mailin-Tag']) {
+    headers['X-Mailin-Tag'] = message.tags.map((t) => String(t).replace(/[\r\n\0,]+/g, '')).join(',');
+  }
+
+  const safeSubject = String(message.subject || '').replace(/[\r\n\0]+/g, ' ').trim().slice(0, 200);
+  const safeToName = message.toName
+    ? String(message.toName).replace(/[\r\n\0]+/g, ' ').trim().slice(0, 120)
+    : undefined;
 
   const mailOptions: SendMailOptions = {
     from: {
-      name: config.fromName,
+      name: String(config.fromName || '').replace(/[\r\n\0]+/g, ' ').trim(),
       address: config.fromAddress,
     },
-    to: message.toName
-      ? { name: message.toName, address: message.to }
+    to: safeToName
+      ? { name: safeToName, address: message.to }
       : message.to,
-    subject: message.subject,
+    subject: safeSubject,
     html: message.html,
     text: message.text,
     headers: Object.keys(headers).length > 0 ? headers : undefined,

@@ -1,7 +1,10 @@
 export const DEFAULT_EMAIL_TIMEZONE = 'Asia/Kolkata';
+export const DEFAULT_CANONICAL_APP_URL = 'https://institute-ashen.vercel.app';
+export const DEFAULT_CANONICAL_APP_HOST = 'institute-ashen.vercel.app';
 export const DEFAULT_DAILY_SEND_HOUR_IST = 8;
 export const DEFAULT_WEEKLY_SEND_DAY_IST = 0; // Sunday
 export const DEFAULT_WEEKLY_SEND_HOUR_IST = 8; // Sunday 8:00 AM IST (replaces daily report)
+export const BREVO_FREE_DAILY_LIMIT = 300;
 export const DEFAULT_DAILY_EMAIL_CAP = 240; // Leaves 60/day headroom for Supabase Auth SMTP sharing Brevo's 300/day free tier
 export const DEFAULT_PLATFORM_SYNC_TTL_MINUTES = 360; // 6 hours
 export const MAX_EMAIL_ATTEMPTS = 3;
@@ -12,12 +15,105 @@ export const DEFAULT_EMAIL_FROM_ADDRESS = 'iamsmartlearner4@gmail.com';
 export const DEFAULT_EMAIL_FROM_NAME = 'Debuggerzz';
 
 export type EmailNotificationType =
+  | 'signup_confirmation'
+  | 'password_reset'
   | 'sheet_enrollment'
   | 'course_enrollment'
   | 'daily_progress'
   | 'weekly_summary'
-  | 'coding_battle';
+  | 'contest_notification'
+  | 'coding_battle'
+  | 'battle_invitation'
+  | 'battle_reminder'
+  | 'battle_registration'
+  | 'battle_start'
+  | 'battle_result'
+  | 'battle_winner'
+  | 'manual_campaign'
+  | 'transactional';
 export type UnsubscribeScope = 'all' | EmailNotificationType;
+
+export type EmailAnalyticsCategoryKey =
+  | 'signup_confirmation'
+  | 'password_reset'
+  | 'enrollment_confirmation'
+  | 'daily_progress'
+  | 'weekly_wrap_up'
+  | 'contest_notifications'
+  | 'battle_notifications'
+  | 'manual_campaigns'
+  | 'other_transactional';
+
+export const EMAIL_CATEGORY_LABELS: Record<EmailAnalyticsCategoryKey, string> = {
+  signup_confirmation: 'Signup confirmation',
+  password_reset: 'Password reset',
+  enrollment_confirmation: 'Enrollment confirmation',
+  daily_progress: 'Daily progress',
+  weekly_wrap_up: 'Weekly wrap-up',
+  contest_notifications: 'Contest notifications',
+  battle_notifications: 'Battle notifications',
+  manual_campaigns: 'Manual campaigns',
+  other_transactional: 'Other transactional emails',
+};
+
+export function mapNotificationTypeToCategory(type: string | null | undefined): EmailAnalyticsCategoryKey {
+  switch (String(type || '').toLowerCase()) {
+    case 'signup_confirmation':
+      return 'signup_confirmation';
+    case 'password_reset':
+      return 'password_reset';
+    case 'sheet_enrollment':
+    case 'course_enrollment':
+      return 'enrollment_confirmation';
+    case 'daily_progress':
+      return 'daily_progress';
+    case 'weekly_summary':
+      return 'weekly_wrap_up';
+    case 'contest_notification':
+      return 'contest_notifications';
+    case 'coding_battle':
+    case 'battle_invitation':
+    case 'battle_reminder':
+    case 'battle_registration':
+    case 'battle_start':
+    case 'battle_result':
+    case 'battle_winner':
+      return 'battle_notifications';
+    case 'manual_campaign':
+      return 'manual_campaigns';
+    default:
+      return 'other_transactional';
+  }
+}
+
+/**
+ * Queue priority (1 = highest, 10 = lowest).
+ * Ensures critical transactional/auth/enrollment/live-battle sends go before bulk manual campaigns.
+ */
+export const NOTIFICATION_PRIORITY: Record<EmailNotificationType, number> = {
+  signup_confirmation: 1,
+  password_reset: 1,
+  battle_start: 1,
+  battle_registration: 1,
+  sheet_enrollment: 2,
+  course_enrollment: 2,
+  battle_result: 3,
+  battle_winner: 3,
+  contest_notification: 4,
+  daily_progress: 5,
+  weekly_summary: 5,
+  battle_reminder: 5,
+  battle_invitation: 6,
+  coding_battle: 6,
+  transactional: 4,
+  manual_campaign: 8,
+};
+
+export function getCanonicalAppUrl(env: Record<string, string | undefined> = process.env): string {
+  const raw = (env.NEXT_PUBLIC_SITE_URL || env.NEXT_PUBLIC_APP_URL || DEFAULT_CANONICAL_APP_URL).trim();
+  const clean = raw.replace(/\/+$/, '');
+  return clean || DEFAULT_CANONICAL_APP_URL;
+}
 
 export interface EmailRuntimeConfig {
   provider: 'brevo_smtp' | 'unconfigured';
@@ -48,11 +144,7 @@ export function getEmailRuntimeConfig(env: Record<string, string | undefined> = 
   const smtpPassword = (env.SMTP_PASSWORD || '').trim();
   const isConfigured = Boolean(smtpHost && smtpUser && smtpPassword);
 
-  const siteUrl = (
-    env.NEXT_PUBLIC_SITE_URL ||
-    env.NEXT_PUBLIC_APP_URL ||
-    'http://localhost:3000'
-  ).replace(/\/+$/, '');
+  const siteUrl = getCanonicalAppUrl(env);
 
   const parsedCap = Number.parseInt(env.EMAIL_DAILY_CAP || '', 10);
   const parsedDailyHour = Number.parseInt(env.EMAIL_DAILY_SEND_HOUR_IST || '', 10);
@@ -239,6 +331,20 @@ export function isSafeExternalUrl(
   } catch {
     return false;
   }
+}
+
+export function getNextSendingWindowIso(
+  now: Date = new Date(),
+  sendHourIst: number = DEFAULT_DAILY_SEND_HOUR_IST,
+  timeZone: string = DEFAULT_EMAIL_TIMEZONE
+): { dateKey: string; scheduledForIso: string } {
+  const todayKey = getLocalDateKey(now, timeZone);
+  const todayStart = new Date(`${todayKey}T00:00:00+05:30`);
+  const tomorrowStart = new Date(todayStart.getTime() + 24 * 60 * 60 * 1000);
+  const tomorrowKey = getLocalDateKey(tomorrowStart, timeZone);
+  const clampedHour = Math.max(0, Math.min(23, Math.floor(sendHourIst)));
+  const scheduled = new Date(tomorrowStart.getTime() + clampedHour * 60 * 60 * 1000);
+  return { dateKey: tomorrowKey, scheduledForIso: scheduled.toISOString() };
 }
 
 export function formatIstDateTime(ms: number, timeZone = DEFAULT_EMAIL_TIMEZONE): string {
