@@ -28,8 +28,8 @@ const studentItems: NavItem[] = [
   { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
   { label: 'Courses', href: '/courses', icon: BookOpen },
   { label: 'Leaderboard', href: '/leaderboard', icon: Trophy },
-  { label: 'Profile', href: '/code-arena/profile', icon: User },
   { label: 'Sheets', href: '/code-arena/sheets', icon: FileSpreadsheet },
+  { label: 'Profile', href: '/code-arena/profile', icon: User },
 ];
 
 const instructorItems: NavItem[] = [
