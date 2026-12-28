@@ -24,7 +24,6 @@ const ITEM_GROUPS: Record<string, string> = {
   'My Courses': 'Study',
   'Leaderboard': 'Study',
   'Batch Doubts': 'Study',
-  'Chat': 'Study',
   'Enrollments': 'Study',
   'Administration': 'Study',
   'Submissions': 'Study',
@@ -42,6 +41,7 @@ const ITEM_GROUPS: Record<string, string> = {
   'Multiplayer Games': 'Games',
   
   'Notices': 'General',
+  'Chat': 'General',
   'Feedback': 'General',
   'Profile': 'General',
   'Settings': 'General',
@@ -258,6 +258,7 @@ export default function Navbar({ title, companyName, companyLogo, profile, curre
     menuItems.push({ href: '/code-arena/compiler', label: 'Compiler', icon: 'Code' });
     menuItems.push({ href: '/node', label: 'Node & Python Hub', icon: 'Code' });
     menuItems.push({ href: '/courses', label: 'Courses', icon: 'Courses' });
+    menuItems.push({ href: '/dashboard/chat', label: 'Chat', icon: 'Chat' });
     menuItems.push({ href: '/profile', label: 'Profile', icon: 'Profile' });
     menuItems.push({ href: '/settings', label: 'Settings', icon: 'Settings' });
   }
