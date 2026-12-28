@@ -1446,7 +1446,8 @@ body.agent-drawer-open .sidebar-wrapper {
 }
 
 .companion-speech-bell,
-.companion-speech-count {
+.companion-speech-count,
+.companion-mini-label-short {
   display: none;
 }
 
@@ -1457,13 +1458,13 @@ body.agent-drawer-open .sidebar-wrapper {
       "speech speech speech"
       "left center right"
       "badges badges badges";
-    gap: 14px 10px;
+    gap: 12px 6px;
     align-items: center;
   }
 
   .companion-wing {
     flex-direction: column;
-    gap: 10px;
+    gap: 9px;
   }
 
   .companion-wing--left {
@@ -1493,15 +1494,27 @@ body.agent-drawer-open .sidebar-wrapper {
     font-size: 11px;
     padding: 5px 10px;
     gap: 5px;
+    max-width: 100%;
+    flex-wrap: nowrap;
+    justify-content: center;
+    white-space: nowrap;
   }
 
-  .companion-speech-sparkle,
+  .companion-speech-sparkle {
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
   .companion-speech-text {
-    display: none;
+    display: inline;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .companion-speech-bell {
-    display: inline-block;
+    display: none;
   }
 
   .companion-speech-count {
@@ -1516,24 +1529,38 @@ body.agent-drawer-open .sidebar-wrapper {
     color: #4ade80;
     font-size: 10px;
     font-weight: 800;
+    flex-shrink: 0;
   }
 
   .companion-mascot-svg {
-    width: 80px;
-    height: 80px;
+    width: 72px;
+    height: 72px;
   }
 
   .companion-mini-pill {
     min-width: 0;
     max-width: 100%;
-    height: 32px;
-    padding: 0 8px;
-    font-size: 11px;
-    gap: 5px;
+    height: 30px;
+    padding: 0 7px;
+    font-size: 10px;
+    gap: 4px;
+    white-space: nowrap;
+  }
+
+  .companion-mini-pill svg:first-of-type {
+    flex-shrink: 0;
   }
 
   .companion-mini-label {
     display: none;
+  }
+
+  .companion-mini-label-short {
+    display: inline;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .companion-chip-word {
@@ -1541,10 +1568,11 @@ body.agent-drawer-open .sidebar-wrapper {
   }
 
   .companion-mini-count {
-    min-width: 17px;
-    height: 17px;
-    padding: 0 5px;
-    font-size: 10px;
+    min-width: 16px;
+    height: 16px;
+    padding: 0 4px;
+    font-size: 9.5px;
+    flex-shrink: 0;
   }
 
   .companion-mini-arrow {
@@ -1572,15 +1600,22 @@ body.agent-drawer-open .sidebar-wrapper {
   }
 
   .companion-mascot-svg {
-    width: 70px;
-    height: 70px;
+    width: 64px;
+    height: 64px;
   }
 
   .companion-mini-pill {
-    height: 30px;
-    padding: 0 7px;
-    font-size: 10.5px;
-    gap: 4px;
+    height: 28px;
+    padding: 0 6px;
+    font-size: 9.5px;
+    gap: 3.5px;
+  }
+
+  .companion-mini-count {
+    min-width: 15px;
+    height: 15px;
+    padding: 0 3.5px;
+    font-size: 9px;
   }
 }
 

@@ -17,6 +17,19 @@ import {
   User,
 } from 'lucide-react';
 
+function toShortLabel(label: string) {
+  return label.length > 6 ? `${label.slice(0, 6).trimEnd()}...` : label;
+}
+
+function PillLabel({ label }: { label: string }) {
+  return (
+    <>
+      <span className="companion-mini-label">{label}</span>
+      <span className="companion-mini-label-short">{toShortLabel(label)}</span>
+    </>
+  );
+}
+
 interface CompanionBadgeItem {
   id: string;
   name: string;
@@ -278,7 +291,7 @@ export default function DashboardCompanionHub({
           >
             {activePollsCount > 0 && <span className="companion-live-dot" aria-hidden="true" />}
             <BarChart3 size={13} />
-            <span className="companion-mini-label">Polls</span>
+            <PillLabel label="Polls" />
             <span className="companion-mini-count">{activePollsCount}</span>
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
@@ -291,7 +304,7 @@ export default function DashboardCompanionHub({
             onMouseLeave={() => setHoveredTile(null)}
           >
             <Trophy size={13} />
-            <span className="companion-mini-label">Leaderboard</span>
+            <PillLabel label="Leaderboard" />
             <span className="companion-mini-count">#{leaderboardRank}</span>
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
@@ -305,7 +318,7 @@ export default function DashboardCompanionHub({
           >
             {activeBattlesCount > 0 && <span className="companion-live-dot companion-live-dot--violet" aria-hidden="true" />}
             <Swords size={13} />
-            <span className="companion-mini-label">Join Battle</span>
+            <PillLabel label="Join Battle" />
             <span className="companion-mini-count">{activeBattlesCount}</span>
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
@@ -318,7 +331,7 @@ export default function DashboardCompanionHub({
             onMouseLeave={() => setHoveredTile(null)}
           >
             <Terminal size={13} />
-            <span className="companion-mini-label">Compiler</span>
+            <PillLabel label="Compiler" />
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
         </div>
@@ -593,7 +606,7 @@ export default function DashboardCompanionHub({
             onMouseLeave={() => setHoveredTile(null)}
           >
             <User size={13} />
-            <span className="companion-mini-label">Profile</span>
+            <PillLabel label="Profile" />
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
 
@@ -606,7 +619,7 @@ export default function DashboardCompanionHub({
           >
             {noticesCount > 0 && <span className="companion-live-dot" aria-hidden="true" />}
             <BellRing size={13} />
-            <span className="companion-mini-label">Notice</span>
+            <PillLabel label="Notice" />
             <span className="companion-mini-count">{noticesCount}</span>
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
@@ -619,7 +632,7 @@ export default function DashboardCompanionHub({
             onMouseLeave={() => setHoveredTile(null)}
           >
             <Code2 size={13} />
-            <span className="companion-mini-label">Coding Profile</span>
+            <PillLabel label="Coding Profile" />
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
 
@@ -631,7 +644,7 @@ export default function DashboardCompanionHub({
             onMouseLeave={() => setHoveredTile(null)}
           >
             <Flame size={13} />
-            <span className="companion-mini-label">Day Streak</span>
+            <PillLabel label="Day Streak" />
             <span className="companion-mini-count">{streakDays}</span>
             <ArrowUpRight size={12} className="companion-mini-arrow" />
           </Link>
