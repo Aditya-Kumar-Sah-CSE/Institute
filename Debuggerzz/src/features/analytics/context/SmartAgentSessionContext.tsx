@@ -16,10 +16,16 @@ import {
 import { resolveClientFastPath } from '@/lib/ai/client-fast-path';
 import { 
   getFreshAgentPageContext,
-  validateAndRefreshSnapshot, 
   formatLiveSnapshotSummary, 
   invalidateDOMCache 
 } from '@/lib/ai/live-dom-reader';
+import {
+  getArenaSnapshotFromWindow,
+  isCodingOrDebuggingQuery,
+  isExplicitPageScanQuery,
+  isExplicitUiActionQuery,
+  trimConversationHistory,
+} from '@/lib/ai/smart-context';
 import { LatencyTracker } from '@/lib/ai/latency-telemetry';
 import {
   AgentActionPlan,
@@ -84,6 +90,7 @@ export interface SmartAgentMessage {
   };
   toolExecuted?: string;
   timestamp?: string;
+  isStreaming?: boolean;
   navigationState?: 'RESOLVING' | 'NAVIGATING' | 'VERIFYING' | 'VERIFIED' | 'FAILED' | 'NOT_FOUND' | 'UNAUTHORIZED';
 }
 
@@ -204,7 +211,26 @@ export function SmartAgentSessionProvider({
   const [isOpen, setIsOpen] = useState(initialOpen);
   const [isMaximized, setIsMaximized] = useState(false);
   const [isWrapped, setIsWrapped] = useState(false);
-  const [isVoiceMode, setIsVoiceMode] = useState(true);
+  // Audio MUST be OFF by default; preserve toggle choice during the current session only.
+  const [isVoiceMode, setIsVoiceModeState] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    try {
+      return sessionStorage.getItem('bce:agent:audioEnabled') === '1';
+    } catch {
+      return false;
+    }
+  });
+  const setIsVoiceMode = useCallback((val: boolean) => {
+    setIsVoiceModeState(val);
+    try {
+      sessionStorage.setItem('bce:agent:audioEnabled', val ? '1' : '0');
+    } catch {
+      /* noop */
+    }
+    if (!val) {
+      stopAssistantSpeech();
+    }
+  }, []);
   const [inputVal, setInputVal] = useState('');
   const [currentPromptText, setCurrentPromptText] = useState('');
 
@@ -310,6 +336,7 @@ export function SmartAgentSessionProvider({
 
   // Request Cancellation AbortController Ref & User Role Cache Ref
   const activeAbortControllerRef = useRef<AbortController | null>(null);
+  const streamRafRef = useRef<number | null>(null);
   const userRoleRef = useRef<string>('student');
 
   // Gemini Live Session Ref & AudioContext / SpeechRecognition / Session Counter Refs
@@ -364,7 +391,17 @@ export function SmartAgentSessionProvider({
       refreshProviderStatus();
     }
     if (!isOpen) {
+      if (activeAbortControllerRef.current) {
+        activeAbortControllerRef.current.abort();
+        activeAbortControllerRef.current = null;
+      }
+      if (streamRafRef.current !== null) {
+        cancelAnimationFrame(streamRafRef.current);
+        streamRafRef.current = null;
+      }
       stopVoiceSession();
+      setIsLoading(false);
+      setExecutionState('IDLE');
     }
   }, [isOpen, refreshProviderStatus]);
 
@@ -764,7 +801,17 @@ export function SmartAgentSessionProvider({
   };
 
   const closeDrawer = () => {
+    if (activeAbortControllerRef.current) {
+      activeAbortControllerRef.current.abort();
+      activeAbortControllerRef.current = null;
+    }
+    if (streamRafRef.current !== null) {
+      cancelAnimationFrame(streamRafRef.current);
+      streamRafRef.current = null;
+    }
     stopVoiceSession();
+    setIsLoading(false);
+    setExecutionState('IDLE');
     setIsWrapped(false);
     setIsOpen(false);
     setAgentSessionActive(false);
@@ -969,8 +1016,130 @@ export function SmartAgentSessionProvider({
     }
 
     try {
-      // 2. Obtain Fresh Live DOM Snapshot (Requirements 1 & 11)
-      const freshLiveContext = getFreshAgentPageContext();
+      const explicitPageScan = isExplicitPageScanQuery(promptText);
+      const isDebugging = isCodingOrDebuggingQuery(promptText);
+      const isUiAction = isExplicitUiActionQuery(promptText);
+      const isAutonomousCodingPrompt = !isDebugging && /\b(make|build|create|fix)\s+(a\s+|an\s+)?(login\s+page|signup\s+page|page|component|feature|ui|landing\s+page)\b/i.test(promptText);
+
+      // ─── FAST STREAMING PATH (coding / debugging / normal Q&A) ───
+      // Reads ONLY the focused Practice Arena snapshot (<1ms), skips full-body DOM scan,
+      // skips tool schemas, cancels obsolete requests, and streams tokens from Groq immediately.
+      if (!confirmedTool && !explicitPageScan && !isUiAction && !isAutonomousCodingPrompt && !isMultiStepIntent(promptText)) {
+        const arenaSnapshot = getArenaSnapshotFromWindow();
+        const streamMsgId = `stream_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+        let accumulated = '';
+        let flushedText = '';
+        const replyTimestamp = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+        setMessages((prev) => [
+          ...prev,
+          { id: streamMsgId, role: 'assistant', content: '', isStreaming: true, timestamp: replyTimestamp } as SmartAgentMessage,
+        ]);
+
+        const flushStreamText = (doneStreaming = false) => {
+          const textSnapshot = accumulated;
+          if (!doneStreaming && textSnapshot === flushedText) return;
+          flushedText = textSnapshot;
+          setMessages((prev) => {
+            const idx = prev.findIndex((m: any) => m.id === streamMsgId);
+            if (idx === -1) return prev;
+            const next = [...prev];
+            next[idx] = { ...next[idx], content: textSnapshot, isStreaming: !doneStreaming };
+            return next;
+          });
+        };
+
+        const streamTimeout = setTimeout(() => {
+          if (!signal.aborted) activeAbortControllerRef.current?.abort();
+        }, 15_000);
+
+        try {
+          const res = await fetch('/api/ai/agent-chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal,
+            body: JSON.stringify({
+              prompt: promptText,
+              route: typeof window !== 'undefined' ? window.location.pathname : pathname,
+              history: trimConversationHistory(messages, 4, 400),
+              arenaContext: arenaSnapshot,
+            }),
+          });
+
+          if (!res.ok || !res.body) {
+            const errPayload = await res.json().catch(() => null);
+            const errMsg = errPayload?.error || 'Debuggerzz AI is temporarily unavailable. Please try again.';
+            accumulated = errMsg;
+            flushStreamText(true);
+            setExecutionState('FAILED');
+            setIsLoading(false);
+            tracker.finish();
+            return;
+          }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          while (true) {
+            const { value, done } = await reader.read();
+            if (signal.aborted) {
+              reader.cancel().catch(() => {});
+              return;
+            }
+            if (done) break;
+            if (value) {
+              accumulated += decoder.decode(value, { stream: true });
+              if (streamRafRef.current === null) {
+                streamRafRef.current = requestAnimationFrame(() => {
+                  streamRafRef.current = null;
+                  flushStreamText(false);
+                });
+              }
+            }
+          }
+          accumulated += decoder.decode();
+          if (streamRafRef.current !== null) {
+            cancelAnimationFrame(streamRafRef.current);
+            streamRafRef.current = null;
+          }
+
+          if (!accumulated.trim()) {
+            accumulated = 'No response generated. Please try rephrasing your question.';
+          }
+          flushStreamText(true);
+
+          // Speak ONLY when the user explicitly enabled audio (never auto-start mic!)
+          if (isVoiceModeRef.current && accumulated.trim()) {
+            try {
+              speakAssistantResponse(accumulated, {
+                onStart: () => setVoiceState('SPEAKING_AI'),
+                onEnd: () => {
+                  if (voiceStateRef.current === 'SPEAKING_AI') setVoiceState('IDLE');
+                },
+                onError: () => {
+                  if (voiceStateRef.current === 'SPEAKING_AI') setVoiceState('IDLE');
+                  setVoiceNotice('Browser audio playback unavailable.');
+                },
+              });
+            } catch {
+              setVoiceNotice('Browser audio playback unavailable.');
+            }
+          }
+
+          setExecutionState('IDLE');
+          setIsLoading(false);
+          tracker.finish();
+          return;
+        } finally {
+          clearTimeout(streamTimeout);
+          if (streamRafRef.current !== null) {
+            cancelAnimationFrame(streamRafRef.current);
+            streamRafRef.current = null;
+          }
+        }
+      }
+
+      // 2. Live DOM Snapshot — ONLY for explicit UI / navigation / screen-read commands
+      const freshLiveContext = getFreshAgentPageContext(undefined, explicitPageScan);
 
       // Development Telemetry Logging (Requirements 6 & 14)
       if (process.env.NODE_ENV !== 'production') {
@@ -1031,7 +1200,6 @@ export function SmartAgentSessionProvider({
       }
 
       // Tier 0.25: Stream the full autonomous coding pipeline into the drawer.
-      const isAutonomousCodingPrompt = /\b(make|build|create|fix)\s+(a\s+|an\s+)?(login\s+page|signup\s+page|page|component|feature|ui|landing\s+page)\b/i.test(promptText);
       if (isAutonomousCodingPrompt && !confirmedTool) {
         setExecutionState('EXECUTING');
         setMessages((prev) => [
@@ -1370,9 +1538,13 @@ export function SmartAgentSessionProvider({
               speakAssistantResponse(contentStr.replace(/[*_#`-]/g, ' ').slice(0, 250), {
                 onStart: () => setVoiceState('SPEAKING_AI'),
                 onEnd: () => {
-                  if (isVoiceModeRef.current && voiceStateRef.current !== 'STOPPED') {
-                    setVoiceState('LISTENING');
+                  if (voiceStateRef.current === 'SPEAKING_AI') {
+                    setVoiceState('IDLE');
                   }
+                },
+                onError: () => {
+                  if (voiceStateRef.current === 'SPEAKING_AI') setVoiceState('IDLE');
+                  setVoiceNotice('Browser audio playback unavailable.');
                 }
               });
             } catch (ttsErr) {
@@ -1431,10 +1603,7 @@ export function SmartAgentSessionProvider({
       tracker.markStage('toolExecution');
       tracker.recordApiCall();
 
-      const formattedHistory = messages.map(m => ({
-        role: m.role,
-        content: m.content
-      }));
+      const formattedHistory = trimConversationHistory(messages, 4, 400);
 
       const response = await askSmartAgentAction({
         prompt: promptText,
@@ -1538,15 +1707,17 @@ export function SmartAgentSessionProvider({
           stopVoiceSession();
         }
       } else if (isVoiceModeRef.current && response.message) {
+        // Speak reply ONLY when audio toggle is explicitly ON; NEVER auto-start live mic after text reply.
         speakAssistantResponse(response.message, {
           onStart: () => setVoiceState('SPEAKING_AI'),
           onEnd: () => {
-            if (isVoiceModeRef.current && voiceStateRef.current !== 'STOPPED') {
-              setVoiceState('LISTENING');
-              if (!geminiLiveSessionRef.current) {
-                startVoiceListening();
-              }
+            if (voiceStateRef.current === 'SPEAKING_AI') {
+              setVoiceState('IDLE');
             }
+          },
+          onError: () => {
+            if (voiceStateRef.current === 'SPEAKING_AI') setVoiceState('IDLE');
+            setVoiceNotice('Browser audio playback unavailable.');
           }
         });
       }
@@ -1556,17 +1727,17 @@ export function SmartAgentSessionProvider({
       tracker.finish();
     } catch (err: any) {
       if (err.name === 'AbortError' || signal.aborted) {
-        console.log('[SmartAgent] Request aborted successfully');
         return;
       }
       console.error('[Agent Page Awareness Error]:', err);
-      const fallbackContent = "I couldn't read the current page. Please try again.";
-      console.log('[Agent] response generated (fallback):', fallbackContent);
-      setMessages((prev) => [
-        ...prev,
-        { role: 'assistant', content: fallbackContent }
-      ]);
-      console.log('[Agent] response committed to UI: true');
+      const fallbackContent = 'Debuggerzz AI is temporarily unavailable. Please try again.';
+      setMessages((prev) => {
+        const last = prev[prev.length - 1];
+        if (last && last.role === 'assistant' && last.isStreaming && !last.content) {
+          return [...prev.slice(0, -1), { ...last, content: fallbackContent, isStreaming: false }];
+        }
+        return [...prev, { role: 'assistant', content: fallbackContent }];
+      });
       setExecutionState('FAILED');
       setIsLoading(false);
       tracker.finish();

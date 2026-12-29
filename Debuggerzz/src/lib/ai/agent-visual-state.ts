@@ -16,6 +16,7 @@ export type AgentInteractionState =
 export interface AgentVisualStatePayload {
   state: AgentInteractionState;
   targetText?: string;
+  /** Viewport-relative coordinates matching getBoundingClientRect(). */
   targetRect?: {
     top: number;
     left: number;
@@ -31,18 +32,16 @@ type Listener = (payload: AgentVisualStatePayload) => void;
 
 let currentStatePayload: AgentVisualStatePayload = {
   state: 'idle',
-  timestamp: Date.now()
+  timestamp: Date.now(),
 };
 
-// Persistent agent session flag — cursor stays visible while true
 let _agentSessionActive = false;
 
 export function setAgentSessionActive(active: boolean): void {
   _agentSessionActive = active;
-  if (active && currentStatePayload.state === 'idle') {
-    // Emit a scanning state so the cursor becomes visible immediately
-    setAgentVisualState('scanning', { message: 'Agent active' });
-  } else if (!active) {
+  // Never float a permanent scanning cursor just because the AI drawer opened.
+  // Always clear the overlay immediately when the drawer closes.
+  if (!active) {
     setAgentVisualState('idle');
   }
 }
@@ -72,13 +71,14 @@ export function setAgentVisualState(
   if (!rect && options.targetDomNode && typeof window !== 'undefined') {
     try {
       const r = options.targetDomNode.getBoundingClientRect();
+      // Keep viewport-relative coordinates so fixed overlay never drifts on scroll
       rect = {
-        top: r.top + window.scrollY,
-        left: r.left + window.scrollX,
+        top: r.top,
+        left: r.left,
         width: r.width,
-        height: r.height
+        height: r.height,
       };
-    } catch (e) {
+    } catch {
       rect = null;
     }
   }
@@ -89,10 +89,10 @@ export function setAgentVisualState(
     targetRect: rect,
     targetElementId: options.targetElementId,
     message: options.message,
-    timestamp: Date.now()
+    timestamp: Date.now(),
   };
 
-  listeners.forEach(fn => {
+  listeners.forEach((fn) => {
     try {
       fn(currentStatePayload);
     } catch (err) {
@@ -112,18 +112,12 @@ export function resetAgentVisualState(): void {
   setAgentVisualState('idle');
 }
 
-// Scan progress tracking for cursor UI
 let _scanProgress = { current: 0, total: 0 };
 
 export function getScanProgress(): { current: number; total: number } {
   return { ..._scanProgress };
 }
 
-/**
- * Emit a single scanning/reading event for one DOM element.
- * Called from live-dom-reader during DOM scanning to make the cursor
- * visually track which element the agent is currently reading.
- */
 export function emitScanEvent(
   element: HTMLElement,
   label: string,
@@ -133,14 +127,10 @@ export function emitScanEvent(
   setAgentVisualState(state, {
     targetText: label,
     targetDomNode: element,
-    message: state === 'scanning' ? 'Scanning page...' : `Reading: ${label}`
+    message: state === 'scanning' ? 'Scanning page...' : `Reading: ${label}`,
   });
 }
 
-/**
- * Emit a scan event and return a Promise that resolves after a delay,
- * giving the cursor time to visually arrive at the element.
- */
 export function emitScanEventAsync(
   element: HTMLElement,
   label: string,
@@ -149,14 +139,9 @@ export function emitScanEventAsync(
 ): Promise<void> {
   if (!_agentSessionActive) return Promise.resolve();
   emitScanEvent(element, label, state);
-  return new Promise(resolve => setTimeout(resolve, delayMs));
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
 }
 
-/**
- * Batch-emit scanning events for a list of DOM elements with staggered timing.
- * Uses requestAnimationFrame for smooth cursor movement.
- * Returns a cancel function.
- */
 export function emitScanSequence(
   elements: Array<{ el: HTMLElement; label: string }>,
   intervalMs = 120
@@ -164,6 +149,8 @@ export function emitScanSequence(
   if (!_agentSessionActive || elements.length === 0) return () => {};
   let cancelled = false;
   let idx = 0;
+  let timerId: ReturnType<typeof setTimeout> | null = null;
+  let rafId: number | null = null;
   _scanProgress = { current: 0, total: elements.length };
 
   const step = () => {
@@ -173,12 +160,19 @@ export function emitScanSequence(
     emitScanEvent(el, label, idx === 0 ? 'scanning' : 'reading');
     idx++;
     if (idx < elements.length) {
-      setTimeout(() => requestAnimationFrame(step), intervalMs);
+      timerId = setTimeout(() => {
+        if (!cancelled) rafId = requestAnimationFrame(step);
+      }, intervalMs);
     } else {
       _scanProgress = { current: 0, total: 0 };
     }
   };
 
-  requestAnimationFrame(step);
-  return () => { cancelled = true; _scanProgress = { current: 0, total: 0 }; };
+  rafId = requestAnimationFrame(step);
+  return () => {
+    cancelled = true;
+    if (timerId) clearTimeout(timerId);
+    if (rafId) cancelAnimationFrame(rafId);
+    _scanProgress = { current: 0, total: 0 };
+  };
 }

@@ -7,6 +7,7 @@ import { safeStringify } from './safe-stringify';
 import { getUserAIProvider } from './providers/factory';
 import { GroqProvider } from './providers/GroqProvider';
 import { GeminiProvider } from './providers/GeminiProvider';
+import { isCodingOrDebuggingQuery, trimConversationHistory } from './smart-context';
 
 export interface AgentChatMessage {
   role: 'user' | 'assistant';
@@ -82,8 +83,10 @@ export async function runSmartAgent(params: {
         liveContext: compactLiveContext
       };
 
-  // 1. DYNAMIC TOOL FILTERING: Select only intent-relevant tools for this user role
-  const relevantToolsList = selectRelevantTools(userPrompt, pageContext, userRole);
+  // 1. DYNAMIC TOOL FILTERING: Skip tool schemas on pure coding/debugging Q&A for minimum latency
+  const skipTools = preferredProvider === 'groq' || isCodingOrDebuggingQuery(userPrompt);
+  const relevantToolsList = skipTools ? [] : selectRelevantTools(userPrompt, pageContext, userRole);
+  const trimmedHistory = trimConversationHistory(history, 4, 400);
 
   if (process.env.NODE_ENV === 'development') {
     console.log('[SMART AGENT DEBUG - START]', {
@@ -138,7 +141,7 @@ RULES:
 
       const providerRes = await providerInstance.generateResponse({
         systemInstruction: systemPrompt,
-        history,
+        history: trimmedHistory,
         prompt: userPrompt,
         tools: toolDeclarations
       });

@@ -5,6 +5,7 @@ import { normalizeAgentRole, canUseTool, canAccessPage, requireAgentPermission, 
 import { resolveCourse, resolveDSASheet, resolveDSAProblem } from '@/lib/ai/entity-resolver';
 import { resolveTargetUrl } from '@/lib/ai/url-resolver';
 import { LatencyTracker } from './latency-telemetry';
+import { isCodingOrDebuggingQuery } from './smart-context';
 
 export interface LatencyTelemetry {
   speech_final?: number;
@@ -343,8 +344,18 @@ export class AgentController {
       };
     }
 
+    // 2.5 Coding / debugging / error questions -> fast Groq chat with NO tools (never trigger rogue UI clicks)
+    if (isCodingOrDebuggingQuery(pLower)) {
+      return {
+        routePath: 'groq_fast',
+        preferredProvider: 'groq',
+        reason: 'Coding or debugging question answered directly without tools',
+        isToolRequired: false
+      };
+    }
+
     // 3. Platform actions, tools, navigation, and code problem execution keywords
-    const toolActionRegex = /\b(open|kholo|dikhao|show|create|banao|make|edit|update|delete|save|click|press|tap|submit|fill|type|daalo|add|insert|solve|approach|code|compile|run|execute|read\s+page|scan|this\s+page|isme|is\s+page|yaha|leaderboard|rank|notice|announcement|problem|problems|sheet|sheets|dsa|course|courses|module|mcq|quiz|routine|timetable|schedule|goal|targets|360|weakest|youtube|search|video|browser)\b/i;
+    const toolActionRegex = /\b(open|kholo|dikhao|show|create|banao|make|edit|update|delete|save|click|press|tap|submit|fill|type|daalo|add|insert|approach|compile|run|execute|read\s+page|scan|this\s+page|isme|is\s+page|yaha|leaderboard|rank|notice|announcement|sheet|sheets|dsa|course|courses|module|mcq|quiz|routine|timetable|schedule|goal|targets|360|weakest|youtube|search|video|browser)\b/i;
 
     if (toolActionRegex.test(pLower)) {
       return {

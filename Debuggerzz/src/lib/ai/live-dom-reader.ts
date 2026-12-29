@@ -12,6 +12,7 @@ import {
   validateLiveUISnapshotSerializable
 } from './live-ui-snapshot';
 import { emitScanEvent, isAgentSessionActive, setAgentVisualState } from './agent-visual-state';
+import { getArenaSnapshotFromWindow } from './smart-context';
 
 let cachedDOMContext: LivePageContext | null = null;
 let cachedDOMRoute: string | null = null;
@@ -31,8 +32,26 @@ function readProblemSection(root: Element, section: string): string {
 
 export function extractCodingProblemContext(root?: Element | null): ProblemContext | undefined {
   if (typeof document === 'undefined') return undefined;
+
+  // Priority 1: Direct live Practice Arena snapshot (actual Monaco code, selection, compiler error, output)
+  const arenaSnap = getArenaSnapshotFromWindow();
   const problemRoot = root || document.querySelector('[data-agent-problem-root]');
-  if (!problemRoot || problemRoot.closest('.smart-agent-drawer, .smart-mentor-drawer')) return undefined;
+  if (!problemRoot || problemRoot.closest('.smart-agent-drawer, .smart-mentor-drawer')) {
+    if (arenaSnap && (arenaSnap.problemTitle || arenaSnap.code)) {
+      return {
+        title: arenaSnap.problemTitle || '',
+        statement: '',
+        inputFormat: '',
+        outputFormat: '',
+        constraints: arenaSnap.constraints || '',
+        examples: [],
+        explanation: '',
+        selectedLanguage: arenaSnap.language,
+        editorContent: arenaSnap.selectedCode || arenaSnap.code,
+      };
+    }
+    return undefined;
+  }
 
   const examples: ProblemExampleContext[] = Array.from(
     problemRoot.querySelectorAll('[data-agent-problem-example]')
@@ -42,20 +61,16 @@ export function extractCodingProblemContext(root?: Element | null): ProblemConte
     explanation: readRenderedText(example.querySelector('[data-agent-example-part="explanation"]')) || undefined
   })).filter(example => example.input || example.output || example.explanation);
 
-  const layoutRoot = problemRoot.closest('.resizable-ide') || document;
-  const languageSelect = layoutRoot.querySelector<HTMLSelectElement>('select[aria-label="Select programming language"]');
-  const editor = layoutRoot.querySelector<HTMLTextAreaElement>('.monaco-editor textarea, textarea[aria-label*="code" i]');
-
   return {
-    title: readRenderedText(problemRoot.querySelector('[data-agent-problem-title]')) || readRenderedText(problemRoot.querySelector('h1')),
+    title: arenaSnap?.problemTitle || readRenderedText(problemRoot.querySelector('[data-agent-problem-title]')) || readRenderedText(problemRoot.querySelector('h1')),
     statement: readProblemSection(problemRoot, 'statement'),
     inputFormat: readProblemSection(problemRoot, 'input'),
     outputFormat: readProblemSection(problemRoot, 'output'),
-    constraints: readProblemSection(problemRoot, 'constraints'),
+    constraints: arenaSnap?.constraints || readProblemSection(problemRoot, 'constraints'),
     examples,
     explanation: readProblemSection(problemRoot, 'explanation'),
-    selectedLanguage: languageSelect?.value || undefined,
-    editorContent: editor?.value || readRenderedText(editor) || undefined,
+    selectedLanguage: arenaSnap?.language || undefined,
+    editorContent: arenaSnap?.selectedCode || arenaSnap?.code || undefined,
   };
 }
 
@@ -86,9 +101,9 @@ export function invalidateDOMCache(): void {
  * Detects current route, invalidates stale caches, scans rendered DOM, validates serializability,
  * and logs development diagnostics.
  */
-export function getFreshAgentPageContext(overrideRoute?: string): LivePageContext {
-  invalidateDOMCache();
-  const freshCtx = extractLiveDOMContext(overrideRoute, true);
+export function getFreshAgentPageContext(overrideRoute?: string, forceRefresh = false): LivePageContext {
+  // Reuse cached context within TTL unless caller explicitly requests a forced DOM rescan
+  const freshCtx = extractLiveDOMContext(overrideRoute, forceRefresh);
 
   // If extraction returns 0 interactive elements despite visible candidate DOM elements existing on page, attempt 1 sync retry
   if ((freshCtx.interactiveElementsList?.length || 0) === 0 && typeof document !== 'undefined') {
@@ -156,8 +171,8 @@ export function extractLiveDOMContext(overrideRoute?: string, forceRefresh = fal
   try {
     runtimeElementRegistry.clear();
 
-    // Emit scanning visual state for persistent cursor tracking
-    if (isAgentSessionActive()) {
+    // Emit scanning indicator ONLY when an explicit forced scan is requested
+    if (forceRefresh && isAgentSessionActive()) {
       setAgentVisualState('scanning', { message: 'Scanning page...' });
     }
 
@@ -265,10 +280,7 @@ export function extractLiveDOMContext(overrideRoute?: string, forceRefresh = fal
         const runtimeId = `agent-el-${String(elementCounter).padStart(3, '0')}`;
         elementCounter++;
 
-        // Emit reading cursor event every 5th element for visual tracking
-        if (isAgentSessionActive() && elementCounter % 5 === 0) {
-          emitScanEvent(el, label.slice(0, 50), 'reading');
-        }
+        // Avoid dancing cursor over random DOM elements during passive context reads
 
         // Attach runtime ID to live DOM element and store in registry (DOM/DTO separation)
         if (el.getAttribute('data-agent-runtime-id') !== runtimeId) {

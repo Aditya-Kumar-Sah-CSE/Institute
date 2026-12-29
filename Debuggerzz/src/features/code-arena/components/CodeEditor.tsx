@@ -1438,6 +1438,111 @@ export default function CodeEditor({
     editorWidthPctRef.current = editorWidthPct;
   }, [editorWidthPct]);
 
+  // Expose live read-only Practice Arena context to Debuggerzz AI on demand (zero polling, zero DOM scraping)
+  const arenaSnapshotRef = useRef({
+    problem,
+    language,
+    execResult,
+    batchResult,
+    submissionResult,
+    testCases,
+    activeTestCaseIdx,
+    activeResultCaseIdx,
+  });
+  arenaSnapshotRef.current = {
+    problem,
+    language,
+    execResult,
+    batchResult,
+    submissionResult,
+    testCases,
+    activeTestCaseIdx,
+    activeResultCaseIdx,
+  };
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const getter = () => {
+      const snap = arenaSnapshotRef.current;
+      let selectedCode = '';
+      try {
+        const editor = editorRef.current;
+        const sel = editor?.getSelection?.();
+        const model = editor?.getModel?.();
+        if (sel && model && !sel.isEmpty()) {
+          selectedCode = model.getValueInRange(sel) || '';
+        }
+      } catch {
+        selectedCode = '';
+      }
+
+      const compilerError =
+        snap.batchResult?.compilerOutput?.trim() ||
+        snap.execResult?.compileStderr?.trim() ||
+        snap.execResult?.stderr?.trim() ||
+        snap.submissionResult?.error?.trim() ||
+        undefined;
+
+      const executionStatus =
+        snap.batchResult?.status || snap.submissionResult?.status || snap.execResult?.status || undefined;
+
+      let activeActualOutput: string | undefined;
+      let activeCaseStatus: string | undefined;
+      try {
+        if (snap.batchResult?.runtimeOutput) {
+          const parsed =
+            typeof snap.batchResult.runtimeOutput === 'string'
+              ? JSON.parse(snap.batchResult.runtimeOutput)
+              : snap.batchResult.runtimeOutput;
+          const activeEval = Array.isArray(parsed) ? parsed[snap.activeResultCaseIdx] || parsed[0] : null;
+          if (activeEval) {
+            activeActualOutput =
+              typeof activeEval.actual === 'string'
+                ? activeEval.actual
+                : typeof activeEval.stdout === 'string'
+                ? activeEval.stdout
+                : undefined;
+            activeCaseStatus = activeEval.status || (activeEval.passed ? 'PASSED' : 'FAILED');
+          }
+        }
+      } catch {
+        /* ignore non-JSON batch output */
+      }
+
+      const activeTc = snap.testCases[snap.activeTestCaseIdx];
+      return {
+        problemId: snap.problem.id,
+        problemTitle: snap.problem.title,
+        difficulty: snap.problem.difficulty,
+        constraints: typeof snap.problem.constraints === 'string' ? snap.problem.constraints.slice(0, 500) : undefined,
+        language: snap.language,
+        code: codeRef.current,
+        selectedCode: selectedCode || undefined,
+        compilerError,
+        runtimeOutput: snap.execResult?.stdout?.trim() || activeActualOutput || undefined,
+        executionStatus,
+        activeTestCase: activeTc
+          ? {
+              name: activeTc.name,
+              input: activeTc.input,
+              expectedOutput: activeTc.expectedOutput,
+              actualOutput: activeActualOutput,
+              status: activeCaseStatus,
+            }
+          : undefined,
+        updatedAt: Date.now(),
+      };
+    };
+
+    (window as unknown as { __debuggerzzGetArenaContext?: typeof getter }).__debuggerzzGetArenaContext = getter;
+    return () => {
+      const w = window as unknown as { __debuggerzzGetArenaContext?: typeof getter };
+      if (w.__debuggerzzGetArenaContext === getter) {
+        delete w.__debuggerzzGetArenaContext;
+      }
+    };
+  }, []);
+
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const saved = localStorage.getItem('bce:code-editor-parallel-width');
