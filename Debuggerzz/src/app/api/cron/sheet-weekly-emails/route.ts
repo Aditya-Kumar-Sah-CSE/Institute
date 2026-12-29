@@ -25,6 +25,7 @@ export async function GET(request: Request) {
     ignoreScheduleWindow: force,
   });
 
+  console.log('[WEEKLY EMAIL CRON]', JSON.stringify(summary));
   return NextResponse.json(summary);
 }
 

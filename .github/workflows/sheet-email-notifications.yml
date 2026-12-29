@@ -60,6 +60,8 @@ jobs:
 
           base_url="${raw_base_url%/}"
 
+          echo "Dispatch context: schedule='${EVENT_SCHEDULE:-}' manual='${MANUAL_JOB:-}'"
+
           if [ -n "${MANUAL_JOB:-}" ]; then
             case "$MANUAL_JOB" in
               daily) path="/api/cron/sheet-daily-emails?force=true" ;;
@@ -71,9 +73,21 @@ jobs:
             path="/api/cron/sheet-daily-emails"
           elif [ "${EVENT_SCHEDULE:-}" = "30 2 * * 0" ]; then
             path="/api/cron/sheet-weekly-emails"
-          else
+          elif [ "${EVENT_SCHEDULE:-}" = "30 2 * * *" ]; then
+            # Legacy cached cron safeguard: Sunday -> weekly wrap-up, Mon-Sat -> daily report
+            if [ "$(date -u +%u)" = "7" ]; then
+              path="/api/cron/sheet-weekly-emails"
+            else
+              path="/api/cron/sheet-daily-emails"
+            fi
+          elif [ "${EVENT_SCHEDULE:-}" = "0 4,8,12,16,20 * * *" ]; then
             path="/api/cron/email-retries"
+          else
+            echo "::error::Unrecognized EVENT_SCHEDULE='${EVENT_SCHEDULE:-}'. Refusing to fall back silently."
+            exit 1
           fi
+
+          echo "Resolved endpoint path: ${path}"
 
           endpoint="${base_url}${path}"
           curl_cfg="$(mktemp)"
