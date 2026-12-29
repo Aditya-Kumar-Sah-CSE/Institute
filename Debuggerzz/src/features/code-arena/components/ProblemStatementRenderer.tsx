@@ -34,6 +34,7 @@ import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useSmartAgentLauncher } from '@/features/analytics/context/SmartAgentShellContext';
+import { sanitizeProblemMetadataForDisplay } from '../lib/problemContentValidator';
 
 export interface ProblemSample {
   input: string;
@@ -791,7 +792,10 @@ ${stripHtmlSafely(inputFormat).trim() || 'Standard input.'}
 ${stripHtmlSafely(outputFormat).trim() || 'Standard output.'}
 
 ### Examples:
-${examplesText.trim() || 'No sample examples provided.'}${problem.metadata?.optimal_worst_case_time ? `\n\n### Target Optimal Complexity:\nOptimal Time: ${problem.metadata.optimal_worst_case_time} | Auxiliary Space: ${problem.metadata.optimal_auxiliary_space || 'O(1)'}` : ''}${problem.metadata?.edge_cases ? `\n\n### Key Edge Cases to Handle:\n${problem.metadata.edge_cases}` : ''}${problem.metadata?.extreme_test_case ? `\n\n### Extreme Stress Test Case:\n${problem.metadata.extreme_test_case}` : ''}${problem.metadata?.assumptions ? `\n\n### Problem Assumptions:\n${problem.metadata.assumptions}` : ''}
+${(() => {
+  const cleanMeta = sanitizeProblemMetadataForDisplay(problem);
+  return `${examplesText.trim() || 'No sample examples provided.'}${cleanMeta.timeComplexity ? `\n\n### Time Complexity:\n${cleanMeta.timeComplexity}${cleanMeta.auxiliarySpace ? ` | Auxiliary Space: ${cleanMeta.auxiliarySpace}` : ''}` : ''}${cleanMeta.edgeCases ? `\n\n### Key Edge Cases:\n${cleanMeta.edgeCases}` : ''}${cleanMeta.extremeTestCase ? `\n\n### Boundary Test Case:\n${cleanMeta.extremeTestCase}` : ''}${cleanMeta.assumptions ? `\n\n### Notes / Assumptions:\n${cleanMeta.assumptions}` : ''}`;
+})()}
 
 ### Requested Programming Language: C++17`;
 };
@@ -799,52 +803,35 @@ ${examplesText.trim() || 'No sample examples provided.'}${problem.metadata?.opti
 const getSimulatedAiResponse = (query: string, problem: ProblemData): string => {
   const lower = query.toLowerCase();
   const title = problem.title;
-  const constraintsText = problem.constraints || '';
-
-  const cleanConstraints = stripHtmlSafely(constraintsText).trim() || 'N <= 100,000';
+  const constraintsText = stripHtmlSafely(problem.constraints || '').trim();
 
   if (lower.includes('explain') || lower.includes('simple terms') || lower.includes('understand')) {
     return `### Problem Breakdown: **${title}**
 
-Here is a simplified explanation of what the problem is asking:
-1. **The Goal**: We need to process the given input and produce the correct output according to the problem rules.
-2. **Inputs**: We are provided with structured data (as detailed in the input specification).
-3. **Outputs**: We need to print the result exactly as described.
-4. **Key Logic**: Read the statement carefully. We want to identify the relationships between variables and handle any edge cases (like zero, negative numbers, or empty lists).
+Read the problem statement and sample examples carefully:
+1. **Input**: Check the exact input format and constraints listed in the problem.
+2. **Output**: Match the required output format and spacing.
+3. **Edge Cases**: Only check boundary values allowed by the stated constraints${constraintsText ? ` (\`${constraintsText}\`)` : ''}.
 
-Let me know if you want a specific approach suggested!`;
+Use **Debuggerzz AI** (top button) for a live explanation tailored to this exact problem.`;
   }
 
   if (lower.includes('approach') || lower.includes('algorithm') || lower.includes('solve') || lower.includes('logic') || lower.includes('hint')) {
-    return `### Recommended Strategy for **${title}**
+    return `### Getting Started: **${title}**
 
-To tackle this problem efficiently, consider the following approach:
-1. **Understand Constraints**: First, evaluate if a simple brute-force approach (like nesting loops) will fit within the time limits.
-2. **Optimal Data Structures**:
-   - Use a **Hash Map / Set** if you need $O(1)$ search and lookup operations.
-   - Use **Prefix Sums** or **Two Pointers** if the problem involves contiguous subarrays or sorted arrays.
-   - Use a **Stack / Queue** for tracking history or sliding windows.
-3. **Pseudocode Outline**:
-   - Initialize variables and read the input size $N$.
-   - Precompute values or sort the array if ordering helps.
-   - Loop through the input and maintain running status.
-   - Print the final result.
+1. Trace the sample input and output by hand to spot the exact rule.
+2. Start with the simplest working approach that matches the problem statement.
+3. Check the stated constraints${constraintsText ? ` (\`${constraintsText}\`)` : ''} to see whether a faster approach is needed.
 
-What programming language syntax or API calls are you planning to use?`;
+Use **Debuggerzz AI** for a step-by-step approach based on your actual code.`;
   }
 
   if (lower.includes('complexity') || lower.includes('time') || lower.includes('space') || lower.includes('limit')) {
-    return `### Time & Space Complexity Analysis
+    return `### Constraints Check: **${title}**
 
-For **${title}**, the constraints are:
-\`${cleanConstraints}\`
+${constraintsText ? `Stated constraints:\n\`${constraintsText}\`` : 'No explicit numeric constraints are listed on this problem.'}
 
-**Guidelines based on Input Size ($N$):**
-- If $N \\le 10^5$, an **$O(N)$** or **$O(N \\log N)$** algorithm is required (e.g. Single pass loop, Sorting, Binary Search). An $O(N^2)$ nested loop will result in a **Time Limit Exceeded (TLE)**.
-- If $N \\le 20$, an $O(2^N)$ backtracking or recursion is acceptable.
-- Space Complexity: Aim for **$O(1)$** auxiliary space or **$O(N)$** if arrays/maps are needed. Avoid allocating heavy matrices unless explicitly required.
-
-Ensure you utilize fast I/O operations in C++ (\`cin.tie(NULL)\`) to minimize reading overhead.`;
+Analyze time and auxiliary space complexity based on your actual loops, recursion, and extra data structures using **AI Analysis** after writing a solution.`;
   }
 
   if (lower.includes('c++') || lower.includes('cpp') || lower.includes('code') || lower.includes('solution')) {
@@ -1601,78 +1588,101 @@ export default function ProblemStatementRenderer({
         </section>
       )}
 
-      {/* Extreme Test Cases & Optimal Complexity Section */}
-      {!hideSpoilers && problem.metadata && (problem.metadata.extreme_test_case || problem.metadata.edge_cases || problem.metadata.optimal_worst_case_time) && (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: '#f59e0b', textTransform: 'uppercase', borderLeft: '3px solid #f59e0b', paddingLeft: '10px', letterSpacing: '0.5px' }}>
-            ⚡ Extreme Test Cases & Complexity Analysis
-          </div>
-          <div style={{
-            background: 'rgba(245, 158, 11, 0.04)',
-            border: '1px solid rgba(245, 158, 11, 0.2)',
-            borderRadius: '8px',
-            padding: '12px 14px',
-            fontSize: '13px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '10px',
-            lineHeight: '1.5'
-          }}>
-            {problem.metadata.optimal_worst_case_time && (
-              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-                <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '3px 9px', borderRadius: '5px', fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>
-                  ⏱️ Optimal Time: {problem.metadata.optimal_worst_case_time}
-                </span>
-                {problem.metadata.optimal_auxiliary_space && (
-                  <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '3px 9px', borderRadius: '5px', fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>
-                    💾 Auxiliary Space: {problem.metadata.optimal_auxiliary_space}
-                  </span>
-                )}
-              </div>
+      {/* Strictly Validated Problem-Specific Edge Cases & Complexity (hidden if generic or unverified) */}
+      {(() => {
+        if (hideSpoilers) return null;
+        const verified = sanitizeProblemMetadataForDisplay(problem);
+        const sectionTitle =
+          verified.timeComplexity || verified.auxiliarySpace
+            ? 'Complexity & Relevant Edge Cases'
+            : 'Key Edge Cases';
+        return (
+          <>
+            {verified.hasAnyVerifiedSection && (
+              <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', borderLeft: '3px solid var(--primary)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
+                  {sectionTitle}
+                </div>
+                <div style={{
+                  background: 'var(--secondary)',
+                  border: '1px solid var(--border)',
+                  borderRadius: '8px',
+                  padding: '12px 14px',
+                  fontSize: '13px',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: '10px',
+                  lineHeight: '1.5'
+                }}>
+                  {(verified.timeComplexity || verified.auxiliarySpace) && (
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                        {verified.timeComplexity && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '3px 9px', borderRadius: '5px', fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>
+                            Time Complexity: {verified.timeComplexity}
+                          </span>
+                        )}
+                        {verified.auxiliarySpace && (
+                          <span style={{ display: 'inline-flex', alignItems: 'center', gap: '5px', background: 'var(--subtle-green)', border: '1px solid var(--border)', padding: '3px 9px', borderRadius: '5px', fontSize: '12px', color: 'var(--primary)', fontWeight: 600 }}>
+                            Auxiliary Space: {verified.auxiliarySpace}
+                          </span>
+                        )}
+                      </div>
+                      {verified.auxiliarySpace && (
+                        <span style={{ fontSize: '11px', color: 'var(--muted-foreground)' }}>
+                          Auxiliary space counts extra memory used by your approach (separate from total input/output space).
+                        </span>
+                      )}
+                      {verified.complexityNote && (
+                        <span style={{ fontSize: '12px', color: 'var(--foreground)' }}>{verified.complexityNote}</span>
+                      )}
+                    </div>
+                  )}
+                  {verified.edgeCases && (
+                    <div>
+                      <strong style={{ color: 'var(--foreground)', fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: '2px' }}>
+                        Edge Cases to Check:
+                      </strong>
+                      <span style={{ color: 'var(--muted-foreground)' }}>{verified.edgeCases}</span>
+                    </div>
+                  )}
+                  {verified.extremeTestCase && (
+                    <div>
+                      <strong style={{ color: 'var(--foreground)', fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: '2px' }}>
+                        Boundary Test Case:
+                      </strong>
+                      <span style={{ color: 'var(--muted-foreground)' }}>{verified.extremeTestCase}</span>
+                    </div>
+                  )}
+                  {verified.assumptions && (
+                    <div>
+                      <strong style={{ color: 'var(--muted-foreground)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: '2px' }}>
+                        Notes:
+                      </strong>
+                      <span style={{ color: 'var(--muted-foreground)', fontSize: '12px' }}>{verified.assumptions}</span>
+                    </div>
+                  )}
+                </div>
+              </section>
             )}
-            {problem.metadata.edge_cases && (
-              <div>
-                <strong style={{ color: '#fbbf24', fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: '2px' }}>
-                  🚨 Key Edge Cases:
-                </strong>
-                <span style={{ color: 'var(--text-secondary)' }}>{problem.metadata.edge_cases}</span>
-              </div>
-            )}
-            {problem.metadata.extreme_test_case && (
-              <div>
-                <strong style={{ color: '#f59e0b', fontSize: '11.5px', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: '2px' }}>
-                  🧪 Extreme Test Scenario:
-                </strong>
-                <span style={{ color: 'var(--text-secondary)' }}>{problem.metadata.extreme_test_case}</span>
-              </div>
-            )}
-            {problem.metadata.assumptions && (
-              <div>
-                <strong style={{ color: 'var(--text-muted)', fontSize: '11px', textTransform: 'uppercase', letterSpacing: '0.4px', display: 'block', marginBottom: '2px' }}>
-                  📌 Assumptions & Constraints:
-                </strong>
-                <span style={{ color: 'var(--text-muted)', fontSize: '12px' }}>{problem.metadata.assumptions}</span>
-              </div>
-            )}
-          </div>
-        </section>
-      )}
 
-      {/* Hints Section */}
-      {!hideSpoilers && problem.hints && problem.hints.length > 0 && (
-        <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', borderLeft: '3px solid var(--primary)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
-            Hints ({problem.hints.length})
-          </div>
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            {problem.hints.map((hint, idx) => (
-              <CollapsibleHint key={idx} index={idx + 1} content={hint} />
-            ))}
-          </div>
-          {/* Problem Bottom Spacer */}
-          <div style={{ height: '30px' }} />
-        </section>
-      )}
+            {/* Hints Section (renders ONLY genuine problem-specific hints) */}
+            {verified.hints.length > 0 && (
+              <section style={{ display: 'flex', flexDirection: 'column', gap: '8px', marginTop: 'var(--space-xs)' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: 'var(--text-xs)', fontWeight: 700, color: 'var(--muted-foreground)', textTransform: 'uppercase', borderLeft: '3px solid var(--primary)', paddingLeft: '10px', letterSpacing: '0.5px' }}>
+                  Hints ({verified.hints.length})
+                </div>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
+                  {verified.hints.map((hint, idx) => (
+                    <CollapsibleHint key={idx} index={idx + 1} content={hint} />
+                  ))}
+                </div>
+                <div style={{ height: '30px' }} />
+              </section>
+            )}
+          </>
+        );
+      })()}
 
       {/* Text Solution Modal */}
       <Modal

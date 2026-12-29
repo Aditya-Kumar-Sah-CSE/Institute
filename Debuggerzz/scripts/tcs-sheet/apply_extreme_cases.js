@@ -44,7 +44,7 @@ async function applyExtremeCases() {
   console.log('Fetching TCS problems from Supabase...');
   const { data: dbProblems, error: fetchErr } = await supabase
     .from('coding_problems')
-    .select('id, title, slug, external_problem_id, metadata, hints')
+    .select('id, title, slug, external_problem_id, constraints, metadata, hints')
     .like('external_problem_id', 'tcs-%')
     .order('external_problem_id', { ascending: true });
 
@@ -58,49 +58,87 @@ async function applyExtremeCases() {
     console.warn(`Warning: DB has ${dbProblems.length} problems, expected 220.`);
   }
 
-  // Map each problem by its index / id
+  const {
+    isGenericAssumption,
+    isGenericOrInvalidEdgeCases,
+    isGenericOrContradictoryExtremeCase,
+    getValidProblemHints,
+  } = await import('../../src/features/code-arena/lib/problemContentValidator.ts');
+
+  const dryRun = !process.argv.includes('--apply');
+  if (dryRun) {
+    console.log('DRY RUN mode enabled. Re-run with --apply to write validated updates.');
+  }
+
+  // Write ONLY problem-specific fields validated against each problem's real constraints.
+  // Never inject generic assumptions, contradictory N=200,000 stress cases, or duplicate boilerplate hints.
   let updatedCount = 0;
+  let skippedCount = 0;
   const BATCH_SIZE = 15;
 
   for (let i = 0; i < dbProblems.length; i += BATCH_SIZE) {
     const chunk = dbProblems.slice(i, i + BATCH_SIZE);
 
     for (const prob of chunk) {
-      // Find matching extreme item
-      // External id is e.g. "tcs-001" -> 1
       const numMatch = prob.external_problem_id.match(/tcs-(\d+)/);
       const probNum = numMatch ? parseInt(numMatch[1], 10) : (i + 1);
-      const extItem = items.find(it => it.id === probNum) || items[i];
+      const extItem = items.find(it => it.id === probNum);
 
       if (!extItem) {
-        console.warn(`No extreme case found for problem ${prob.external_problem_id}`);
+        skippedCount++;
         continue;
       }
 
-      const mergedMetadata = {
+      const nextMeta = {
         ...(prob.metadata || {}),
         source: 'TCS',
         group_topic: extItem.topic || (prob.metadata && prob.metadata.group_topic) || 'TCS Preparation',
         question_number: extItem.id,
-        extreme_test_case: extItem.extreme_test_case,
-        edge_cases: extItem.edge_cases,
-        optimal_worst_case_time: extItem.optimal_worst_case_time,
-        optimal_auxiliary_space: extItem.optimal_auxiliary_space,
-        assumptions: extItem.assumptions
       };
 
-      const hints = [
-        `🚨 Key Edge Cases: ${extItem.edge_cases}`,
-        `🧪 Extreme Stress Test Case: ${extItem.extreme_test_case}`,
-        `⏱️ Target Optimal Complexity: Time: ${extItem.optimal_worst_case_time} | Auxiliary Space: ${extItem.optimal_auxiliary_space}`,
-        `📌 Assumptions & Constraints: ${extItem.assumptions}`
-      ];
+      // Delete generic/contradictory fields instead of writing misleading boilerplate
+      if (!isGenericOrInvalidEdgeCases(extItem.edge_cases, prob.constraints)) {
+        nextMeta.edge_cases = extItem.edge_cases.trim();
+      } else {
+        delete nextMeta.edge_cases;
+      }
+
+      if (!isGenericOrContradictoryExtremeCase(extItem.extreme_test_case, prob.constraints)) {
+        nextMeta.extreme_test_case = extItem.extreme_test_case.trim();
+      } else {
+        delete nextMeta.extreme_test_case;
+      }
+
+      if (!isGenericAssumption(extItem.assumptions)) {
+        nextMeta.assumptions = extItem.assumptions.trim();
+      } else {
+        delete nextMeta.assumptions;
+      }
+
+      // Do not stamp unverified "optimal" complexity without a verified solution
+      if (!nextMeta.complexity_verified) {
+        delete nextMeta.optimal_worst_case_time;
+        delete nextMeta.optimal_auxiliary_space;
+      }
+
+      const existingValidHints = getValidProblemHints({
+        constraints: prob.constraints,
+        text_solution: prob.text_solution,
+        metadata: nextMeta,
+        hints: prob.hints,
+        external_problem_id: prob.external_problem_id,
+      });
+
+      if (dryRun) {
+        updatedCount++;
+        continue;
+      }
 
       const { error: updateErr } = await supabase
         .from('coding_problems')
         .update({
-          metadata: mergedMetadata,
-          hints: hints
+          metadata: nextMeta,
+          hints: existingValidHints,
         })
         .eq('id', prob.id);
 
@@ -111,12 +149,10 @@ async function applyExtremeCases() {
       }
     }
 
-    console.log(`Updated ${Math.min(i + BATCH_SIZE, dbProblems.length)} / ${dbProblems.length} problems...`);
+    console.log(`Processed ${Math.min(i + BATCH_SIZE, dbProblems.length)} / ${dbProblems.length} problems...`);
   }
 
-  console.log(`\n================ SUCCESS ================`);
-  console.log(`Successfully updated ${updatedCount} / ${dbProblems.length} TCS problems with extreme test cases & complexity.`);
-  console.log(`=========================================\n`);
+  console.log(`\nDone (${dryRun ? 'DRY RUN' : 'APPLIED'}): validated=${updatedCount}, skipped=${skippedCount}`);
 }
 
 applyExtremeCases().catch(err => {
