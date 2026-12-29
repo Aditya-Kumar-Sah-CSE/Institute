@@ -43,6 +43,14 @@ import {
   VersionTracker,
 } from '../lib/saveManager';
 import { highlightErrorInMonaco } from '../lib/errorHighlighter';
+import {
+  evaluateTestcaseOutcome,
+  getExecutionErrorMessage,
+  isExecutionErrorResult,
+  summarizeTestcaseRuns,
+  type TestcaseItem,
+  type TestcaseVerdict,
+} from '../lib/testcaseVerification';
 import './PersonalCompiler.css';
 
 const CompilerMonacoEditor = dynamic(() => import('./CompilerMonacoEditor'), {
@@ -80,12 +88,6 @@ type Snippet = {
   stdin: string;
   updated_at: string;
 };
-
-interface Testcase {
-  id: number;
-  stdin: string;
-  expectedOutput: string;
-}
 
 interface FlatTreeRow {
   item: FileItem;
@@ -569,9 +571,13 @@ export default function PersonalCompiler({
   const [activeTab, setActiveTab] = useState<TabType>('input');
   const [isConsoleCollapsed, setIsConsoleCollapsed] = useState(true);
 
-  const [testcases, setTestcases] = useState<Testcase[]>([{ id: 1, stdin: '', expectedOutput: '' }]);
+  const [testcases, setTestcases] = useState<TestcaseItem[]>([{ id: 1, stdin: '', expectedOutput: '' }]);
   const [activeTestcaseIdx, setActiveTestcaseIdx] = useState(0);
   const [testcaseResults, setTestcaseResults] = useState<Record<number, NormalizedExecutionResult | null>>({});
+  const [runningTestcaseId, setRunningTestcaseId] = useState<number | null>(null);
+  const runningRef = useRef(false);
+  const runAbortRef = useRef<AbortController | null>(null);
+  const testcasesRef = useRef<TestcaseItem[]>(testcases);
 
   const [result, setResult] = useState<NormalizedExecutionResult | null>(null);
   const [iframeKey, setIframeKey] = useState(0);
@@ -628,7 +634,15 @@ export default function PersonalCompiler({
   }, [workspaceMode]);
 
   useEffect(() => {
+    testcasesRef.current = testcases;
+  }, [testcases]);
+
+  useEffect(() => {
     return () => {
+      if (runAbortRef.current) {
+        runAbortRef.current.abort();
+        runAbortRef.current = null;
+      }
       if (activeBlobUrlRef.current) {
         URL.revokeObjectURL(activeBlobUrlRef.current);
         activeBlobUrlRef.current = null;
@@ -1335,64 +1349,160 @@ export default function PersonalCompiler({
     [refreshExplorer, rootDirectoryHandle]
   );
 
-  const runCode = useCallback(async () => {
-    setIsConsoleCollapsed(false);
-    if (language === 'html') {
-      setIframeKey((k) => k + 1);
-      setActiveTab('preview');
-      return;
-    }
+  const executeTestcases = useCallback(
+    async (casesToRun: TestcaseItem[], options?: { switchToOutput?: boolean }) => {
+      if (runningRef.current) return;
+      setIsConsoleCollapsed(false);
 
-    setRunning(true);
-    setResult(null);
-    setTestcaseResults({});
+      if (language === 'html') {
+        setIframeKey((k) => k + 1);
+        setActiveTab('preview');
+        return;
+      }
 
-    try {
-      const resolved = await Promise.all(
-        testcases.map(async (tc) => {
+      if (casesToRun.length === 0) {
+        return;
+      }
+
+      runningRef.current = true;
+      setRunning(true);
+      const isFullRun = casesToRun.length === testcasesRef.current.length;
+      if (isFullRun) {
+        setResult(null);
+        setTestcaseResults({});
+      } else {
+        setTestcaseResults((prev) => {
+          const next = { ...prev };
+          for (const tc of casesToRun) delete next[tc.id];
+          return next;
+        });
+      }
+
+      if (options?.switchToOutput !== false) {
+        setActiveTab('output');
+      }
+
+      const controller = new AbortController();
+      runAbortRef.current = controller;
+      const latestResults: Record<number, NormalizedExecutionResult> = {};
+      let firstErrorResult: NormalizedExecutionResult | null = null;
+      let compileErrorResult: NormalizedExecutionResult | null = null;
+
+      try {
+        for (let i = 0; i < casesToRun.length; i++) {
+          if (controller.signal.aborted) break;
+          const tc = casesToRun[i];
+
+          if (compileErrorResult) {
+            latestResults[tc.id] = compileErrorResult;
+            setTestcaseResults((prev) => ({ ...prev, [tc.id]: compileErrorResult }));
+            continue;
+          }
+
+          setRunningTestcaseId(tc.id);
+          let timeoutId: ReturnType<typeof setTimeout> | null = null;
+          const caseController = new AbortController();
+          const onParentAbort = () => caseController.abort();
+          controller.signal.addEventListener('abort', onParentAbort, { once: true });
+          let timedOut = false;
+
           try {
+            timeoutId = setTimeout(() => {
+              timedOut = true;
+              caseController.abort();
+            }, 25_000);
+
             const res = await fetch('/api/coding/execute', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json' },
+              signal: caseController.signal,
               body: JSON.stringify({ code: codeRef.current, language, stdin: tc.stdin }),
             });
+
             const data: NormalizedExecutionResult = await res.json();
-            return { id: tc.id, result: data };
+            const normalized: NormalizedExecutionResult =
+              data && typeof data.status === 'string'
+                ? data
+                : {
+                    status: 'SYSTEM_ERROR',
+                    stdout: '',
+                    stderr: '',
+                    compileStdout: '',
+                    compileStderr: '',
+                    exitCode: null,
+                    signal: null,
+                    executionTimeMs: null,
+                    memoryUsedMb: null,
+                    message: 'Unexpected response from execution server.',
+                  };
+
+            latestResults[tc.id] = normalized;
+            if (!controller.signal.aborted) {
+              setTestcaseResults((prev) => ({ ...prev, [tc.id]: normalized }));
+            }
+
+            if (normalized.status === 'COMPILATION_ERROR') {
+              compileErrorResult = normalized;
+            }
+            if (!firstErrorResult && isExecutionErrorResult(normalized)) {
+              firstErrorResult = normalized;
+            }
           } catch {
-            return {
-              id: tc.id,
-              result: {
-                status: 'SYSTEM_ERROR',
-                stdout: '',
-                stderr: '',
-                compileStdout: '',
-                compileStderr: '',
-                exitCode: null,
-                signal: null,
-                executionTimeMs: null,
-                memoryUsedMb: null,
-                message: 'Unable to reach execution server. Please try again.',
-              } as NormalizedExecutionResult,
+            if (controller.signal.aborted && !timedOut) break;
+            const errResult: NormalizedExecutionResult = {
+              status: timedOut ? 'TIME_LIMIT_EXCEEDED' : 'SYSTEM_ERROR',
+              stdout: '',
+              stderr: '',
+              compileStdout: '',
+              compileStderr: '',
+              exitCode: null,
+              signal: null,
+              executionTimeMs: null,
+              memoryUsedMb: null,
+              message: timedOut
+                ? 'Execution timed out after 25s.'
+                : 'Unable to reach execution server. Please try again.',
             };
+            latestResults[tc.id] = errResult;
+            if (!controller.signal.aborted) {
+              setTestcaseResults((prev) => ({ ...prev, [tc.id]: errResult }));
+            }
+            if (!firstErrorResult) firstErrorResult = errResult;
+          } finally {
+            if (timeoutId) clearTimeout(timeoutId);
+            controller.signal.removeEventListener('abort', onParentAbort);
           }
-        })
-      );
+        }
 
-      const newResults: Record<number, NormalizedExecutionResult> = {};
-      for (const item of resolved) newResults[item.id] = item.result;
-      setTestcaseResults(newResults);
+        if (!controller.signal.aborted) {
+          const primaryRes = firstErrorResult || latestResults[casesToRun[0].id] || null;
+          setResult(primaryRes);
+          if (compileErrorResult) {
+            setActiveTab('error');
+          } else if (options?.switchToOutput !== false) {
+            setActiveTab('output');
+          }
+        }
+      } catch (e) {
+        console.error(e);
+        if (!controller.signal.aborted) {
+          setActiveTab('error');
+        }
+      } finally {
+        if (runAbortRef.current === controller) {
+          runAbortRef.current = null;
+        }
+        runningRef.current = false;
+        setRunningTestcaseId(null);
+        setRunning(false);
+      }
+    },
+    [language]
+  );
 
-      const mainRes = newResults[testcases[0].id];
-      setResult(mainRes);
-      const hasCompileErr = Object.values(newResults).some((r) => r?.status === 'COMPILATION_ERROR');
-      setActiveTab(hasCompileErr ? 'error' : 'output');
-    } catch (e) {
-      console.error(e);
-      setActiveTab('error');
-    } finally {
-      setRunning(false);
-    }
-  }, [language, testcases]);
+  const runCode = useCallback(async () => {
+    await executeTestcases(testcasesRef.current, { switchToOutput: true });
+  }, [executeTestcases]);
 
   // Keyboard shortcuts
   useEffect(() => {
@@ -1476,10 +1586,20 @@ export default function PersonalCompiler({
 
   const flatRows = useMemo(() => flattenVisibleTree(files, expandedPaths), [files, expandedPaths]);
   const isActiveDirty = Boolean(activeFile && dirtyPaths.has(activeFile.path));
-  const errorCount =
-    result && (result.compileStderr || result.stderr || result.status === 'COMPILATION_ERROR' || result.status === 'RUNTIME_ERROR')
-      ? 1
-      : 0;
+  const testcaseSummary = useMemo(
+    () => summarizeTestcaseRuns(testcases, testcaseResults, runningTestcaseId, running),
+    [testcases, testcaseResults, runningTestcaseId, running]
+  );
+  const errorEntries = useMemo(
+    () =>
+      testcases
+        .map((tc, idx) => ({ tc, idx, res: testcaseResults[tc.id] ?? null }))
+        .filter((entry): entry is { tc: TestcaseItem; idx: number; res: NormalizedExecutionResult } =>
+          isExecutionErrorResult(entry.res)
+        ),
+    [testcases, testcaseResults]
+  );
+  const errorCount = errorEntries.length;
 
   const toggleTab = (tab: TabType) => {
     if (activeTab === tab && !isConsoleCollapsed) {
@@ -1498,12 +1618,48 @@ export default function PersonalCompiler({
 
   const handleDeleteTestcase = (idxToDelete: number, e: React.MouseEvent) => {
     e.stopPropagation();
-    if (testcases.length <= 1) return;
+    if (testcases.length <= 1 || running) return;
+    const removedId = testcases[idxToDelete]?.id;
     setTestcases((prev) => prev.filter((_, idx) => idx !== idxToDelete));
-    if (activeTestcaseIdx >= testcases.length - 1) {
-      setActiveTestcaseIdx(Math.max(0, testcases.length - 2));
+    if (removedId !== undefined) {
+      setTestcaseResults((prev) => {
+        const next = { ...prev };
+        delete next[removedId];
+        return next;
+      });
     }
+    setActiveTestcaseIdx((prev) => {
+      if (idxToDelete < prev) return prev - 1;
+      if (idxToDelete === prev) return Math.max(0, prev - 1);
+      return prev;
+    });
   };
+
+  const verdictDotClass = (verdict: TestcaseVerdict) =>
+    verdict === 'PASS'
+      ? 'is-pass'
+      : verdict === 'FAIL'
+      ? 'is-fail'
+      : verdict === 'ERROR'
+      ? 'is-error'
+      : verdict === 'RUNNING'
+      ? 'is-running'
+      : verdict === 'EXECUTED'
+      ? 'is-executed'
+      : '';
+
+  const verdictLabel = (verdict: TestcaseVerdict) =>
+    verdict === 'PASS'
+      ? 'PASS'
+      : verdict === 'FAIL'
+      ? 'FAIL'
+      : verdict === 'ERROR'
+      ? 'ERROR'
+      : verdict === 'RUNNING'
+      ? 'RUNNING'
+      : verdict === 'EXECUTED'
+      ? 'NO EXPECTED'
+      : 'PENDING';
 
   return (
     <div
@@ -1829,6 +1985,9 @@ export default function PersonalCompiler({
                 setLanguage(l);
                 setCode(starters[l]);
                 codeRef.current = starters[l];
+                setResult(null);
+                setTestcaseResults({});
+                setRunningTestcaseId(null);
                 if (activeFileRef.current) {
                   markPathDirty(activeFileRef.current.path, true);
                   setSaveStatus('Unsaved changes');
@@ -1933,8 +2092,8 @@ export default function PersonalCompiler({
             className="oj-console-wrapper"
             aria-label="Compiler Console Output"
             style={{
-              height: isConsoleFullscreen ? '100%' : '320px',
-              minHeight: '220px',
+              height: isConsoleFullscreen ? '100%' : '360px',
+              minHeight: '240px',
               position: isConsoleFullscreen ? 'fixed' : 'relative',
               inset: isConsoleFullscreen ? 0 : 'auto',
               zIndex: isConsoleFullscreen ? 9999 : 'auto',
@@ -1944,7 +2103,8 @@ export default function PersonalCompiler({
               <div className="oj-title-group">
                 <h3>Console &amp; Output</h3>
                 <span className="oj-pill oj-pill-ready">
-                  <span className="oj-dot" aria-hidden="true" /> Ready
+                  <span className={`oj-dot${running ? ' tc-status-dot is-running' : ''}`} aria-hidden="true" />
+                  {testcaseSummary.executionStatus}
                 </span>
               </div>
               <button
@@ -1973,65 +2133,112 @@ export default function PersonalCompiler({
               )}
 
               {activeTab === 'input' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', width: '100%' }}>
-                  <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                    {testcases.map((tc, idx) => (
-                      <div
-                        key={tc.id}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => setActiveTestcaseIdx(idx)}
-                        onKeyDown={(e) => {
-                          if (e.key === 'Enter' || e.key === ' ') setActiveTestcaseIdx(idx);
-                        }}
-                        style={{
-                          display: 'inline-flex',
-                          alignItems: 'center',
-                          gap: '6px',
-                          padding: '5px 10px',
-                          borderRadius: '6px',
-                          border: idx === activeTestcaseIdx ? '1px solid var(--primary)' : '1px solid var(--border)',
-                          background: idx === activeTestcaseIdx ? 'var(--subtle-green)' : 'var(--secondary)',
-                          color: idx === activeTestcaseIdx ? 'var(--primary)' : 'var(--foreground)',
-                          cursor: 'pointer',
-                          fontSize: '11px',
-                          fontWeight: 700,
-                        }}
-                      >
-                        <span>Case {idx + 1}</span>
-                        {testcases.length > 1 && (
-                          <button
-                            type="button"
-                            onClick={(e) => handleDeleteTestcase(idx, e)}
-                            aria-label={`Delete testcase ${idx + 1}`}
-                            style={{ background: 'none', border: 'none', color: 'var(--muted-foreground)', cursor: 'pointer', padding: 0, display: 'inline-flex' }}
+                <div className="tc-panel">
+                  <div className="tc-header-bar">
+                    <div className="tc-case-tabs" role="tablist" aria-label="Custom test cases">
+                      {testcases.map((tc, idx) => {
+                        const outcome = evaluateTestcaseOutcome(
+                          tc.expectedOutput,
+                          testcaseResults[tc.id] ?? null,
+                          runningTestcaseId === tc.id
+                        );
+                        return (
+                          <div
+                            key={tc.id}
+                            role="tab"
+                            aria-selected={idx === activeTestcaseIdx}
+                            tabIndex={0}
+                            onClick={() => setActiveTestcaseIdx(idx)}
+                            onKeyDown={(e) => {
+                              if (e.key === 'Enter' || e.key === ' ') {
+                                e.preventDefault();
+                                setActiveTestcaseIdx(idx);
+                              }
+                            }}
+                            className={`tc-case-chip${idx === activeTestcaseIdx ? ' is-active' : ''}${outcome.verdict === 'PASS' ? ' is-pass' : outcome.verdict === 'FAIL' ? ' is-fail' : outcome.verdict === 'ERROR' ? ' is-error' : ''}`}
                           >
-                            <X size={11} aria-hidden="true" />
-                          </button>
+                            <span className={`tc-status-dot ${verdictDotClass(outcome.verdict)}`} aria-hidden="true" />
+                            <span>Case {idx + 1}</span>
+                            {testcases.length > 1 && (
+                              <button
+                                type="button"
+                                className="tc-case-delete"
+                                disabled={running}
+                                onClick={(e) => handleDeleteTestcase(idx, e)}
+                                aria-label={`Delete test case ${idx + 1}`}
+                                title={`Delete Case ${idx + 1}`}
+                              >
+                                <X size={11} aria-hidden="true" />
+                              </button>
+                            )}
+                          </div>
+                        );
+                      })}
+                      <button
+                        type="button"
+                        className="tc-add-btn"
+                        disabled={running}
+                        onClick={handleAddTestcase}
+                      >
+                        <Plus size={12} aria-hidden="true" /> Add Case
+                      </button>
+                    </div>
+
+                    <div className="tc-actions-group">
+                      {testcases[activeTestcaseIdx] && language !== 'html' && (
+                        <button
+                          type="button"
+                          className="tc-run-secondary"
+                          disabled={running}
+                          onClick={() => void executeTestcases([testcases[activeTestcaseIdx]], { switchToOutput: true })}
+                          title={`Run only Test Case ${activeTestcaseIdx + 1}`}
+                        >
+                          <Play size={11} aria-hidden="true" /> Run Case {activeTestcaseIdx + 1}
+                        </button>
+                      )}
+                      <button
+                        type="button"
+                        className="tc-run-btn"
+                        disabled={running || language === 'html' || testcases.length === 0}
+                        onClick={() => void runCode()}
+                        title="Execute code against all test cases"
+                      >
+                        {running ? (
+                          <Loader2 size={12} className="animate-spin" aria-hidden="true" />
+                        ) : (
+                          <Play size={12} fill="currentColor" aria-hidden="true" />
                         )}
-                      </div>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={handleAddTestcase}
-                      style={{ padding: '5px 10px', borderRadius: '6px', border: '1px dashed var(--border)', background: 'transparent', color: 'var(--muted-foreground)', cursor: 'pointer', fontSize: '11px', fontWeight: 700 }}
-                    >
-                      + Add Case
-                    </button>
+                        {running ? testcaseSummary.executionStatus : 'Run All Testcases'}
+                      </button>
+                    </div>
                   </div>
+
+                  {language === 'html' && (
+                    <div className="tc-html-note">
+                      HTML / React files render directly in <strong>UI Preview</strong> instead of stdin/stdout test cases.
+                    </div>
+                  )}
 
                   <div className="oj-input-card">
                     <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <label htmlFor="compiler-stdin-input" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted-foreground)' }}>
-                          Custom Stdin Input
+                          Input (stdin) — Test Case {activeTestcaseIdx + 1}
                         </label>
                         <button
                           type="button"
-                          onClick={() =>
-                            setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, stdin: '' } : tc)))
-                          }
-                          style={{ fontSize: '11px', color: 'var(--muted-foreground)', cursor: 'pointer' }}
+                          onClick={() => {
+                            const activeId = testcases[activeTestcaseIdx]?.id;
+                            setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, stdin: '' } : tc)));
+                            if (activeId !== undefined) {
+                              setTestcaseResults((prev) => {
+                                const next = { ...prev };
+                                delete next[activeId];
+                                return next;
+                              });
+                            }
+                          }}
+                          style={{ fontSize: '11px', color: 'var(--muted-foreground)', cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}
                         >
                           Clear
                         </button>
@@ -2042,22 +2249,31 @@ export default function PersonalCompiler({
                         value={testcases[activeTestcaseIdx]?.stdin || ''}
                         onChange={(e) => {
                           const val = e.target.value;
+                          const activeId = testcases[activeTestcaseIdx]?.id;
                           setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, stdin: val } : tc)));
+                          if (activeId !== undefined) {
+                            setTestcaseResults((prev) => {
+                              if (!(activeId in prev)) return prev;
+                              const next = { ...prev };
+                              delete next[activeId];
+                              return next;
+                            });
+                          }
                         }}
-                        placeholder="Enter standard input (stdin) for code execution..."
+                        placeholder="Enter standard input (stdin) for this test case..."
                       />
                     </div>
                     <div style={{ flex: '1 1 260px', display: 'flex', flexDirection: 'column', gap: '4px', minWidth: 0 }}>
                       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                         <label htmlFor="compiler-expected-output" style={{ fontSize: '11px', fontWeight: 700, color: 'var(--muted-foreground)' }}>
-                          Expected Output (Optional)
+                          Expected Output — Test Case {activeTestcaseIdx + 1}
                         </label>
                         <button
                           type="button"
                           onClick={() =>
                             setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, expectedOutput: '' } : tc)))
                           }
-                          style={{ fontSize: '11px', color: 'var(--muted-foreground)', cursor: 'pointer' }}
+                          style={{ fontSize: '11px', color: 'var(--muted-foreground)', cursor: 'pointer', background: 'none', border: 'none', padding: 0 }}
                         >
                           Clear
                         </button>
@@ -2070,7 +2286,7 @@ export default function PersonalCompiler({
                           const val = e.target.value;
                           setTestcases((prev) => prev.map((tc, i) => (i === activeTestcaseIdx ? { ...tc, expectedOutput: val } : tc)));
                         }}
-                        placeholder="Enter expected output to verify testcase correctness..."
+                        placeholder="Enter expected output to verify PASS / FAIL..."
                       />
                     </div>
                   </div>
@@ -2078,108 +2294,170 @@ export default function PersonalCompiler({
               )}
 
               {activeTab === 'output' &&
-                (!result ? (
+                (!running && Object.keys(testcaseResults).length === 0 ? (
                   <div className="oj-empty-state">
                     <Play size={22} aria-hidden="true" />
-                    <p style={{ margin: 0 }}>Click Run (Ctrl+Enter) to execute code and inspect stdout here.</p>
+                    <p style={{ margin: 0 }}>Click Run (Ctrl+Enter) or Run All Testcases to verify output here.</p>
                   </div>
                 ) : (
-                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                    <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap', borderBottom: '1px solid var(--border)', paddingBottom: '6px' }}>
-                      {testcases.map((tc, idx) => {
-                        const tcRes = testcaseResults[tc.id];
-                        const hasOutcome = Boolean(tcRes && tc.expectedOutput.trim() && tcRes.stdout);
-                        const matched = hasOutcome && tcRes!.stdout.trim() === tc.expectedOutput.trim();
-                        return (
-                          <button
-                            key={tc.id}
-                            type="button"
-                            onClick={() => setActiveTestcaseIdx(idx)}
-                            style={{
-                              padding: '5px 10px',
-                              borderRadius: '6px',
-                              border: idx === activeTestcaseIdx ? '1px solid var(--primary)' : '1px solid var(--border)',
-                              background: idx === activeTestcaseIdx ? 'var(--subtle-green)' : 'var(--secondary)',
-                              color:
-                                idx === activeTestcaseIdx
-                                  ? 'var(--primary)'
-                                  : hasOutcome
-                                  ? matched
-                                    ? 'var(--primary)'
-                                    : 'var(--destructive)'
-                                  : 'var(--foreground)',
-                              cursor: 'pointer',
-                              fontSize: '11px',
-                              fontWeight: 700,
-                            }}
-                          >
-                            Case {idx + 1} {hasOutcome ? (matched ? '✓' : '✗') : ''}
-                          </button>
-                        );
-                      })}
+                  <div className="tc-panel">
+                    {/* Summary Metrics */}
+                    <div className="tc-summary-bar" role="status" aria-live="polite">
+                      <div className="tc-summary-stat">
+                        <span className="tc-summary-label">Total Test Cases</span>
+                        <span className="tc-summary-value">{testcaseSummary.total}</span>
+                      </div>
+                      <div className={`tc-summary-stat${testcaseSummary.passed > 0 ? ' is-pass' : ''}`}>
+                        <span className="tc-summary-label">Passed</span>
+                        <span className={`tc-summary-value${testcaseSummary.passed > 0 ? ' is-pass' : ''}`}>
+                          {testcaseSummary.passed}
+                        </span>
+                      </div>
+                      <div className={`tc-summary-stat${testcaseSummary.failed > 0 ? ' is-fail' : ''}`}>
+                        <span className="tc-summary-label">Failed</span>
+                        <span className={`tc-summary-value${testcaseSummary.failed > 0 ? ' is-fail' : ''}`}>
+                          {testcaseSummary.failed}
+                        </span>
+                      </div>
+                      {testcaseSummary.errors > 0 && (
+                        <div className="tc-summary-stat is-error">
+                          <span className="tc-summary-label">Errors</span>
+                          <span className="tc-summary-value is-error">{testcaseSummary.errors}</span>
+                        </div>
+                      )}
+                      <div
+                        className={`tc-summary-stat${
+                          testcaseSummary.executionStatus === 'All Passed'
+                            ? ' is-pass'
+                            : testcaseSummary.errors > 0 || testcaseSummary.failed > 0
+                            ? ' is-fail'
+                            : ''
+                        }`}
+                      >
+                        <span className="tc-summary-label">Execution Status</span>
+                        <span
+                          className={`tc-summary-value${
+                            testcaseSummary.executionStatus === 'All Passed'
+                              ? ' is-pass'
+                              : testcaseSummary.errors > 0 || testcaseSummary.failed > 0
+                              ? ' is-fail'
+                              : ''
+                          }`}
+                        >
+                          {testcaseSummary.executionStatus}
+                        </span>
+                      </div>
                     </div>
 
-                    {(() => {
-                      const activeTc = testcases[activeTestcaseIdx];
-                      const activeTcRes = activeTc ? testcaseResults[activeTc.id] : null;
-                      if (!activeTcRes) {
-                        return <div className="oj-empty-state">No result for this testcase. Press Run Code to execute.</div>;
-                      }
-                      const hasExpected = Boolean(activeTc.expectedOutput.trim() && activeTcRes.stdout);
-                      const matched = hasExpected && activeTcRes.stdout.trim() === activeTc.expectedOutput.trim();
-                      return (
-                        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
-                          {hasExpected && (
-                            <div
-                              style={{
-                                background: matched ? 'var(--subtle-green)' : 'rgba(239, 68, 68, 0.08)',
-                                border: matched ? '1px solid var(--primary)' : '1px solid rgba(239, 68, 68, 0.3)',
-                                borderRadius: '6px',
-                                padding: '8px 12px',
-                                color: matched ? 'var(--primary)' : 'var(--destructive)',
-                                fontSize: '12px',
-                              }}
-                            >
-                              {matched ? (
-                                <strong>✓ Testcase {activeTestcaseIdx + 1} Passed</strong>
-                              ) : (
-                                <>
-                                  <strong>✗ Testcase {activeTestcaseIdx + 1} Failed (Output Mismatch)</strong>
-                                  <div style={{ display: 'flex', gap: '12px', marginTop: '6px', flexWrap: 'wrap' }}>
-                                    <pre className="oj-code-block" style={{ flex: 1 }}>
-                                      Expected: {activeTc.expectedOutput.trim()}
+                    {/* Verification Results Table */}
+                    <div className="tc-results-table-wrap">
+                      <table className="tc-results-table">
+                        <thead>
+                          <tr>
+                            <th>Test Case</th>
+                            <th>Input</th>
+                            <th>Expected Output</th>
+                            <th>Actual Output</th>
+                            <th>Status</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {testcases.map((tc, idx) => {
+                            const tcRes = testcaseResults[tc.id] ?? null;
+                            const outcome = evaluateTestcaseOutcome(
+                              tc.expectedOutput,
+                              tcRes,
+                              runningTestcaseId === tc.id
+                            );
+                            return (
+                              <tr
+                                key={tc.id}
+                                className={idx === activeTestcaseIdx ? 'is-selected' : undefined}
+                                onClick={() => setActiveTestcaseIdx(idx)}
+                                title="Click to select this test case"
+                              >
+                                <td style={{ whiteSpace: 'nowrap', fontWeight: 700 }}>
+                                  Test Case {idx + 1}
+                                  {typeof tcRes?.executionTimeMs === 'number' && tcRes.executionTimeMs >= 0 && (
+                                    <div style={{ fontSize: '10px', fontWeight: 500, color: 'var(--muted-foreground)' }}>
+                                      {tcRes.executionTimeMs} ms
+                                    </div>
+                                  )}
+                                </td>
+                                <td>
+                                  {tc.stdin ? (
+                                    <pre className="tc-cell-pre">{tc.stdin}</pre>
+                                  ) : (
+                                    <span className="tc-cell-muted">(empty)</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {tc.expectedOutput.trim() ? (
+                                    <pre className="tc-cell-pre">{tc.expectedOutput}</pre>
+                                  ) : (
+                                    <span className="tc-cell-muted">(empty)</span>
+                                  )}
+                                </td>
+                                <td>
+                                  {outcome.verdict === 'RUNNING' ? (
+                                    <span className="tc-cell-muted" style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+                                      <Loader2 size={11} className="animate-spin" aria-hidden="true" /> Executing…
+                                    </span>
+                                  ) : outcome.verdict === 'ERROR' ? (
+                                    <pre className="tc-cell-pre tc-cell-error">
+                                      {outcome.errorMessage || 'Execution error'}
                                     </pre>
-                                    <pre className="oj-code-block oj-code-error" style={{ flex: 1 }}>
-                                      Actual: {activeTcRes.stdout.trim() || '(empty)'}
+                                  ) : outcome.verdict === 'IDLE' ? (
+                                    <span className="tc-cell-muted">Not run</span>
+                                  ) : outcome.actualOutput ? (
+                                    <pre className={`tc-cell-pre${outcome.verdict === 'FAIL' ? ' tc-cell-error' : ''}`}>
+                                      {outcome.actualOutput}
                                     </pre>
-                                  </div>
-                                </>
-                              )}
-                            </div>
-                          )}
-                          <pre className="oj-code-block" style={{ maxHeight: '180px', overflowY: 'auto' }}>
-                            {activeTcRes.stdout || 'Program executed successfully with no stdout output.'}
-                          </pre>
-                        </div>
-                      );
-                    })()}
+                                  ) : (
+                                    <span className="tc-cell-muted">(empty)</span>
+                                  )}
+                                </td>
+                                <td>
+                                  <span className={`tc-status-pill ${verdictDotClass(outcome.verdict)}`}>
+                                    {outcome.verdict === 'RUNNING' && (
+                                      <Loader2 size={10} className="animate-spin" aria-hidden="true" />
+                                    )}
+                                    {outcome.verdict === 'PASS' && <Check size={10} aria-hidden="true" />}
+                                    {(outcome.verdict === 'FAIL' || outcome.verdict === 'ERROR') && (
+                                      <X size={10} aria-hidden="true" />
+                                    )}
+                                    {verdictLabel(outcome.verdict)}
+                                  </span>
+                                </td>
+                              </tr>
+                            );
+                          })}
+                        </tbody>
+                      </table>
+                    </div>
                   </div>
                 ))}
 
               {activeTab === 'error' &&
-                (!result ? (
-                  <div className="oj-empty-state">Compiler stderr errors and diagnostics will appear here.</div>
-                ) : result.compileStderr || result.stderr || result.status !== 'SUCCESS' ? (
-                  <div>
-                    <div className="oj-status-banner oj-status-COMPILATION_ERROR">● Error Diagnostics</div>
-                    <pre className="oj-code-block oj-code-error">
-                      {result.compileStderr || result.stderr || result.message || 'Execution error occurred.'}
-                    </pre>
-                  </div>
+                (errorEntries.length === 0 ? (
+                  !result && Object.keys(testcaseResults).length === 0 ? (
+                    <div className="oj-empty-state">Compiler stderr errors and diagnostics will appear here.</div>
+                  ) : (
+                    <div>
+                      <div className="oj-status-banner oj-status-SUCCESS">✓ Clean Build — No Errors</div>
+                      <pre className="oj-code-block">✓ No compilation or runtime errors detected.</pre>
+                    </div>
+                  )
                 ) : (
-                  <div>
-                    <div className="oj-status-banner oj-status-SUCCESS">✓ Clean Build — No Errors</div>
-                    <pre className="oj-code-block">✓ No compilation or runtime errors detected.</pre>
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+                    {errorEntries.map(({ tc, idx, res }) => (
+                      <div key={tc.id}>
+                        <div className="oj-status-banner oj-status-COMPILATION_ERROR">
+                          ● Test Case {idx + 1} — {res.status.replace(/_/g, ' ')}
+                        </div>
+                        <pre className="oj-code-block oj-code-error">{getExecutionErrorMessage(res)}</pre>
+                      </div>
+                    ))}
                   </div>
                 ))}
 
@@ -2211,14 +2489,25 @@ export default function PersonalCompiler({
                 <span>Memory Limit: <strong>256MB</strong></span>
               </div>
               <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
-                <button type="button" className="oj-btn-clear" onClick={() => { setResult(null); setActiveTab('output'); }}>
+                <button
+                  type="button"
+                  className="oj-btn-clear"
+                  onClick={() => {
+                    setResult(null);
+                    setTestcaseResults({});
+                    setRunningTestcaseId(null);
+                    setActiveTab('output');
+                  }}
+                >
                   <Eraser size={12} aria-hidden="true" /> Clear
                 </button>
                 <button
                   type="button"
                   className="oj-btn-clear"
                   onClick={() => {
-                    if (result?.stdout) void navigator.clipboard.writeText(result.stdout);
+                    const activeTc = testcases[activeTestcaseIdx];
+                    const activeOut = (activeTc ? testcaseResults[activeTc.id]?.stdout : null) ?? result?.stdout;
+                    if (activeOut) void navigator.clipboard.writeText(activeOut);
                   }}
                 >
                   <Copy size={12} aria-hidden="true" /> Copy
