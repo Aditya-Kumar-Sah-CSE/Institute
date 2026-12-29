@@ -180,6 +180,7 @@ async function loadEnrolledSheetMetadata(
           .select('problem_id, coding_problems(id, title)')
           .eq('sheet_id', sheet.id);
 
+        const seenPids = new Set<string>();
         const dsaProblemIds: string[] = [];
         const dsaProblemTitles = new Map<string, string>();
         for (const item of links || []) {
@@ -187,7 +188,8 @@ async function loadEnrolledSheetMetadata(
             ? item.coding_problems[0]
             : item.coding_problems;
           const pid = String(item.problem_id || prob?.id || '');
-          if (!pid) continue;
+          if (!pid || seenPids.has(pid)) continue;
+          seenPids.add(pid);
           dsaProblemIds.push(pid);
           dsaProblemTitles.set(pid, prob?.title || 'Problem');
         }
@@ -276,16 +278,18 @@ async function loadStudentCourseProgress(
 
   const completedMap = new Map<string, number>();
   if (allLessonIds.length > 0) {
+    // Query all completed lessons for this student (avoids PostgREST URL length limits on large .in() lists)
+    const allowedLessonSet = new Set(allLessonIds);
     const { data: progressRows } = await adminClient
       .from('lesson_progress')
       .select('lesson_id, completed_at')
       .eq('user_id', userId)
       .eq('completed', true)
-      .in('lesson_id', allLessonIds);
+      .limit(5000);
 
     for (const row of progressRows || []) {
       const lid = String(row.lesson_id || '');
-      if (!lid) continue;
+      if (!lid || !allowedLessonSet.has(lid)) continue;
       const ts = row.completed_at ? new Date(row.completed_at).getTime() : NaN;
       completedMap.set(lid, Number.isFinite(ts) ? ts : 0);
     }
@@ -375,17 +379,18 @@ async function fetchUserSheetSolveEvents(
     }
   }
 
-  const allDsaIds = Array.from(new Set(sheetByType.dsa.flatMap((s) => s.dsaProblemIds)));
+  const allDsaIdSet = new Set(sheetByType.dsa.flatMap((s) => s.dsaProblemIds));
 
   const [dsaSubsRes, sqlRes, roadmapRes, aptitudeRes, tcsRes] = await Promise.all([
-    allDsaIds.length > 0
+    // Avoid massive .in('problem_id', ...) GET URLs (PostgREST 414 drops accepted solves across multi-sheet users)
+    allDsaIdSet.size > 0
       ? adminClient
           .from('coding_submissions')
           .select('problem_id, created_at')
           .eq('student_id', userId)
           .eq('status', 'ACCEPTED')
-          .in('problem_id', allDsaIds)
           .order('created_at', { ascending: true })
+          .limit(5000)
       : Promise.resolve({ data: [] }),
     sheetByType.sql.length > 0
       ? adminClient
@@ -421,12 +426,17 @@ async function fetchUserSheetSolveEvents(
       : Promise.resolve({ data: [] }),
   ]);
 
+  if (dsaSubsRes && 'error' in dsaSubsRes && dsaSubsRes.error) {
+    console.warn('[EMAIL PROGRESS] coding_submissions query error:', dsaSubsRes.error.message);
+  }
+
   // First accepted timestamp per DSA problem (avoids counting repeat accepted submissions)
   const earliestDsaSolved = new Map<string, number>();
   for (const row of dsaSubsRes.data || []) {
     const pid = String(row.problem_id || '');
+    if (!pid || !allDsaIdSet.has(pid)) continue;
     const ts = new Date(row.created_at).getTime();
-    if (!pid || !Number.isFinite(ts)) continue;
+    if (!Number.isFinite(ts)) continue;
     const prev = earliestDsaSolved.get(pid);
     if (prev === undefined || ts < prev) earliestDsaSolved.set(pid, ts);
   }

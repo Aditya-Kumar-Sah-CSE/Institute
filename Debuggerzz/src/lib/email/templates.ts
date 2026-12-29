@@ -257,59 +257,82 @@ function wrapEmailLayout(args: {
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="x-apple-disable-message-reformatting" />
   <title>${escapeHtml(args.heading)}</title>
+  <style>
+    @media only screen and (max-width: 600px) {
+      .em-outer { padding: 8px 4px !important; }
+      .em-card { border-radius: 10px !important; }
+      .em-header { padding: 12px 14px !important; }
+      .em-logo { width: 30px !important; height: 30px !important; }
+      .em-brand { font-size: 13px !important; }
+      .em-badge { font-size: 10px !important; }
+      .em-open-btn { padding: 6px 9px !important; font-size: 11px !important; }
+      .em-body { padding: 16px 14px !important; }
+      .em-h1 { font-size: 18px !important; line-height: 1.3 !important; }
+      .em-stat-td { padding: 2px !important; }
+      .em-stat-box { padding: 8px 4px !important; }
+      .em-stat-val { font-size: 16px !important; }
+      .em-stat-lbl { font-size: 9px !important; }
+      .em-card-item { padding: 10px 11px !important; }
+      .em-cta { display: block !important; text-align: center !important; padding: 11px 16px !important; }
+      .em-pill-btn { padding: 6px 11px !important; font-size: 11.5px !important; }
+      .em-footer { padding: 14px !important; font-size: 11.5px !important; }
+      .em-tbl-cell { padding: 6px 3px !important; font-size: 11px !important; }
+    }
+  </style>
 </head>
-<body style="margin:0;padding:0;background:${COLORS.bg};color:${COLORS.text};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;">
+<body style="margin:0;padding:0;background:${COLORS.bg};color:${COLORS.text};font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
   <span style="display:none;max-height:0;overflow:hidden;opacity:0;">${escapeHtml(args.preheader)}</span>
-  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:${COLORS.bg};padding:20px 10px;">
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="em-outer" style="background:${COLORS.bg};padding:18px 8px;width:100%;">
     <tr>
       <td align="center">
-        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:620px;background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:12px;overflow:hidden;">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="em-card" style="width:100%;max-width:600px;background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:12px;overflow:hidden;table-layout:fixed;">
           <tr>
-            <td style="padding:14px 22px;background:${COLORS.headerBg};">
+            <td class="em-header" style="padding:14px 20px;background:${COLORS.headerBg};">
               <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
                 <tr>
-                  <td style="vertical-align:middle;">
+                  <td style="vertical-align:middle;min-width:0;">
                     <a href="${escapeHtml(canonicalUrl)}" style="text-decoration:none;display:inline-block;">
                       <table role="presentation" cellspacing="0" cellpadding="0">
                         <tr>
-                          <td style="vertical-align:middle;padding-right:10px;">
-                            <img src="${logoUrl}" alt="Debuggerzz" width="36" height="36" style="display:block;width:36px;height:36px;border-radius:50%;background:#ffffff;border:1px solid ${COLORS.greenBright};object-fit:cover;" />
+                          <td style="vertical-align:middle;padding-right:8px;">
+                            <img src="${logoUrl}" alt="Debuggerzz" width="34" height="34" class="em-logo" style="display:block;width:34px;height:34px;border-radius:50%;background:#ffffff;border:1px solid ${COLORS.greenBright};object-fit:cover;" />
                           </td>
                           <td style="vertical-align:middle;">
-                            <div style="color:${COLORS.greenBright};font-weight:800;font-size:15px;letter-spacing:0.05em;line-height:1.15;">DEBUGGERZZ</div>
-                            <div style="color:#a3a3a3;font-size:11px;line-height:1.2;margin-top:2px;">${escapeHtml(badgeText)}</div>
+                            <div class="em-brand" style="color:${COLORS.greenBright};font-weight:800;font-size:15px;letter-spacing:0.05em;line-height:1.15;">DEBUGGERZZ</div>
+                            <div class="em-badge" style="color:#a3a3a3;font-size:11px;line-height:1.2;margin-top:2px;">${escapeHtml(badgeText)}</div>
                           </td>
                         </tr>
                       </table>
                     </a>
                   </td>
-                  <td align="right" style="vertical-align:middle;white-space:nowrap;">
-                    <a href="${escapeHtml(canonicalUrl)}" style="display:inline-block;background:${COLORS.greenBright};color:${COLORS.headerBg};font-weight:700;font-size:12px;text-decoration:none;padding:7px 12px;border-radius:6px;">Open App &rarr;</a>
+                  <td align="right" style="vertical-align:middle;white-space:nowrap;padding-left:8px;">
+                    <a href="${escapeHtml(canonicalUrl)}" class="em-open-btn" style="display:inline-block;background:${COLORS.greenBright};color:${COLORS.headerBg};font-weight:700;font-size:12px;text-decoration:none;padding:7px 11px;border-radius:6px;">Open App &rarr;</a>
                   </td>
                 </tr>
               </table>
             </td>
           </tr>
           <tr>
-            <td style="padding:24px;">
-              <h1 style="margin:0 0 12px 0;font-size:21px;line-height:1.3;color:${COLORS.text};">${escapeHtml(args.heading)}</h1>
+            <td class="em-body" style="padding:22px 20px;word-wrap:break-word;overflow-wrap:anywhere;">
+              <h1 class="em-h1" style="margin:0 0 12px 0;font-size:20px;line-height:1.3;color:${COLORS.text};">${escapeHtml(args.heading)}</h1>
               ${args.bodyHtml}
-              <div style="margin-top:24px;">
-                <a href="${escapeHtml(args.ctaUrl)}" style="display:inline-block;background:${COLORS.green};color:#ffffff;font-weight:700;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:8px;">
+              <div style="margin-top:22px;">
+                <a href="${escapeHtml(args.ctaUrl)}" class="em-cta" style="display:inline-block;background:${COLORS.green};color:#ffffff;font-weight:700;font-size:14px;text-decoration:none;padding:11px 20px;border-radius:8px;">
                   ${escapeHtml(args.ctaLabel)} &rarr;
                 </a>
               </div>
             </td>
           </tr>
           <tr>
-            <td style="padding:16px 24px;background:${COLORS.surface};border-top:1px solid ${COLORS.border};color:${COLORS.subtle};font-size:12px;line-height:1.6;">
+            <td class="em-footer" style="padding:16px 20px;background:${COLORS.surface};border-top:1px solid ${COLORS.border};color:${COLORS.subtle};font-size:12px;line-height:1.6;word-wrap:break-word;overflow-wrap:anywhere;">
               <p style="margin:0 0 6px 0;color:${COLORS.muted};font-weight:600;">
                 Debuggerzz · <a href="${escapeHtml(canonicalUrl)}" style="color:${COLORS.green};text-decoration:none;">${escapeHtml(footerHost)}</a>
               </p>
               <p style="margin:0 0 8px 0;">You received this email because of your Debuggerzz account or enrollment settings.</p>
-              <a href="${escapeHtml(args.links.managePreferencesUrl)}" style="color:${COLORS.green};font-weight:600;text-decoration:none;margin-right:14px;">Manage email preferences</a>
-              <a href="${escapeHtml(args.links.unsubscribeUrl)}" style="color:${COLORS.subtle};text-decoration:underline;">Unsubscribe</a>
+              <a href="${escapeHtml(args.links.managePreferencesUrl)}" style="color:${COLORS.green};font-weight:600;text-decoration:none;margin-right:14px;display:inline-block;">Manage email preferences</a>
+              <a href="${escapeHtml(args.links.unsubscribeUrl)}" style="color:${COLORS.subtle};text-decoration:underline;display:inline-block;">Unsubscribe</a>
             </td>
           </tr>
         </table>
@@ -321,10 +344,10 @@ function wrapEmailLayout(args: {
 }
 
 function statCell(label: string, value: string | number, accent = COLORS.green): string {
-  return `<td width="33%" style="padding:4px;">
-    <div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:11px 8px;text-align:center;">
-      <div style="font-size:19px;font-weight:800;color:${accent};font-variant-numeric:tabular-nums;">${escapeHtml(value)}</div>
-      <div style="font-size:10px;color:${COLORS.subtle};margin-top:3px;text-transform:uppercase;letter-spacing:0.04em;">${escapeHtml(label)}</div>
+  return `<td width="33.33%" class="em-stat-td" style="padding:3px;vertical-align:top;">
+    <div class="em-stat-box" style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:10px 6px;text-align:center;">
+      <div class="em-stat-val" style="font-size:18px;font-weight:800;color:${accent};font-variant-numeric:tabular-nums;line-height:1.2;">${escapeHtml(value)}</div>
+      <div class="em-stat-lbl" style="font-size:10px;color:${COLORS.subtle};margin-top:3px;text-transform:uppercase;letter-spacing:0.03em;line-height:1.25;">${escapeHtml(label)}</div>
     </div>
   </td>`;
 }
@@ -516,7 +539,7 @@ export function buildDailyStudentReportEmail(data: DailyStudentReportEmailData):
     </p>
     ${
       hasSheets
-        ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px -4px;">
+        ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px 0;table-layout:fixed;">
              <tr>
                ${statCell('Solved Today', data.solvedToday, COLORS.green)}
                ${statCell('Sheet Solved', data.totalSolvedAcrossSheets, COLORS.text)}
@@ -577,6 +600,8 @@ export function buildDailyStudentReportEmail(data: DailyStudentReportEmailData):
       ctaLabel: 'Open Debuggerzz',
       ctaUrl: dashboardUrl,
       links: data.links,
+      siteUrl: data.siteUrl,
+      headerBadge: 'Daily Report',
     }),
     text: textLines.join('\n'),
   };
@@ -609,7 +634,7 @@ export function buildDailyProgressEmail(data: DailyProgressEmailData): RenderedE
 
   const bodyHtml = `
     <p style="margin:0 0 12px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">${escapeHtml(motivation)}</p>
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px -4px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px 0;table-layout:fixed;">
       <tr>
         ${statCell('Solved Today', data.solvedToday, COLORS.green)}
         ${statCell('Total Solved', data.totalSolvedAcrossSheets, COLORS.text)}
@@ -759,7 +784,7 @@ export function buildWeeklySummaryEmail(data: WeeklySummaryEmailData): RenderedE
            </div>`
         : ''
     }
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:8px -4px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:8px 0;table-layout:fixed;">
       <tr>
         ${statCell('Solved (Week)', data.totalSolvedThisWeek, COLORS.green)}
         ${statCell('Attempted (Week)', data.totalAttemptedThisWeek ?? data.totalSolvedThisWeek, COLORS.text)}
@@ -801,6 +826,8 @@ export function buildWeeklySummaryEmail(data: WeeklySummaryEmailData): RenderedE
       ctaLabel: 'Open Debuggerzz',
       ctaUrl: dashboardUrl,
       links: data.links,
+      siteUrl: data.siteUrl,
+      headerBadge: 'Daily Report',
     }),
     text: [
       `Weekly Learning Wrap-Up (${data.weekLabel}) — Hi ${safeName},`,
