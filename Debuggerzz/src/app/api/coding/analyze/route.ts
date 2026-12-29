@@ -5,30 +5,54 @@ import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiG
 import { createAdminClient } from '@/lib/supabase/server';
 import { decryptKey } from '@/lib/security/encryption';
 import { GoogleGenAI } from '@google/genai';
-import { analyzeCodeWithSmartAgent } from '@/features/code-arena/lib/smartCodeAnalyzer';
 
-const ANALYSIS_PROMPT_VERSION = 'v2';
+const ANALYSIS_PROMPT_VERSION = 'v3';
 const ANALYSIS_CACHE_TTL_MS = 30 * 60 * 1000; // 30 minutes
 const ANALYSIS_CACHE_MAX_ENTRIES = 300;
 const AI_PROVIDER_TIMEOUT_MS = 12_000;
 const MAX_ANALYZE_CODE_CHARS = 100_000;
+const UNAVAILABLE_MESSAGE = 'AI analysis temporarily unavailable';
+
+const GROQ_MODELS = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
+const GEMINI_MODELS = ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'];
+
+export interface VerifiedAiAnalysis {
+  algorithmicApproach?: string;
+  analyzedTime?: string;
+  timeExplanation?: string;
+  analyzedSpace?: string;
+  spaceExplanation?: string;
+  optimizationSuggestions?: string[];
+  edgeCasesAndBugs?: string[];
+  codeQuality?: string[];
+  overallRating?: number;
+  ratingLabel?: string;
+  // Optional compatibility fields populated strictly from verified AI output
+  keyLogic?: string[];
+  optimizationTip?: string;
+  isRealAi: true;
+}
 
 interface AnalysisCacheEntry {
-  analysis: any;
-  source: 'real_ai' | 'heuristic';
+  analysis: VerifiedAiAnalysis;
   expiresAt: number;
+}
+
+interface AiCredential {
+  provider: 'groq' | 'gemini';
+  apiKey: string;
 }
 
 // Bounded LRU cache + in-flight coalescing keyed by full SHA-256 hash
 const gAnalyze = globalThis as unknown as {
-  __slAnalysisCache?: Map<string, AnalysisCacheEntry>;
-  __slAnalysisInFlight?: Map<string, Promise<{ analysis: any; source: 'real_ai' | 'heuristic' | 'heuristic_fallback' }>>;
+  __slAnalysisCacheV3?: Map<string, AnalysisCacheEntry>;
+  __slAnalysisInFlightV3?: Map<string, Promise<VerifiedAiAnalysis | null>>;
 };
-if (!gAnalyze.__slAnalysisCache) gAnalyze.__slAnalysisCache = new Map();
-if (!gAnalyze.__slAnalysisInFlight) gAnalyze.__slAnalysisInFlight = new Map();
+if (!gAnalyze.__slAnalysisCacheV3) gAnalyze.__slAnalysisCacheV3 = new Map();
+if (!gAnalyze.__slAnalysisInFlightV3) gAnalyze.__slAnalysisInFlightV3 = new Map();
 
-const analysisCache = gAnalyze.__slAnalysisCache;
-const inFlightAnalysis = gAnalyze.__slAnalysisInFlight;
+const analysisCache = gAnalyze.__slAnalysisCacheV3;
+const inFlightAnalysis = gAnalyze.__slAnalysisInFlightV3;
 
 function buildAnalysisCacheKey(parts: {
   problemKey: string;
@@ -56,20 +80,19 @@ function getCachedAnalysis(key: string): AnalysisCacheEntry | null {
     analysisCache.delete(key);
     return null;
   }
-  // Refresh LRU recency
   analysisCache.delete(key);
   analysisCache.set(key, entry);
   return entry;
 }
 
-function setCachedAnalysis(key: string, analysis: any, source: 'real_ai' | 'heuristic'): void {
+function setCachedAnalysis(key: string, analysis: VerifiedAiAnalysis): void {
   if (analysisCache.has(key)) {
     analysisCache.delete(key);
   } else if (analysisCache.size >= ANALYSIS_CACHE_MAX_ENTRIES) {
     const oldestKey = analysisCache.keys().next().value;
     if (oldestKey !== undefined) analysisCache.delete(oldestKey);
   }
-  analysisCache.set(key, { analysis, source, expiresAt: Date.now() + ANALYSIS_CACHE_TTL_MS });
+  analysisCache.set(key, { analysis, expiresAt: Date.now() + ANALYSIS_CACHE_TTL_MS });
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
@@ -82,38 +105,234 @@ function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise
   });
 }
 
-async function getAvailableAiCredentials(userId?: string): Promise<{ provider: 'groq' | 'gemini'; apiKey: string } | null> {
-  const admin = await createAdminClient();
+function cleanString(value: unknown, maxLen = 600): string | undefined {
+  if (typeof value !== 'string') return undefined;
+  const trimmed = value.trim();
+  if (!trimmed) return undefined;
+  return trimmed.length > maxLen ? trimmed.slice(0, maxLen) : trimmed;
+}
 
-  // 1. Try authenticated user's own connected key
+function cleanStringArray(value: unknown, maxItems = 6, maxLen = 360): string[] | undefined {
+  if (!Array.isArray(value)) return undefined;
+  const items = value
+    .map((entry) => cleanString(entry, maxLen))
+    .filter((entry): entry is string => Boolean(entry))
+    .slice(0, maxItems);
+  return items.length > 0 ? items : undefined;
+}
+
+function stripJsonCodeFences(raw: string): string {
+  const trimmed = raw.trim();
+  const fenced = trimmed.match(/^```(?:json)?\s*([\s\S]*?)\s*```$/i);
+  return fenced ? fenced[1].trim() : trimmed;
+}
+
+function normalizeVerifiedAiAnalysis(raw: unknown): VerifiedAiAnalysis | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const data = raw as Record<string, unknown>;
+
+  const algorithmicApproach = cleanString(data.algorithmicApproach, 500);
+  const analyzedTime = cleanString(data.analyzedTime, 60);
+  const timeExplanation = cleanString(data.timeExplanation, 400);
+  const analyzedSpace = cleanString(data.analyzedSpace, 60);
+  const spaceExplanation = cleanString(data.spaceExplanation, 400);
+  const optimizationSuggestions = cleanStringArray(data.optimizationSuggestions);
+  const edgeCasesAndBugs = cleanStringArray(data.edgeCasesAndBugs);
+  const codeQuality = cleanStringArray(data.codeQuality);
+  const keyLogic = cleanStringArray(data.keyLogic, 5, 360);
+  const optimizationTip = cleanString(data.optimizationTip, 500);
+  const ratingLabel = cleanString(data.ratingLabel, 60);
+
+  let overallRating: number | undefined;
+  if (typeof data.overallRating === 'number' && Number.isFinite(data.overallRating)) {
+    const clamped = Math.max(1, Math.min(10, data.overallRating));
+    overallRating = Math.round(clamped * 10) / 10;
+  }
+
+  const hasSubstantiveContent = Boolean(
+    algorithmicApproach ||
+    analyzedTime ||
+    analyzedSpace ||
+    optimizationSuggestions ||
+    edgeCasesAndBugs ||
+    codeQuality ||
+    keyLogic ||
+    optimizationTip
+  );
+
+  if (!hasSubstantiveContent) return null;
+
+  const result: VerifiedAiAnalysis = { isRealAi: true };
+  if (algorithmicApproach) result.algorithmicApproach = algorithmicApproach;
+  if (analyzedTime) result.analyzedTime = analyzedTime;
+  if (timeExplanation) result.timeExplanation = timeExplanation;
+  if (analyzedSpace) result.analyzedSpace = analyzedSpace;
+  if (spaceExplanation) result.spaceExplanation = spaceExplanation;
+  if (optimizationSuggestions) result.optimizationSuggestions = optimizationSuggestions;
+  if (edgeCasesAndBugs) result.edgeCasesAndBugs = edgeCasesAndBugs;
+  if (codeQuality) result.codeQuality = codeQuality;
+  if (overallRating !== undefined) result.overallRating = overallRating;
+  if (ratingLabel) result.ratingLabel = ratingLabel;
+
+  // Populate compatibility fields strictly from verified AI output only
+  if (keyLogic) {
+    result.keyLogic = keyLogic;
+  } else if (algorithmicApproach) {
+    result.keyLogic = [algorithmicApproach];
+  }
+  if (optimizationTip) {
+    result.optimizationTip = optimizationTip;
+  } else if (optimizationSuggestions && optimizationSuggestions.length > 0) {
+    result.optimizationTip = optimizationSuggestions[0];
+  }
+
+  return result;
+}
+
+async function getAvailableAiCredentials(userId?: string): Promise<AiCredential[]> {
+  const creds: AiCredential[] = [];
+  const seen = new Set<string>();
+
+  const pushCred = (provider: 'groq' | 'gemini', apiKey?: string | null) => {
+    const trimmed = apiKey?.trim();
+    if (!trimmed) return;
+    const id = `${provider}:${trimmed}`;
+    if (seen.has(id)) return;
+    seen.add(id);
+    creds.push({ provider, apiKey: trimmed });
+  };
+
+  // 1. Authenticated user's own connected BYOK keys (never expose another user's key)
   if (userId) {
-    const { data: userKeys } = await admin
-      .from('user_ai_providers')
-      .select('provider, encrypted_api_key')
-      .eq('user_id', userId);
+    try {
+      const admin = await createAdminClient();
+      const { data: userKeys } = await admin
+        .from('user_ai_providers')
+        .select('provider, encrypted_api_key')
+        .eq('user_id', userId);
 
-    if (userKeys && userKeys.length > 0) {
-      // Prioritize groq for ultra-fast response, then gemini
-      const groqKey = userKeys.find(k => k.provider === 'groq');
-      if (groqKey?.encrypted_api_key) {
-        return { provider: 'groq', apiKey: decryptKey(groqKey.encrypted_api_key) };
+      if (userKeys && userKeys.length > 0) {
+        const groqKey = userKeys.find((k) => k.provider === 'groq');
+        if (groqKey?.encrypted_api_key) {
+          try {
+            pushCred('groq', decryptKey(groqKey.encrypted_api_key));
+          } catch {
+            // Skip unreadable user key and fall through to next credential
+          }
+        }
+        const gemKey = userKeys.find((k) => k.provider === 'gemini');
+        if (gemKey?.encrypted_api_key) {
+          try {
+            pushCred('gemini', decryptKey(gemKey.encrypted_api_key));
+          } catch {
+            // Skip unreadable user key and fall through to next credential
+          }
+        }
       }
-      const gemKey = userKeys.find(k => k.provider === 'gemini');
-      if (gemKey?.encrypted_api_key) {
-        return { provider: 'gemini', apiKey: decryptKey(gemKey.encrypted_api_key) };
-      }
+    } catch {
+      // Proceed to platform env credentials if available
     }
   }
 
-  // 2. Fallback to platform environment keys only (never expose another user's private BYOK key)
-  if (process.env.GROQ_API_KEY) {
-    return { provider: 'groq', apiKey: process.env.GROQ_API_KEY };
-  }
-  if (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY) {
-    return { provider: 'gemini', apiKey: (process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY)! };
-  }
+  // 2. Fallback to platform environment keys only
+  pushCred('groq', process.env.GROQ_API_KEY);
+  pushCred('gemini', process.env.GEMINI_API_KEY || process.env.GOOGLE_API_KEY);
 
+  return creds;
+}
+
+async function callAiProviders(
+  credentials: AiCredential[],
+  options: {
+    systemPrompt: string;
+    userPrompt: string;
+    jsonMode: boolean;
+    temperature: number;
+    maxTokens?: number;
+  }
+): Promise<string | null> {
+  for (const cred of credentials) {
+    if (cred.provider === 'groq') {
+      for (const model of GROQ_MODELS) {
+        try {
+          const payload: Record<string, unknown> = {
+            model,
+            messages: [
+              { role: 'system', content: options.systemPrompt },
+              { role: 'user', content: options.userPrompt },
+            ],
+            temperature: options.temperature,
+          };
+          if (options.jsonMode) payload.response_format = { type: 'json_object' };
+          if (options.maxTokens) payload.max_tokens = options.maxTokens;
+
+          const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${cred.apiKey}`,
+            },
+            body: JSON.stringify(payload),
+            signal: AbortSignal.timeout(AI_PROVIDER_TIMEOUT_MS),
+          });
+          if (!res.ok) continue;
+          const data = await res.json();
+          const content = data?.choices?.[0]?.message?.content;
+          if (typeof content === 'string' && content.trim()) {
+            return content.trim();
+          }
+        } catch {
+          // Try next model
+        }
+      }
+    } else if (cred.provider === 'gemini') {
+      const client = new GoogleGenAI({ apiKey: cred.apiKey });
+      for (const model of GEMINI_MODELS) {
+        try {
+          const res = await withTimeout(
+            client.models.generateContent({
+              model,
+              contents: [{ role: 'user', parts: [{ text: `${options.systemPrompt}\n\n${options.userPrompt}` }] }],
+              ...(options.jsonMode ? { config: { responseMimeType: 'application/json' } } : {}),
+            }),
+            AI_PROVIDER_TIMEOUT_MS,
+            `Gemini(${model})`
+          );
+          if (typeof res.text === 'string' && res.text.trim()) {
+            return res.text.trim();
+          }
+        } catch {
+          // Try next model
+        }
+      }
+    }
+  }
   return null;
+}
+
+function buildExecutionFactLine(params: {
+  runtimeMs: unknown;
+  memoryMb: unknown;
+  passedTests: unknown;
+  totalTests: unknown;
+}): string {
+  const facts: string[] = [];
+  if (typeof params.runtimeMs === 'number' && Number.isFinite(params.runtimeMs) && params.runtimeMs >= 0) {
+    facts.push(`runtime ${params.runtimeMs}ms`);
+  }
+  if (typeof params.memoryMb === 'number' && Number.isFinite(params.memoryMb) && params.memoryMb >= 0) {
+    facts.push(`memory ${params.memoryMb}MB`);
+  }
+  if (
+    typeof params.passedTests === 'number' &&
+    Number.isFinite(params.passedTests) &&
+    typeof params.totalTests === 'number' &&
+    Number.isFinite(params.totalTests) &&
+    params.totalTests > 0
+  ) {
+    facts.push(`passed ${params.passedTests}/${params.totalTests} judge test cases`);
+  }
+  return facts.length > 0 ? facts.join(', ') : 'No execution benchmarks provided.';
 }
 
 export async function POST(request: Request) {
@@ -136,12 +355,11 @@ export async function POST(request: Request) {
       problemTitle = 'Coding Problem',
       language = 'cpp',
       code = '',
-      runtimeMs = 12,
-      memoryMb = 14.5,
-      passedTests = 5,
-      totalTests = 5,
+      runtimeMs,
+      memoryMb,
+      passedTests,
+      totalTests,
       constraints = '',
-      metadata,
       followUpQuestion,
       previousAnalysis,
     } = body;
@@ -158,89 +376,67 @@ export async function POST(request: Request) {
       );
     }
 
-    if (!code || typeof code !== 'string') {
+    if (!code || typeof code !== 'string' || !code.trim()) {
       return NextResponse.json({ error: 'Code is required' }, { status: 400 });
     }
     if (code.length > MAX_ANALYZE_CODE_CHARS) {
       return NextResponse.json({ error: 'Code exceeds maximum analyzable length.' }, { status: 413 });
     }
 
-    // Handle concise follow-up cross-question inside the Analysis / Celebration modal
-    if (typeof followUpQuestion === 'string' && followUpQuestion.trim().length > 0) {
-      const q = followUpQuestion.trim();
-      const aiCreds = await getAvailableAiCredentials(user.id);
-      const qSystem = `You are Debuggerzz AI, a concise competitive programming mentor.
-Answer the student's follow-up cross-question about their ACCEPTED code in 2-4 crisp bullet points or <= 85 words. Be direct, reference their exact code/complexity, and stay practical.`;
-      const qPrompt = `Problem: ${problemTitle} (${language})
-Stats: ${runtimeMs}ms, ${memoryMb}MB, ${passedTests}/${totalTests} passed
-AI Analysis: TC=${previousAnalysis?.analyzedTime || 'N/A'}, SC=${previousAnalysis?.analyzedSpace || 'N/A'}, Score=${previousAnalysis?.overallRating || 'N/A'}/10
-Tip: ${previousAnalysis?.optimizationTip || ''}
-Student Code:
-\`\`\`${language}
-${code.slice(0, 2500)}
-\`\`\`
-Student Follow-up Question: ${q}`;
+    const executionFacts = buildExecutionFactLine({ runtimeMs, memoryMb, passedTests, totalTests });
 
-      let followUpAnswer = '';
-      if (aiCreds?.provider === 'groq') {
-        for (const m of ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b']) {
-          try {
-            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${aiCreds.apiKey}`,
-              },
-              body: JSON.stringify({
-                model: m,
-                messages: [
-                  { role: 'system', content: qSystem },
-                  { role: 'user', content: qPrompt },
-                ],
-                temperature: 0.25,
-                max_tokens: 260,
-              }),
-              signal: AbortSignal.timeout(AI_PROVIDER_TIMEOUT_MS),
-            });
-            const data = await res.json();
-            if (data.choices?.[0]?.message?.content) {
-              followUpAnswer = data.choices[0].message.content.trim();
-              break;
-            }
-          } catch {
-            // Try next model
-          }
-        }
-      } else if (aiCreds?.provider === 'gemini') {
-        const client = new GoogleGenAI({ apiKey: aiCreds.apiKey });
-        for (const m of ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite']) {
-          try {
-            const res = await withTimeout(
-              client.models.generateContent({
-                model: m,
-                contents: [{ role: 'user', parts: [{ text: `${qSystem}\n\n${qPrompt}` }] }],
-              }),
-              AI_PROVIDER_TIMEOUT_MS,
-              `Gemini(${m})`
-            );
-            if (res.text) {
-              followUpAnswer = res.text.trim();
-              break;
-            }
-          } catch {
-            // Try next model
-          }
-        }
+    // Handle concise follow-up cross-question strictly via real AI (no fabricated fallback)
+    if (typeof followUpQuestion === 'string' && followUpQuestion.trim().length > 0) {
+      const q = followUpQuestion.trim().slice(0, 800);
+      const credentials = await getAvailableAiCredentials(user.id);
+      if (credentials.length === 0) {
+        return NextResponse.json(
+          { success: false, error: UNAVAILABLE_MESSAGE },
+          { status: 503 }
+        );
       }
 
+      const prevLines: string[] = [];
+      if (previousAnalysis && typeof previousAnalysis === 'object') {
+        const pa = previousAnalysis as Record<string, unknown>;
+        if (cleanString(pa.algorithmicApproach)) prevLines.push(`Approach: ${cleanString(pa.algorithmicApproach)}`);
+        if (cleanString(pa.analyzedTime)) prevLines.push(`TC: ${cleanString(pa.analyzedTime)}`);
+        if (cleanString(pa.analyzedSpace)) prevLines.push(`SC: ${cleanString(pa.analyzedSpace)}`);
+      }
+
+      const qSystem = `You are Debuggerzz AI, a concise competitive programming mentor.
+Answer the student's follow-up question strictly based on their actual submitted source code and programming language in 2-4 crisp bullet points (<= 95 words).
+Never invent runtime/memory benchmarks or claim untested edge cases were verified.`;
+
+      const qPrompt = `Problem: ${problemTitle}
+Language: ${language}
+Execution facts: ${executionFacts}
+${prevLines.length > 0 ? `Prior AI analysis:\n${prevLines.join('\n')}\n` : ''}
+Student Source Code:
+\`\`\`${language}
+${code.slice(0, 4000)}
+\`\`\`
+Follow-up Question: ${q}`;
+
+      const followUpAnswer = await callAiProviders(credentials, {
+        systemPrompt: qSystem,
+        userPrompt: qPrompt,
+        jsonMode: false,
+        temperature: 0.25,
+        maxTokens: 280,
+      });
+
       if (!followUpAnswer) {
-        followUpAnswer = `Your ${language} solution runs in ${previousAnalysis?.analyzedTime || 'O(N)'} time and ${previousAnalysis?.analyzedSpace || 'O(1)'} space (${runtimeMs}ms). ${previousAnalysis?.optimizationTip || 'Click "Cross Question with Agent ->" to explore edge cases or alternative patterns in full Smart Agent chat.'}`;
+        return NextResponse.json(
+          { success: false, error: UNAVAILABLE_MESSAGE },
+          { status: 503 }
+        );
       }
 
       return NextResponse.json({
         success: true,
         answer: followUpAnswer,
-        source: aiCreds ? 'real_ai' : 'heuristic',
+        source: 'real_ai',
       });
     }
 
@@ -268,18 +464,23 @@ Student Follow-up Question: ${q}`;
     const existingFlight = inFlightAnalysis.get(cacheKey);
     if (existingFlight) {
       const shared = await existingFlight;
+      if (!shared) {
+        return NextResponse.json(
+          { success: false, error: UNAVAILABLE_MESSAGE },
+          { status: 503 }
+        );
+      }
       return NextResponse.json({
         success: true,
-        analysis: shared.analysis,
-        source: shared.source === 'real_ai' ? 'cache' : shared.source,
+        analysis: shared,
+        source: 'cache',
         promptVersion: ANALYSIS_PROMPT_VERSION,
         cacheKey: shortKey,
       });
     }
 
-    const computePromise = (async (): Promise<{ analysis: any; source: 'real_ai' | 'heuristic' | 'heuristic_fallback' }> => {
-      // Fetch problem details and credentials in parallel
-      const [probRes, aiCreds] = await Promise.all([
+    const computePromise = (async (): Promise<VerifiedAiAnalysis | null> => {
+      const [probRes, credentials] = await Promise.all([
         problemId
           ? supabase
               .from('coding_problems')
@@ -290,167 +491,82 @@ Student Follow-up Question: ${q}`;
         getAvailableAiCredentials(user.id),
       ]);
 
+      if (credentials.length === 0) {
+        return null;
+      }
+
       const desc = probRes?.data?.description || '';
       const constr = constraints || probRes?.data?.constraints || '';
 
-      if (!aiCreds) {
-        const fallback = analyzeCodeWithSmartAgent(
-          code,
-          language,
-          metadata,
-          problemTitle,
-          passedTests,
-          totalTests,
-          runtimeMs,
-          memoryMb
-        );
-        setCachedAnalysis(cacheKey, fallback, 'heuristic');
-        return { analysis: fallback, source: 'heuristic' };
-      }
+      const systemInstruction = `You are a senior software engineer and algorithmic code reviewer.
+Analyze strictly the student's actual submitted source code and programming language.
+Do NOT invent runtime/memory benchmarks, percentiles, or scores you cannot justify.
+Do NOT claim any edge case was tested or verified unless explicitly stated in the provided execution facts.
+Frame edge cases strictly as potential bugs or edge cases to consider/review based on the code.
 
-      const systemInstruction = `You are an elite competitive programming and algorithmic code judge.
-Analyze the student's exact code implementation for the given problem.
-Evaluate:
-1. Exact Time Complexity Big-O (e.g. "O(N)", "O(N log N)", "O(1)", etc.) with 1 crisp sentence explaining their exact loops/recursion logic.
-2. Exact Space Complexity Big-O (e.g. "O(1)", "O(N)", etc.) with 1 crisp sentence explaining their exact memory allocations.
-3. Realistic score between 1.0 and 10.0 (overallRating) and label ("Optimal Solution" | "High Efficiency" | "Needs Optimization").
-4. 3 crisp Key Algorithmic Logic bullets specifically describing what this student's code does:
-   - "Approach: <specific algorithm or technique used in their code>"
-   - "Iteration: <how their loops/traversals behave>"
-   - "Memory: <how their memory/variables are allocated>"
-5. Specific Code Optimization Advice (strictly <= 80 words) pointing to their specific variables/functions/loops. Do not write generic boilerplate!
-
-Output MUST be valid JSON matching this exact structure:
+Return ONLY valid JSON with these exact keys (omit any detail you cannot honestly derive from the code):
 {
-  "analyzedTime": "O(N)",
-  "timeExplanation": "...",
-  "analyzedSpace": "O(1)",
-  "spaceExplanation": "...",
-  "overallRating": 9.5,
-  "ratingLabel": "Optimal Solution",
-  "keyLogic": [
-    "Approach: ...",
-    "Iteration: ...",
-    "Memory: ..."
-  ],
-  "optimizationTip": "..."
+  "algorithmicApproach": "Concise name and 1-2 sentence explanation of the exact algorithm/pattern implemented in this code.",
+  "analyzedTime": "Big-O e.g. O(N log N)",
+  "timeExplanation": "1 concise sentence referencing the actual loops, recursion, or library calls in the code.",
+  "analyzedSpace": "Big-O e.g. O(N)",
+  "spaceExplanation": "1 concise sentence referencing the actual data structures, allocations, or call stack in the code.",
+  "optimizationSuggestions": ["1-3 specific, actionable improvements referencing actual constructs/variables in the code."],
+  "edgeCasesAndBugs": ["1-3 potential bugs, overflow risks, or edge cases to check based on this code (never say they were tested)."],
+  "codeQuality": ["1-3 concise observations on readability, naming, modularity, or language idioms."],
+  "overallRating": 8.5,
+  "ratingLabel": "Brief honest rating label"
 }`;
 
       const userPrompt = `Problem Title: ${problemTitle}
-${desc ? `Description:\n${desc.slice(0, 1000)}\n` : ''}
+${desc ? `Description:\n${desc.slice(0, 1200)}\n` : ''}
 ${constr ? `Constraints:\n${constr}\n` : ''}
 Language: ${language}
-Execution Stats: ${runtimeMs}ms, ${memoryMb}MB memory, passed ${passedTests}/${totalTests} tests.
+Execution facts: ${executionFacts}
 
-Student's Written Code:
+Student's Actual Source Code:
 \`\`\`${language}
 ${code}
 \`\`\``;
 
-      let aiResultText = '';
+      const aiResultText = await callAiProviders(credentials, {
+        systemPrompt: systemInstruction,
+        userPrompt,
+        jsonMode: true,
+        temperature: 0.2,
+      });
 
-      if (aiCreds.provider === 'groq') {
-        const groqModels = ['openai/gpt-oss-120b', 'qwen/qwen3.8-27b', 'openai/gpt-oss-20b'];
-        for (const m of groqModels) {
-          try {
-            const res = await fetch('https://api.groq.com/openai/v1/chat/completions', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${aiCreds.apiKey}`,
-              },
-              body: JSON.stringify({
-                model: m,
-                messages: [
-                  { role: 'system', content: systemInstruction },
-                  { role: 'user', content: userPrompt },
-                ],
-                response_format: { type: 'json_object' },
-                temperature: 0.2,
-              }),
-              signal: AbortSignal.timeout(AI_PROVIDER_TIMEOUT_MS),
-            });
-            const data = await res.json();
-            if (data.choices?.[0]?.message?.content) {
-              aiResultText = data.choices[0].message.content;
-              break;
-            }
-          } catch {
-            // Try next model
-          }
-        }
+      if (!aiResultText) {
+        return null;
       }
 
-      if (!aiResultText && aiCreds.provider === 'gemini') {
-        const client = new GoogleGenAI({ apiKey: aiCreds.apiKey });
-        const geminiModels = ['gemini-3.5-flash', 'gemini-3.8-flash', 'gemini-flash-latest', 'gemini-3.5-flash-lite'];
-        for (const m of geminiModels) {
-          try {
-            const res = await withTimeout(
-              client.models.generateContent({
-                model: m,
-                contents: [{ role: 'user', parts: [{ text: `${systemInstruction}\n\n${userPrompt}` }] }],
-                config: { responseMimeType: 'application/json' },
-              }),
-              AI_PROVIDER_TIMEOUT_MS,
-              `Gemini(${m})`
-            );
-            if (res.text) {
-              aiResultText = res.text;
-              break;
-            }
-          } catch {
-            // Try next
-          }
+      try {
+        const parsed = JSON.parse(stripJsonCodeFences(aiResultText));
+        const normalized = normalizeVerifiedAiAnalysis(parsed);
+        if (!normalized) {
+          return null;
         }
+        setCachedAnalysis(cacheKey, normalized);
+        return normalized;
+      } catch (parseErr) {
+        console.error('[AI_ANALYZE_PARSE_ERROR]', parseErr);
+        return null;
       }
-
-      if (aiResultText) {
-        try {
-          const parsed = JSON.parse(aiResultText);
-          const analysis = {
-            analyzedTime: parsed.analyzedTime || 'O(N)',
-            timeExplanation: parsed.timeExplanation || 'Linear iteration over input elements',
-            analyzedSpace: parsed.analyzedSpace || 'O(1)',
-            spaceExplanation: parsed.spaceExplanation || 'Constant auxiliary memory usage',
-            overallRating: Number(parsed.overallRating || 9.0),
-            ratingLabel: parsed.ratingLabel || 'Optimal Solution',
-            keyLogic: Array.isArray(parsed.keyLogic) && parsed.keyLogic.length > 0 ? parsed.keyLogic : [
-              'Approach: Problem-specific algorithmic solution',
-              'Iteration: Elements processed in sequence',
-              'Memory: In-place scalar variables',
-            ],
-            optimizationTip: parsed.optimizationTip || 'Optimal implementation!',
-            isOptimal: Number(parsed.overallRating || 9.0) >= 8.5,
-            isRealAi: true,
-          };
-          setCachedAnalysis(cacheKey, analysis, 'real_ai');
-          return { analysis, source: 'real_ai' };
-        } catch (parseErr) {
-          console.error('[AI_ANALYZE_PARSE_ERROR]', parseErr);
-        }
-      }
-
-      const fallback = analyzeCodeWithSmartAgent(
-        code,
-        language,
-        metadata,
-        problemTitle,
-        passedTests,
-        totalTests,
-        runtimeMs,
-        memoryMb
-      );
-      return { analysis: fallback, source: 'heuristic_fallback' };
     })();
 
     inFlightAnalysis.set(cacheKey, computePromise);
     try {
-      const outcome = await computePromise;
+      const analysis = await computePromise;
+      if (!analysis) {
+        return NextResponse.json(
+          { success: false, error: UNAVAILABLE_MESSAGE },
+          { status: 503 }
+        );
+      }
       return NextResponse.json({
         success: true,
-        analysis: outcome.analysis,
-        source: outcome.source,
+        analysis,
+        source: 'real_ai',
         promptVersion: ANALYSIS_PROMPT_VERSION,
         cacheKey: shortKey,
       });
@@ -458,7 +574,10 @@ ${code}
       inFlightAnalysis.delete(cacheKey);
     }
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || 'Internal error' }, { status: 500 });
+    console.error('[AI_ANALYZE_ROUTE_ERROR]', err?.message || err);
+    return NextResponse.json(
+      { success: false, error: UNAVAILABLE_MESSAGE },
+      { status: 503 }
+    );
   }
 }
-

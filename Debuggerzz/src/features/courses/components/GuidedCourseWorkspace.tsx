@@ -778,6 +778,7 @@ export default function GuidedCourseWorkspace({
 
   const [aiAnalysis, setAiAnalysis] = useState<Record<string, any>>({});
   const [aiLoading, setAiLoading] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
   const [aiQuestion, setAiQuestion] = useState('');
   const [aiFollowupReply, setAiFollowupReply] = useState<string | null>(null);
   const [aiFollowupLoading, setAiFollowupLoading] = useState(false);
@@ -1207,6 +1208,7 @@ export default function GuidedCourseWorkspace({
   const handleAnalyzeTopic = async () => {
     setRightTab('analysis');
     setAiLoading(true);
+    setAiError(null);
     const analyzeLanguage = editorLang === 'html' ? 'html' : isPythonOrFastApiMode ? 'python' : 'javascript';
     try {
       const res = await fetch('/api/coding/analyze', {
@@ -1217,16 +1219,16 @@ export default function GuidedCourseWorkspace({
           language: analyzeLanguage,
           code: editorCode || `# Concept: ${activeStep.title}\n# ${activeStep.definition || activeStep.summary}`,
           constraints: activeStep.analysisFocus || activeStep.definition || activeStep.summary,
-          passedTests: 1,
-          totalTests: 1,
         }),
       });
-      const data = await res.json();
-      if (data?.analysis) {
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.analysis?.isRealAi === true && (data.source === 'real_ai' || data.source === 'cache')) {
         setAiAnalysis(prev => ({ ...prev, [activeStep.id]: data.analysis }));
+      } else {
+        setAiError('AI analysis temporarily unavailable');
       }
     } catch {
-      // ignore cleanly
+      setAiError('AI analysis temporarily unavailable');
     } finally {
       setAiLoading(false);
     }
@@ -1251,11 +1253,15 @@ export default function GuidedCourseWorkspace({
           previousAnalysis: aiAnalysis[activeStep.id],
         }),
       });
-      const data = await res.json();
-      setAiFollowupReply(data?.answer || 'Open Full Agent below for a deeper walkthrough.');
-      setAiQuestion('');
+      const data = await res.json().catch(() => null);
+      if (res.ok && data?.answer && data.source === 'real_ai') {
+        setAiFollowupReply(data.answer);
+        setAiQuestion('');
+      } else {
+        setAiFollowupReply('AI analysis temporarily unavailable');
+      }
     } catch {
-      setAiFollowupReply('Could not reach AI mentor right now.');
+      setAiFollowupReply('AI analysis temporarily unavailable');
     } finally {
       setAiFollowupLoading(false);
     }
@@ -2504,17 +2510,33 @@ export default function GuidedCourseWorkspace({
                   </div>
 
                   {aiLoading && !currentAnalysis && (
-                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Analyzing current topic &amp; your code with Smart Agent AI…</div>
+                    <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>Analyzing code structure…</div>
+                  )}
+
+                  {!aiLoading && aiError && !currentAnalysis && (
+                    <div style={{ fontSize: '12px', color: '#f87171', padding: '8px 10px', borderRadius: '6px', background: 'rgba(239, 68, 68, 0.08)', border: '1px solid rgba(239, 68, 68, 0.25)' }}>
+                      {aiError}
+                    </div>
                   )}
 
                   {currentAnalysis && (
                     <div style={{ display: 'flex', flexDirection: 'column', gap: '8px', fontSize: '12px' }}>
-                      <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
-                        <span className="gcw-step-badge">Rating: {currentAnalysis.overallRating}/10 ({currentAnalysis.ratingLabel})</span>
-                        <span className="gcw-step-badge">TC: {currentAnalysis.analyzedTime}</span>
-                        <span className="gcw-step-badge">SC: {currentAnalysis.analyzedSpace}</span>
-                      </div>
-                      {Array.isArray(currentAnalysis.keyLogic) && (
+                      {(currentAnalysis.overallRating !== undefined || currentAnalysis.analyzedTime || currentAnalysis.analyzedSpace) && (
+                        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap' }}>
+                          {currentAnalysis.overallRating !== undefined && (
+                            <span className="gcw-step-badge">
+                              Rating: {currentAnalysis.overallRating}/10{currentAnalysis.ratingLabel ? ` (${currentAnalysis.ratingLabel})` : ''}
+                            </span>
+                          )}
+                          {currentAnalysis.analyzedTime && (
+                            <span className="gcw-step-badge">TC: {currentAnalysis.analyzedTime}</span>
+                          )}
+                          {currentAnalysis.analyzedSpace && (
+                            <span className="gcw-step-badge">SC: {currentAnalysis.analyzedSpace}</span>
+                          )}
+                        </div>
+                      )}
+                      {Array.isArray(currentAnalysis.keyLogic) && currentAnalysis.keyLogic.length > 0 && (
                         <div className="gcw-box" style={{ padding: '8px 10px' }}>
                           {currentAnalysis.keyLogic.map((k: string, idx: number) => (
                             <StructuredArrowPoint key={idx} text={k} />
