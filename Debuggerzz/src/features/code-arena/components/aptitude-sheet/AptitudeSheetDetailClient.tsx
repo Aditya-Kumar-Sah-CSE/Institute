@@ -1163,15 +1163,16 @@ export default function AptitudeSheetDetailClient({
         isOpen={showLeaderboardModal}
         onClose={() => setShowLeaderboardModal(false)}
         title="Placement Aptitude Leaderboard"
-        size="md"
+        size="lg"
+        hideScrollbar
+        contentClassName="lb-leaderboard-modal"
       >
-        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-          <SheetLeaderboardList
-            entries={leaderboardList}
-            totalItemsCount={questions.length}
-            emptyMessage="Be the first to solve questions on this Aptitude sheet!"
-          />
-        </div>
+        <SheetLeaderboardList
+          entries={leaderboardList}
+          totalItemsCount={questions.length}
+          emptyMessage="Be the first to solve questions on this Aptitude sheet!"
+          showProgressBar={true}
+        />
       </Modal>
 
       {/* Enrolled Users Modal */}

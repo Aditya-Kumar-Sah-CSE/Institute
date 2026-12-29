@@ -1039,15 +1039,16 @@ export default function RoadmapSheetDetailClient({
         isOpen={showLeaderboardModal}
         onClose={() => setShowLeaderboardModal(false)}
         title="DSA Roadmap Leaderboard"
-        size="md"
+        size="lg"
+        hideScrollbar
+        contentClassName="lb-leaderboard-modal"
       >
-        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-          <SheetLeaderboardList
-            entries={leaderboardList}
-            totalItemsCount={stats.totalUnlocked}
-            emptyMessage="Be the first to solve problems on this roadmap!"
-          />
-        </div>
+        <SheetLeaderboardList
+          entries={leaderboardList}
+          totalItemsCount={stats.totalUnlocked}
+          emptyMessage="Be the first to solve problems on this roadmap!"
+          showProgressBar={true}
+        />
       </Modal>
 
       {/* Enrolled Users Modal */}

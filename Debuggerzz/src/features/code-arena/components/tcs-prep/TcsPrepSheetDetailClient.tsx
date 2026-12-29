@@ -1178,15 +1178,16 @@ export default function TcsPrepSheetDetailClient({
         isOpen={showLeaderboardModal}
         onClose={() => setShowLeaderboardModal(false)}
         title="TCS NQT Complete Prep Leaderboard"
-        size="md"
+        size="lg"
+        hideScrollbar
+        contentClassName="lb-leaderboard-modal"
       >
-        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-          <SheetLeaderboardList
-            entries={leaderboardList}
-            totalItemsCount={stats.totalItems}
-            emptyMessage="Be the first to solve TCS Prep & Mock questions on this sheet!"
-          />
-        </div>
+        <SheetLeaderboardList
+          entries={leaderboardList}
+          totalItemsCount={stats.totalItems}
+          emptyMessage="Be the first to solve TCS Prep & Mock questions on this sheet!"
+          showProgressBar={true}
+        />
       </Modal>
 
       <Modal

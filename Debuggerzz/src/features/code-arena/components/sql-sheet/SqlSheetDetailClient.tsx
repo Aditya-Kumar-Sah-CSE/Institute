@@ -1126,15 +1126,16 @@ export default function SqlSheetDetailClient({
         isOpen={showLeaderboardModal}
         onClose={() => setShowLeaderboardModal(false)}
         title="SQL Mastery Leaderboard"
-        size="md"
+        size="lg"
+        hideScrollbar
+        contentClassName="lb-leaderboard-modal"
       >
-        <div style={{ maxHeight: '70vh', overflowY: 'auto' }}>
-          <SheetLeaderboardList
-            entries={leaderboardList}
-            totalItemsCount={questions.length}
-            emptyMessage="Be the first to solve SQL questions on this sheet!"
-          />
-        </div>
+        <SheetLeaderboardList
+          entries={leaderboardList}
+          totalItemsCount={questions.length}
+          emptyMessage="Be the first to solve SQL questions on this sheet!"
+          showProgressBar={true}
+        />
       </Modal>
 
       {/* Enrolled Users Modal */}

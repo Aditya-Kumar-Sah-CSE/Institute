@@ -16,9 +16,41 @@
 
 .lb-stepped-podium.is-compact {
   max-width: 100%;
-  gap: 8px;
-  padding: 12px 8px 0 8px;
-  margin: 0 auto 12px auto;
+  gap: 10px;
+  padding: 12px 10px 0 10px;
+  margin: 0;
+}
+
+.lb-podium-profile-link {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 10px;
+  padding: 4px 2px 2px;
+  transition: transform 0.16s ease;
+}
+
+.lb-podium-profile-link:hover {
+  transform: translateY(-2px);
+}
+
+.lb-podium-profile-link:hover .lb-step-name {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lb-podium-profile-link:hover .lb-step-avatar-wrap {
+  transform: scale(1.04);
+}
+
+.lb-podium-profile-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .lb-step-slot {
@@ -56,6 +88,7 @@
   justify-content: center;
   margin-bottom: 6px;
   border-radius: 9999px;
+  transition: transform 0.16s ease;
 }
 
 .rank-1 .lb-step-avatar-wrap {
@@ -130,13 +163,13 @@
 }
 
 .is-self .lb-step-name {
-  color: var(--neon-cyan, #22d3ee);
+  color: var(--primary);
 }
 
 .lb-step-score {
   font-size: 12px;
   font-weight: 800;
-  color: var(--neon-cyan, #22d3ee);
+  color: var(--primary);
   margin-top: 2px;
 }
 
@@ -271,7 +304,7 @@
 }
 
 .lb-pagination-hi {
-  color: var(--neon-cyan, #22d3ee);
+  color: var(--primary);
   font-weight: 700;
 }
 
@@ -390,6 +423,244 @@
   .lb-step-crown,
   .rank-1-pillar::after {
     animation: none;
+  }
+}
+
+/* Sheet / Course Leaderboard Rows & Controls */
+.lb-stats-summary {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  padding: 12px 14px;
+  border-radius: 10px;
+  text-align: center;
+}
+
+.lb-stats-label {
+  font-size: 10px;
+  color: var(--muted-foreground);
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.lb-stats-value {
+  font-size: 16px;
+  font-weight: 800;
+  margin-top: 2px;
+  color: var(--foreground);
+}
+
+.lb-stats-value.is-green {
+  color: var(--primary);
+}
+
+.lb-stats-value.is-gold {
+  color: #facc15;
+}
+
+.lb-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.lb-search-input {
+  width: 100%;
+  padding: 9px 34px 9px 36px;
+  border-radius: 8px;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 13px;
+  outline: none;
+  transition: border-color 0.15s ease;
+}
+
+.lb-search-input:focus {
+  border-color: var(--primary);
+}
+
+.lb-search-clear {
+  position: absolute;
+  right: 8px;
+  background: transparent;
+  border: none;
+  color: var(--muted-foreground);
+  cursor: pointer;
+  padding: 4px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 4px;
+}
+
+.lb-search-clear:hover {
+  color: var(--foreground);
+}
+
+.lb-row-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--secondary);
+  border: 1px solid var(--border);
+  transition: border-color 0.15s ease, background-color 0.15s ease, transform 0.15s ease;
+}
+
+.lb-row-card:hover {
+  border-color: rgba(34, 197, 94, 0.45);
+}
+
+.lb-row-card.is-self {
+  background: var(--subtle-green);
+  border: 1.5px solid var(--primary);
+}
+
+.lb-row-card.is-perfect:not(.is-self) {
+  background: rgba(34, 197, 94, 0.08);
+  border-color: rgba(34, 197, 94, 0.4);
+}
+
+.lb-row-rank {
+  font-weight: 800;
+  font-size: 12px;
+  min-width: 30px;
+  flex-shrink: 0;
+  text-align: center;
+  color: var(--muted-foreground);
+}
+
+.lb-row-rank.is-1 { color: #facc15; }
+.lb-row-rank.is-2 { color: #cbd5e1; }
+.lb-row-rank.is-3 { color: #d97706; }
+
+.lb-profile-link {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1 1 180px;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  padding: 2px 4px 2px 0;
+  transition: opacity 0.15s ease;
+}
+
+.lb-profile-link:hover .lb-row-name {
+  color: var(--primary);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.lb-profile-link:hover .lb-row-avatar-shell {
+  transform: scale(1.06);
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+.lb-profile-link:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.lb-row-avatar-shell {
+  border-radius: 50%;
+  flex-shrink: 0;
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.lb-row-name {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--foreground);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  transition: color 0.15s ease;
+}
+
+.lb-you-pill {
+  font-size: 9px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  letter-spacing: 0.04em;
+  flex-shrink: 0;
+}
+
+.lb-row-sub {
+  font-size: 10.5px;
+  color: var(--muted-foreground);
+  margin-top: 1px;
+}
+
+.lb-progress-wrap {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 136px;
+  flex-shrink: 0;
+}
+
+.lb-progress-track {
+  position: relative;
+  flex: 1;
+  height: 7px;
+  background: var(--border);
+  border-radius: 999px;
+  overflow: visible;
+}
+
+.lb-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 0.25s ease-out;
+}
+
+.lb-progress-fill.is-1 {
+  background: linear-gradient(90deg, #eab308, #facc15);
+}
+
+.lb-progress-count {
+  font-size: 12px;
+  font-weight: 800;
+  min-width: 24px;
+  text-align: right;
+  color: var(--primary);
+}
+
+.lb-progress-count.is-1 {
+  color: #facc15;
+}
+
+@media (max-width: 520px) {
+  .lb-stats-summary {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding: 10px;
+  }
+
+  .lb-progress-wrap {
+    width: 100%;
+  }
+
+  .lb-row-card {
+    padding: 9px 10px;
   }
 }
 

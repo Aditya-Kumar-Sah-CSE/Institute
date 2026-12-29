@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useEffect, useState } from 'react';
+import React, { memo, useEffect, useState } from 'react';
 import Image from 'next/image';
 import { User } from 'lucide-react';
 
@@ -12,7 +12,7 @@ interface UserAvatarProps {
   style?: React.CSSProperties;
 }
 
-export default function UserAvatar({ url, name, size = 40, className, style }: UserAvatarProps) {
+export default memo(function UserAvatar({ url, name, size = 40, className, style }: UserAvatarProps) {
   const [error, setError] = useState(false);
 
   useEffect(() => {
@@ -60,4 +60,4 @@ export default function UserAvatar({ url, name, size = 40, className, style }: U
       )}
     </div>
   );
-}
+});

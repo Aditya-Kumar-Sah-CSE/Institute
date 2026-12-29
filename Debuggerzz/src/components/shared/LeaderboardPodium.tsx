@@ -1,6 +1,7 @@
 'use client';
 
-import React from 'react';
+import React, { memo } from 'react';
+import Link from 'next/link';
 import UserAvatar from '@/components/shared/UserAvatar';
 import { ChevronLeft, ChevronRight, Clock, Crown } from 'lucide-react';
 import './LeaderboardPodium.css';
@@ -17,6 +18,7 @@ export interface SteppedPodiumEntry {
   exactTimeLabel?: string | null;
   exactTimeTooltip?: string | null;
   isCurrentUser?: boolean;
+  profileHref?: string | null;
 }
 
 export function formatExactElapsedMs(ms?: number | null): string | null {
@@ -67,7 +69,7 @@ export function getLeaderboardPageNumbers(currentPage: number, totalPages: numbe
 /**
  * Displays Rank 2 (Left) - Rank 1 (Tallest Center) - Rank 3 (Right) stepped podium steps.
  */
-export function LeaderboardPodium({
+export const LeaderboardPodium = memo(function LeaderboardPodium({
   entries,
   compact = false,
 }: {
@@ -93,30 +95,57 @@ export function LeaderboardPodium({
         : position === 'rank-2'
           ? '2nd Place — Silver'
           : '3rd Place — Bronze';
-    const avatarSize = compact ? (position === 'rank-1' ? 46 : 38) : position === 'rank-1' ? 60 : 48;
+    const avatarSize = compact ? (position === 'rank-1' ? 50 : 40) : position === 'rank-1' ? 62 : 48;
+    const displayName = entry.name || 'Learner';
+    const avatarNode = (
+      <div className="lb-step-avatar-wrap">
+        <UserAvatar url={entry.avatar_url || null} name={displayName} size={avatarSize} />
+        <span className="lb-step-medal" aria-hidden="true">
+          {medalIcon}
+        </span>
+      </div>
+    );
 
     return (
       <div
         className={`lb-step-slot ${position} ${entry.isCurrentUser ? 'is-self' : ''}`}
-        title={entry.exactTimeTooltip || entry.name}
+        title={entry.exactTimeTooltip || displayName}
       >
         <div className="lb-step-profile">
           {position === 'rank-1' && (
             <span className="lb-step-crown" aria-hidden="true">
-              <Crown size={compact ? 16 : 20} />
+              <Crown size={compact ? 17 : 20} />
             </span>
           )}
-          <div className="lb-step-avatar-wrap">
-            <UserAvatar url={entry.avatar_url || null} name={entry.name} size={avatarSize} />
-            <span className="lb-step-medal" aria-hidden="true">
-              {medalIcon}
-            </span>
-          </div>
-          <div className={`lb-step-tier ${position}-tier`}>
-            <span>{medalIcon}</span>
-            <span>{tierLabel}</span>
-          </div>
-          <div className="lb-step-name">{entry.name || 'Learner'}</div>
+          {entry.profileHref ? (
+            <Link
+              href={entry.profileHref}
+              className="lb-podium-profile-link"
+              aria-label={`View ${displayName}'s profile`}
+            >
+              {avatarNode}
+              <div className={`lb-step-tier ${position}-tier`}>
+                <span>{medalIcon}</span>
+                <span>{tierLabel}</span>
+              </div>
+              <div className="lb-step-name">
+                {displayName}
+                {entry.isCurrentUser ? ' (You)' : ''}
+              </div>
+            </Link>
+          ) : (
+            <>
+              {avatarNode}
+              <div className={`lb-step-tier ${position}-tier`}>
+                <span>{medalIcon}</span>
+                <span>{tierLabel}</span>
+              </div>
+              <div className="lb-step-name">
+                {displayName}
+                {entry.isCurrentUser ? ' (You)' : ''}
+              </div>
+            </>
+          )}
           <div className="lb-step-score">{entry.primaryMetric}</div>
           {entry.exactTimeLabel && (
             <div className="lb-step-time">
@@ -143,7 +172,7 @@ export function LeaderboardPodium({
       {renderSlot(third, 'rank-3')}
     </div>
   );
-}
+});
 
 export function LeaderboardPaginationBar({
   currentPage,

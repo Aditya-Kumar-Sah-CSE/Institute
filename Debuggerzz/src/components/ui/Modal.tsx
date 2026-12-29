@@ -9,9 +9,19 @@ interface ModalProps {
   title?: string;
   children: React.ReactNode;
   size?: 'sm' | 'md' | 'lg';
+  hideScrollbar?: boolean;
+  contentClassName?: string;
 }
 
-export default function Modal({ isOpen, onClose, title, children, size = 'md' }: ModalProps) {
+export default function Modal({
+  isOpen,
+  onClose,
+  title,
+  children,
+  size = 'md',
+  hideScrollbar = false,
+  contentClassName,
+}: ModalProps) {
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -39,7 +49,7 @@ export default function Modal({ isOpen, onClose, title, children, size = 'md' }:
   const modalContent = (
     <div className="modal-backdrop" onClick={onClose}>
       <div
-        className={`modal-content modal-${size}`}
+        className={`modal-content modal-${size}${hideScrollbar ? ' modal-no-scrollbar' : ''}${contentClassName ? ` ${contentClassName}` : ''}`}
         onClick={(e) => e.stopPropagation()}
         role="dialog"
         aria-modal="true"

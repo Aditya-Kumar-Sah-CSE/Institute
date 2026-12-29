@@ -154,9 +154,12 @@ export default function SheetDetailClient({
   const [statusFilter, setStatusFilter] = useState<'all' | 'solved' | 'unsolved'>('all');
   const problemsSectionRef = useRef<HTMLElement | null>(null);
 
-  const filteredSolvers = solversLeaderboard.filter(s =>
-    s.name.toLowerCase().includes(solverSearch.toLowerCase())
-  );
+  const debouncedSolverSearch = useDebouncedValue(solverSearch, 180);
+  const filteredSolvers = useMemo(() => {
+    const q = debouncedSolverSearch.trim().toLowerCase();
+    if (!q) return solversLeaderboard;
+    return solversLeaderboard.filter((s) => s.name.toLowerCase().includes(q));
+  }, [solversLeaderboard, debouncedSolverSearch]);
 
   const filteredEnrolled = enrolledStudents.filter(s =>
     s.name.toLowerCase().includes(enrolledSearch.toLowerCase()) ||
@@ -1930,50 +1933,54 @@ export default function SheetDetailClient({
         onClose={() => setShowSolversModal(false)}
         title="🏆 Sheet Leaderboard & Top Performers"
         size="lg"
+        hideScrollbar
+        contentClassName="lb-leaderboard-modal"
       >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px', maxHeight: '72vh', overflowY: 'auto', paddingRight: '4px' }}>
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
           {/* Summary Stats */}
-          <div className="summary-stats-grid" style={{ gap: '12px', background: 'rgba(255,255,255,0.02)', border: '1px solid var(--glass-border)', padding: '12px', borderRadius: '8px', textAlign: 'center' }}>
+          <div className="lb-stats-summary">
             <div>
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>TOTAL SOLVERS</div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--neon-cyan)' }}>{solversLeaderboard.length} Students</div>
+              <div className="lb-stats-label">Total Solvers</div>
+              <div className="lb-stats-value is-green">{solversLeaderboard.length} Students</div>
             </div>
             <div>
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>TOTAL PROBLEMS</div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: '#facc15' }}>{totalProblems} Questions</div>
+              <div className="lb-stats-label">Total Problems</div>
+              <div className="lb-stats-value is-gold">{totalProblems} Questions</div>
             </div>
             <div>
-              <div style={{ fontSize: '10px', color: 'var(--text-muted)', fontWeight: 700 }}>AVG QUESTIONS SOLVED</div>
-              <div style={{ fontSize: '16px', fontWeight: 800, color: 'var(--neon-purple)' }}>{avgQuestionsSolved}</div>
+              <div className="lb-stats-label">Avg Questions Solved</div>
+              <div className="lb-stats-value is-green">{avgQuestionsSolved}</div>
             </div>
           </div>
 
           {/* Search bar */}
-          <div style={{ position: 'relative' }}>
-            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--text-muted)' }} />
+          <div className="lb-search-wrap">
+            <Search size={15} style={{ position: 'absolute', left: '12px', top: '50%', transform: 'translateY(-50%)', color: 'var(--muted-foreground)', pointerEvents: 'none' }} />
             <input
               type="text"
+              className="lb-search-input"
               placeholder="Search solver by name..."
+              aria-label="Search solver by name"
               value={solverSearch}
               onChange={(e) => setSolverSearch(e.target.value)}
-              style={{
-                width: '100%',
-                padding: '10px 14px 10px 36px',
-                borderRadius: '8px',
-                background: 'rgba(255,255,255,0.03)',
-                border: '1px solid var(--glass-border)',
-                color: 'var(--text-main)',
-                fontSize: '13px',
-                outline: 'none',
-              }}
             />
+            {solverSearch && (
+              <button
+                type="button"
+                className="lb-search-clear"
+                onClick={() => setSolverSearch('')}
+                aria-label="Clear search"
+              >
+                <X size={14} />
+              </button>
+            )}
           </div>
 
           <SheetLeaderboardList
             entries={filteredSolvers}
             fullEntriesForRank={solversLeaderboard}
             totalItemsCount={totalProblems}
-            emptyMessage={`No solvers found matching "${solverSearch}".`}
+            emptyMessage={`No solvers found matching "${debouncedSolverSearch || solverSearch}".`}
             itemLabel="students"
             unitLabel="Solved"
             showProgressBar={true}
