@@ -104,7 +104,9 @@ const {
   defaultEmailPreferences,
   isEligibleStudentProfile,
   isNotificationAllowedByPrefs,
+  maybeSendCronFailureAlert,
   processDailyProgressBatch,
+  recordCronExecutionAudit,
 } = (await import(new URL('../src/lib/email/service.ts', import.meta.url).href)) as typeof ServiceMod;
 
 import type * as ProgressMod from '../src/lib/email/progress';
@@ -1215,4 +1217,221 @@ test('migration 169 creates idempotent webhook, daily API snapshot, and sync sta
   assert.ok(sql.includes('CREATE TABLE IF NOT EXISTS public.brevo_sync_state'));
   assert.ok(sql.includes("'supabase_auth'"));
   assert.ok(sql.includes('ENABLE ROW LEVEL SECURITY'));
+});
+
+test('workflow hardens timeout, inspects JSON failure fields, writes step summary, and adds idempotent catch-up', () => {
+  const wfPath = new URL('../../.github/workflows/sheet-email-notifications.yml', import.meta.url);
+  const wf = fs.readFileSync(wfPath, 'utf8');
+  assert.ok(wf.includes('timeout-minutes: 8'));
+  assert.ok(wf.includes('--max-time 180'));
+  assert.ok(wf.includes('GITHUB_STEP_SUMMARY'));
+  assert.ok(wf.includes('finalStatus'));
+  assert.ok(wf.includes('github_catchup'));
+  assert.ok(wf.includes('overall_failed=1'));
+  assert.ok(wf.includes('source=github_schedule'));
+});
+
+test('processDailyProgressBatch distinguishes zero_eligible, skipped_window, and all_already_processed_today catch-up', async () => {
+  const mondayMorningIst = new Date('2026-12-28T03:00:00Z'); // Mon 08:30 AM IST
+
+  // 1) Zero eligible recipients -> distinct zero_eligible status, never confused with failure
+  const emptyAdmin = createMockAdminClient({
+    email_schedule_config: [
+      { id: 1, timezone: 'Asia/Kolkata', daily_send_hour_ist: 8, weekly_send_day_ist: 0, weekly_send_hour_ist: 8, daily_email_cap: 240, is_enabled: true },
+    ],
+    coding_sheet_enrollments: [],
+    enrollments: [],
+  });
+  const emptySummary = await processDailyProgressBatch({ adminClient: emptyAdmin, now: mondayMorningIst });
+  assert.equal(emptySummary.success, true);
+  assert.equal(emptySummary.finalStatus, 'zero_eligible');
+  assert.equal(emptySummary.eligibleCount, 0);
+  assert.equal(emptySummary.reason, 'zero_eligible_recipients');
+  assert.equal(emptySummary.scheduledAtIst, '2026-12-28T08:00:00+05:30');
+  assert.ok(emptySummary.executionId.length > 10);
+
+  // 2) Before 8 AM IST -> distinct skipped_window status
+  const earlyAdmin = createMockAdminClient({
+    email_schedule_config: [
+      { id: 1, timezone: 'Asia/Kolkata', daily_send_hour_ist: 8, weekly_send_day_ist: 0, weekly_send_hour_ist: 8, daily_email_cap: 240, is_enabled: true },
+    ],
+    coding_sheet_enrollments: [],
+    enrollments: [],
+  });
+  const earlySummary = await processDailyProgressBatch({
+    adminClient: earlyAdmin,
+    now: new Date('2026-12-28T01:30:00Z'), // Mon 07:00 AM IST
+  });
+  assert.equal(earlySummary.finalStatus, 'skipped_window');
+  assert.equal(earlySummary.reason, 'before_send_hour_8_ist');
+
+  // 3) Catch-up run when all students already have dedup_key rows -> 0 duplicates sent, completed cleanly
+  const s1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const s2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const catchupAdmin = createMockAdminClient({
+    email_schedule_config: [
+      { id: 1, timezone: 'Asia/Kolkata', daily_send_hour_ist: 8, weekly_send_day_ist: 0, weekly_send_hour_ist: 8, daily_email_cap: 240, is_enabled: true },
+    ],
+    coding_sheet_enrollments: [{ user_id: s1 }, { user_id: s2 }],
+    enrollments: [],
+    profiles: [
+      { id: s1, name: 'One', email: 'one@example.com', role: 'student', status: 'active' },
+      { id: s2, name: 'Two', email: 'two@example.com', role: 'student', status: 'active' },
+    ],
+    email_delivery_logs: [
+      { dedup_key: `daily_progress:${s1}:2026-12-28` },
+      { dedup_key: `daily_progress:${s2}:2026-12-28` },
+    ],
+  });
+  const catchupSummary = await processDailyProgressBatch({ adminClient: catchupAdmin, now: mondayMorningIst });
+  assert.equal(catchupSummary.success, true);
+  assert.equal(catchupSummary.finalStatus, 'completed');
+  assert.equal(catchupSummary.eligibleCount, 2);
+  assert.equal(catchupSummary.duplicates, 2);
+  assert.equal(catchupSummary.sent, 0);
+  assert.equal(catchupSummary.reason, 'all_already_processed_today');
+});
+
+test('processDailyProgressBatch isolates per-student errors, releases quota, and queues retry', async () => {
+  const s1 = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+  const s2 = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+  const updates: Array<{ id: string; patch: any }> = [];
+  const releasedDates: string[] = [];
+  let reserveCalls = 0;
+
+  const mockAdmin: any = {
+    from(tableName: string) {
+      if (tableName === 'email_schedule_config') {
+        return createMockAdminClient({
+          email_schedule_config: [
+            { id: 1, timezone: 'Asia/Kolkata', daily_send_hour_ist: 8, weekly_send_day_ist: 0, weekly_send_hour_ist: 8, daily_email_cap: 240, is_enabled: true },
+          ],
+        }).from(tableName);
+      }
+      if (tableName === 'coding_sheet_enrollments') {
+        return createMockAdminClient({
+          coding_sheet_enrollments: [{ user_id: s1 }, { user_id: s2 }],
+        }).from(tableName);
+      }
+      if (tableName === 'enrollments') {
+        return createMockAdminClient({ enrollments: [] }).from(tableName);
+      }
+      if (tableName === 'profiles') {
+        return createMockAdminClient({
+          profiles: [
+            { id: s1, name: 'Fail', email: 'fail@example.com', role: 'student', status: 'active' },
+            { id: s2, name: 'Pass', email: 'pass@example.com', role: 'student', status: 'active' },
+          ],
+        }).from(tableName);
+      }
+      if (tableName === 'student_email_preferences' || tableName === 'email_suppressions') {
+        return createMockAdminClient({ [tableName]: [] }).from(tableName);
+      }
+      if (tableName === 'email_delivery_logs') {
+        return {
+          select() { return this; },
+          in() { return Promise.resolve({ data: [], error: null }); },
+          insert(payload: any) {
+            return {
+              select() {
+                return {
+                  single: async () => ({ data: { id: `log-${payload.user_id}` }, error: null }),
+                };
+              },
+            };
+          },
+          update(patch: any) {
+            return {
+              eq(_col: string, val: string) {
+                updates.push({ id: val, patch });
+                return Promise.resolve({ error: null });
+              },
+            };
+          },
+        };
+      }
+      return createMockAdminClient({ [tableName]: [] }).from(tableName);
+    },
+    async rpc(name: string, args: any) {
+      if (name === 'reserve_daily_email_quota') {
+        reserveCalls++;
+        if (reserveCalls === 1) throw new Error('Simulated RPC blip for student 1');
+        return { data: true, error: null };
+      }
+      if (name === 'release_daily_email_quota') {
+        releasedDates.push(args.p_date);
+        return { data: true, error: null };
+      }
+      return { data: null, error: null };
+    },
+  };
+
+  const summary = await processDailyProgressBatch({
+    adminClient: mockAdmin,
+    now: new Date('2026-12-28T03:00:00Z'), // Mon 08:30 AM IST
+  });
+
+  // Student 1 threw, was isolated & marked failed with retry backoff; Student 2 still processed (skipped cleanly since SMTP unset in test env)
+  assert.equal(summary.eligibleCount, 2);
+  assert.equal(summary.scanned, 2);
+  assert.equal(summary.failed, 1);
+  assert.equal(summary.skipped, 1);
+  assert.equal(summary.retryCount, 1);
+  assert.equal(summary.finalStatus, 'failed'); // sent=0 & failed=1 -> failed!
+  assert.ok(summary.failureReason?.includes('Simulated RPC blip'));
+  const failUpdate = updates.find((u) => u.id === `log-${s1}`);
+  assert.equal(failUpdate?.patch?.status, 'failed');
+  assert.ok(failUpdate?.patch?.next_retry_at);
+  assert.equal(releasedDates.length, 1); // Student 2 skipped -> quota released cleanly
+});
+
+test('recordCronExecutionAudit persists zero-PII telemetry and maybeSendCronFailureAlert prevents SMTP alert loops', async () => {
+  const insertedAudits: any[] = [];
+  const fakeAdmin = {
+    from(table: string) {
+      return {
+        insert(row: any) {
+          if (table === 'email_audit_logs') insertedAudits.push(row);
+          return Promise.resolve({ error: null });
+        },
+      };
+    },
+  };
+
+  const summary: ServiceMod.BatchCronSummary = {
+    success: false,
+    executionId: 'exec-123',
+    type: 'daily_progress',
+    dateKeyIst: '2026-12-30',
+    scheduledAtIst: '2026-12-30T08:00:00+05:30',
+    startedAt: '2026-12-30T03:00:00.000Z',
+    completedAt: '2026-12-30T03:00:05.000Z',
+    durationMs: 5000,
+    eligibleCount: 28,
+    scanned: 28,
+    sent: 0,
+    failed: 28,
+    permanentFailed: 0,
+    skipped: 0,
+    suppressed: 0,
+    duplicates: 0,
+    retryCount: 28,
+    finalStatus: 'failed',
+    failureReason: 'SMTP ECONNECTION: connect timed out',
+  };
+
+  await recordCronExecutionAudit(fakeAdmin, summary, { triggerSource: 'github_schedule' });
+  assert.equal(insertedAudits.length, 1);
+  assert.equal(insertedAudits[0].action, 'cron_daily_progress');
+  assert.equal(insertedAudits[0].target_summary.executionId, 'exec-123');
+  assert.equal(insertedAudits[0].target_summary.triggerSource, 'github_schedule');
+  assert.equal(insertedAudits[0].actor_email, null);
+
+  // SMTP-related failures MUST NOT send an SMTP failure alert (prevents alert/retry loops)
+  const alertedSmtp = await maybeSendCronFailureAlert(fakeAdmin, summary);
+  assert.equal(alertedSmtp, false);
+
+  // Non-failed status MUST NOT send an alert
+  const alertedOk = await maybeSendCronFailureAlert(fakeAdmin, { ...summary, success: true, finalStatus: 'zero_eligible' });
+  assert.equal(alertedOk, false);
 });

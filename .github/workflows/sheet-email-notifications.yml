@@ -31,7 +31,7 @@ jobs:
   dispatch-email-cron:
     name: Trigger Scheduled Sheet Email Endpoint
     runs-on: ubuntu-latest
-    timeout-minutes: 4
+    timeout-minutes: 8
     env:
       CRON_SECRET: ${{ secrets.CRON_SECRET }}
       PRODUCTION_APP_URL: ${{ vars.PRODUCTION_APP_URL || secrets.PRODUCTION_APP_URL }}
@@ -58,38 +58,58 @@ jobs:
             exit 1
           fi
 
+          case "$raw_base_url" in
+            https://*) ;;
+            http://*)
+              echo "::warning::PRODUCTION_APP_URL uses http:// instead of https://"
+              ;;
+            *)
+              echo "::error::PRODUCTION_APP_URL must start with https:// (invalid scheme)"
+              exit 1
+              ;;
+          esac
+
           base_url="${raw_base_url%/}"
 
           echo "Dispatch context: schedule='${EVENT_SCHEDULE:-}' manual='${MANUAL_JOB:-}'"
 
+          paths=()
           if [ -n "${MANUAL_JOB:-}" ]; then
             case "$MANUAL_JOB" in
-              daily) path="/api/cron/sheet-daily-emails?force=true" ;;
-              weekly) path="/api/cron/sheet-weekly-emails?force=true" ;;
-              retries) path="/api/cron/email-retries" ;;
+              daily) paths=("/api/cron/sheet-daily-emails?force=true&source=manual") ;;
+              weekly) paths=("/api/cron/sheet-weekly-emails?force=true&source=manual") ;;
+              retries) paths=("/api/cron/email-retries?source=manual") ;;
               *) echo "::error::Unknown manual job: ${MANUAL_JOB}"; exit 1 ;;
             esac
           elif [ "${EVENT_SCHEDULE:-}" = "30 2 * * 1-6" ]; then
-            path="/api/cron/sheet-daily-emails"
+            paths=("/api/cron/sheet-daily-emails?source=github_schedule")
           elif [ "${EVENT_SCHEDULE:-}" = "30 2 * * 0" ]; then
-            path="/api/cron/sheet-weekly-emails"
+            paths=("/api/cron/sheet-weekly-emails?source=github_schedule")
           elif [ "${EVENT_SCHEDULE:-}" = "30 2 * * *" ]; then
             # Legacy cached cron safeguard: Sunday -> weekly wrap-up, Mon-Sat -> daily report
             if [ "$(date -u +%u)" = "7" ]; then
-              path="/api/cron/sheet-weekly-emails"
+              paths=("/api/cron/sheet-weekly-emails?source=github_schedule_legacy")
             else
-              path="/api/cron/sheet-daily-emails"
+              paths=("/api/cron/sheet-daily-emails?source=github_schedule_legacy")
             fi
           elif [ "${EVENT_SCHEDULE:-}" = "0 4,8,12,16,20 * * *" ]; then
-            path="/api/cron/email-retries"
+            paths=("/api/cron/email-retries?source=github_retry_schedule")
+            # Idempotent catch-up: if the 02:30 UTC daily/weekly trigger was delayed/dropped by GitHub Actions,
+            # invoking the report endpoint after 03:00 UTC safely sends only missing students (0 duplicates).
+            utc_hour="$(date -u +%H)"
+            utc_dow="$(date -u +%u)"
+            if [ "$((10#$utc_hour))" -ge 3 ]; then
+              if [ "$utc_dow" = "7" ]; then
+                paths+=("/api/cron/sheet-weekly-emails?source=github_catchup")
+              else
+                paths+=("/api/cron/sheet-daily-emails?source=github_catchup")
+              fi
+            fi
           else
             echo "::error::Unrecognized EVENT_SCHEDULE='${EVENT_SCHEDULE:-}'. Refusing to fall back silently."
             exit 1
           fi
 
-          echo "Resolved endpoint path: ${path}"
-
-          endpoint="${base_url}${path}"
           curl_cfg="$(mktemp)"
           response_file="$(mktemp)"
           trap 'rm -f "$curl_cfg" "$response_file"' EXIT
@@ -99,33 +119,73 @@ jobs:
           printf 'header = "Authorization: Bearer %s"\n' "$escaped_secret" > "$curl_cfg"
           printf 'header = "Accept: application/json"\n' >> "$curl_cfg"
 
+          overall_failed=0
           max_attempts=3
           backoff_seconds=(5 15)
 
-          for attempt in $(seq 1 "$max_attempts"); do
-            : > "$response_file"
+          for path in "${paths[@]}"; do
+            echo "Resolved endpoint path: ${path}"
+            endpoint="${base_url}${path}"
+            endpoint_ok=0
+            http_code="000"
             curl_exit=0
-            http_code="$(curl -sS -o "$response_file" -w "%{http_code}" --connect-timeout 10 --max-time 60 -K "$curl_cfg" "$endpoint")" || curl_exit=$?
 
-            if [ "$curl_exit" -eq 0 ] && [ "$http_code" -eq 200 ]; then
-              echo "Email cron succeeded (${path}, HTTP 200):"
-              head -c 500 "$response_file" | tr '\r\n' ' '
-              echo ""
-              exit 0
-            fi
+            for attempt in $(seq 1 "$max_attempts"); do
+              : > "$response_file"
+              curl_exit=0
+              http_code="$(curl -sS -o "$response_file" -w "%{http_code}" --connect-timeout 10 --max-time 180 -K "$curl_cfg" "$endpoint")" || curl_exit=$?
 
-            if [ "$http_code" = "401" ] || [ "$http_code" = "403" ] || [ "$http_code" = "404" ]; then
-              echo "::error::Non-retryable HTTP ${http_code} from ${path}."
-              exit 1
-            fi
+              if [ "$curl_exit" -eq 0 ] && [ "$http_code" -eq 200 ]; then
+                if jq -e 'type == "object" and has("success")' "$response_file" >/dev/null 2>&1; then
+                  ok_flag="$(jq -r '.success' "$response_file")"
+                  final_status="$(jq -r '.finalStatus // "unknown"' "$response_file")"
+                  exec_id="$(jq -r '.executionId // "n/a"' "$response_file")"
+                  sched_ist="$(jq -r '.scheduledAtIst // "n/a"' "$response_file")"
+                  eligible_cnt="$(jq -r '.eligibleCount // .scanned // 0' "$response_file")"
+                  sent_cnt="$(jq -r '.sent // 0' "$response_file")"
+                  failed_cnt="$(jq -r '.failed // 0' "$response_file")"
+                  perm_failed_cnt="$(jq -r '.permanentFailed // 0' "$response_file")"
+                  skipped_cnt="$(jq -r '.skipped // 0' "$response_file")"
+                  dup_cnt="$(jq -r '.duplicates // 0' "$response_file")"
+                  retry_cnt="$(jq -r '.retryCount // 0' "$response_file")"
+                  duration_ms="$(jq -r '.durationMs // 0' "$response_file")"
+                  reason_txt="$(jq -r '.failureReason // .reason // "none"' "$response_file")"
 
-            if [ "$attempt" -lt "$max_attempts" ]; then
-              wait_sec="${backoff_seconds[$((attempt - 1))]}"
-              echo "::warning::Attempt ${attempt}/${max_attempts} failed (HTTP=${http_code:-none}, exit=${curl_exit}). Retrying in ${wait_sec}s..."
-              sleep "$wait_sec"
+                  echo "Summary for ${path}: executionId=${exec_id} scheduledAtIst=${sched_ist} finalStatus=${final_status} eligible=${eligible_cnt} sent=${sent_cnt} failed=${failed_cnt} permanentFailed=${perm_failed_cnt} skipped=${skipped_cnt} duplicates=${dup_cnt} retries=${retry_cnt} durationMs=${duration_ms} reason=${reason_txt}"
+                  if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+                    printf '### `%s`\n- **Execution ID**: `%s`\n- **Scheduled (IST)**: `%s`\n- **Status**: `%s` (`success=%s`)\n- **Counts**: eligible=%s, sent=%s, failed=%s, permanentFailed=%s, skipped=%s, duplicates=%s, retries=%s\n- **Duration**: %sms\n- **Reason**: %s\n\n' \
+                      "$path" "$exec_id" "$sched_ist" "$final_status" "$ok_flag" "$eligible_cnt" "$sent_cnt" "$failed_cnt" "$perm_failed_cnt" "$skipped_cnt" "$dup_cnt" "$retry_cnt" "$duration_ms" "$reason_txt" >> "$GITHUB_STEP_SUMMARY"
+                  fi
+
+                  if [ "$ok_flag" != "true" ] || [ "$final_status" = "failed" ] || [ "$final_status" = "completed_with_failures" ] || [ "$((failed_cnt + perm_failed_cnt))" -gt 0 ]; then
+                    echo "::error::Email cron reported failure for ${path} (finalStatus=${final_status}, failed=${failed_cnt}, permanentFailed=${perm_failed_cnt}, reason=${reason_txt})."
+                    overall_failed=1
+                  fi
+                  endpoint_ok=1
+                  break
+                else
+                  echo "::warning::Attempt ${attempt}/${max_attempts} returned HTTP 200 with invalid JSON payload for ${path}."
+                fi
+              elif [ "$http_code" = "401" ] || [ "$http_code" = "403" ] || [ "$http_code" = "404" ]; then
+                echo "::error::Non-retryable HTTP ${http_code} from ${path}."
+                exit 1
+              else
+                echo "::warning::Attempt ${attempt}/${max_attempts} failed for ${path} (HTTP=${http_code:-none}, exit=${curl_exit})."
+              fi
+
+              if [ "$attempt" -lt "$max_attempts" ]; then
+                wait_sec="${backoff_seconds[$((attempt - 1))]}"
+                sleep "$wait_sec"
+              fi
+            done
+
+            if [ "$endpoint_ok" -ne 1 ]; then
+              echo "::error::Failed ${path} after ${max_attempts} attempts (last HTTP=${http_code}, curl_exit=${curl_exit})."
+              overall_failed=1
             fi
           done
 
-          echo "::error::Failed ${path} after ${max_attempts} attempts."
-          exit 1
+          if [ "$overall_failed" -ne 0 ]; then
+            exit 1
+          fi
 

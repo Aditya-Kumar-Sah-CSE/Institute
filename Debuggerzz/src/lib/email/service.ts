@@ -1,3 +1,4 @@
+import crypto from 'node:crypto';
 import {
   BREVO_FREE_DAILY_LIMIT,
   DEFAULT_EMAIL_TIMEZONE,
@@ -832,10 +833,25 @@ async function listEligibleStudentProfiles(
   return eligible.sort((a, b) => a.id.localeCompare(b.id)).slice(0, limit);
 }
 
+export type CronFinalStatus =
+  | 'completed'
+  | 'completed_with_failures'
+  | 'zero_eligible'
+  | 'skipped_window'
+  | 'disabled'
+  | 'daily_cap_deferred'
+  | 'failed';
+
 export interface BatchCronSummary {
   success: boolean;
+  executionId: string;
   type: EmailNotificationType | 'retry_queue';
   dateKeyIst: string;
+  scheduledAtIst: string;
+  startedAt: string;
+  completedAt: string;
+  durationMs: number;
+  eligibleCount: number;
   scanned: number;
   sent: number;
   failed: number;
@@ -843,7 +859,280 @@ export interface BatchCronSummary {
   skipped: number;
   suppressed: number;
   duplicates: number;
+  retryCount: number;
+  finalStatus: CronFinalStatus;
+  failureReason?: string | null;
   reason?: string;
+}
+
+function buildScheduledAtIstIso(dateKey: string, hourIst: number): string {
+  const safeHour = Math.max(0, Math.min(23, Math.floor(hourIst)));
+  return `${dateKey}T${String(safeHour).padStart(2, '0')}:00:00+05:30`;
+}
+
+function formatCurrentIstIso(now: Date, timeZone = DEFAULT_EMAIL_TIMEZONE): string {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).formatToParts(now);
+  const get = (t: string, fallback: string) => parts.find((p) => p.type === t)?.value || fallback;
+  const hh = get('hour', '00') === '24' ? '00' : get('hour', '00');
+  const offset = timeZone === 'Asia/Kolkata' ? '+05:30' : 'Z';
+  return `${get('year', '1970')}-${get('month', '01')}-${get('day', '01')}T${hh}:${get('minute', '00')}:${get('second', '00')}${offset}`;
+}
+
+function createBaseBatchSummary(args: {
+  type: BatchCronSummary['type'];
+  dateKeyIst: string;
+  scheduledAtIst: string;
+  startedAtMs: number;
+}): BatchCronSummary {
+  const startedAt = new Date(args.startedAtMs).toISOString();
+  return {
+    success: true,
+    executionId: crypto.randomUUID(),
+    type: args.type,
+    dateKeyIst: args.dateKeyIst,
+    scheduledAtIst: args.scheduledAtIst,
+    startedAt,
+    completedAt: startedAt,
+    durationMs: 0,
+    eligibleCount: 0,
+    scanned: 0,
+    sent: 0,
+    failed: 0,
+    permanentFailed: 0,
+    skipped: 0,
+    suppressed: 0,
+    duplicates: 0,
+    retryCount: 0,
+    finalStatus: 'completed',
+    failureReason: null,
+  };
+}
+
+function finalizeBatchSummary(
+  summary: BatchCronSummary,
+  overrides?: Partial<BatchCronSummary>
+): BatchCronSummary {
+  const completedAtMs = Date.now();
+  const merged: BatchCronSummary = {
+    ...summary,
+    ...overrides,
+    completedAt: new Date(completedAtMs).toISOString(),
+    durationMs: Math.max(0, completedAtMs - new Date(summary.startedAt).getTime()),
+  };
+  if (!overrides?.finalStatus) {
+    if (!merged.success) {
+      merged.finalStatus = 'failed';
+    } else if (merged.reason === 'email_automation_disabled') {
+      merged.finalStatus = 'disabled';
+    } else if (
+      merged.reason === 'sunday_replaced_by_weekly_report' ||
+      merged.reason === 'outside_weekly_schedule_window' ||
+      merged.reason?.startsWith('before_send_hour_')
+    ) {
+      merged.finalStatus = 'skipped_window';
+    } else if (merged.reason === 'zero_eligible_recipients') {
+      merged.finalStatus = 'zero_eligible';
+    } else if (merged.reason === 'daily_email_cap_reached' && merged.failed === 0 && merged.permanentFailed === 0) {
+      merged.finalStatus = 'daily_cap_deferred';
+    } else if (merged.failed > 0 || merged.permanentFailed > 0) {
+      merged.finalStatus = merged.sent > 0 ? 'completed_with_failures' : 'failed';
+      if (merged.finalStatus === 'failed') {
+        merged.success = false;
+      }
+    } else {
+      merged.finalStatus = 'completed';
+    }
+  }
+  return merged;
+}
+
+async function batchLoadExistingDedupKeys(
+  adminClient: any,
+  dedupKeys: string[]
+): Promise<Set<string>> {
+  const existing = new Set<string>();
+  if (dedupKeys.length === 0) return existing;
+  try {
+    for (let i = 0; i < dedupKeys.length; i += 200) {
+      const chunk = dedupKeys.slice(i, i + 200);
+      const res = await adminClient
+        .from('email_delivery_logs')
+        .select('dedup_key')
+        .in('dedup_key', chunk);
+      if (res?.error) return new Set<string>();
+      for (const row of res?.data || []) {
+        if (row?.dedup_key) existing.add(String(row.dedup_key));
+      }
+    }
+  } catch {
+    return new Set<string>();
+  }
+  return existing;
+}
+
+function redactErrorSummary(err: unknown, smtpPassword?: string): string {
+  const raw = err instanceof Error ? err.message : String(err || 'Unexpected error');
+  const redacted = smtpPassword ? raw.split(smtpPassword).join('[REDACTED]') : raw;
+  return redacted.replace(/[\r\n\t]+/g, ' ').slice(0, 300);
+}
+
+/**
+ * Persist structured, zero-PII cron execution telemetry to existing `email_audit_logs`.
+ * Non-blocking: never breaks email dispatch if audit storage is temporarily unavailable.
+ */
+export async function recordCronExecutionAudit(
+  adminClient: any,
+  summary: BatchCronSummary,
+  extra?: { triggerSource?: string }
+): Promise<void> {
+  try {
+    const actionMap: Record<BatchCronSummary['type'], string> = {
+      daily_progress: 'cron_daily_progress',
+      weekly_summary: 'cron_weekly_summary',
+      retry_queue: 'cron_email_retries',
+      sheet_enrollment: 'cron_sheet_enrollment',
+      course_enrollment: 'cron_course_enrollment',
+      signup_confirmation: 'cron_signup_confirmation',
+      password_reset: 'cron_password_reset',
+      contest_notification: 'cron_contest_notification',
+      coding_battle: 'cron_coding_battle',
+      battle_invitation: 'cron_battle_invitation',
+      battle_reminder: 'cron_battle_reminder',
+      battle_registration: 'cron_battle_registration',
+      battle_start: 'cron_battle_start',
+      battle_result: 'cron_battle_result',
+      battle_winner: 'cron_battle_winner',
+      manual_campaign: 'cron_manual_campaign',
+      transactional: 'cron_transactional',
+    };
+    const action = (actionMap[summary.type] || 'cron_email_job').slice(0, 80);
+    await adminClient.from('email_audit_logs').insert({
+      actor_id: null,
+      actor_email: null,
+      action,
+      target_summary: {
+        executionId: summary.executionId,
+        type: summary.type,
+        dateKeyIst: summary.dateKeyIst,
+        scheduledAtIst: summary.scheduledAtIst,
+        startedAt: summary.startedAt,
+        completedAt: summary.completedAt,
+        durationMs: summary.durationMs,
+        eligibleCount: summary.eligibleCount,
+        scanned: summary.scanned,
+        sent: summary.sent,
+        failed: summary.failed,
+        permanentFailed: summary.permanentFailed,
+        skipped: summary.skipped,
+        suppressed: summary.suppressed,
+        duplicates: summary.duplicates,
+        retryCount: summary.retryCount,
+        finalStatus: summary.finalStatus,
+        reason: summary.reason || null,
+        failureReason: summary.failureReason || null,
+        triggerSource: extra?.triggerSource || 'cron',
+      },
+    });
+  } catch (err) {
+    console.warn('[EMAIL CRON AUDIT] Non-blocking audit insert skipped:', redactErrorSummary(err));
+  }
+}
+
+/**
+ * Send at most ONE actionable failure alert per IST day per job type to SUPER_ADMIN_EMAIL.
+ * Skips automatically when the failure is SMTP-related to prevent futile retry/alert loops.
+ */
+export async function maybeSendCronFailureAlert(
+  adminClient: any,
+  summary: BatchCronSummary
+): Promise<boolean> {
+  if (summary.finalStatus !== 'failed') return false;
+  const alertEmail = normalizeEmail(process.env.SUPER_ADMIN_EMAIL);
+  if (!alertEmail) return false;
+  const reasonText = String(summary.failureReason || summary.reason || '');
+  if (/smtp|eauth|econnection|etimedout|esocket|econnreset|econnrefused|535|421/i.test(reasonText)) {
+    return false;
+  }
+
+  const dedupKey = `transactional:cron-alert:${summary.type}:${summary.dateKeyIst}`;
+  try {
+    const { data: inserted, error } = await adminClient
+      .from('email_delivery_logs')
+      .insert({
+        user_id: null,
+        recipient_email: alertEmail,
+        notification_type: 'transactional',
+        dedup_key: dedupKey,
+        scheduled_date_ist: summary.dateKeyIst,
+        status: 'processing',
+        metadata: {
+          executionId: summary.executionId,
+          jobType: summary.type,
+          finalStatus: summary.finalStatus,
+        },
+      })
+      .select('id')
+      .single();
+
+    if (error || !inserted?.id) return false;
+
+    const cfg = getEmailRuntimeConfig();
+    const subject = `[Debuggerzz Alert] Email cron failed (${summary.type}, ${summary.dateKeyIst})`;
+    const text = [
+      `Debuggerzz scheduled email job failed.`,
+      `Execution ID: ${summary.executionId}`,
+      `Job: ${summary.type}`,
+      `Scheduled (IST): ${summary.scheduledAtIst}`,
+      `Started (UTC): ${summary.startedAt}`,
+      `Completed (UTC): ${summary.completedAt}`,
+      `Eligible: ${summary.eligibleCount}, Sent: ${summary.sent}, Failed: ${summary.failed}, Permanent Failed: ${summary.permanentFailed}, Skipped: ${summary.skipped}`,
+      `Failure Reason: ${reasonText || 'Unknown error'}`,
+      `Action: Check GitHub Actions run logs, email_audit_logs, and Vercel runtime logs.`,
+    ].join('\n');
+
+    const html = `<div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;padding:20px;background:#ffffff;color:#111111;border:1px solid #d4d4d4;border-radius:8px;">
+      <h2 style="margin:0 0 12px;color:#111111;">Debuggerzz Email Cron Alert</h2>
+      <p style="margin:0 0 12px;color:#333333;">A scheduled email job finished with status <strong>failed</strong>.</p>
+      <pre style="background:#f5f5f5;padding:12px;border-radius:6px;font-size:12px;white-space:pre-wrap;color:#111111;">${text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')}</pre>
+      <p style="margin:12px 0 0;font-size:12px;color:#555555;">Max 1 alert is sent per job per IST day to prevent alert loops.</p>
+    </div>`;
+
+    const res = await sendTransactionalEmail(
+      {
+        to: alertEmail,
+        subject,
+        html,
+        text,
+        tags: ['transactional', 'cron_failure_alert'],
+      },
+      cfg
+    );
+
+    await adminClient
+      .from('email_delivery_logs')
+      .update({
+        status: res.ok ? 'sent' : 'skipped',
+        provider: res.provider,
+        provider_message_id: res.messageId || null,
+        attempts: 1,
+        sent_at: res.ok ? new Date().toISOString() : null,
+        last_error: res.ok ? null : res.error || 'Alert not sent',
+      })
+      .eq('id', inserted.id);
+
+    return res.ok;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -856,39 +1145,54 @@ export async function processDailyProgressBatch(args: {
   ignoreScheduleWindow?: boolean;
 }): Promise<BatchCronSummary> {
   const { adminClient, now = new Date(), limit = 60, ignoreScheduleWindow = false } = args;
+  const startedAtMs = Date.now();
   const schedule = await getScheduleConfig(adminClient);
   const clock = getLocalClockParts(now, schedule.timezone);
 
-  const summary: BatchCronSummary = {
-    success: true,
+  const summary = createBaseBatchSummary({
     type: 'daily_progress',
     dateKeyIst: clock.dateKey,
-    scanned: 0,
-    sent: 0,
-    failed: 0,
-    permanentFailed: 0,
-    skipped: 0,
-    suppressed: 0,
-    duplicates: 0,
-  };
+    scheduledAtIst: buildScheduledAtIstIso(clock.dateKey, schedule.dailySendHourIst),
+    startedAtMs,
+  });
 
   if (!schedule.isEnabled) {
-    return { ...summary, reason: 'email_automation_disabled' };
+    return finalizeBatchSummary(summary, { reason: 'email_automation_disabled' });
   }
   if (!ignoreScheduleWindow && clock.weekday === schedule.weeklySendDayIst) {
-    return { ...summary, reason: 'sunday_replaced_by_weekly_report' };
+    return finalizeBatchSummary(summary, { reason: 'sunday_replaced_by_weekly_report' });
   }
   if (!ignoreScheduleWindow && clock.hour < schedule.dailySendHourIst) {
-    return { ...summary, reason: `before_send_hour_${schedule.dailySendHourIst}_ist` };
+    return finalizeBatchSummary(summary, { reason: `before_send_hour_${schedule.dailySendHourIst}_ist` });
   }
 
   const workerId = makeWorkerId('daily');
   const studentProfiles = await listEligibleStudentProfiles(adminClient, Math.min(200, Math.max(1, limit)));
-  if (studentProfiles.length === 0) return summary;
+  summary.eligibleCount = studentProfiles.length;
+  if (studentProfiles.length === 0) {
+    return finalizeBatchSummary(summary, { reason: 'zero_eligible_recipients' });
+  }
 
   const studentIds = studentProfiles.map((p) => p.id);
+  const dedupKeys = studentIds.map((id) => buildDedupKey('daily_progress', id, clock.dateKey));
+  const existingDedupKeys = await batchLoadExistingDedupKeys(adminClient, dedupKeys);
+
+  const pendingStudentIds = studentIds.filter((id) => {
+    const key = buildDedupKey('daily_progress', id, clock.dateKey);
+    if (existingDedupKeys.has(key)) {
+      summary.scanned++;
+      summary.duplicates++;
+      return false;
+    }
+    return true;
+  });
+
+  if (pendingStudentIds.length === 0) {
+    return finalizeBatchSummary(summary, { reason: 'all_already_processed_today' });
+  }
+
   const [prefsMap, weeklyContests] = await Promise.all([
-    getPreferencesMap(adminClient, studentIds),
+    getPreferencesMap(adminClient, pendingStudentIds),
     fetchVerifiedWeeklyContests(schedule.envCfg.siteUrl, now),
   ]);
   const profileMap = new Map<string, any>(studentProfiles.map((p) => [p.id, p]));
@@ -899,7 +1203,7 @@ export async function processDailyProgressBatch(args: {
     day: 'numeric',
   }).format(now);
 
-  for (const userId of studentIds) {
+  for (const userId of pendingStudentIds) {
     summary.scanned++;
     const profile = profileMap.get(userId);
     if (!isEligibleStudentProfile(profile)) {
@@ -918,70 +1222,109 @@ export async function processDailyProgressBatch(args: {
       continue;
     }
 
-    const dedupKey = buildDedupKey('daily_progress', userId, clock.dateKey);
-    const claim = await claimDeliveryLogRow({
-      adminClient,
-      userId,
-      email,
-      type: 'daily_progress',
-      dedupKey,
-      scheduledDateIst: clock.dateKey,
-      status: 'processing',
-      lockedBy: workerId,
-    });
-    if (!claim.claimed) {
-      summary.duplicates++;
-      continue;
-    }
+    let claimedLogId = '';
+    let quotaReserved = false;
+    try {
+      const dedupKey = buildDedupKey('daily_progress', userId, clock.dateKey);
+      const claim = await claimDeliveryLogRow({
+        adminClient,
+        userId,
+        email,
+        type: 'daily_progress',
+        dedupKey,
+        scheduledDateIst: clock.dateKey,
+        status: 'processing',
+        lockedBy: workerId,
+      });
+      if (!claim.claimed) {
+        summary.duplicates++;
+        continue;
+      }
+      claimedLogId = claim.id;
 
-    const reserved = await reserveDailyQuota(adminClient, clock.dateKey, schedule.dailyEmailCap);
-    if (!reserved) {
-      await adminClient
-        .from('email_delivery_logs')
-        .update({ status: 'pending', locked_at: null, locked_by: null, last_error: 'Daily cap reached; deferred' })
-        .eq('id', claim.id);
-      summary.reason = 'daily_email_cap_reached';
-      break;
-    }
+      const reserved = await reserveDailyQuota(adminClient, clock.dateKey, schedule.dailyEmailCap);
+      if (!reserved) {
+        await adminClient
+          .from('email_delivery_logs')
+          .update({ status: 'pending', locked_at: null, locked_by: null, last_error: 'Daily cap reached; deferred' })
+          .eq('id', claimedLogId);
+        summary.reason = 'daily_email_cap_reached';
+        summary.skipped++;
+        break;
+      }
+      quotaReserved = true;
 
-    const links = buildUnsubscribeUrls(schedule.envCfg.siteUrl, userId, 'daily_progress');
-    const reportData = await getStudentDailyReportData({
-      adminClient,
-      userId,
-      studentName: profile?.name || 'Student',
-      dateKey: clock.dateKey,
-      dateLabel,
-      siteUrl: schedule.envCfg.siteUrl,
-      weeklyContests,
-      links,
-    });
-    const rendered = buildDailyStudentReportEmail(reportData);
+      const links = buildUnsubscribeUrls(schedule.envCfg.siteUrl, userId, 'daily_progress');
+      const reportData = await getStudentDailyReportData({
+        adminClient,
+        userId,
+        studentName: profile?.name || 'Student',
+        dateKey: clock.dateKey,
+        dateLabel,
+        siteUrl: schedule.envCfg.siteUrl,
+        weeklyContests,
+        links,
+      });
+      const rendered = buildDailyStudentReportEmail(reportData);
 
-    const outcome = await dispatchAndFinalizeLog({
-      adminClient,
-      logId: claim.id,
-      userId,
-      email,
-      name: profile?.name || 'Student',
-      type: 'daily_progress',
-      rendered,
-      oneClickApiUrl: links.oneClickApiUrl,
-      previousAttempts: 0,
-    });
+      const outcome = await dispatchAndFinalizeLog({
+        adminClient,
+        logId: claimedLogId,
+        userId,
+        email,
+        name: profile?.name || 'Student',
+        type: 'daily_progress',
+        rendered,
+        oneClickApiUrl: links.oneClickApiUrl,
+        previousAttempts: 0,
+      });
 
-    if (outcome === 'sent') {
-      summary.sent++;
-    } else if (outcome === 'failed') {
+      if (outcome === 'sent') {
+        summary.sent++;
+      } else if (outcome === 'failed') {
+        summary.failed++;
+        summary.retryCount++;
+        if (!summary.failureReason) summary.failureReason = 'One or more emails hit a transient error and were queued for retry';
+      } else if (outcome === 'permanent_failed') {
+        summary.permanentFailed++;
+        if (!summary.failureReason) summary.failureReason = 'One or more emails failed permanently';
+      } else {
+        await releaseDailyQuota(adminClient, clock.dateKey);
+        summary.skipped++;
+      }
+    } catch (err) {
+      const msg = redactErrorSummary(err, schedule.envCfg.smtpPassword);
+      if (!summary.failureReason) summary.failureReason = msg;
+      if (quotaReserved) {
+        try {
+          await releaseDailyQuota(adminClient, clock.dateKey);
+        } catch {
+          // Best-effort quota release on unexpected error
+        }
+      }
+      if (claimedLogId) {
+        try {
+          await adminClient
+            .from('email_delivery_logs')
+            .update({
+              status: 'failed',
+              attempts: 1,
+              next_retry_at: new Date(Date.now() + getRetryBackoffMs(1)).toISOString(),
+              locked_at: null,
+              locked_by: null,
+              last_error: msg,
+            })
+            .eq('id', claimedLogId);
+          summary.retryCount++;
+        } catch {
+          // Best-effort row release
+        }
+      }
       summary.failed++;
-    } else if (outcome === 'permanent_failed') {
-      summary.permanentFailed++;
-    } else {
-      await releaseDailyQuota(adminClient, clock.dateKey);
-      summary.skipped++;
     }
   }
 
-  return summary;
+  return finalizeBatchSummary(summary);
 }
 
 /**
@@ -994,38 +1337,53 @@ export async function processWeeklySummaryBatch(args: {
   ignoreScheduleWindow?: boolean;
 }): Promise<BatchCronSummary> {
   const { adminClient, now = new Date(), limit = 60, ignoreScheduleWindow = false } = args;
+  const startedAtMs = Date.now();
   const schedule = await getScheduleConfig(adminClient);
   const clock = getLocalClockParts(now, schedule.timezone);
 
-  const summary: BatchCronSummary = {
-    success: true,
+  const summary = createBaseBatchSummary({
     type: 'weekly_summary',
     dateKeyIst: clock.dateKey,
-    scanned: 0,
-    sent: 0,
-    failed: 0,
-    permanentFailed: 0,
-    skipped: 0,
-    suppressed: 0,
-    duplicates: 0,
-  };
+    scheduledAtIst: buildScheduledAtIstIso(clock.dateKey, schedule.weeklySendHourIst),
+    startedAtMs,
+  });
 
   if (!schedule.isEnabled) {
-    return { ...summary, reason: 'email_automation_disabled' };
+    return finalizeBatchSummary(summary, { reason: 'email_automation_disabled' });
   }
   if (!ignoreScheduleWindow && (clock.weekday !== schedule.weeklySendDayIst || clock.hour < schedule.weeklySendHourIst)) {
-    return { ...summary, reason: 'outside_weekly_schedule_window' };
+    return finalizeBatchSummary(summary, { reason: 'outside_weekly_schedule_window' });
   }
 
   const workerId = makeWorkerId('weekly');
   const studentProfiles = await listEligibleStudentProfiles(adminClient, Math.min(200, Math.max(1, limit)));
-  if (studentProfiles.length === 0) return summary;
+  summary.eligibleCount = studentProfiles.length;
+  if (studentProfiles.length === 0) {
+    return finalizeBatchSummary(summary, { reason: 'zero_eligible_recipients' });
+  }
 
   const studentIds = studentProfiles.map((p) => p.id);
-  const prefsMap = await getPreferencesMap(adminClient, studentIds);
+  const dedupKeys = studentIds.map((id) => buildDedupKey('weekly_summary', id, clock.dateKey));
+  const existingDedupKeys = await batchLoadExistingDedupKeys(adminClient, dedupKeys);
+
+  const pendingStudentIds = studentIds.filter((id) => {
+    const key = buildDedupKey('weekly_summary', id, clock.dateKey);
+    if (existingDedupKeys.has(key)) {
+      summary.scanned++;
+      summary.duplicates++;
+      return false;
+    }
+    return true;
+  });
+
+  if (pendingStudentIds.length === 0) {
+    return finalizeBatchSummary(summary, { reason: 'all_already_processed_today' });
+  }
+
+  const prefsMap = await getPreferencesMap(adminClient, pendingStudentIds);
   const profileMap = new Map<string, any>(studentProfiles.map((p) => [p.id, p]));
 
-  for (const userId of studentIds) {
+  for (const userId of pendingStudentIds) {
     summary.scanned++;
     const profile = profileMap.get(userId);
     if (!isEligibleStudentProfile(profile)) {
@@ -1044,112 +1402,151 @@ export async function processWeeklySummaryBatch(args: {
       continue;
     }
 
-    const dedupKey = buildDedupKey('weekly_summary', userId, clock.dateKey);
-    const claim = await claimDeliveryLogRow({
-      adminClient,
-      userId,
-      email,
-      type: 'weekly_summary',
-      dedupKey,
-      scheduledDateIst: clock.dateKey,
-      status: 'processing',
-      lockedBy: workerId,
-    });
-    if (!claim.claimed) {
-      summary.duplicates++;
-      continue;
-    }
+    let claimedLogId = '';
+    let quotaReserved = false;
+    try {
+      const dedupKey = buildDedupKey('weekly_summary', userId, clock.dateKey);
+      const claim = await claimDeliveryLogRow({
+        adminClient,
+        userId,
+        email,
+        type: 'weekly_summary',
+        dedupKey,
+        scheduledDateIst: clock.dateKey,
+        status: 'processing',
+        lockedBy: workerId,
+      });
+      if (!claim.claimed) {
+        summary.duplicates++;
+        continue;
+      }
+      claimedLogId = claim.id;
 
-    const reserved = await reserveDailyQuota(adminClient, clock.dateKey, schedule.dailyEmailCap);
-    if (!reserved) {
-      await adminClient
-        .from('email_delivery_logs')
-        .update({ status: 'pending', locked_at: null, locked_by: null, last_error: 'Daily cap reached; deferred' })
-        .eq('id', claim.id);
-      summary.reason = 'daily_email_cap_reached';
-      break;
-    }
+      const reserved = await reserveDailyQuota(adminClient, clock.dateKey, schedule.dailyEmailCap);
+      if (!reserved) {
+        await adminClient
+          .from('email_delivery_logs')
+          .update({ status: 'pending', locked_at: null, locked_by: null, last_error: 'Daily cap reached; deferred' })
+          .eq('id', claimedLogId);
+        summary.reason = 'daily_email_cap_reached';
+        summary.skipped++;
+        break;
+      }
+      quotaReserved = true;
 
-    const stats = await getStudentWeeklyDigestStats(adminClient, userId, now);
-    const links = buildUnsubscribeUrls(schedule.envCfg.siteUrl, userId, 'weekly_summary');
-    const rendered = buildWeeklySummaryEmail({
-      studentName: profile?.name || 'Student',
-      weekLabel: stats.weekLabel,
-      totalSolvedThisWeek: stats.totalSolvedThisWeek,
-      totalAttemptedThisWeek: stats.totalAttemptedThisWeek,
-      totalEnrolledSheets: stats.totalEnrolledSheets,
-      totalSolvedAcrossSheets: stats.totalSolvedAcrossSheets,
-      totalQuestionsAcrossSheets: stats.totalQuestionsAcrossSheets,
-      overallCompletionPct: stats.overallCompletionPct,
-      dailyActivity: stats.dailyActivity,
-      bestDayLabel: stats.bestDayLabel,
-      bestDayCount: stats.bestDayCount,
-      sheetBreakdown: stats.sheetBreakdown,
-      courseBreakdown: stats.courseBreakdown,
-      coursesProgressedCount: stats.coursesProgressedCount,
-      coursesCompletedCount: stats.coursesCompletedCount,
-      sheetsProgressedCount: stats.sheetsProgressedCount,
-      sheetsCompletedCount: stats.sheetsCompletedCount,
-      badgesEarnedThisWeek: stats.badgesEarnedThisWeek,
-      weeklyXpEarned: stats.weeklyXpEarned,
-      lifetimeXp: stats.lifetimeXp,
-      currentRank: stats.currentRank,
-      previousWeekRank: stats.previousWeekRank,
-      bestAchievement: stats.bestAchievement,
-      nextGoals: stats.nextGoals,
-      externalPlatforms: stats.externalPlatforms,
-      contestsParticipated: stats.contestsParticipated,
-      siteUrl: schedule.envCfg.siteUrl,
-      links,
-    });
+      const stats = await getStudentWeeklyDigestStats(adminClient, userId, now);
+      const links = buildUnsubscribeUrls(schedule.envCfg.siteUrl, userId, 'weekly_summary');
+      const rendered = buildWeeklySummaryEmail({
+        studentName: profile?.name || 'Student',
+        weekLabel: stats.weekLabel,
+        totalSolvedThisWeek: stats.totalSolvedThisWeek,
+        totalAttemptedThisWeek: stats.totalAttemptedThisWeek,
+        totalEnrolledSheets: stats.totalEnrolledSheets,
+        totalSolvedAcrossSheets: stats.totalSolvedAcrossSheets,
+        totalQuestionsAcrossSheets: stats.totalQuestionsAcrossSheets,
+        overallCompletionPct: stats.overallCompletionPct,
+        dailyActivity: stats.dailyActivity,
+        bestDayLabel: stats.bestDayLabel,
+        bestDayCount: stats.bestDayCount,
+        sheetBreakdown: stats.sheetBreakdown,
+        courseBreakdown: stats.courseBreakdown,
+        coursesProgressedCount: stats.coursesProgressedCount,
+        coursesCompletedCount: stats.coursesCompletedCount,
+        sheetsProgressedCount: stats.sheetsProgressedCount,
+        sheetsCompletedCount: stats.sheetsCompletedCount,
+        badgesEarnedThisWeek: stats.badgesEarnedThisWeek,
+        weeklyXpEarned: stats.weeklyXpEarned,
+        lifetimeXp: stats.lifetimeXp,
+        currentRank: stats.currentRank,
+        previousWeekRank: stats.previousWeekRank,
+        bestAchievement: stats.bestAchievement,
+        nextGoals: stats.nextGoals,
+        externalPlatforms: stats.externalPlatforms,
+        contestsParticipated: stats.contestsParticipated,
+        siteUrl: schedule.envCfg.siteUrl,
+        links,
+      });
 
-    const outcome = await dispatchAndFinalizeLog({
-      adminClient,
-      logId: claim.id,
-      userId,
-      email,
-      name: profile?.name || 'Student',
-      type: 'weekly_summary',
-      rendered,
-      oneClickApiUrl: links.oneClickApiUrl,
-      previousAttempts: 0,
-    });
+      const outcome = await dispatchAndFinalizeLog({
+        adminClient,
+        logId: claimedLogId,
+        userId,
+        email,
+        name: profile?.name || 'Student',
+        type: 'weekly_summary',
+        rendered,
+        oneClickApiUrl: links.oneClickApiUrl,
+        previousAttempts: 0,
+      });
 
-    if (outcome === 'sent') {
-      summary.sent++;
-      // Best-effort weekly rank snapshot for future rank-improvement comparisons (no-op if migration 166 pending)
-      if (stats.currentRank != null) {
-        try {
-          const { error: snapErr } = await adminClient
-            .from('weekly_leaderboard_snapshots')
-            .upsert(
-              {
-                week_start_ist: stats.weekStartDateKey,
-                user_id: userId,
-                rank: stats.currentRank,
-                xp: stats.lifetimeXp,
-                captured_at: now.toISOString(),
-              },
-              { onConflict: 'week_start_ist,user_id' }
-            );
-          if (snapErr && snapErr.code !== '42P01') {
-            console.warn('[WEEKLY SNAPSHOT] Non-critical upsert warning:', snapErr.message);
+      if (outcome === 'sent') {
+        summary.sent++;
+        // Best-effort weekly rank snapshot for future rank-improvement comparisons (no-op if migration 166 pending)
+        if (stats.currentRank != null) {
+          try {
+            const { error: snapErr } = await adminClient
+              .from('weekly_leaderboard_snapshots')
+              .upsert(
+                {
+                  week_start_ist: stats.weekStartDateKey,
+                  user_id: userId,
+                  rank: stats.currentRank,
+                  xp: stats.lifetimeXp,
+                  captured_at: now.toISOString(),
+                },
+                { onConflict: 'week_start_ist,user_id' }
+              );
+            if (snapErr && snapErr.code !== '42P01') {
+              console.warn('[WEEKLY SNAPSHOT] Non-critical upsert warning:', snapErr.message);
+            }
+          } catch {
+            // Ignore snapshot errors before migration 166
           }
+        }
+      } else if (outcome === 'failed') {
+        summary.failed++;
+        summary.retryCount++;
+        if (!summary.failureReason) summary.failureReason = 'One or more weekly emails hit a transient error and were queued for retry';
+      } else if (outcome === 'permanent_failed') {
+        summary.permanentFailed++;
+        if (!summary.failureReason) summary.failureReason = 'One or more weekly emails failed permanently';
+      } else {
+        await releaseDailyQuota(adminClient, clock.dateKey);
+        summary.skipped++;
+      }
+    } catch (err) {
+      const msg = redactErrorSummary(err, schedule.envCfg.smtpPassword);
+      if (!summary.failureReason) summary.failureReason = msg;
+      if (quotaReserved) {
+        try {
+          await releaseDailyQuota(adminClient, clock.dateKey);
         } catch {
-          // Ignore snapshot errors before migration 166
+          // Best-effort quota release on unexpected error
         }
       }
-    } else if (outcome === 'failed') {
+      if (claimedLogId) {
+        try {
+          await adminClient
+            .from('email_delivery_logs')
+            .update({
+              status: 'failed',
+              attempts: 1,
+              next_retry_at: new Date(Date.now() + getRetryBackoffMs(1)).toISOString(),
+              locked_at: null,
+              locked_by: null,
+              last_error: msg,
+            })
+            .eq('id', claimedLogId);
+          summary.retryCount++;
+        } catch {
+          // Best-effort row release
+        }
+      }
       summary.failed++;
-    } else if (outcome === 'permanent_failed') {
-      summary.permanentFailed++;
-    } else {
-      await releaseDailyQuota(adminClient, clock.dateKey);
-      summary.skipped++;
     }
   }
 
-  return summary;
+  return finalizeBatchSummary(summary);
 }
 
 /**
@@ -1163,25 +1560,20 @@ export async function processRetryQueueBatch(args: {
   workerId?: string;
 }): Promise<BatchCronSummary> {
   const { adminClient, now = new Date(), limit = 40 } = args;
+  const startedAtMs = Date.now();
   const workerId = args.workerId || makeWorkerId('queue-worker');
   const schedule = await getScheduleConfig(adminClient);
   const dateKey = getLocalDateKey(now, schedule.timezone);
 
-  const summary: BatchCronSummary = {
-    success: true,
+  const summary = createBaseBatchSummary({
     type: 'retry_queue',
     dateKeyIst: dateKey,
-    scanned: 0,
-    sent: 0,
-    failed: 0,
-    permanentFailed: 0,
-    skipped: 0,
-    suppressed: 0,
-    duplicates: 0,
-  };
+    scheduledAtIst: formatCurrentIstIso(now, schedule.timezone),
+    startedAtMs,
+  });
 
   if (!schedule.isEnabled) {
-    return { ...summary, reason: 'email_automation_disabled' };
+    return finalizeBatchSummary(summary, { reason: 'email_automation_disabled' });
   }
 
   const { data: candidates, error: claimErr } = await adminClient.rpc('claim_email_jobs', {
@@ -1191,15 +1583,18 @@ export async function processRetryQueueBatch(args: {
   });
 
   if (claimErr) {
-    return {
-      ...summary,
+    return finalizeBatchSummary(summary, {
       success: false,
+      failureReason: `claim_email_jobs RPC failed: ${claimErr.message}`,
       reason: `claim_email_jobs RPC failed: ${claimErr.message}`,
-    };
+    });
   }
+
+  summary.eligibleCount = (candidates || []).length;
 
   for (const row of candidates || []) {
     summary.scanned++;
+    if ((row.attempts || 0) > 0) summary.retryCount++;
     if (!row.user_id || row.attempts >= row.max_attempts) {
       await adminClient
         .from('email_delivery_logs')
@@ -1310,15 +1705,19 @@ export async function processRetryQueueBatch(args: {
     });
 
     if (outcome === 'sent') summary.sent++;
-    else if (outcome === 'failed') summary.failed++;
-    else if (outcome === 'permanent_failed') summary.permanentFailed++;
-    else {
+    else if (outcome === 'failed') {
+      summary.failed++;
+      if (!summary.failureReason) summary.failureReason = 'Retryable delivery failure remained in queue';
+    } else if (outcome === 'permanent_failed') {
+      summary.permanentFailed++;
+      if (!summary.failureReason) summary.failureReason = 'One or more queued emails failed permanently';
+    } else {
       await releaseDailyQuota(adminClient, dateKey);
       summary.skipped++;
     }
   }
 
-  return summary;
+  return finalizeBatchSummary(summary);
 }
 
 export interface EmailAdminAnalytics {
