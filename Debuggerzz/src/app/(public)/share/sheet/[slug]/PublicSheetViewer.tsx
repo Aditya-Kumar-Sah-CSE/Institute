@@ -216,20 +216,22 @@ export default function PublicSheetViewer({
       {/* Top Banner Nav */}
       <nav className="pub-nav">
         <div className="pub-nav-brand">
-          <div
+          <img
+            src="/images/debuggerzz-logo.png"
+            alt="Debuggerzz"
+            width={36}
+            height={36}
             style={{
               width: '36px',
               height: '36px',
-              borderRadius: '10px',
-              background: 'var(--primary)',
-              display: 'grid',
-              placeItems: 'center',
+              borderRadius: '9999px',
+              background: '#ffffff',
+              border: '1.5px solid var(--primary)',
+              objectFit: 'cover',
               flexShrink: 0,
-              color: 'var(--primary-foreground)',
+              display: 'block',
             }}
-          >
-            <BookOpen size={20} />
-          </div>
+          />
           <div style={{ minWidth: 0 }}>
             <div style={{ fontSize: '15px', fontWeight: 800, letterSpacing: '-0.3px', color: 'var(--foreground)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
               Debuggerzz Code Arena

@@ -59,6 +59,7 @@ const {
   getLocalDateKey,
   getNextSendingWindowIso,
   getRetryBackoffMs,
+  getRolling24HourWindow,
   getWeeklyIstWindow,
   isSafeExternalUrl,
   mapNotificationTypeToCategory,
@@ -96,6 +97,7 @@ const {
   buildDailyProgressEmail,
   buildDailyStudentReportEmail,
   buildEnrollmentEmail,
+  buildNewYear2027FlyerEmail,
   buildWeeklySummaryEmail,
   escapeHtml,
 } = (await import(new URL('../src/lib/email/templates.ts', import.meta.url).href)) as typeof TemplatesMod;
@@ -110,7 +112,7 @@ const {
 } = (await import(new URL('../src/lib/email/service.ts', import.meta.url).href)) as typeof ServiceMod;
 
 import type * as ProgressMod from '../src/lib/email/progress';
-const { getStudentDailyReportData, getStudentWeeklyDigestStats } = (await import(
+const { filterContestsForTodayIst, getStudentDailyReportData, getStudentWeeklyDigestStats } = (await import(
   new URL('../src/lib/email/progress.ts', import.meta.url).href
 )) as typeof ProgressMod;
 
@@ -747,6 +749,7 @@ test('multiple students receive isolated personalized daily & weekly reports wit
       siteUrl: 'https://example.com',
       weeklyContests: contests,
       links: LINKS,
+      now: new Date('2026-12-26T08:00:00Z'),
     }),
     getStudentDailyReportData({
       adminClient: mockAdmin,
@@ -757,24 +760,24 @@ test('multiple students receive isolated personalized daily & weekly reports wit
       siteUrl: 'https://example.com',
       weeklyContests: contests,
       links: LINKS,
+      now: new Date('2026-12-26T08:00:00Z'),
     }),
   ]);
 
-  // Student 1: 1 unique solved (p1 NOT double-counted across sh1 & sh2 or duplicate submissions), 2 unique questions
+  // Student 1: 1 unique solved in rolling 24h (p1 NOT double-counted across sh1 & sh2 or duplicate submissions), 2 unique questions
+  assert.equal(report1.solvedLast24h, 1);
   assert.equal(report1.solvedToday, 1);
   assert.equal(report1.totalSolvedAcrossSheets, 1);
   assert.equal(report1.remainingAcrossSheets, 1);
   assert.equal(report1.overallSheetProgressPct, 50);
-  assert.equal(report1.courses.length, 1);
-  assert.equal(report1.courses[0].completedLessons, 2);
-  assert.equal(report1.courses[0].pendingLessons, 2);
-  assert.equal(report1.courses[0].progressPct, 50);
+  // Courses intentionally omitted from daily report (kept only in weekly wrap-up)
+  assert.equal(report1.courses, undefined);
   assert.equal(report1.sheets[0].sheetUrl, 'https://example.com/code-arena/sheets/dsa-freshers');
 
   // Student 2: clean empty data with zero cross-leakage from Student 1
-  assert.equal(report2.courses.length, 0);
+  assert.equal(report2.courses, undefined);
   assert.equal(report2.sheets.length, 0);
-  assert.equal(report2.solvedToday, 0);
+  assert.equal(report2.solvedLast24h, 0);
   assert.equal(report2.totalSolvedAcrossSheets, 0);
 
   // Weekly report for Student 1
@@ -1434,4 +1437,222 @@ test('recordCronExecutionAudit persists zero-PII telemetry and maybeSendCronFail
   // Non-failed status MUST NOT send an alert
   const alertedOk = await maybeSendCronFailureAlert(fakeAdmin, { ...summary, success: true, finalStatus: 'zero_eligible' });
   assert.equal(alertedOk, false);
+});
+
+test('daily email enforces TODAY-only IST contests, exact per-sheet leaderboard ranks, unranked fallback, and rolling 24h window', async () => {
+  // Dec 31, 08:00 AM IST = 2026-12-31T02:30:00Z
+  const reportTime = new Date('2026-12-31T02:30:00Z');
+  const win = getRolling24HourWindow(reportTime, 'Asia/Kolkata');
+  assert.equal(win.startIso, '2026-12-30T02:30:00.000Z'); // Dec 30, 8:00 AM IST
+  assert.equal(win.endIso, '2026-12-31T02:30:00.000Z');   // Dec 31, 8:00 AM IST
+
+  // 1) Today-only contest filtering: keeps Dec 31 IST, drops Dec 30 & Jan 1 & Jan 2!
+  const filteredToday = filterContestsForTodayIst(
+    [
+      {
+        title: 'Yesterday Round',
+        platform: 'CODEFORCES',
+        startTime: new Date('2026-12-30T14:00:00Z').getTime(),
+        endTime: new Date('2026-12-30T16:00:00Z').getTime(),
+        registerUrl: 'https://codeforces.com/contest/1',
+        status: 'UPCOMING',
+      },
+      {
+        title: 'Weekly Contest 263',
+        platform: 'CODE360',
+        startTime: new Date('2026-12-31T15:01:00Z').getTime(),
+        endTime: new Date('2026-12-31T16:31:00Z').getTime(),
+        registerUrl: 'https://www.naukri.com/code360/contests/weekly-263',
+        status: 'UPCOMING',
+      },
+      {
+        title: 'Tomorrow Contest',
+        platform: 'LEETCODE',
+        startTime: new Date('2027-01-01T02:30:00Z').getTime(),
+        endTime: new Date('2027-01-01T04:00:00Z').getTime(),
+        registerUrl: 'https://leetcode.com/contest/tomorrow',
+        status: 'UPCOMING',
+      },
+      {
+        title: 'Next Week Contest',
+        platform: 'LEETCODE',
+        startTime: new Date('2027-01-02T14:30:00Z').getTime(),
+        endTime: new Date('2027-01-02T16:00:00Z').getTime(),
+        registerUrl: 'https://leetcode.com/contest/next-week',
+        status: 'UPCOMING',
+      },
+    ],
+    reportTime
+  );
+  assert.equal(filteredToday.length, 1);
+  assert.equal(filteredToday[0].title, 'Weekly Contest 263');
+
+  // 2) Per-sheet leaderboard rank matching get_sheet_community_stats RPC (multi-sheet different ranks + unranked!)
+  const uAditya = '11111111-1111-4111-8111-111111111111';
+  const uShreya = '22222222-2222-4222-8222-222222222222';
+  const uPragya = '33333333-3333-4333-8333-333333333333';
+
+  const tables = {
+    coding_sheet_enrollments: [
+      { user_id: uAditya, sheet_id: 'done-sheet', coding_sheets: { id: 'done-sheet', title: 'Done Basics', slug: 'done-basics', sheet_type: 'DSA' } },
+      { user_id: uAditya, sheet_id: 'beginner', coding_sheets: { id: 'beginner', title: 'Beginner Coder', slug: 'beginner-coder', sheet_type: 'DSA' } },
+      { user_id: uAditya, sheet_id: 'unstarted', coding_sheets: { id: 'unstarted', title: 'Codeforces 900', slug: 'cf-900', sheet_type: 'DSA' } },
+    ],
+    coding_sheet_problems: [
+      { sheet_id: 'done-sheet', problem_id: 'pd1', coding_problems: { id: 'pd1', title: 'Hello World' } },
+      { sheet_id: 'beginner', problem_id: 'pa1', coding_problems: { id: 'pa1', title: 'Evening Solve' } },
+      { sheet_id: 'beginner', problem_id: 'pa2', coding_problems: { id: 'pa2', title: 'Early Morning Solve' } },
+      { sheet_id: 'beginner', problem_id: 'pa3', coding_problems: { id: 'pa3', title: 'Too Old Solve' } },
+      { sheet_id: 'beginner', problem_id: 'pa4', coding_problems: { id: 'pa4', title: 'Pending Problem' } },
+      { sheet_id: 'unstarted', problem_id: 'pu1', coding_problems: { id: 'pu1', title: 'CF Problem 1' } },
+    ],
+    coding_submissions: [
+      { student_id: uAditya, problem_id: 'pd1', status: 'ACCEPTED', created_at: '2026-12-20T05:00:00Z' },
+      { student_id: uAditya, problem_id: 'pa1', status: 'ACCEPTED', created_at: '2026-12-30T16:30:00Z' }, // Dec 30 10 PM IST (IN)
+      { student_id: uAditya, problem_id: 'pa1', status: 'ACCEPTED', created_at: '2026-12-30T17:00:00Z' }, // Duplicate (NO double count)
+      { student_id: uAditya, problem_id: 'pa2', status: 'ACCEPTED', created_at: '2026-12-31T00:30:00Z' }, // Dec 31 6 AM IST (IN)
+      { student_id: uAditya, problem_id: 'pa3', status: 'ACCEPTED', created_at: '2026-12-30T01:30:00Z' }, // Dec 30 7 AM IST (OUT)
+      { student_id: uAditya, problem_id: 'pa4', status: 'WRONG_ANSWER', created_at: '2026-12-31T01:00:00Z' }, // Failed (OUT)
+    ],
+  };
+
+  let rpcCallCount = 0;
+  const mockAdmin = createMockAdminClient(tables, {
+    rpcImpl: async (name: string, args: any) => {
+      if (name === 'get_sheet_community_stats') {
+        rpcCallCount++;
+        if (args.p_sheet_id === 'beginner') {
+          return {
+            data: {
+              total_solvers: 3,
+              top_solvers: [
+                { user_id: uAditya, name: 'Aditya', solved_count: 53 },
+                { user_id: uShreya, name: 'Shreya', solved_count: 43 },
+                { user_id: uPragya, name: 'Pragya', solved_count: 18 },
+              ],
+            },
+            error: null,
+          };
+        }
+        if (args.p_sheet_id === 'done-sheet') {
+          return {
+            data: {
+              total_solvers: 2,
+              top_solvers: [
+                { user_id: uShreya, name: 'Shreya', solved_count: 1 },
+                { user_id: uAditya, name: 'Aditya', solved_count: 1 }, // Different rank (#2!) via user_id tie-break
+              ],
+            },
+            error: null,
+          };
+        }
+        return { data: { total_solvers: 0, top_solvers: [] }, error: null };
+      }
+      return { data: null, error: null };
+    },
+  });
+
+  const cache = new Map<string, ProgressMod.SheetLeaderboardSnapshot>();
+  const dataWithContest = await getStudentDailyReportData({
+    adminClient: mockAdmin,
+    userId: uAditya,
+    studentName: 'Aditya',
+    dateKey: '2026-12-31',
+    dateLabel: 'Dec 31',
+    siteUrl: 'https://example.com',
+    weeklyContests: filteredToday,
+    links: LINKS,
+    now: reportTime,
+    sheetLeaderboardCache: cache,
+  });
+
+  assert.equal(rpcCallCount, 3);
+  assert.equal(dataWithContest.solvedLast24h, 2);
+  assert.deepEqual(
+    dataWithContest.sheets.map((s) => ({ title: s.sheetTitle, rank: s.leaderboardRank, solvers: s.totalSolvers })),
+    [
+      { title: 'Beginner Coder', rank: 1, solvers: 3 },
+      { title: 'Codeforces 900', rank: null, solvers: 0 },
+      { title: 'Done Basics', rank: 2, solvers: 2 },
+    ]
+  );
+
+  // Calling again for same sheets reuses cache (0 extra RPCs!)
+  await getStudentDailyReportData({
+    adminClient: mockAdmin,
+    userId: uAditya,
+    studentName: 'Aditya',
+    dateKey: '2026-12-31',
+    dateLabel: 'Dec 31',
+    siteUrl: 'https://example.com',
+    weeklyContests: [],
+    links: LINKS,
+    now: reportTime,
+    sheetLeaderboardCache: cache,
+  });
+  assert.equal(rpcCallCount, 3);
+
+  const emailWithContest = buildDailyStudentReportEmail(dataWithContest);
+  assert.ok(!emailWithContest.html.includes('My Courses'));
+  assert.ok(!emailWithContest.html.includes('Continue Learning'));
+  assert.ok(emailWithContest.html.includes('Questions Solved (Last 24 Hours)'));
+  assert.ok(emailWithContest.html.includes('Sheet Leaderboard Rank:'));
+  assert.ok(emailWithContest.html.includes('#1'));
+  assert.ok(emailWithContest.html.includes('#2'));
+  assert.ok(emailWithContest.html.includes('View Leaderboard'));
+  assert.ok(emailWithContest.html.includes("Not ranked yet. Start solving questions to enter this sheet's leaderboard!"));
+  assert.ok(emailWithContest.html.includes("Today&#39;s Contests"));
+  assert.ok(emailWithContest.html.includes('Weekly Contest 263'));
+  assert.ok(!emailWithContest.html.includes('Yesterday Round'));
+  assert.ok(!emailWithContest.html.includes('Tomorrow Contest'));
+  assert.ok(!emailWithContest.html.includes('Next Week Contest'));
+  assert.ok(!emailWithContest.html.includes('Shreya'));
+  assert.ok(!emailWithContest.html.includes('Pragya'));
+
+  // Zero contests today -> entire contest section is completely hidden!
+  const emailNoContest = buildDailyStudentReportEmail({ ...dataWithContest, contests: [] });
+  assert.ok(!emailNoContest.html.includes("Today&#39;s Contests"));
+  assert.ok(!emailNoContest.html.includes('Weekly Contest 263'));
+  assert.ok(!emailNoContest.html.includes('Your leaderboard journey starts here!'));
+});
+
+test('New Year 2027 luxury celebration flyer stays lightweight, Gmail-safe, HTTPS-only, and zero blue/purple', () => {
+  const flyer = buildNewYear2027FlyerEmail({
+    firstName: 'Aditya Kumar Sah',
+    siteUrl: 'https://institute-ashen.vercel.app',
+    links: LINKS,
+  });
+
+  assert.ok(flyer.html.includes('Hi <span style="color:#fde68a;">Aditya</span>,'));
+  assert.ok(flyer.html.includes('https://institute-ashen.vercel.app/images/ny2027-hero.gif'));
+  assert.ok(flyer.html.includes('https://institute-ashen.vercel.app/images/debuggerzz-logo-email.png'));
+  assert.ok(flyer.html.includes('https://institute-ashen.vercel.app/share/sheet/beginner-coder'));
+  assert.ok(flyer.html.includes('https://institute-ashen.vercel.app/share/sheet/dsa-company-roadmap-520'));
+  assert.ok(flyer.html.includes('CodeChef'));
+  assert.ok(flyer.html.includes('Codeforces'));
+  assert.ok(flyer.html.includes('LeetCode'));
+  assert.ok(flyer.html.includes('START YOUR DSA JOURNEY'));
+  assert.ok(flyer.html.includes('JOIN DEBUGGERZZ NOW'));
+  assert.ok(flyer.html.includes('New year. New goals. New possibilities.'));
+  assert.ok(flyer.html.includes('Team Debuggerzz'));
+  assert.ok(flyer.html.includes(LINKS.unsubscribeUrl));
+  assert.ok(flyer.text.includes('Hi Aditya,'));
+  assert.ok(!/<script/i.test(flyer.html));
+  assert.ok(!/http:\/\//i.test(flyer.html));
+  assert.ok(flyer.html.includes('prefers-reduced-motion: no-preference'));
+
+  // Zero blue/purple hex codes
+  const hexMatches = flyer.html.match(/#[0-9a-fA-F]{6}/g) || [];
+  for (const hex of hexMatches) {
+    const r = parseInt(hex.slice(1, 3), 16);
+    const g = parseInt(hex.slice(3, 5), 16);
+    const b = parseInt(hex.slice(5, 7), 16);
+    const isBlueOrPurple = b - g > 15 || (b >= g && b - r > 15);
+    assert.equal(isBlueOrPurple, false, `Unexpected blue/purple hex code ${hex} in NY 2027 flyer`);
+  }
+
+  // Lightweight asset budget (<300 KB total for hero GIF + email logo!)
+  const gifBytes = fs.statSync(new URL('../public/images/ny2027-hero.gif', import.meta.url)).size;
+  const logoBytes = fs.statSync(new URL('../public/images/debuggerzz-logo-email.png', import.meta.url)).size;
+  assert.ok(gifBytes + logoBytes < 300 * 1024, `Expected assets < 300KB, got ${gifBytes + logoBytes} bytes`);
 });

@@ -237,6 +237,24 @@ export function getLocalClockParts(
 }
 
 /**
+ * Compute exact rolling 24-hour UTC ISO bounds ending at `now` (never resets at midnight).
+ */
+export function getRolling24HourWindow(
+  now: Date = new Date(),
+  timeZone = DEFAULT_EMAIL_TIMEZONE
+): { startIso: string; endIso: string; startMs: number; endMs: number; windowLabelIst: string } {
+  const endMs = now.getTime();
+  const startMs = endMs - 24 * 60 * 60 * 1000;
+  return {
+    startIso: new Date(startMs).toISOString(),
+    endIso: new Date(endMs).toISOString(),
+    startMs,
+    endMs,
+    windowLabelIst: `${formatIstDateTime(startMs, timeZone)} – ${formatIstDateTime(endMs, timeZone)}`,
+  };
+}
+
+/**
  * Compute UTC ISO bounds covering the exact IST calendar day [start, endExclusive).
  */
 export function getIstDayBounds(dateKey: string): { startIso: string; endIso: string } {

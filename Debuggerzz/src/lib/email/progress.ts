@@ -1,12 +1,11 @@
 import {
   formatIstDateTime,
-  getIstDayBounds,
   getLocalDateKey,
+  getRolling24HourWindow,
   getWeeklyIstWindow,
   isSafeExternalUrl,
 } from './config';
 import type {
-  DailyCourseProgressItem,
   DailySheetProgressItem,
   DailyStudentReportEmailData,
   EmailFooterLinks,
@@ -66,9 +65,79 @@ export interface WeeklyContestCardItem {
   title: string;
   platform: string;
   startTimeIstLabel: string;
+  startTimeMs?: number;
   registerUrl: string;
   registrationStatus: string;
   deadlineLabel?: string | null;
+}
+
+/**
+ * Filter raw contest objects strictly to contests scheduled on `now`'s calendar date
+ * in Asia/Kolkata (excludes yesterday, past weeks, tomorrow, and future dates).
+ */
+export function filterContestsForTodayIst(
+  rawList: any[],
+  now: Date = new Date()
+): WeeklyContestCardItem[] {
+  const todayKey = getLocalDateKey(now, 'Asia/Kolkata');
+  const nowMs = now.getTime();
+
+  return rawList
+    .filter((c: any) => {
+      const startTime = Number(c?.startTime);
+      const endTime = Number(c?.endTime);
+      if (
+        typeof c?.title !== 'string' ||
+        c.title.trim().length === 0 ||
+        typeof c?.platform !== 'string' ||
+        !Number.isFinite(startTime) ||
+        !Number.isFinite(endTime) ||
+        !isSafeExternalUrl(c?.registerUrl, { verifiedContestHostOnly: true })
+      ) {
+        return false;
+      }
+      const startDateKey = getLocalDateKey(new Date(startTime), 'Asia/Kolkata');
+      return startDateKey === todayKey && endTime >= nowMs;
+    })
+    .sort((a: any, b: any) => Number(a.startTime) - Number(b.startTime))
+    .slice(0, 5)
+    .map((c: any) => ({
+      title: String(c.title).trim(),
+      platform: String(c.platform).trim(),
+      startTimeIstLabel: formatIstDateTime(Number(c.startTime), 'Asia/Kolkata'),
+      startTimeMs: Number(c.startTime),
+      registerUrl: String(c.registerUrl).trim(),
+      registrationStatus: c.status === 'LIVE' ? 'Live now' : c.status === 'STARTING_SOON' ? 'Starting soon' : 'Upcoming today',
+      deadlineLabel: null,
+    }));
+}
+
+/**
+ * Fetch verified contests scheduled strictly TODAY in Asia/Kolkata from the app's
+ * existing CDN-cached `/api/coding/contests` endpoint (called ONCE per batch).
+ * Returns [] cleanly on any network error or when no contest is scheduled today.
+ */
+export async function fetchVerifiedTodayContests(
+  siteUrl: string,
+  now: Date = new Date()
+): Promise<WeeklyContestCardItem[]> {
+  const cleanBase = siteUrl.replace(/\/+$/, '');
+  if (!cleanBase || cleanBase.startsWith('http://localhost')) {
+    return [];
+  }
+
+  try {
+    const res = await fetch(`${cleanBase}/api/coding/contests`, {
+      signal: AbortSignal.timeout(6000),
+      headers: { Accept: 'application/json' },
+    });
+    if (!res.ok) return [];
+    const payload = await res.json();
+    const rawList = Array.isArray(payload?.contests) ? payload.contests : [];
+    return filterContestsForTodayIst(rawList, now);
+  } catch {
+    return [];
+  }
 }
 
 function isMissingRelationError(error: unknown): boolean {
@@ -584,12 +653,12 @@ export async function fetchVerifiedWeeklyContests(
 }
 
 /**
- * Compute daily progress digest stats for one enrolled student in Asia/Kolkata.
+ * Compute daily progress digest stats for one enrolled student using a rolling 24-hour window.
  */
 export async function getStudentDailyDigestStats(
   adminClient: any,
   userId: string,
-  dateKey: string
+  dateKeyOrNow: string | Date
 ): Promise<StudentDailyDigestStats> {
   const sheets = await loadEnrolledSheetMetadata(adminClient, userId);
   if (sheets.length === 0) {
@@ -609,12 +678,16 @@ export async function getStudentDailyDigestStats(
     userId,
     sheets
   );
-  const { startIso, endIso } = getIstDayBounds(dateKey);
-  const startMs = new Date(startIso).getTime();
-  const endMs = new Date(endIso).getTime();
+  const nowRef =
+    dateKeyOrNow instanceof Date
+      ? dateKeyOrNow
+      : new Date(`${dateKeyOrNow}T08:00:00+05:30`);
+  const window24h = getRolling24HourWindow(nowRef, 'Asia/Kolkata');
 
   const dedupedEvents = dedupeRecentEvents(eventsBySheet);
-  const todayEvents = dedupedEvents.filter((e) => e.solvedAtMs >= startMs && e.solvedAtMs < endMs);
+  const windowEvents = dedupedEvents.filter(
+    (e) => e.solvedAtMs >= window24h.startMs && e.solvedAtMs <= window24h.endMs
+  );
 
   const totalSolved = uniqueSolvedKeys.size;
   const totalQuestions = Math.max(totalSolved, uniqueTotalQuestions);
@@ -622,18 +695,74 @@ export async function getStudentDailyDigestStats(
   const progressPct = totalQuestions > 0 ? Math.min(100, Math.round((totalSolved / totalQuestions) * 100)) : 0;
 
   return {
-    solvedToday: todayEvents.length,
+    solvedToday: windowEvents.length,
     totalSolvedAcrossSheets: totalSolved,
     totalQuestionsAcrossSheets: totalQuestions,
     remainingQuestions: remaining,
     progressPct,
-    recentCompleted: todayEvents.slice(0, 6).map((e) => ({ title: e.title, sheetTitle: e.sheetTitle })),
+    recentCompleted: windowEvents.slice(0, 6).map((e) => ({ title: e.title, sheetTitle: e.sheetTitle })),
     enrolledSheetsCount: sheets.length,
   };
 }
 
+export interface SheetLeaderboardSnapshot {
+  rankByUserId: Map<string, number>;
+  totalSolvers: number;
+}
+
 /**
- * Build the full personalized Daily Student Learning Report payload (Mon–Sat).
+ * Fetch individual coding sheet leaderboard ranks using the EXACT same
+ * `get_sheet_community_stats` RPC that powers the Sheet Leaderboard & Top Performers UI.
+ * Cached per sheetId within a batch so each sheet RPC executes at most once across all students.
+ * Never exposes other users' names, emails, or avatars.
+ */
+async function loadSheetLeaderboardSnapshot(
+  adminClient: any,
+  sheetId: string,
+  sheetType: string,
+  cache?: Map<string, SheetLeaderboardSnapshot>
+): Promise<SheetLeaderboardSnapshot | null> {
+  if (cache?.has(sheetId)) {
+    return cache.get(sheetId)!;
+  }
+  if (typeof adminClient.rpc !== 'function') {
+    return null;
+  }
+
+  try {
+    const { data, error } = await adminClient.rpc('get_sheet_community_stats', {
+      p_sheet_id: sheetId,
+      p_sheet_type: sheetType,
+      p_limit: 100,
+    });
+    if (error || !data) return null;
+
+    const topSolvers = Array.isArray(data?.top_solvers) ? data.top_solvers : [];
+    const rankByUserId = new Map<string, number>();
+    topSolvers.forEach((entry: any, idx: number) => {
+      const uid = String(entry?.user_id || '');
+      if (uid && !rankByUserId.has(uid)) {
+        rankByUserId.set(uid, idx + 1);
+      }
+    });
+
+    const snapshot: SheetLeaderboardSnapshot = {
+      rankByUserId,
+      totalSolvers: Number(data?.total_solvers || topSolvers.length || 0),
+    };
+    cache?.set(sheetId, snapshot);
+    return snapshot;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Build the streamlined Daily Learning Report email payload (Mon–Sat):
+ * - NO courses/lessons section
+ * - Rolling 24-hour solved count in Asia/Kolkata
+ * - Individual Coding Sheet cards with exact per-sheet leaderboard rank (pending prioritized first)
+ * - TODAY-ONLY contests in Asia/Kolkata (hidden completely if none scheduled today)
  */
 export async function getStudentDailyReportData(args: {
   adminClient: any;
@@ -644,16 +773,36 @@ export async function getStudentDailyReportData(args: {
   siteUrl: string;
   weeklyContests: WeeklyContestCardItem[];
   links: EmailFooterLinks;
+  now?: Date;
+  sheetLeaderboardCache?: Map<string, SheetLeaderboardSnapshot>;
+  battleCountCache?: Map<string, number>; // Deprecated/ignored (kept for caller compatibility)
 }): Promise<DailyStudentReportEmailData> {
-  const { adminClient, userId, studentName, dateKey, dateLabel, siteUrl, weeklyContests, links } = args;
+  const {
+    adminClient,
+    userId,
+    studentName,
+    dateLabel,
+    siteUrl,
+    weeklyContests,
+    links,
+    now = new Date(),
+    sheetLeaderboardCache,
+  } = args;
   const cleanSiteUrl = siteUrl.replace(/\/+$/, '');
+  const window24h = getRolling24HourWindow(now, 'Asia/Kolkata');
+  const todayKey = getLocalDateKey(now, 'Asia/Kolkata');
 
-  const [sheets, courseProgress] = await Promise.all([
-    loadEnrolledSheetMetadata(adminClient, userId),
-    loadStudentCourseProgress(adminClient, userId),
-  ]);
+  // Double-enforce today-only IST filtering even when contests are passed directly
+  const todayContests = weeklyContests.filter((ct) => {
+    if (typeof ct.startTimeMs === 'number' && Number.isFinite(ct.startTimeMs)) {
+      return getLocalDateKey(new Date(ct.startTimeMs), 'Asia/Kolkata') === todayKey;
+    }
+    return true;
+  });
 
-  let solvedToday = 0;
+  const sheets = await loadEnrolledSheetMetadata(adminClient, userId);
+
+  let solvedLast24h = 0;
   let totalSolvedAcrossSheets = 0;
   let remainingAcrossSheets = 0;
   let overallSheetProgressPct = 0;
@@ -661,19 +810,22 @@ export async function getStudentDailyReportData(args: {
   let sheetCards: DailySheetProgressItem[] = [];
 
   if (sheets.length > 0) {
-    const { eventsBySheet, uniqueSolvedKeys, uniqueTotalQuestions } = await fetchUserSheetSolveEvents(
-      adminClient,
-      userId,
-      sheets
-    );
-    const { startIso, endIso } = getIstDayBounds(dateKey);
-    const startMs = new Date(startIso).getTime();
-    const endMs = new Date(endIso).getTime();
+    const [{ eventsBySheet, uniqueSolvedKeys, uniqueTotalQuestions }, leaderboardSnapshots] =
+      await Promise.all([
+        fetchUserSheetSolveEvents(adminClient, userId, sheets),
+        Promise.all(
+          sheets.map((s) =>
+            loadSheetLeaderboardSnapshot(adminClient, s.sheetId, s.sheetType, sheetLeaderboardCache)
+          )
+        ),
+      ]);
 
     const dedupedEvents = dedupeRecentEvents(eventsBySheet);
-    const todayEvents = dedupedEvents.filter((e) => e.solvedAtMs >= startMs && e.solvedAtMs < endMs);
-    solvedToday = todayEvents.length;
-    recentCompleted = todayEvents.slice(0, 6).map((e) => ({ title: e.title, sheetTitle: e.sheetTitle }));
+    const last24hEvents = dedupedEvents.filter(
+      (e) => e.solvedAtMs >= window24h.startMs && e.solvedAtMs <= window24h.endMs
+    );
+    solvedLast24h = last24hEvents.length;
+    recentCompleted = last24hEvents.slice(0, 6).map((e) => ({ title: e.title, sheetTitle: e.sheetTitle }));
 
     totalSolvedAcrossSheets = uniqueSolvedKeys.size;
     const totalQuestions = Math.max(totalSolvedAcrossSheets, uniqueTotalQuestions);
@@ -681,53 +833,67 @@ export async function getStudentDailyReportData(args: {
     overallSheetProgressPct =
       totalQuestions > 0 ? Math.min(100, Math.round((totalSolvedAcrossSheets / totalQuestions) * 100)) : 0;
 
-    sheetCards = sheets.map((s) => {
+    // Prioritize sheets with pending questions: in-progress pending first (most recently active), then untouched pending, then completed last
+    const decorated = sheets.map((s, idx) => {
       const evs = [...(eventsBySheet.get(s.sheetId) || [])].sort((a, b) => b.solvedAtMs - a.solvedAtMs);
       const solved = evs.length;
       const total = Math.max(solved, s.totalQuestions);
       const remaining = Math.max(0, total - solved);
       const pct = total > 0 ? Math.min(100, Math.round((solved / total) * 100)) : 0;
       const ref = encodeURIComponent(s.sheetSlug || s.sheetId);
+      const sheetUrl = `${cleanSiteUrl}/code-arena/sheets/${ref}`;
+      const latestSolveMs = evs[0]?.solvedAtMs || 0;
+      const snap = leaderboardSnapshots[idx];
+      const leaderboardRank = snap?.rankByUserId.get(userId) ?? null;
+      const totalSolvers = snap?.totalSolvers ?? null;
+
       return {
-        sheetTitle: s.sheetTitle,
-        sheetUrl: `${cleanSiteUrl}/code-arena/sheets/${ref}`,
-        totalQuestions: total,
-        solvedQuestions: solved,
-        remainingQuestions: remaining,
-        progressPct: pct,
-        recentSolved: evs.slice(0, 3).map((e) => e.title),
+        latestSolveMs,
+        card: {
+          sheetTitle: s.sheetTitle,
+          sheetUrl,
+          leaderboardUrl: sheetUrl,
+          totalQuestions: total,
+          solvedQuestions: solved,
+          remainingQuestions: remaining,
+          progressPct: pct,
+          recentSolved: evs.slice(0, 3).map((e) => e.title),
+          leaderboardRank,
+          totalSolvers,
+        },
       };
     });
+
+    decorated.sort((a, b) => {
+      const aHasPending = a.card.remainingQuestions > 0 ? 1 : 0;
+      const bHasPending = b.card.remainingQuestions > 0 ? 1 : 0;
+      if (aHasPending !== bHasPending) return bHasPending - aHasPending;
+      if (aHasPending === 1) {
+        const aStarted = a.card.solvedQuestions > 0 ? 1 : 0;
+        const bStarted = b.card.solvedQuestions > 0 ? 1 : 0;
+        if (aStarted !== bStarted) return bStarted - aStarted;
+        if (a.latestSolveMs !== b.latestSolveMs) return b.latestSolveMs - a.latestSolveMs;
+      }
+      return b.card.remainingQuestions - a.card.remainingQuestions;
+    });
+
+    sheetCards = decorated.map((d) => d.card);
   }
 
-  const courses: DailyCourseProgressItem[] = courseProgress.map((c) => ({
-    courseTitle: c.courseTitle,
-    courseUrl: `${cleanSiteUrl}/courses/${encodeURIComponent(c.courseId)}`,
-    completedLessons: c.completedLessons,
-    totalLessons: c.totalLessons,
-    pendingLessons: c.pendingLessons,
-    progressPct: c.progressPct,
-    latestActivityLabel: c.latestActivityMs ? formatIstDateTime(c.latestActivityMs, 'Asia/Kolkata') : null,
-  }));
-
-  const parts: string[] = [];
-  if (courses.length > 0) parts.push(`${courses.length} active course${courses.length === 1 ? '' : 's'}`);
-  if (sheetCards.length > 0) parts.push(`${sheetCards.length} coding sheet${sheetCards.length === 1 ? '' : 's'}`);
-  const enrolledText =
-    parts.length > 0 ? `You are tracking ${parts.join(' and ')}.` : 'Here is your Debuggerzz update.';
   const activitySummary =
-    solvedToday > 0
-      ? `${enrolledText} You solved ${solvedToday} sheet question${solvedToday === 1 ? '' : 's'} so far for ${dateLabel}.`
-      : enrolledText;
+    solvedLast24h > 0
+      ? `You solved ${solvedLast24h} question${solvedLast24h === 1 ? '' : 's'} in the last 24 hours (${window24h.windowLabelIst}).`
+      : `0 questions solved in the last 24 hours (${window24h.windowLabelIst}).`;
 
   return {
     studentName,
     dateLabel,
+    windowLabelIst: window24h.windowLabelIst,
     activitySummary,
-    courses,
     sheets: sheetCards,
-    contests: weeklyContests,
-    solvedToday,
+    contests: todayContests,
+    solvedLast24h,
+    solvedToday: solvedLast24h,
     totalSolvedAcrossSheets,
     remainingAcrossSheets,
     overallSheetProgressPct,

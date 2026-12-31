@@ -20,9 +20,10 @@ import {
 import {
   countCourseTotalLessons,
   countSheetTotalQuestions,
-  fetchVerifiedWeeklyContests,
+  fetchVerifiedTodayContests,
   getStudentDailyReportData,
   getStudentWeeklyDigestStats,
+  type SheetLeaderboardSnapshot,
   type WeeklyContestCardItem,
 } from './progress';
 import {
@@ -31,6 +32,7 @@ import {
   buildCustomCampaignEmail,
   buildDailyStudentReportEmail,
   buildEnrollmentEmail,
+  buildNewYear2027FlyerEmail,
   buildWeeklySummaryEmail,
   type BattleLifecycleEvent,
   type RenderedEmail,
@@ -549,9 +551,19 @@ async function renderJobEmail(args: {
 
   if (type === 'manual_campaign') {
     const meta = (row.metadata && typeof row.metadata === 'object' ? row.metadata : {}) as Record<string, any>;
+    const unsubLinks = buildUnsubscribeUrls(envCfg.siteUrl, row.user_id, 'all');
+    if (meta.templateKey === 'ny2027_flyer') {
+      return {
+        rendered: buildNewYear2027FlyerEmail({
+          firstName: String(profile?.name || 'Coder'),
+          siteUrl: envCfg.siteUrl,
+          links: unsubLinks,
+        }),
+        oneClickApiUrl: unsubLinks.oneClickApiUrl,
+      };
+    }
     const rawCta = String(meta.ctaUrl || '/dashboard');
     const resolvedCta = rawCta.startsWith('/') ? `${envCfg.siteUrl}${rawCta}` : rawCta;
-    const unsubLinks = buildUnsubscribeUrls(envCfg.siteUrl, row.user_id, 'all');
     return {
       rendered: buildCustomCampaignEmail({
         recipientName: profile?.name || 'Student',
@@ -610,7 +622,7 @@ async function renderJobEmail(args: {
   }
 
   if (type === 'daily_progress') {
-    const contests = weeklyContests ?? (await fetchVerifiedWeeklyContests(envCfg.siteUrl, now));
+    const contests = weeklyContests ?? (await fetchVerifiedTodayContests(envCfg.siteUrl, now));
     const dateLabel = new Intl.DateTimeFormat('en-IN', {
       timeZone: DEFAULT_EMAIL_TIMEZONE,
       month: 'short',
@@ -625,6 +637,7 @@ async function renderJobEmail(args: {
       siteUrl: envCfg.siteUrl,
       weeklyContests: contests,
       links,
+      now,
     });
     return {
       rendered: buildDailyStudentReportEmail(reportData),
@@ -1191,9 +1204,9 @@ export async function processDailyProgressBatch(args: {
     return finalizeBatchSummary(summary, { reason: 'all_already_processed_today' });
   }
 
-  const [prefsMap, weeklyContests] = await Promise.all([
+  const [prefsMap, todayContests] = await Promise.all([
     getPreferencesMap(adminClient, pendingStudentIds),
-    fetchVerifiedWeeklyContests(schedule.envCfg.siteUrl, now),
+    fetchVerifiedTodayContests(schedule.envCfg.siteUrl, now),
   ]);
   const profileMap = new Map<string, any>(studentProfiles.map((p) => [p.id, p]));
 
@@ -1202,6 +1215,8 @@ export async function processDailyProgressBatch(args: {
     month: 'short',
     day: 'numeric',
   }).format(now);
+  // Shared per-batch cache avoids calling get_sheet_community_stats once per student per sheet
+  const sheetLeaderboardCache = new Map<string, SheetLeaderboardSnapshot>();
 
   for (const userId of pendingStudentIds) {
     summary.scanned++;
@@ -1262,8 +1277,10 @@ export async function processDailyProgressBatch(args: {
         dateKey: clock.dateKey,
         dateLabel,
         siteUrl: schedule.envCfg.siteUrl,
-        weeklyContests,
+        weeklyContests: todayContests,
         links,
+        now,
+        sheetLeaderboardCache,
       });
       const rendered = buildDailyStudentReportEmail(reportData);
 

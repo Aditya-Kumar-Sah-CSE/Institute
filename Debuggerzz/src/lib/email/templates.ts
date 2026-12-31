@@ -94,29 +94,51 @@ export interface DailyCourseProgressItem {
 export interface DailySheetProgressItem {
   sheetTitle: string;
   sheetUrl: string;
+  leaderboardUrl?: string | null;
   totalQuestions: number;
   solvedQuestions: number;
   remainingQuestions: number;
   progressPct: number;
   recentSolved: string[];
+  leaderboardRank?: number | null;
+  totalSolvers?: number | null;
 }
 
 export interface WeeklyContestCardItem {
   title: string;
   platform: string;
   startTimeIstLabel: string;
+  startTimeMs?: number;
   registerUrl: string;
   registrationStatus: string;
   deadlineLabel?: string | null;
 }
 
+export interface ContestPerformanceItem {
+  title: string;
+  platform: string;
+  dateTimeIstLabel: string | null;
+  participationStatus: string;
+  rank: number | null;
+  participantsCount: number | null;
+  score: number | null;
+  rating: number | null;
+  contestUrl: string | null;
+  leaderboardUrl: string | null;
+  actionLabel?: string;
+}
+
 export interface DailyStudentReportEmailData {
   studentName: string;
   dateLabel: string;
+  windowLabelIst?: string;
   activitySummary: string;
-  courses: DailyCourseProgressItem[];
+  courses?: DailyCourseProgressItem[]; // Deprecated for daily report (intentionally not rendered)
   sheets: DailySheetProgressItem[];
   contests: WeeklyContestCardItem[];
+  contestPerformance?: ContestPerformanceItem[];
+  hasContestRank?: boolean;
+  solvedLast24h?: number;
   solvedToday: number;
   totalSolvedAcrossSheets: number;
   remainingAcrossSheets: number;
@@ -456,48 +478,48 @@ export function buildCourseEnrollmentEmail(data: CourseEnrollmentEmailData): Ren
 
 export function buildDailyStudentReportEmail(data: DailyStudentReportEmailData): RenderedEmail {
   const safeName = data.studentName || 'Student';
-  const dashboardUrl = `${data.siteUrl}/dashboard`;
-  const hasSolved = data.solvedToday > 0;
-  const hasCourses = data.courses.length > 0;
+  const sheetsHomeUrl = `${data.siteUrl}/code-arena/sheets`;
+  const arenaUrl = `${data.siteUrl}/code-arena`;
+  const solvedCount = typeof data.solvedLast24h === 'number' ? data.solvedLast24h : data.solvedToday;
+  const hasSolved = solvedCount > 0;
   const hasSheets = data.sheets.length > 0;
+  const todayContests = data.contests || [];
+
+  const rankedSheetRanks = data.sheets
+    .map((s) => (typeof s.leaderboardRank === 'number' && s.leaderboardRank > 0 ? { title: s.sheetTitle, rank: s.leaderboardRank } : null))
+    .filter((x): x is { title: string; rank: number } => Boolean(x))
+    .sort((a, b) => a.rank - b.rank);
+  const bestSheetRank = rankedSheetRanks[0] || null;
 
   const subject = hasSolved
-    ? `Daily Learning Report (${data.dateLabel}): ${data.solvedToday} solved today`
-    : `Daily Learning Report (${data.dateLabel}): Your plan on Debuggerzz`;
+    ? `Daily Learning Report (${data.dateLabel}): ${solvedCount} solved in last 24h`
+    : `Daily Learning Report (${data.dateLabel}): Ready for today's streak`;
 
   const motivation = hasSolved
-    ? `You solved ${data.solvedToday} coding sheet question${data.solvedToday === 1 ? '' : 's'} today — keep building that consistency one step at a time.`
-    : hasCourses || hasSheets
-      ? 'No sheet solves logged yet for this day. Even one focused lesson or problem keeps your learning rhythm alive.'
-      : 'Welcome to Debuggerzz! Enroll in a course or coding sheet to start tracking your daily progress here.';
-
-  const coursesHtml = hasCourses
-    ? `${sectionHeader('My Courses')}
-       ${data.courses
-         .map(
-           (c) => `<div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-bottom:8px;">
-             <div style="font-size:14px;font-weight:700;color:${COLORS.text};">${escapeHtml(c.courseTitle)}</div>
-             <div style="font-size:12px;color:${COLORS.muted};margin-top:4px;">
-               <strong>${escapeHtml(c.progressPct)}%</strong> complete · ${escapeHtml(c.completedLessons)}/${escapeHtml(c.totalLessons)} lessons · ${escapeHtml(c.pendingLessons)} pending
-               ${c.latestActivityLabel ? `<br/>Latest activity: ${escapeHtml(c.latestActivityLabel)}` : ''}
-             </div>
-             ${progressBar(c.progressPct)}
-             <div style="margin-top:9px;">
-               <a href="${escapeHtml(c.courseUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;border:1px solid ${COLORS.greenBorder};background:${COLORS.greenSoft};padding:5px 10px;border-radius:6px;">Continue Learning &rarr;</a>
-             </div>
-           </div>`
-         )
-         .join('')}`
-    : '';
+    ? bestSheetRank
+      ? `Great work! You solved ${solvedCount} question${solvedCount === 1 ? '' : 's'} in the last 24 hours and hold #${bestSheetRank.rank} on ${bestSheetRank.title}. Keep solving daily to stay ahead!`
+      : `Great work! You solved ${solvedCount} question${solvedCount === 1 ? '' : 's'} in the last 24 hours. Keep solving consistently and climb your coding sheet leaderboards!`
+    : bestSheetRank
+      ? `You hold #${bestSheetRank.rank} on ${bestSheetRank.title}. Solve a question today to protect and improve your leaderboard position!`
+      : 'Every expert started with their first problem. Start solving today, build a consistent habit, and enter your sheet leaderboard!';
 
   const sheetsHtml = hasSheets
     ? `${sectionHeader('My Coding Sheets')}
        ${data.sheets
-         .map(
-           (s) => `<div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-bottom:8px;">
-             <div style="font-size:14px;font-weight:700;color:${COLORS.text};">${escapeHtml(s.sheetTitle)}</div>
+         .map((s) => {
+           const lbUrl = s.leaderboardUrl || s.sheetUrl;
+           const hasRank = typeof s.leaderboardRank === 'number' && s.leaderboardRank > 0;
+           const rankBlock = hasRank
+             ? `<div style="margin-top:8px;padding:7px 10px;background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};border-radius:6px;font-size:12.5px;color:${COLORS.text};">
+                  🏆 Sheet Leaderboard Rank: <strong style="color:${COLORS.green};">#${escapeHtml(s.leaderboardRank)}</strong>${s.totalSolvers && s.totalSolvers > 0 ? ` <span style="color:${COLORS.subtle};font-size:11.5px;">of ${escapeHtml(s.totalSolvers)} solver${s.totalSolvers === 1 ? '' : 's'}</span>` : ''}
+                </div>`
+             : `<div style="margin-top:8px;padding:7px 10px;background:${COLORS.card};border:1px solid ${COLORS.border};border-radius:6px;font-size:12px;color:${COLORS.muted};">
+                  Not ranked yet. Start solving questions to enter this sheet's leaderboard!
+                </div>`;
+           return `<div class="em-card-item" style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-bottom:9px;">
+             <div style="font-size:13.5px;font-weight:800;color:${COLORS.text};text-transform:uppercase;letter-spacing:0.02em;">${escapeHtml(s.sheetTitle)}</div>
              <div style="font-size:12px;color:${COLORS.muted};margin-top:4px;">
-               <strong>${escapeHtml(s.progressPct)}%</strong> complete · ${escapeHtml(s.solvedQuestions)}/${escapeHtml(s.totalQuestions)} solved · ${escapeHtml(s.remainingQuestions)} remaining
+               <strong style="color:${COLORS.text};">${escapeHtml(s.solvedQuestions)} / ${escapeHtml(s.totalQuestions)}</strong> solved | <strong>${escapeHtml(s.progressPct)}%</strong> completed
              </div>
              ${progressBar(s.progressPct)}
              ${
@@ -505,28 +527,30 @@ export function buildDailyStudentReportEmail(data: DailyStudentReportEmailData):
                  ? `<div style="font-size:11px;color:${COLORS.subtle};margin-top:6px;">Recent: ${s.recentSolved.slice(0, 3).map((t) => escapeHtml(t)).join(', ')}</div>`
                  : ''
              }
+             ${rankBlock}
              <div style="margin-top:9px;">
-               <a href="${escapeHtml(s.sheetUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;border:1px solid ${COLORS.greenBorder};background:${COLORS.greenSoft};padding:5px 10px;border-radius:6px;">Continue Sheet &rarr;</a>
+               <a href="${escapeHtml(s.sheetUrl)}" class="em-pill-btn" style="display:inline-block;font-size:12px;font-weight:700;color:#ffffff;text-decoration:none;background:${COLORS.green};padding:6px 11px;border-radius:6px;margin-right:8px;">Continue Sheet &rarr;</a>
+               ${hasRank ? `<a href="${escapeHtml(lbUrl)}" class="em-pill-btn" style="display:inline-block;font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;border:1px solid ${COLORS.greenBorder};background:${COLORS.greenSoft};padding:5px 10px;border-radius:6px;">View Leaderboard &rarr;</a>` : ''}
              </div>
-           </div>`
-         )
+           </div>`;
+         })
          .join('')}`
     : '';
 
-  const contestsHtml =
-    data.contests.length > 0
-      ? `${sectionHeader('This Week Contests')}
-         ${data.contests
+  // TODAY ONLY contest section — hidden completely when no contest is scheduled today in IST
+  const contestSectionHtml =
+    todayContests.length > 0
+      ? `${sectionHeader("Today's Contests")}
+         ${todayContests
            .map(
-             (ct) => `<div style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-bottom:8px;">
-               <div style="font-size:13px;font-weight:700;color:${COLORS.text};">${escapeHtml(ct.title)} <span style="font-size:11px;font-weight:600;color:${COLORS.subtle};">· ${escapeHtml(ct.platform)}</span></div>
+             (ct) => `<div class="em-card-item" style="background:${COLORS.surface};border:1px solid ${COLORS.border};border-radius:8px;padding:12px;margin-bottom:8px;">
+               <div style="font-size:13.5px;font-weight:700;color:${COLORS.text};">${escapeHtml(ct.title)} <span style="font-size:11px;font-weight:600;color:${COLORS.subtle};">· ${escapeHtml(ct.platform)}</span></div>
                <div style="font-size:12px;color:${COLORS.muted};margin-top:4px;">
-                 Start: ${escapeHtml(ct.startTimeIstLabel)} · Status: ${escapeHtml(ct.registrationStatus)}
-                 ${ct.deadlineLabel ? ` · Deadline: ${escapeHtml(ct.deadlineLabel)}` : ''}
+                 Start: <strong style="color:${COLORS.text};">${escapeHtml(ct.startTimeIstLabel)}</strong> · ${escapeHtml(ct.registrationStatus)}
                </div>
                <div style="margin-top:8px;">
-                 <a href="${escapeHtml(ct.registerUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:#ffffff;text-decoration:none;background:${COLORS.headerBg};padding:5px 10px;border-radius:6px;margin-right:8px;">Register Now</a>
-                 <a href="${escapeHtml(`${data.siteUrl}/code-arena`)}" style="display:inline-block;font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;">Open Contest Page &rarr;</a>
+                 <a href="${escapeHtml(ct.registerUrl)}" class="em-pill-btn" style="display:inline-block;font-size:12px;font-weight:700;color:#ffffff;text-decoration:none;background:${COLORS.headerBg};padding:5px 11px;border-radius:6px;margin-right:8px;">Register Now</a>
+                 <a href="${escapeHtml(arenaUrl)}" style="display:inline-block;font-size:12px;font-weight:700;color:${COLORS.green};text-decoration:none;">Open Contest &rarr;</a>
                </div>
              </div>`
            )
@@ -534,59 +558,60 @@ export function buildDailyStudentReportEmail(data: DailyStudentReportEmailData):
       : '';
 
   const bodyHtml = `
-    <p style="margin:0 0 8px 0;font-size:14px;line-height:1.6;color:${COLORS.muted};">
-      Good morning <strong style="color:${COLORS.text};">${escapeHtml(safeName)}</strong> (${escapeHtml(data.dateLabel)}). ${escapeHtml(data.activitySummary)}
+    <p style="margin:0 0 8px 0;font-size:14px;line-height:1.55;color:${COLORS.muted};">
+      Good morning <strong style="color:${COLORS.text};">${escapeHtml(safeName)}</strong> (${escapeHtml(data.dateLabel)}).
+      ${data.windowLabelIst ? `<span style="color:${COLORS.subtle};font-size:12px;">Rolling 24h window: ${escapeHtml(data.windowLabelIst)}</span>` : ''}
     </p>
-    ${
-      hasSheets
-        ? `<table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px 0;table-layout:fixed;">
-             <tr>
-               ${statCell('Solved Today', data.solvedToday, COLORS.green)}
-               ${statCell('Sheet Solved', data.totalSolvedAcrossSheets, COLORS.text)}
-               ${statCell('Remaining', data.remainingAcrossSheets, COLORS.muted)}
-             </tr>
-           </table>`
-        : ''
-    }
-    ${coursesHtml}
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="margin:10px 0;table-layout:fixed;">
+      <tr>
+        ${statCell('Questions Solved (Last 24 Hours)', solvedCount, COLORS.green)}
+        ${statCell('Total Sheet Solved', data.totalSolvedAcrossSheets, COLORS.text)}
+        ${statCell('Remaining Questions', data.remainingAcrossSheets, COLORS.muted)}
+      </tr>
+    </table>
     ${sheetsHtml}
-    ${contestsHtml}
+    ${contestSectionHtml}
     <div style="margin-top:18px;background:${COLORS.greenSoft};border:1px solid ${COLORS.greenBorder};border-radius:8px;padding:12px;">
       <div style="font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:0.04em;color:${COLORS.green};margin-bottom:4px;">Daily Motivation</div>
-      <div style="font-size:13px;line-height:1.5;color:${COLORS.text};">${escapeHtml(motivation)}</div>
+      <div style="font-size:13px;line-height:1.55;color:${COLORS.text};">${escapeHtml(motivation)}</div>
     </div>
   `;
 
   const textLines = [
     `Good morning ${safeName} (${data.dateLabel})`,
-    data.activitySummary,
+    data.windowLabelIst ? `Window: ${data.windowLabelIst}` : '',
+    `Questions Solved (Last 24 Hours): ${solvedCount}`,
+    `Total Sheet Solved: ${data.totalSolvedAcrossSheets}`,
+    `Remaining Questions: ${data.remainingAcrossSheets}`,
     '',
-  ];
-  if (hasCourses) {
-    textLines.push('MY COURSES:');
-    data.courses.forEach((c) => {
-      textLines.push(`- ${c.courseTitle}: ${c.completedLessons}/${c.totalLessons} (${c.progressPct}%, ${c.pendingLessons} pending) -> ${c.courseUrl}`);
-    });
-    textLines.push('');
-  }
+  ].filter((l, idx, arr) => l !== '' || arr[idx - 1] !== '');
+
   if (hasSheets) {
     textLines.push('MY CODING SHEETS:');
     data.sheets.forEach((s) => {
-      textLines.push(`- ${s.sheetTitle}: ${s.solvedQuestions}/${s.totalQuestions} (${s.progressPct}%, ${s.remainingQuestions} remaining) -> ${s.sheetUrl}`);
+      const rankLine =
+        typeof s.leaderboardRank === 'number' && s.leaderboardRank > 0
+          ? `  Sheet Leaderboard Rank: #${s.leaderboardRank}${s.totalSolvers ? ` of ${s.totalSolvers}` : ''}`
+          : "  Not ranked yet. Start solving questions to enter this sheet's leaderboard!";
+      textLines.push(`- ${s.sheetTitle}: ${s.solvedQuestions} / ${s.totalQuestions} solved | ${s.progressPct}% completed`);
+      textLines.push(rankLine);
+      textLines.push(`  Continue Sheet: ${s.sheetUrl}`);
     });
     textLines.push('');
   }
-  if (data.contests.length > 0) {
-    textLines.push('THIS WEEK CONTESTS:');
-    data.contests.forEach((ct) => {
-      textLines.push(`- ${ct.title} (${ct.platform}) · ${ct.startTimeIstLabel} · ${ct.registerUrl}`);
+
+  if (todayContests.length > 0) {
+    textLines.push("TODAY'S CONTESTS:");
+    todayContests.forEach((ct) => {
+      textLines.push(`- ${ct.title} (${ct.platform}) · ${ct.startTimeIstLabel} -> ${ct.registerUrl}`);
     });
     textLines.push('');
   }
+
   textLines.push(
     motivation,
     '',
-    `Open Debuggerzz: ${dashboardUrl}`,
+    `Open Coding Sheets: ${sheetsHomeUrl}`,
     `Manage preferences: ${data.links.managePreferencesUrl}`,
     `Unsubscribe: ${data.links.unsubscribeUrl}`
   );
@@ -594,11 +619,11 @@ export function buildDailyStudentReportEmail(data: DailyStudentReportEmailData):
   return {
     subject,
     html: wrapEmailLayout({
-      preheader: data.activitySummary,
+      preheader: `${solvedCount} solved in last 24h · ${data.remainingAcrossSheets} remaining across coding sheets.`,
       heading: `Good morning, ${safeName}`,
       bodyHtml,
-      ctaLabel: 'Open Debuggerzz',
-      ctaUrl: dashboardUrl,
+      ctaLabel: 'Continue Solving',
+      ctaUrl: hasSheets ? data.sheets[0].sheetUrl : sheetsHomeUrl,
       links: data.links,
       siteUrl: data.siteUrl,
       headerBadge: 'Daily Report',
@@ -962,6 +987,298 @@ export function buildCustomCampaignEmail(data: CustomCampaignEmailData): Rendere
       `Unsubscribe: ${data.links.unsubscribeUrl}`,
     ].join('\n'),
   };
+}
+
+export interface NewYear2027FlyerEmailData {
+  firstName: string;
+  heroImageUrl?: string;
+  siteUrl: string;
+  links: EmailFooterLinks;
+}
+
+export function buildNewYear2027FlyerEmail(data: NewYear2027FlyerEmailData): RenderedEmail {
+  const safeFirstName = (data.firstName || '').trim().split(/\s+/)[0] || 'Coder';
+  const rawSiteUrl = (data.siteUrl || 'https://institute-ashen.vercel.app').replace(/\/+$/, '');
+  const canonicalUrl = rawSiteUrl.startsWith('https://') ? rawSiteUrl : 'https://institute-ashen.vercel.app';
+  const footerHost = resolveCanonicalFooterHost(canonicalUrl);
+  const logoUrl = `${canonicalUrl}/images/debuggerzz-logo-email.png`;
+  const heroUrl = data.heroImageUrl || `${canonicalUrl}/images/ny2027-hero.gif`;
+  const beginnerUrl = `${canonicalUrl}/share/sheet/beginner-coder`;
+  const freshersUrl = `${canonicalUrl}/share/sheet/dsa-company-roadmap-520`;
+  const subject = 'Wishing you a Happy New Year 2027 from Debuggerzz';
+
+  const html = `<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <meta name="x-apple-disable-message-reformatting" />
+  <meta name="color-scheme" content="dark" />
+  <meta name="supported-color-schemes" content="dark" />
+  <title>Happy New Year 2027 — Debuggerzz</title>
+  <style>
+    @media (prefers-reduced-motion: no-preference) {
+      @keyframes nyGlow {
+        0%, 100% { box-shadow: 0 0 12px rgba(34, 197, 94, 0.28); }
+        50% { box-shadow: 0 0 24px rgba(34, 197, 94, 0.55); }
+      }
+      @keyframes nySparkle {
+        0%, 100% { opacity: 0.72; }
+        50% { opacity: 1; }
+      }
+      .ny-cta-glow { animation: nyGlow 3s ease-in-out infinite; }
+      .ny-sparkle { animation: nySparkle 2.4s ease-in-out infinite; }
+    }
+    @media only screen and (max-width: 600px) {
+      .ny-outer { padding: 8px 4px !important; }
+      .ny-header { padding: 12px 14px !important; }
+      .ny-pad { padding: 18px 14px !important; }
+      .ny-col { display: block !important; width: 100% !important; padding: 0 0 10px 0 !important; box-sizing: border-box !important; }
+      .ny-feat-col { display: block !important; width: 100% !important; padding: 0 0 6px 0 !important; box-sizing: border-box !important; }
+      .ny-cta-btn { display: block !important; width: auto !important; text-align: center !important; margin: 0 0 10px 0 !important; }
+      .ny-year { font-size: 38px !important; }
+      .ny-logo-img { width: 30px !important; height: 30px !important; }
+      .ny-open-btn { padding: 6px 9px !important; font-size: 11px !important; }
+    }
+  </style>
+</head>
+<body style="margin:0;padding:0;background:#050505;color:#f5f5f5;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;-webkit-text-size-adjust:100%;-ms-text-size-adjust:100%;">
+  <span style="display:none;max-height:0;overflow:hidden;opacity:0;">Happy New Year 2027, ${escapeHtml(safeFirstName)}! Start your DSA journey on Debuggerzz with Beginner Coder and DSA for Freshers.</span>
+  <table role="presentation" width="100%" cellspacing="0" cellpadding="0" class="ny-outer" style="background:#050505;padding:18px 8px;width:100%;">
+    <tr>
+      <td align="center">
+        <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="width:100%;max-width:600px;background:#090c0a;border:1px solid #263d2d;border-top:2px solid #d4af37;border-radius:14px;overflow:hidden;table-layout:fixed;">
+          <tr>
+            <td class="ny-header" style="padding:14px 20px;background:#050505;border-bottom:1px solid #1a2820;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0">
+                <tr>
+                  <td style="vertical-align:middle;min-width:0;">
+                    <a href="${escapeHtml(canonicalUrl)}" style="text-decoration:none;display:inline-block;">
+                      <table role="presentation" cellspacing="0" cellpadding="0">
+                        <tr>
+                          <td style="vertical-align:middle;padding-right:9px;">
+                            <img src="${escapeHtml(logoUrl)}" alt="Debuggerzz" width="34" height="34" class="ny-logo-img" style="display:block;width:34px;height:34px;border-radius:50%;background:#ffffff;border:1.5px solid #d4af37;object-fit:cover;" />
+                          </td>
+                          <td style="vertical-align:middle;">
+                            <div style="color:#22c55e;font-weight:800;font-size:14px;letter-spacing:0.08em;line-height:1.15;">DEBUGGERZZ</div>
+                            <div style="color:#d4af37;font-size:10px;letter-spacing:0.12em;text-transform:uppercase;margin-top:2px;">New Year 2027 Edition</div>
+                          </td>
+                        </tr>
+                      </table>
+                    </a>
+                  </td>
+                  <td align="right" style="vertical-align:middle;white-space:nowrap;padding-left:8px;">
+                    <a href="${escapeHtml(canonicalUrl)}" class="ny-open-btn" style="display:inline-block;background:#22c55e;color:#050505;font-weight:800;font-size:11.5px;text-decoration:none;padding:7px 12px;border-radius:6px;">Open App &rarr;</a>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:0;background:#050505;text-align:center;">
+              <a href="${escapeHtml(canonicalUrl)}" style="display:block;text-decoration:none;">
+                <img src="${escapeHtml(heroUrl)}" alt="Happy New Year 2027 — Golden fireworks and emerald glow from Debuggerzz" width="600" height="338" style="display:block;width:100%;max-width:600px;height:auto;border:0;background:#050505;color:#fde68a;font-size:28px;font-weight:800;line-height:1.4;" />
+              </a>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:11px 20px;background:#070a08;text-align:center;border-bottom:1px solid #1b2d22;">
+              <span class="ny-sparkle" style="font-size:11px;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;color:#d4af37;">&#10022;</span>
+              <span style="font-size:11.5px;letter-spacing:0.18em;text-transform:uppercase;color:#22c55e;font-weight:700;margin:0 10px;">Code &middot; Build &middot; Rise in 2027</span>
+              <span class="ny-sparkle" style="font-size:11px;font-weight:700;letter-spacing:0.22em;text-transform:uppercase;color:#d4af37;">&#10022;</span>
+            </td>
+          </tr>
+          <tr>
+            <td class="ny-pad" style="padding:22px 22px 8px 22px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0d1410;border:1px solid #1f3d2b;border-left:3px solid #d4af37;border-radius:10px;">
+                <tr>
+                  <td style="padding:16px 18px;">
+                    <div style="font-size:16px;font-weight:700;color:#f5f5f5;margin:0 0 8px 0;">Hi <span style="color:#fde68a;">${escapeHtml(safeFirstName)}</span>,</div>
+                    <p style="margin:0;font-size:14px;line-height:1.65;color:#d4d4d4;">
+                      May 2027 bring you new opportunities, stronger skills, exciting challenges and meaningful achievements.
+                    </p>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="ny-pad" style="padding:18px 22px 6px 22px;">
+              <div style="text-align:center;margin-bottom:14px;">
+                <div style="font-size:11px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#d4af37;">&#10022; Begin Today &#10022;</div>
+                <div style="font-size:19px;font-weight:800;color:#f5f5f5;margin-top:4px;">Start Your DSA Journey</div>
+              </div>
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="table-layout:fixed;">
+                <tr>
+                  <td width="50%" class="ny-col" style="vertical-align:top;padding-right:6px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0d1410;border:1px solid #224431;border-top:2px solid #22c55e;border-radius:10px;">
+                      <tr>
+                        <td style="padding:15px 14px;">
+                          <div style="font-size:10px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#22c55e;">01 &middot; Foundation</div>
+                          <div style="font-size:15.5px;font-weight:800;color:#f5f5f5;margin-top:5px;">Beginner Coder</div>
+                          <ul style="margin:8px 0 12px 0;padding-left:16px;font-size:12.5px;line-height:1.6;color:#d4d4d4;">
+                            <li>Beginner-friendly problem solving</li>
+                            <li>Start with programming fundamentals</li>
+                            <li>Build confidence step by step</li>
+                          </ul>
+                          <a href="${escapeHtml(beginnerUrl)}" style="display:inline-block;background:#163022;border:1px solid #22c55e;color:#bbf7d0;font-size:12px;font-weight:700;text-decoration:none;padding:7px 11px;border-radius:6px;">Explore Beginner Coder &rarr;</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                  <td width="50%" class="ny-col" style="vertical-align:top;padding-left:6px;">
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#11100a;border:1px solid #4a3c11;border-top:2px solid #d4af37;border-radius:10px;">
+                      <tr>
+                        <td style="padding:15px 14px;">
+                          <div style="font-size:10px;font-weight:800;letter-spacing:0.12em;text-transform:uppercase;color:#f5c542;">02 &middot; Interview Prep</div>
+                          <div style="font-size:15.5px;font-weight:800;color:#f5f5f5;margin-top:5px;">DSA for Freshers</div>
+                          <ul style="margin:8px 0 12px 0;padding-left:16px;font-size:12.5px;line-height:1.6;color:#d4d4d4;">
+                            <li>Strengthen DSA fundamentals</li>
+                            <li>Practice structured questions</li>
+                            <li>Prepare for technical interviews</li>
+                          </ul>
+                          <a href="${escapeHtml(freshersUrl)}" style="display:inline-block;background:#221c09;border:1px solid #d4af37;color:#fef08a;font-size:12px;font-weight:700;text-decoration:none;padding:7px 11px;border-radius:6px;">Explore DSA for Freshers &rarr;</a>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="ny-pad" style="padding:16px 22px 8px 22px;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#0c0e0c;border:1px solid #262e28;border-radius:12px;">
+                <tr>
+                  <td style="padding:16px 16px 14px 16px;text-align:center;">
+                    <div style="font-size:11px;font-weight:700;letter-spacing:0.16em;text-transform:uppercase;color:#22c55e;">One Unified Arena</div>
+                    <div style="font-size:17px;font-weight:800;color:#f5f5f5;margin-top:4px;">Multi-Platform Coding Experience</div>
+                    <table role="presentation" cellspacing="0" cellpadding="0" align="center" style="margin:12px auto 10px auto;">
+                      <tr>
+                        <td style="padding:0 4px;">
+                          <span style="display:inline-block;padding:6px 11px;border-radius:999px;background:#151209;border:1px solid #d4af37;color:#fde68a;font-size:11.5px;font-weight:800;letter-spacing:0.03em;">CC &middot; CodeChef</span>
+                        </td>
+                        <td style="padding:0 4px;">
+                          <span style="display:inline-block;padding:6px 11px;border-radius:999px;background:#0d1a12;border:1px solid #22c55e;color:#bbf7d0;font-size:11.5px;font-weight:800;letter-spacing:0.03em;">CF &middot; Codeforces</span>
+                        </td>
+                        <td style="padding:0 4px;">
+                          <span style="display:inline-block;padding:6px 11px;border-radius:999px;background:#151209;border:1px solid #d4af37;color:#fde68a;font-size:11.5px;font-weight:800;letter-spacing:0.03em;">LC &middot; LeetCode</span>
+                        </td>
+                      </tr>
+                    </table>
+                    <p style="margin:0 0 14px 0;font-size:13px;line-height:1.6;color:#d4d4d4;">
+                      One platform to organize your coding journey. Discover curated problems without wasting time searching across multiple websites.
+                    </p>
+                    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="text-align:left;table-layout:fixed;">
+                      <tr>
+                        <td width="50%" class="ny-feat-col" style="padding:0 6px 6px 0;vertical-align:top;">
+                          <div style="background:#111613;border:1px solid #1e3326;border-radius:6px;padding:7px 10px;font-size:12px;color:#e5e5e5;"><span style="color:#d4af37;font-weight:800;">&#9670;</span> &nbsp;Company-wise tags</div>
+                        </td>
+                        <td width="50%" class="ny-feat-col" style="padding:0 0 6px 6px;vertical-align:top;">
+                          <div style="background:#111613;border:1px solid #1e3326;border-radius:6px;padding:7px 10px;font-size:12px;color:#e5e5e5;"><span style="color:#22c55e;font-weight:800;">&#9670;</span> &nbsp;Topic-wise categorization</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td width="50%" class="ny-feat-col" style="padding:0 6px 6px 0;vertical-align:top;">
+                          <div style="background:#111613;border:1px solid #1e3326;border-radius:6px;padding:7px 10px;font-size:12px;color:#e5e5e5;"><span style="color:#22c55e;font-weight:800;">&#9670;</span> &nbsp;Difficulty levels</div>
+                        </td>
+                        <td width="50%" class="ny-feat-col" style="padding:0 0 6px 6px;vertical-align:top;">
+                          <div style="background:#111613;border:1px solid #1e3326;border-radius:6px;padding:7px 10px;font-size:12px;color:#e5e5e5;"><span style="color:#d4af37;font-weight:800;">&#9670;</span> &nbsp;Structured problem sheets</div>
+                        </td>
+                      </tr>
+                      <tr>
+                        <td width="50%" class="ny-feat-col" style="padding:0 6px 0 0;vertical-align:top;">
+                          <div style="background:#111613;border:1px solid #1e3326;border-radius:6px;padding:7px 10px;font-size:12px;color:#e5e5e5;"><span style="color:#d4af37;font-weight:800;">&#9670;</span> &nbsp;Progress tracking</div>
+                        </td>
+                        <td width="50%" class="ny-feat-col" style="padding:0 0 0 6px;vertical-align:top;">
+                          <div style="background:#111613;border:1px solid #1e3326;border-radius:6px;padding:7px 10px;font-size:12px;color:#e5e5e5;"><span style="color:#22c55e;font-weight:800;">&#9670;</span> &nbsp;Sheet leaderboards</div>
+                        </td>
+                      </tr>
+                    </table>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td class="ny-pad" style="padding:18px 22px 10px 22px;text-align:center;">
+              <a href="${escapeHtml(canonicalUrl)}" class="ny-cta-btn ny-cta-glow" style="display:inline-block;background:#22c55e;color:#050505;font-weight:900;font-size:13.5px;letter-spacing:0.05em;text-decoration:none;padding:13px 22px;border-radius:8px;margin:0 5px 8px 5px;">START YOUR DSA JOURNEY &rarr;</a>
+              <a href="${escapeHtml(canonicalUrl)}" class="ny-cta-btn" style="display:inline-block;background:#0b0d0c;border:1.5px solid #d4af37;color:#fde68a;font-weight:800;font-size:13px;letter-spacing:0.05em;text-decoration:none;padding:12px 20px;border-radius:8px;margin:0 5px 8px 5px;">JOIN DEBUGGERZZ NOW &rarr;</a>
+            </td>
+          </tr>
+          <tr>
+            <td class="ny-pad" style="padding:12px 22px 24px 22px;text-align:center;">
+              <table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="border-top:1px solid #2b2410;padding-top:18px;">
+                <tr>
+                  <td style="padding-top:16px;">
+                    <div class="ny-sparkle" style="color:#d4af37;font-size:13px;letter-spacing:0.3em;margin-bottom:8px;">&#10022; &#10023; &#10022;</div>
+                    <div style="font-size:16px;font-weight:800;color:#fde68a;letter-spacing:0.02em;">New year. New goals. New possibilities.</div>
+                    <p style="margin:8px auto 14px auto;max-width:440px;font-size:13px;line-height:1.6;color:#d4d4d4;">
+                      Start with one problem. Stay consistent. Keep learning. Make 2027 count!
+                    </p>
+                    <div style="font-size:13px;color:#a3a3a3;line-height:1.6;">
+                      Warm wishes,<br/>
+                      <strong style="color:#22c55e;font-size:14px;">Team Debuggerzz</strong>
+                    </div>
+                  </td>
+                </tr>
+              </table>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding:16px 20px;background:#050505;border-top:1px solid #1a2820;color:#8a8a8a;font-size:11.5px;line-height:1.6;text-align:center;">
+              <p style="margin:0 0 6px 0;color:#a3a3a3;font-weight:600;">
+                Debuggerzz &middot; <a href="${escapeHtml(canonicalUrl)}" style="color:#22c55e;text-decoration:none;">${escapeHtml(footerHost)}</a>
+              </p>
+              <p style="margin:0 0 8px 0;">You received this email because of your Debuggerzz account.</p>
+              <a href="${escapeHtml(data.links.managePreferencesUrl)}" style="color:#22c55e;font-weight:600;text-decoration:none;margin-right:14px;">Manage email preferences</a>
+              <a href="${escapeHtml(data.links.unsubscribeUrl)}" style="color:#a3a3a3;text-decoration:underline;">Unsubscribe</a>
+            </td>
+          </tr>
+        </table>
+      </td>
+    </tr>
+  </table>
+</body>
+</html>`;
+
+  const text = [
+    `HAPPY NEW YEAR 2027 — DEBUGGERZZ`,
+    '',
+    `Hi ${safeFirstName},`,
+    '',
+    'May 2027 bring you new opportunities, stronger skills, exciting challenges and meaningful achievements.',
+    '',
+    'START YOUR DSA JOURNEY:',
+    `1. Beginner Coder — Beginner-friendly problem solving, start with fundamentals, build confidence step by step.`,
+    `   Explore Beginner Coder: ${beginnerUrl}`,
+    `2. DSA for Freshers — Strengthen DSA fundamentals, practice structured questions, prepare for technical interviews.`,
+    `   Explore DSA for Freshers: ${freshersUrl}`,
+    '',
+    'MULTI-PLATFORM CODING EXPERIENCE:',
+    'CodeChef (CC) · Codeforces (CF) · LeetCode (LC)',
+    'One platform to organize your coding journey. Discover curated problems without wasting time searching across multiple websites.',
+    '- Company-wise tags',
+    '- Topic-wise categorization',
+    '- Difficulty levels',
+    '- Structured problem sheets',
+    '- Progress tracking',
+    '- Sheet leaderboards',
+    '',
+    `START YOUR DSA JOURNEY: ${canonicalUrl}`,
+    `JOIN DEBUGGERZZ NOW: ${canonicalUrl}`,
+    '',
+    'New year. New goals. New possibilities.',
+    'Start with one problem. Stay consistent. Keep learning. Make 2027 count!',
+    '',
+    'Warm wishes,',
+    'Team Debuggerzz',
+    '',
+    `Manage preferences: ${data.links.managePreferencesUrl}`,
+    `Unsubscribe: ${data.links.unsubscribeUrl}`,
+  ].join('\n');
+
+  return { subject, html, text };
 }
 
 export function buildBattleLifecycleEmail(data: BattleLifecycleEmailData): RenderedEmail {
