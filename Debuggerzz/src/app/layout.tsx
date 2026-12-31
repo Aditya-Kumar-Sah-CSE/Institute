@@ -25,8 +25,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   viewportFit: 'cover',
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FFFFFF' },
-    { media: '(prefers-color-scheme: dark)', color: '#090909' },
+    { media: '(prefers-color-scheme: light)', color: '#F3F4F1' },
+    { media: '(prefers-color-scheme: dark)', color: '#101211' },
   ],
   colorScheme: 'light dark',
 };
@@ -76,7 +76,7 @@ export default function RootLayout({
   return (
     <html lang="en" data-scroll-behavior="smooth" suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable}`}>
       <body suppressHydrationWarning>
-        <ThemeProvider attribute="data-theme" defaultTheme="light" enableSystem={false} disableTransitionOnChange={false}>
+        <ThemeProvider attribute="data-theme" defaultTheme="dark" enableSystem={false} disableTransitionOnChange={false}>
           <GlobalAgentProvider>
             <AuthChangeHandler />
             <GlobalButtonLoadingHandler />

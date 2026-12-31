@@ -83,7 +83,7 @@ export default function EmailAnalyticsCharts({
                 Delivered
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
-                <span style={{ width: 7, height: 7, borderRadius: 2, background: '#a3a3a3', display: 'inline-block' }} />
+                <span style={{ width: 7, height: 7, borderRadius: 2, background: 'var(--text-secondary)', display: 'inline-block' }} />
                 Pending
               </span>
               <span style={{ display: 'inline-flex', alignItems: 'center', gap: '3px' }}>
@@ -148,16 +148,16 @@ export default function EmailAnalyticsCharts({
                         <rect x={groupX} y={base - sentH} width={barW} height={Math.max(2, sentH)} rx={1.5} fill="#15803d" />
                       )}
                       {d.pending > 0 && (
-                        <rect x={groupX} y={base - sentH - pendingH} width={barW} height={Math.max(2, pendingH)} rx={1.5} fill="#a3a3a3" />
+                        <rect x={groupX} y={base - sentH - pendingH} width={barW} height={Math.max(2, pendingH)} rx={1.5} fill="var(--text-secondary)" />
                       )}
                       {d.failed > 0 && (
-                        <rect x={groupX} y={base - sentH - pendingH - failedH} width={barW} height={Math.max(2, failedH)} rx={1.5} fill="#dc2626" />
+                        <rect x={groupX} y={base - sentH - pendingH - failedH} width={barW} height={Math.max(2, failedH)} rx={1.5} fill="var(--destructive)" />
                       )}
                       {delivVal > 0 && (
-                        <rect x={groupX + barW + pairGap} y={base - delivH} width={barW} height={Math.max(2, delivH)} rx={1.5} fill="#22c55e" />
+                        <rect x={groupX + barW + pairGap} y={base - delivH} width={barW} height={Math.max(2, delivH)} rx={1.5} fill="var(--primary)" />
                       )}
                       {(idx % labelStep === 0 || idx === dailyUsage.length - 1) && (
-                        <text x={28 + idx * slotW + slotW / 2} y="132" textAnchor="middle" fontSize="8" fill="#a3a3a3">
+                        <text x={28 + idx * slotW + slotW / 2} y="132" textAnchor="middle" fontSize="8" fill="var(--text-secondary)">
                           {d.label}
                         </text>
                       )}

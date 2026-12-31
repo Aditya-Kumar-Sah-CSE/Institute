@@ -805,7 +805,7 @@ export default function BattleEmailManager() {
                   sandbox=""
                   className="no-scrollbar"
                   srcDoc={withHiddenPreviewScrollbars(previewHtml)}
-                  style={{ width: '100%', height: '380px', border: '1px solid var(--border)', borderRadius: '10px', background: '#ffffff' }}
+                  style={{ width: '100%', height: '380px', border: '1px solid var(--border)', borderRadius: '10px', background: 'var(--card)' }}
                 />
               )}
             </div>

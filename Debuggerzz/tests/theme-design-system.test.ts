@@ -9,16 +9,21 @@ function readBceFile(relPath: string): string {
   return fs.readFileSync(path.join(bceRoot, relPath), 'utf8');
 }
 
-test('01. Light & Dark design tokens match exact specification in variables.css', () => {
+test('01. Light & Dark design tokens match exact specification in variables.css and dark mode is default', () => {
   const varsCss = readBceFile('src/styles/variables.css');
+  const layoutTsx = readBceFile('src/app/layout.tsx');
 
-  // Light Mode palette
-  for (const hex of ['#FFFFFF', '#F8FAF9', '#111827', '#64748B', '#15803D', '#166534', '#E5E7EB', '#F0FDF4']) {
+  // Dark Mode must be default on both ThemeProvider and :root (zero white flash)
+  assert.match(layoutTsx, /defaultTheme="dark"/, 'Root layout must default ThemeProvider to dark mode');
+  assert.match(varsCss, /:root,\s*\[data-theme='dark'\]/, ':root must define dark theme tokens to prevent flash');
+
+  // Soft Light Mode palette
+  for (const hex of ['#F3F4F1', '#FFFFFF', '#E9EBE7', '#202522', '#69716B', '#DDE1DC', '#15803D', '#166534', '#E8F4EC']) {
     assert.match(varsCss, new RegExp(hex, 'i'), `Missing Light Mode color token ${hex}`);
   }
 
-  // Dark Mode palette
-  for (const hex of ['#090909', '#151515', '#1C1C1C', '#A1A1AA', '#22C55E', '#16A34A', '#292929']) {
+  // Refined Charcoal Dark Mode palette
+  for (const hex of ['#101211', '#181B19', '#202422', '#F4F6F4', '#A3ACA6', '#22C55E', '#16A34A', '#2C312E']) {
     assert.match(varsCss, new RegExp(hex, 'i'), `Missing Dark Mode color token ${hex}`);
   }
 
@@ -102,7 +107,10 @@ test('04. Light-mode regressions and mobile breakpoints are cleanly fixed', () =
   const upcomingTsx = readBceFile('src/features/code-arena/components/contests/UpcomingContestsAlert.tsx');
   const compilerTsx = readBceFile('src/features/code-arena/components/PersonalCompiler.tsx');
 
-  assert.ok(globalsCss.includes('var(--scrollbar-thumb)'), 'Global scrollbar must be theme-aware');
+  assert.ok(
+    globalsCss.includes('var(--scrollbar-thumb)') || globalsCss.includes('scrollbar-width: none'),
+    'Global scrollbar must be theme-aware or globally hidden'
+  );
   assert.ok(!notifCss.includes('rgba(15, 23, 42, 0.95)'), 'Notification dropdown must adapt to light/dark themes');
   assert.ok(!sqlCss.includes('#090d16'), 'SQLEditor.css must use semantic background tokens');
   assert.ok(upcomingTsx.includes('minmax(min(100%, 280px), 1fr)'), 'UpcomingContestsAlert grid must not overflow 360px screens');

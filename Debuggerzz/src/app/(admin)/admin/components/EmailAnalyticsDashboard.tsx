@@ -71,13 +71,13 @@ function fmtIstDateTime(iso: string | null | undefined): string {
 function statusPillStyle(status: string): React.CSSProperties {
   const s = status.toLowerCase();
   if (s === 'queued' || s === 'scheduled' || s === 'delivered' || s === 'ok' || s === 'opened' || s === 'clicked') {
-    return { background: 'rgba(34, 197, 94, 0.14)', border: '1px solid rgba(34, 197, 94, 0.45)', color: '#22c55e' };
+    return { background: 'var(--success-subtle)', border: '1px solid var(--success-border)', color: 'var(--success)' };
   }
   if (s === 'sent' || s === 'completed' || s === 'accepted_smtp' || s === 'active') {
-    return { background: 'rgba(21, 128, 61, 0.16)', border: '1px solid rgba(21, 128, 61, 0.5)', color: '#4ade80' };
+    return { background: 'var(--subtle-green)', border: '1px solid var(--subtle-green-border)', color: 'var(--primary)' };
   }
   if (s === 'failed' || s === 'bounced' || s === 'blocked' || s === 'error' || s === 'permanent_failed') {
-    return { background: 'rgba(220, 38, 38, 0.14)', border: '1px solid rgba(220, 38, 38, 0.45)', color: '#f87171' };
+    return { background: 'var(--destructive-subtle)', border: '1px solid var(--destructive-border)', color: 'var(--destructive)' };
   }
   return { background: 'var(--secondary)', border: '1px solid var(--border)', color: 'var(--text-secondary)' };
 }
@@ -349,20 +349,20 @@ export default function EmailAnalyticsDashboard({
             <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} style={controlInputStyle} aria-label="Start date" />
             <span style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>to</span>
             <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} style={controlInputStyle} aria-label="End date" />
-            <button type="button" onClick={handleApplyCustom} style={{ ...controlInputStyle, background: '#15803d', borderColor: '#22c55e', color: '#ffffff', fontWeight: 700, cursor: 'pointer' }}>
+            <button type="button" onClick={handleApplyCustom} style={{ ...controlInputStyle, background: 'var(--primary)', borderColor: 'var(--primary)', color: 'var(--primary-foreground)', fontWeight: 700, cursor: 'pointer' }}>
               Apply
             </button>
           </div>
         )}
 
         <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
-          Enrolled learners: <strong style={{ color: '#22c55e', fontVariantNumeric: 'tabular-nums' }}>{data.enrolledLearners}</strong> · Suppressed: <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{data.suppressedCount}</strong>
+          Enrolled learners: <strong style={{ color: 'var(--primary)', fontVariantNumeric: 'tabular-nums' }}>{data.enrolledLearners}</strong> · Suppressed: <strong style={{ color: 'var(--text-primary)', fontVariantNumeric: 'tabular-nums' }}>{data.suppressedCount}</strong>
         </div>
       </div>
 
       {/* Partial Source Error Notices */}
       {(errorMsg || data.sourcesHealth.brevoErrors.length > 0) && (
-        <div style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid rgba(220,38,38,0.4)', background: 'rgba(220,38,38,0.08)', fontSize: '11.5px', color: '#fca5a5', display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
+        <div style={{ padding: '9px 12px', borderRadius: '8px', border: '1px solid var(--destructive-border)', background: 'var(--destructive-subtle)', fontSize: '11.5px', color: 'var(--destructive)', display: 'flex', alignItems: 'flex-start', gap: '8px' }}>
           <AlertTriangle size={14} style={{ flexShrink: 0, marginTop: '1px' }} />
           <div>
             {errorMsg ? <div>{errorMsg}</div> : null}
@@ -414,7 +414,7 @@ export default function EmailAnalyticsDashboard({
               {q.brevoCreditsRemainingActual !== null ? q.brevoCreditsRemainingActual : '—'}
               <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)' }}> / {q.brevoFreePoolLimit} credits left</span>
             </span>
-            <span style={{ fontSize: '11.5px', fontWeight: 700, color: q.estimatedHeadroomAfterScheduled !== null && q.estimatedHeadroomAfterScheduled < 40 ? '#f87171' : '#22c55e' }}>
+            <span style={{ fontSize: '11.5px', fontWeight: 700, color: q.estimatedHeadroomAfterScheduled !== null && q.estimatedHeadroomAfterScheduled < 40 ? 'var(--destructive)' : 'var(--primary)' }}>
               {q.estimatedHeadroomAfterScheduled !== null ? `Est. ${q.estimatedHeadroomAfterScheduled} after queued` : 'Unavailable'}
             </span>
           </div>
@@ -445,7 +445,7 @@ export default function EmailAnalyticsDashboard({
         {data.kpis.map((m) => {
           const Icon = KPI_ICONS[m.key] || Mail;
           const isNegative = (m.key === 'failed' || m.key === 'bounced') && (m.value ?? 0) > 0;
-          const valColor = isNegative ? '#f87171' : m.key === 'delivered' || m.key === 'total_sent' || m.key === 'scheduled' ? '#22c55e' : 'var(--text-primary)';
+          const valColor = isNegative ? 'var(--destructive)' : m.key === 'delivered' || m.key === 'total_sent' || m.key === 'scheduled' ? 'var(--primary)' : 'var(--text-primary)';
           const deltaStr =
             m.delta === null
               ? null
@@ -482,7 +482,7 @@ export default function EmailAnalyticsDashboard({
                   >
                     <Info size={12} />
                   </button>
-                  <Icon size={13} style={{ color: isNegative ? '#f87171' : '#22c55e' }} />
+                  <Icon size={13} style={{ color: isNegative ? 'var(--destructive)' : 'var(--primary)' }} />
                 </div>
               </div>
 
@@ -607,7 +607,7 @@ export default function EmailAnalyticsDashboard({
                     <td style={{ padding: '9px 10px', fontVariantNumeric: 'tabular-nums', verticalAlign: 'top', color: 'var(--text-secondary)' }}>
                       {c.trackingAvailable ? `${c.uniqueOpens ?? 0} (${c.opens ?? 0}) / ${c.uniqueClicks ?? 0}` : 'Pending send'}
                     </td>
-                    <td style={{ padding: '9px 10px', fontVariantNumeric: 'tabular-nums', verticalAlign: 'top', color: (c.failed ?? 0) > 0 ? '#f87171' : 'var(--text-secondary)' }}>
+                    <td style={{ padding: '9px 10px', fontVariantNumeric: 'tabular-nums', verticalAlign: 'top', color: (c.failed ?? 0) > 0 ? 'var(--destructive)' : 'var(--text-secondary)' }}>
                       {c.trackingAvailable ? `${c.hardBounces ?? 0}H · ${c.softBounces ?? 0}S` : '—'}
                     </td>
                     <td style={{ padding: '9px 10px', color: 'var(--text-secondary)', whiteSpace: 'nowrap', verticalAlign: 'top' }}>
@@ -680,7 +680,7 @@ export default function EmailAnalyticsDashboard({
             )}
 
             {previewsError && (
-              <div style={{ fontSize: '12px', color: '#f87171', padding: '8px 10px', borderRadius: '6px', border: '1px solid rgba(220,38,38,0.4)' }}>
+              <div style={{ fontSize: '12px', color: 'var(--destructive)', padding: '8px 10px', borderRadius: '6px', border: '1px solid var(--destructive-border)', background: 'var(--destructive-subtle)' }}>
                 {previewsError}
               </div>
             )}
@@ -704,7 +704,7 @@ export default function EmailAnalyticsDashboard({
                       <div style={{ fontSize: '11px', color: 'var(--text-primary)' }}><strong>Subject:</strong> {p.subject}</div>
                       <div style={{ fontSize: '10.5px', color: 'var(--text-secondary)' }}>Sender: {p.sender}</div>
                       <div style={{ fontSize: '10.5px', color: 'var(--text-secondary)' }}>Updated: {fmtIstDateTime(p.lastUpdatedIso)} · {p.sourceLabel}</div>
-                      {p.error && <div style={{ fontSize: '10.5px', color: '#f87171' }}>{p.error}</div>}
+                      {p.error && <div style={{ fontSize: '10.5px', color: 'var(--destructive)' }}>{p.error}</div>}
                     </div>
                     <button
                       type="button"
@@ -824,7 +824,7 @@ export default function EmailAnalyticsDashboard({
             </div>
 
             {recipientsError && (
-              <div style={{ fontSize: '11.5px', color: '#f87171' }}>{recipientsError}</div>
+              <div style={{ fontSize: '11.5px', color: 'var(--destructive)' }}>{recipientsError}</div>
             )}
 
             <div style={{ overflowX: 'auto', border: '1px solid var(--border)', borderRadius: '8px' }}>
@@ -934,7 +934,7 @@ export default function EmailAnalyticsDashboard({
               <span style={{ color: 'var(--text-secondary)', fontVariantNumeric: 'tabular-nums' }}>
                 <span style={{ color: '#22c55e' }}>{p.ok} ok</span>
                 {p.rateLimited > 0 ? ` · ${p.rateLimited} 429` : ''}
-                {p.error > 0 ? <span style={{ color: '#f87171' }}>{` · ${p.error} err`}</span> : ''}
+                {p.error > 0 ? <span style={{ color: 'var(--destructive)' }}>{` · ${p.error} err`}</span> : ''}
                 {p.pending > 0 ? ` · ${p.pending} idle` : ''}
               </span>
             </div>
@@ -995,18 +995,19 @@ export default function EmailAnalyticsDashboard({
               width: '100%',
               maxWidth: '780px',
               maxHeight: '90vh',
-              background: '#0a0a0a',
-              border: '1px solid #263d2d',
+              background: 'var(--bg-modal)',
+              border: '1px solid var(--border-strong)',
               borderRadius: '12px',
               display: 'flex',
               flexDirection: 'column',
               overflow: 'hidden',
+              boxShadow: 'var(--shadow-elevated)',
             }}
           >
-            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', padding: '12px 16px', borderBottom: '1px solid var(--border)', background: '#111111' }}>
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '8px', flexWrap: 'wrap', padding: '12px 16px', borderBottom: '1px solid var(--border)', background: 'var(--card)' }}>
               <div style={{ minWidth: 0 }}>
-                <div style={{ fontSize: '13.5px', fontWeight: 800, color: '#ffffff' }}>{activePreview.title}</div>
-                <div style={{ fontSize: '11px', color: '#a3a3a3' }}>
+                <div style={{ fontSize: '13.5px', fontWeight: 800, color: 'var(--text-primary)' }}>{activePreview.title}</div>
+                <div style={{ fontSize: '11px', color: 'var(--text-secondary)' }}>
                   Subject: {activePreview.subject} · {activePreview.sender}
                 </div>
               </div>
@@ -1017,9 +1018,9 @@ export default function EmailAnalyticsDashboard({
                   style={{
                     padding: '5px 9px',
                     borderRadius: '6px',
-                    border: previewViewport === 'desktop' ? '1px solid #22c55e' : '1px solid #333',
-                    background: previewViewport === 'desktop' ? 'rgba(34,197,94,0.16)' : '#1a1a1a',
-                    color: previewViewport === 'desktop' ? '#22c55e' : '#d4d4d4',
+                    border: previewViewport === 'desktop' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                    background: previewViewport === 'desktop' ? 'var(--subtle-green)' : 'var(--secondary)',
+                    color: previewViewport === 'desktop' ? 'var(--primary)' : 'var(--text-secondary)',
                     fontSize: '11px',
                     fontWeight: 700,
                     display: 'inline-flex',
@@ -1036,9 +1037,9 @@ export default function EmailAnalyticsDashboard({
                   style={{
                     padding: '5px 9px',
                     borderRadius: '6px',
-                    border: previewViewport === 'mobile' ? '1px solid #22c55e' : '1px solid #333',
-                    background: previewViewport === 'mobile' ? 'rgba(34,197,94,0.16)' : '#1a1a1a',
-                    color: previewViewport === 'mobile' ? '#22c55e' : '#d4d4d4',
+                    border: previewViewport === 'mobile' ? '1px solid var(--primary)' : '1px solid var(--border)',
+                    background: previewViewport === 'mobile' ? 'var(--subtle-green)' : 'var(--secondary)',
+                    color: previewViewport === 'mobile' ? 'var(--primary)' : 'var(--text-secondary)',
                     fontSize: '11px',
                     fontWeight: 700,
                     display: 'inline-flex',
@@ -1053,13 +1054,13 @@ export default function EmailAnalyticsDashboard({
                   type="button"
                   aria-label="Close preview"
                   onClick={() => setActivePreview(null)}
-                  style={{ padding: '5px', borderRadius: '6px', border: '1px solid #333', background: '#1a1a1a', color: '#ffffff', cursor: 'pointer', display: 'inline-flex' }}
+                  style={{ padding: '5px', borderRadius: '6px', border: '1px solid var(--border)', background: 'var(--secondary)', color: 'var(--text-primary)', cursor: 'pointer', display: 'inline-flex' }}
                 >
                   <X size={15} />
                 </button>
               </div>
             </div>
-            <div className="no-scrollbar" style={{ flex: 1, overflow: 'auto', background: '#050505', padding: '16px', display: 'flex', justifyContent: 'center' }}>
+            <div className="no-scrollbar" style={{ flex: 1, overflow: 'auto', background: 'var(--bg-primary)', padding: '16px', display: 'flex', justifyContent: 'center' }}>
               <iframe
                 title={activePreview.title}
                 sandbox=""
@@ -1070,9 +1071,9 @@ export default function EmailAnalyticsDashboard({
                   maxWidth: previewViewport === 'mobile' ? '375px' : '640px',
                   height: 'min(72vh, 680px)',
                   minHeight: '420px',
-                  border: '1px solid #262626',
+                  border: '1px solid var(--border)',
                   borderRadius: '8px',
-                  background: '#050505',
+                  background: 'var(--card)',
                 }}
               />
             </div>

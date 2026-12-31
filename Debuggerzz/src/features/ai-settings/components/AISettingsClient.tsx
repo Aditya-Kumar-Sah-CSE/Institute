@@ -249,9 +249,9 @@ export default function AISettingsClient() {
           display: 'flex',
           alignItems: 'center',
           justifyContent: 'space-between',
-          background: alert.type === 'success' ? 'rgba(0, 255, 136, 0.15)' : 'rgba(255, 68, 68, 0.15)',
-          border: alert.type === 'success' ? '1px solid #00ff88' : '1px solid #ff4444',
-          color: alert.type === 'success' ? '#00ff88' : '#ff6666'
+          background: alert.type === 'success' ? 'var(--success-subtle)' : 'var(--destructive-subtle)',
+          border: alert.type === 'success' ? '1px solid var(--success-border)' : '1px solid var(--destructive-border)',
+          color: alert.type === 'success' ? 'var(--success)' : 'var(--destructive)'
         }}>
           <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
             {alert.type === 'success' ? <CheckCircle2 size={16} /> : <AlertCircle size={16} />}
@@ -296,7 +296,7 @@ export default function AISettingsClient() {
         {isGuideOpen && (
           <div style={{ padding: '0 18px 18px 18px', borderTop: '1px solid var(--glass-border)', display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 260px), 1fr))', gap: '16px', paddingTop: '16px' }}>
             {/* GEMINI GUIDE */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', border: '1px solid var(--glass-border)' }}>
+            <div style={{ background: 'var(--secondary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
               <div style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 Google Gemini
                 <a href="https://aistudio.google.com/app/apikey" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--neon-cyan)', display: 'inline-flex', alignItems: 'center' }}>
@@ -312,10 +312,10 @@ export default function AISettingsClient() {
             </div>
 
             {/* GROQ GUIDE */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', border: '1px solid var(--glass-border)' }}>
-              <div style={{ fontSize: '14px', fontWeight: 'bold', color: '#00ff88', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
+            <div style={{ background: 'var(--secondary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
+              <div style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 Groq API (Fast Llama)
-                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style={{ color: '#00ff88', display: 'inline-flex', alignItems: 'center' }}>
+                <a href="https://console.groq.com/keys" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)', display: 'inline-flex', alignItems: 'center' }}>
                   <ExternalLink size={12} />
                 </a>
               </div>
@@ -328,7 +328,7 @@ export default function AISettingsClient() {
             </div>
 
             {/* GROK GUIDE */}
-            <div style={{ background: 'rgba(255, 255, 255, 0.03)', padding: '14px', borderRadius: '10px', border: '1px solid var(--glass-border)' }}>
+            <div style={{ background: 'var(--secondary)', padding: '14px', borderRadius: '10px', border: '1px solid var(--border)' }}>
               <div style={{ fontSize: '14px', fontWeight: 'bold', color: 'var(--text-primary)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '6px' }}>
                 xAI Grok
                 <a href="https://console.x.ai/" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--neon-cyan)', display: 'inline-flex', alignItems: 'center' }}>
@@ -375,7 +375,7 @@ export default function AISettingsClient() {
 
               {geminiInfo ? (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#00ff88', background: 'rgba(0, 255, 136, 0.15)', padding: '3px 8px', borderRadius: '12px', border: '1px solid rgba(0, 255, 136, 0.3)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--success)', background: 'var(--success-subtle)', padding: '3px 8px', borderRadius: '12px', border: '1px solid var(--success-border)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <CheckCircle2 size={12} /> Connected
                   </span>
                   {geminiInfo.isActive && (
@@ -385,7 +385,7 @@ export default function AISettingsClient() {
                   )}
                 </div>
               ) : (
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255, 255, 255, 0.05)', padding: '3px 8px', borderRadius: '12px' }}>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--secondary)', padding: '3px 8px', borderRadius: '12px', border: '1px solid var(--border)' }}>
                   Not Connected
                 </span>
               )}
@@ -489,7 +489,7 @@ export default function AISettingsClient() {
         {/* GROQ API CARD */}
         <div style={{
           background: 'var(--bg-secondary)',
-          border: groqInfo?.isActive ? '2px solid #00ff88' : '1px solid var(--glass-border)',
+          border: groqInfo?.isActive ? '2px solid var(--primary)' : '1px solid var(--glass-border)',
           borderRadius: '16px',
           padding: '20px',
           display: 'flex',
@@ -501,28 +501,28 @@ export default function AISettingsClient() {
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(0, 255, 136, 0.15)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#00ff88', fontWeight: 'bold', fontSize: '18px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--subtle-green)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--primary)', fontWeight: 'bold', fontSize: '18px' }}>
                   <Zap size={20} />
                 </div>
                 <div>
                   <h3 style={{ margin: 0, fontSize: '16px', fontWeight: 'bold', color: 'var(--text-primary)' }}>Groq API</h3>
-                  <span style={{ fontSize: '11px', color: '#00ff88', fontWeight: 600 }}>Ultra-Fast Llama-3.3-70B</span>
+                  <span style={{ fontSize: '11px', color: 'var(--primary)', fontWeight: 600 }}>Ultra-Fast Llama-3.3-70B</span>
                 </div>
               </div>
 
               {groqInfo ? (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#00ff88', background: 'rgba(0, 255, 136, 0.15)', padding: '3px 8px', borderRadius: '12px', border: '1px solid rgba(0, 255, 136, 0.3)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--success)', background: 'var(--success-subtle)', padding: '3px 8px', borderRadius: '12px', border: '1px solid var(--success-border)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <CheckCircle2 size={12} /> Connected
                   </span>
                   {groqInfo.isActive && (
-                    <span style={{ fontSize: '10px', color: '#00ff88', fontWeight: 'bold' }}>
+                    <span style={{ fontSize: '10px', color: 'var(--primary)', fontWeight: 'bold' }}>
                       ★ Active
                     </span>
                   )}
                 </div>
               ) : (
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255, 255, 255, 0.05)', padding: '3px 8px', borderRadius: '12px' }}>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--secondary)', padding: '3px 8px', borderRadius: '12px', border: '1px solid var(--border)' }}>
                   Not Connected
                 </span>
               )}
@@ -534,7 +534,7 @@ export default function AISettingsClient() {
                 <div style={{ marginBottom: '14px' }}>
                   <label style={{ display: 'block', fontSize: '11px', color: 'var(--text-muted)', marginBottom: '4px' }}>Stored API Key (Masked)</label>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '8px', background: 'var(--bg-primary)', padding: '8px 12px', borderRadius: '8px', border: '1px solid var(--glass-border)', fontFamily: 'monospace', fontSize: '13px', color: 'var(--text-primary)' }}>
-                    <KeyRound size={14} style={{ color: '#00ff88' }} />
+                    <KeyRound size={14} style={{ color: 'var(--primary)' }} />
                     <span style={{ flex: 1 }}>{groqInfo.keyMask}</span>
                   </div>
                 </div>
@@ -638,7 +638,7 @@ export default function AISettingsClient() {
           <div>
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '12px' }}>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'rgba(255, 255, 255, 0.08)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#fff', fontWeight: 'bold', fontSize: '18px' }}>
+                <div style={{ width: '36px', height: '36px', borderRadius: '10px', background: 'var(--secondary)', border: '1px solid var(--border)', display: 'flex', alignItems: 'center', justifyContent: 'center', color: 'var(--foreground)', fontWeight: 'bold', fontSize: '18px' }}>
                   𝕏
                 </div>
                 <div>
@@ -649,7 +649,7 @@ export default function AISettingsClient() {
 
               {grokInfo ? (
                 <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: '4px' }}>
-                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: '#00ff88', background: 'rgba(0, 255, 136, 0.15)', padding: '3px 8px', borderRadius: '12px', border: '1px solid rgba(0, 255, 136, 0.3)', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <span style={{ fontSize: '11px', fontWeight: 'bold', color: 'var(--success)', background: 'var(--success-subtle)', padding: '3px 8px', borderRadius: '12px', border: '1px solid var(--success-border)', display: 'flex', alignItems: 'center', gap: '4px' }}>
                     <CheckCircle2 size={12} /> Connected
                   </span>
                   {grokInfo.isActive && (
@@ -659,7 +659,7 @@ export default function AISettingsClient() {
                   )}
                 </div>
               ) : (
-                <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'rgba(255, 255, 255, 0.05)', padding: '3px 8px', borderRadius: '12px' }}>
+                <span style={{ fontSize: '11px', color: 'var(--text-muted)', background: 'var(--secondary)', padding: '3px 8px', borderRadius: '12px', border: '1px solid var(--border)' }}>
                   Not Connected
                 </span>
               )}

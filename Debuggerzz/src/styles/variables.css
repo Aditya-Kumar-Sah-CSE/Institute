@@ -1,90 +1,91 @@
 /* ============================================
    Debuggerzz Global Design System Tokens
-   Black / White / Neutral Grey + Primary Green
+   Default Dark Charcoal + Soft Neutral Light Mode + Emerald Accent
    ============================================ */
 
+/* Dark Mode is declared on :root so initial paint before JS never flashes bright white */
 :root,
-[data-theme='light'] {
-  color-scheme: light;
+[data-theme='dark'] {
+  color-scheme: dark;
 
-  /* === Semantic Core Tokens (Light Mode) === */
-  --background: #FFFFFF;
-  --foreground: #111827;
-  --card: #F8FAF9;
-  --card-foreground: #111827;
-  --secondary: #F3F4F6;
-  --secondary-foreground: #111827;
-  --muted: #F3F4F6;
-  --muted-foreground: #64748B;
-  --primary: #15803D;
-  --primary-hover: #166534;
-  --primary-foreground: #FFFFFF;
-  --subtle-green: #F0FDF4;
-  --subtle-green-border: #BBF7D0;
-  --border: #E5E7EB;
-  --border-strong: #D1D5DB;
-  --border-hover: #9CA3AF;
-  --input: #FFFFFF;
-  --ring: #15803D;
+  /* === Semantic Core Tokens (Default Dark Mode — Refined Charcoal Hierarchy) === */
+  --background: #101211;
+  --foreground: #F4F6F4;
+  --card: #181B19;
+  --card-foreground: #F4F6F4;
+  --secondary: #202422;
+  --secondary-foreground: #F4F6F4;
+  --muted: #202422;
+  --muted-foreground: #A3ACA6;
+  --primary: #22C55E;
+  --primary-hover: #16A34A;
+  --primary-foreground: #052E16;
+  --subtle-green: rgba(34, 197, 94, 0.12);
+  --subtle-green-border: rgba(34, 197, 94, 0.3);
+  --border: #2C312E;
+  --border-strong: #3A403C;
+  --border-hover: #4A524D;
+  --input: #1D211F;
+  --ring: #22C55E;
 
-  /* Semantic Status Colors */
-  --success: #15803D;
-  --success-subtle: #F0FDF4;
-  --success-border: #BBF7D0;
-  --warning: #D97706;
-  --warning-foreground: #92400E;
-  --warning-subtle: #FFFBEB;
-  --warning-border: #FDE68A;
-  --destructive: #DC2626;
+  /* Semantic Status Colors (Dark) */
+  --success: #22C55E;
+  --success-subtle: rgba(34, 197, 94, 0.14);
+  --success-border: rgba(34, 197, 94, 0.32);
+  --warning: #F59E0B;
+  --warning-foreground: #FCD34D;
+  --warning-subtle: rgba(245, 158, 11, 0.14);
+  --warning-border: rgba(245, 158, 11, 0.32);
+  --destructive: #EF4444;
   --destructive-foreground: #FFFFFF;
-  --destructive-subtle: #FEF2F2;
-  --destructive-border: #FECACA;
+  --destructive-subtle: rgba(239, 68, 68, 0.14);
+  --destructive-border: rgba(239, 68, 68, 0.35);
 
-  /* === Surface & Component Mappings === */
+  /* === Surface & Component Mappings (Dark) === */
   --bg-primary: var(--background);
   --bg-secondary: var(--secondary);
   --bg-surface: var(--card);
   --bg-card: var(--card);
-  --bg-elevated: #FFFFFF;
+  --bg-elevated: var(--secondary);
   --bg-input: var(--input);
-  --bg-sidebar: var(--card);
-  --bg-modal: #FFFFFF;
-  --bg-overlay: rgba(17, 24, 39, 0.55);
+  --bg-sidebar: #161917;
+  --bg-modal: var(--card);
+  --bg-overlay: rgba(8, 10, 9, 0.72);
 
-  /* === Text Hierarchy === */
+  /* === Text Hierarchy (Dark) === */
   --text-primary: var(--foreground);
   --text-secondary: var(--muted-foreground);
   --text-muted: var(--muted-foreground);
-  --text-disabled: #9CA3AF;
+  --text-disabled: #5C655F;
   --text-inverse: var(--primary-foreground);
 
-  /* === Borders === */
+  /* === Borders (Dark) === */
   --border-default: var(--border);
-  --border-hover: #9CA3AF;
+  --border-hover: #4A524D;
   --border-focus: var(--ring);
-  --border-divider: #E5E7EB;
+  --border-divider: var(--border);
 
-  /* === Accent Tokens === */
+  /* === Accent Tokens (Dark) === */
   --accent-primary: var(--primary);
   --accent-hover: var(--primary-hover);
-  --accent-secondary: #4B5563;
+  --accent-secondary: #A3ACA6;
   --accent-success: var(--success);
   --accent-warning: var(--warning);
   --accent-error: var(--destructive);
   --accent-info: var(--primary);
 
-  /* === Interactive States === */
-  --interactive-hover: rgba(17, 24, 39, 0.04);
-  --interactive-active: rgba(17, 24, 39, 0.08);
-  --interactive-selected: var(--subtle-green);
-  --interactive-pressed: rgba(17, 24, 39, 0.12);
+  /* === Interactive States (Dark) === */
+  --interactive-hover: rgba(255, 255, 255, 0.05);
+  --interactive-active: rgba(255, 255, 255, 0.09);
+  --interactive-selected: rgba(34, 197, 94, 0.12);
+  --interactive-pressed: rgba(255, 255, 255, 0.14);
 
-  /* === Balanced Shadows (No Neon Glows) === */
-  --shadow-sm: 0 1px 2px 0 rgba(17, 24, 39, 0.05);
-  --shadow-md: 0 2px 8px -2px rgba(17, 24, 39, 0.08), 0 1px 2px -1px rgba(17, 24, 39, 0.04);
-  --shadow-lg: 0 8px 20px -4px rgba(17, 24, 39, 0.1), 0 2px 6px -2px rgba(17, 24, 39, 0.05);
-  --shadow-elevated: 0 16px 32px -8px rgba(17, 24, 39, 0.14), 0 4px 12px -4px rgba(17, 24, 39, 0.06);
-  --shadow-dropdown: 0 16px 32px -8px rgba(17, 24, 39, 0.16);
+  /* === Balanced Shadows (Dark) === */
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.4);
+  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.48);
+  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.56);
+  --shadow-elevated: 0 16px 32px rgba(0, 0, 0, 0.65);
+  --shadow-dropdown: 0 20px 40px rgba(0, 0, 0, 0.72);
 
   /* === Clean Surface Aliases (Replaces Glassmorphism) === */
   --glass-bg: var(--card);
@@ -171,9 +172,9 @@
   --navbar-height: 64px;
   --max-content-width: 1200px;
 
-  /* === Scrollbar (Light) === */
-  --scrollbar-thumb: rgba(17, 24, 39, 0.2);
-  --scrollbar-thumb-hover: rgba(17, 24, 39, 0.35);
+  /* === Scrollbar (Dark) === */
+  --scrollbar-thumb: rgba(255, 255, 255, 0.22);
+  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.38);
 
   /* ==========================================
      LEGACY ALIASES (Mapped cleanly to Green / Neutral)
@@ -208,7 +209,7 @@
   --gradient-gold: #D97706;
   --gradient-silver: #6B7280;
   --gradient-bronze: #B45309;
-  --gradient-sidebar: var(--card);
+  --gradient-sidebar: var(--bg-sidebar);
   --gradient-button: var(--primary);
   --gradient-button-hover: var(--primary-hover);
 
@@ -235,96 +236,98 @@
 }
 
 /* ==========================================
-   DARK THEME
+   SOFT DAY / LIGHT THEME
+   Refined Neutral Palette — Reduced Eye Strain
    ========================================== */
-[data-theme='dark'] {
-  color-scheme: dark;
+[data-theme='light'] {
+  color-scheme: light;
 
-  /* === Semantic Core Tokens (Dark Mode) === */
-  --background: #090909;
-  --foreground: #FFFFFF;
-  --card: #151515;
-  --card-foreground: #FFFFFF;
-  --secondary: #1C1C1C;
-  --secondary-foreground: #FFFFFF;
-  --muted: #1C1C1C;
-  --muted-foreground: #A1A1AA;
-  --primary: #22C55E;
-  --primary-hover: #16A34A;
-  --primary-foreground: #052E16;
-  --subtle-green: rgba(34, 197, 94, 0.12);
-  --subtle-green-border: rgba(34, 197, 94, 0.3);
-  --border: #292929;
-  --border-strong: #3A3A3A;
-  --border-hover: #444444;
-  --input: #1C1C1C;
-  --ring: #22C55E;
+  /* === Semantic Core Tokens (Soft Light Mode) === */
+  --background: #F3F4F1;
+  --foreground: #202522;
+  --card: #FFFFFF;
+  --card-foreground: #202522;
+  --secondary: #E9EBE7;
+  --secondary-foreground: #202522;
+  --muted: #E9EBE7;
+  --muted-foreground: #69716B;
+  --primary: #15803D;
+  --primary-hover: #166534;
+  --primary-foreground: #FFFFFF;
+  --subtle-green: #E8F4EC;
+  --subtle-green-border: #B8DCC4;
+  --border: #DDE1DC;
+  --border-strong: #C9CFC8;
+  --border-hover: #B4BCB3;
+  --input: #FFFFFF;
+  --ring: #15803D;
 
-  /* Semantic Status Colors (Dark) */
-  --success: #22C55E;
-  --success-subtle: rgba(34, 197, 94, 0.14);
-  --success-border: rgba(34, 197, 94, 0.32);
-  --warning: #F59E0B;
-  --warning-foreground: #FCD34D;
-  --warning-subtle: rgba(245, 158, 11, 0.14);
-  --warning-border: rgba(245, 158, 11, 0.32);
-  --destructive: #EF4444;
+  /* Semantic Status Colors (Light) */
+  --success: #15803D;
+  --success-subtle: #E8F4EC;
+  --success-border: #B8DCC4;
+  --warning: #B45309;
+  --warning-foreground: #92400E;
+  --warning-subtle: #FBF4E4;
+  --warning-border: #EAD19E;
+  --destructive: #DC2626;
   --destructive-foreground: #FFFFFF;
-  --destructive-subtle: rgba(239, 68, 68, 0.14);
-  --destructive-border: rgba(239, 68, 68, 0.35);
+  --destructive-subtle: #FBECEC;
+  --destructive-border: #EBC1C1;
 
-  /* === Surface & Component Mappings (Dark) === */
+  /* === Surface & Component Mappings (Light) === */
   --bg-primary: var(--background);
   --bg-secondary: var(--secondary);
   --bg-surface: var(--card);
   --bg-card: var(--card);
-  --bg-elevated: var(--secondary);
+  --bg-elevated: #FFFFFF;
   --bg-input: var(--input);
-  --bg-sidebar: var(--card);
-  --bg-modal: var(--card);
-  --bg-overlay: rgba(0, 0, 0, 0.72);
+  --bg-sidebar: #FFFFFF;
+  --bg-modal: #FFFFFF;
+  --bg-overlay: rgba(32, 37, 34, 0.48);
 
-  /* === Text Hierarchy (Dark) === */
+  /* === Text Hierarchy (Light) === */
   --text-primary: var(--foreground);
   --text-secondary: var(--muted-foreground);
   --text-muted: var(--muted-foreground);
-  --text-disabled: #52525B;
+  --text-disabled: #9AA29C;
   --text-inverse: var(--primary-foreground);
 
-  /* === Borders (Dark) === */
+  /* === Borders (Light) === */
   --border-default: var(--border);
-  --border-divider: var(--border);
+  --border-hover: #B4BCB3;
   --border-focus: var(--ring);
+  --border-divider: #DDE1DC;
 
-  /* === Accent Tokens (Dark) === */
-  --accent-secondary: #A1A1AA;
+  /* === Accent Tokens (Light) === */
+  --accent-secondary: #515953;
 
-  /* === Interactive States (Dark) === */
-  --interactive-hover: rgba(255, 255, 255, 0.05);
-  --interactive-active: rgba(255, 255, 255, 0.09);
-  --interactive-selected: rgba(34, 197, 94, 0.12);
-  --interactive-pressed: rgba(255, 255, 255, 0.14);
+  /* === Interactive States (Light) === */
+  --interactive-hover: rgba(32, 37, 34, 0.045);
+  --interactive-active: rgba(32, 37, 34, 0.085);
+  --interactive-selected: var(--subtle-green);
+  --interactive-pressed: rgba(32, 37, 34, 0.12);
 
-  /* === Shadows (Dark) === */
-  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.45);
-  --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.55);
-  --shadow-lg: 0 10px 24px rgba(0, 0, 0, 0.65);
-  --shadow-elevated: 0 16px 32px rgba(0, 0, 0, 0.75);
-  --shadow-dropdown: 0 20px 40px rgba(0, 0, 0, 0.85);
+  /* === Balanced Shadows (Light — Soft Separation) === */
+  --shadow-sm: 0 1px 2px 0 rgba(32, 37, 34, 0.05);
+  --shadow-md: 0 2px 8px -2px rgba(32, 37, 34, 0.08), 0 1px 2px -1px rgba(32, 37, 34, 0.04);
+  --shadow-lg: 0 8px 20px -4px rgba(32, 37, 34, 0.1), 0 2px 6px -2px rgba(32, 37, 34, 0.05);
+  --shadow-elevated: 0 16px 32px -8px rgba(32, 37, 34, 0.14), 0 4px 12px -4px rgba(32, 37, 34, 0.06);
+  --shadow-dropdown: 0 16px 32px -8px rgba(32, 37, 34, 0.16);
 
-  /* === Clean Surface Aliases (Dark) === */
+  /* === Clean Surface Aliases (Light) === */
   --glass-bg: var(--card);
   --glass-bg-hover: var(--secondary);
   --glass-border: var(--border);
   --glass-border-hover: var(--border-hover);
 
-  /* === Scrollbar (Dark) === */
-  --scrollbar-thumb: rgba(255, 255, 255, 0.22);
-  --scrollbar-thumb-hover: rgba(255, 255, 255, 0.38);
+  /* === Scrollbar (Light) === */
+  --scrollbar-thumb: rgba(32, 37, 34, 0.2);
+  --scrollbar-thumb-hover: rgba(32, 37, 34, 0.34);
 
   --gradient-card: var(--card);
   --gradient-hero: none;
-  --gradient-sidebar: var(--card);
+  --gradient-sidebar: var(--bg-sidebar);
   --gradient-button: var(--primary);
   --gradient-button-hover: var(--primary-hover);
 }

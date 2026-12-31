@@ -882,7 +882,7 @@
   min-height: 200px;
   color: var(--text-muted);
   font-size: var(--text-sm);
-  background: #1e1e1e;
+  background: var(--secondary);
   border-radius: var(--radius-md);
 }
 

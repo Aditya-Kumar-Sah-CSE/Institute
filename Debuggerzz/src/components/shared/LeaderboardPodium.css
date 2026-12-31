@@ -233,6 +233,52 @@
   font-size: 17px;
 }
 
+/* Soft Light Mode contrast for podium tiers, pillars, scores, and ranks */
+[data-theme='light'] .rank-1-tier {
+  background: rgba(217, 119, 6, 0.12);
+  border-color: rgba(180, 83, 9, 0.35);
+  color: #92400e;
+}
+
+[data-theme='light'] .rank-2-tier {
+  background: rgba(100, 116, 139, 0.12);
+  border-color: rgba(71, 85, 105, 0.3);
+  color: #334155;
+}
+
+[data-theme='light'] .rank-3-tier {
+  background: rgba(194, 65, 12, 0.1);
+  border-color: rgba(154, 52, 18, 0.32);
+  color: #9a3412;
+}
+
+[data-theme='light'] .rank-1 .lb-step-score,
+[data-theme='light'] .lb-row-rank.is-1 {
+  color: #92400e;
+}
+
+[data-theme='light'] .lb-row-rank.is-2 {
+  color: #475569;
+}
+
+[data-theme='light'] .rank-1-pillar {
+  background: linear-gradient(180deg, rgba(217, 119, 6, 0.22) 0%, rgba(217, 119, 6, 0.06) 100%);
+  border-color: rgba(180, 83, 9, 0.38);
+  color: #78350f;
+}
+
+[data-theme='light'] .rank-2-pillar {
+  background: linear-gradient(180deg, rgba(100, 116, 139, 0.2) 0%, rgba(100, 116, 139, 0.05) 100%);
+  border-color: rgba(71, 85, 105, 0.32);
+  color: #334155;
+}
+
+[data-theme='light'] .rank-3-pillar {
+  background: linear-gradient(180deg, rgba(194, 65, 12, 0.2) 0%, rgba(194, 65, 12, 0.05) 100%);
+  border-color: rgba(154, 52, 18, 0.32);
+  color: #7c2d12;
+}
+
 .is-compact .rank-2-pillar {
   height: 48px;
   font-size: 15px;
