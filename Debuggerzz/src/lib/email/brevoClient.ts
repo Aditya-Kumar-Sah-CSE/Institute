@@ -676,6 +676,8 @@ export interface BrevoNativeCampaignItem {
   recipientCount: number | null;
   scheduledAtUtc: string | null;
   scheduledAtIstLabel: string | null;
+  sentAtUtc?: string | null;
+  sentAtIstLabel?: string | null;
   createdAtUtc: string | null;
   createdAtIstLabel: string | null;
   modifiedAtUtc: string | null;
@@ -718,6 +720,77 @@ export interface BrevoLiveOverview {
   sampleDeliveries: BrevoSampleDeliveryItem[];
   errors: string[];
   listCounts: Record<number, number>;
+  smtpDailyReports?: BrevoDailyReportRow[];
+}
+
+/**
+ * Extract accurate campaign stats from Brevo /v3/emailCampaigns response.
+ * Live Brevo API responses can leave statistics.globalStats at all 0s while
+ * populating statistics.campaignStats[] per list — taking max(global, sum(list))
+ * avoids both silent zeros and double counting.
+ */
+export function extractBrevoCampaignStats(c: any): {
+  statsAvailable: boolean;
+  sent: number;
+  delivered: number;
+  opens: number;
+  uniqueOpens: number;
+  clicks: number;
+  uniqueClicks: number;
+  hardBounces: number;
+  softBounces: number;
+  unsubscriptions: number;
+  complaints: number;
+} {
+  const n = (v: unknown) => Math.max(0, Math.floor(Number(v) || 0));
+  const gs = c?.statistics?.globalStats || {};
+  const listStats = Array.isArray(c?.statistics?.campaignStats) ? c.statistics.campaignStats : [];
+
+  const sum = {
+    sent: 0,
+    delivered: 0,
+    opens: 0,
+    uniqueOpens: 0,
+    clicks: 0,
+    uniqueClicks: 0,
+    hardBounces: 0,
+    softBounces: 0,
+    unsubscriptions: 0,
+    complaints: 0,
+  };
+  for (const s of listStats) {
+    sum.sent += n(s?.sent);
+    sum.delivered += n(s?.delivered);
+    sum.opens += n(s?.viewed);
+    sum.uniqueOpens += n(s?.uniqueViews);
+    sum.clicks += n(s?.clickers ?? s?.uniqueClicks);
+    sum.uniqueClicks += n(s?.uniqueClicks);
+    sum.hardBounces += n(s?.hardBounces);
+    sum.softBounces += n(s?.softBounces);
+    sum.unsubscriptions += n(s?.unsubscriptions);
+    sum.complaints += n(s?.complaints);
+  }
+
+  const sent = Math.max(n(gs?.sent), sum.sent);
+  const delivered = Math.max(n(gs?.delivered), sum.delivered);
+  const statusStr = String(c?.status || 'draft').toLowerCase();
+  const statsAvailable =
+    (Boolean(gs) || listStats.length > 0) &&
+    (sent > 0 || delivered > 0 || statusStr === 'sent' || statusStr === 'in_process');
+
+  return {
+    statsAvailable,
+    sent,
+    delivered,
+    opens: Math.max(n(gs?.viewed), sum.opens),
+    uniqueOpens: Math.max(n(gs?.uniqueViews), sum.uniqueOpens),
+    clicks: Math.max(n(gs?.uniqueClicks ?? gs?.clickers), sum.clicks),
+    uniqueClicks: Math.max(n(gs?.uniqueClicks), sum.uniqueClicks),
+    hardBounces: Math.max(n(gs?.hardBounces), sum.hardBounces),
+    softBounces: Math.max(n(gs?.softBounces), sum.softBounces),
+    unsubscriptions: Math.max(n(gs?.unsubscriptions), sum.unsubscriptions),
+    complaints: Math.max(n(gs?.complaints), sum.complaints),
+  };
 }
 
 const LIVE_CACHE_TTL_MS = 60_000;
@@ -792,11 +865,19 @@ export async function fetchBrevoLiveOverview(options?: {
     return liveOverviewCache.data;
   }
 
-  const [acctSettled, listsSettled, campsSettled, eventsSettled] = await Promise.allSettled([
+  const smtpEnd = toUtcDateKey(now);
+  const smtpStart = toUtcDateKey(new Date(now.getTime() - 34 * 24 * 60 * 60 * 1000));
+
+  const [acctSettled, listsSettled, campsSettled, eventsSettled, reportsSettled] = await Promise.allSettled([
     brevoGetJson('/account', apiKey, fetchImpl),
     brevoGetJson('/contacts/lists?limit=50', apiKey, fetchImpl),
     brevoGetJson('/emailCampaigns?limit=30&sort=desc', apiKey, fetchImpl),
     brevoGetJson('/smtp/statistics/events?limit=100&sort=desc', apiKey, fetchImpl),
+    brevoGetJson(
+      `/smtp/statistics/reports?startDate=${encodeURIComponent(smtpStart)}&endDate=${encodeURIComponent(smtpEnd)}`,
+      apiKey,
+      fetchImpl
+    ),
   ]);
 
   const errors: string[] = [];
@@ -857,11 +938,10 @@ export async function fetchBrevoLiveOverview(options?: {
           : listLookupOk
           ? listIds.reduce((sum, lid) => sum + (listCounts[lid] ?? 0), 0)
           : null;
-      const gs = c?.statistics?.globalStats;
-      const sentVal = Math.max(0, Math.floor(Number(gs?.sent || 0)));
+      const extracted = extractBrevoCampaignStats(c);
       const statusStr = String(c?.status || 'draft').toLowerCase();
-      const statsAvailable = Boolean(gs) && (sentVal > 0 || statusStr === 'sent' || statusStr === 'in_process');
       const schedUtc = toValidIso(c?.scheduledAt);
+      const sentUtc = toValidIso(c?.sentDate);
       const createdUtc = toValidIso(c?.createdAt);
 
       campaigns.push({
@@ -877,21 +957,23 @@ export async function fetchBrevoLiveOverview(options?: {
         recipientCount,
         scheduledAtUtc: schedUtc,
         scheduledAtIstLabel: formatIstShort(schedUtc),
+        sentAtUtc: sentUtc,
+        sentAtIstLabel: formatIstShort(sentUtc),
         createdAtUtc: createdUtc,
         createdAtIstLabel: formatIstShort(createdUtc),
         modifiedAtUtc: toValidIso(c?.modifiedAt),
         hasHtmlContent: Boolean(c?.htmlContent && String(c.htmlContent).trim().length > 0),
-        statsAvailable,
-        sent: sentVal,
-        delivered: Math.max(0, Math.floor(Number(gs?.delivered || 0))),
-        opens: Math.max(0, Math.floor(Number(gs?.viewed || 0))),
-        uniqueOpens: Math.max(0, Math.floor(Number(gs?.uniqueViews || 0))),
-        clicks: Math.max(0, Math.floor(Number(gs?.uniqueClicks ?? gs?.clickers ?? 0))),
-        uniqueClicks: Math.max(0, Math.floor(Number(gs?.uniqueClicks || 0))),
-        hardBounces: Math.max(0, Math.floor(Number(gs?.hardBounces || 0))),
-        softBounces: Math.max(0, Math.floor(Number(gs?.softBounces || 0))),
-        unsubscriptions: Math.max(0, Math.floor(Number(gs?.unsubscriptions || 0))),
-        complaints: Math.max(0, Math.floor(Number(gs?.complaints || 0))),
+        statsAvailable: extracted.statsAvailable,
+        sent: extracted.sent,
+        delivered: extracted.delivered,
+        opens: extracted.opens,
+        uniqueOpens: extracted.uniqueOpens,
+        clicks: extracted.clicks,
+        uniqueClicks: extracted.uniqueClicks,
+        hardBounces: extracted.hardBounces,
+        softBounces: extracted.softBounces,
+        unsubscriptions: extracted.unsubscriptions,
+        complaints: extracted.complaints,
       });
     }
   } else {
@@ -970,6 +1052,18 @@ export async function fetchBrevoLiveOverview(options?: {
       ? 'partial'
       : 'ok';
 
+  const smtpDailyReports: BrevoDailyReportRow[] = [];
+  if (reportsSettled.status === 'fulfilled' && reportsSettled.value.ok) {
+    successCount++;
+    for (const raw of Array.isArray(reportsSettled.value.data?.reports) ? reportsSettled.value.data.reports : []) {
+      const parsed = normalizeBrevoDailyReport(raw);
+      if (parsed) smtpDailyReports.push(parsed);
+    }
+  } else if (reportsSettled.status === 'fulfilled' && !reportsSettled.value.ok) {
+    if (reportsSettled.value.rateLimited) rateLimited = true;
+    errors.push(reportsSettled.value.error);
+  }
+
   const result: BrevoLiveOverview = {
     apiConfigured: true,
     status,
@@ -980,6 +1074,7 @@ export async function fetchBrevoLiveOverview(options?: {
     sampleDeliveries,
     errors,
     listCounts,
+    smtpDailyReports,
   };
 
   if (useCache) {

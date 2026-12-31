@@ -560,15 +560,29 @@ export async function getUnifiedEmailAnalytics(
     if (Number(row.attempts || 0) > 1) prevAppRetried++;
   }
 
-  // Brevo account-wide tracking metrics from `brevo_daily_stats` (UTC dates overlapping range)
+  // Merge fresher live Brevo SMTP daily reports over potentially stale DB brevo_daily_stats snapshots
+  const mergedBrevoByDate = new Map<string, any>();
+  for (const r of brevoDailyRows) {
+    const dk = String(r.date_utc || '').slice(0, 10);
+    if (dk) mergedBrevoByDate.set(dk, r);
+  }
+  for (const r of prevBrevoDailyRows) {
+    const dk = String(r.date_utc || '').slice(0, 10);
+    if (dk && !mergedBrevoByDate.has(dk)) mergedBrevoByDate.set(dk, r);
+  }
+  for (const liveRow of brevoLive.smtpDailyReports || []) {
+    mergedBrevoByDate.set(liveRow.date_utc, liveRow);
+  }
+  const allMergedBrevoDays = Array.from(mergedBrevoByDate.values());
+
   const filterBrevoDate = (rowDate: unknown, startKey: string, endKey: string) => {
     const dk = String(rowDate || '').slice(0, 10);
     return dk >= startKey && dk <= endKey;
   };
-  const brevoDaysInRange = brevoDailyRows.filter((r: any) =>
+  const brevoDaysInRange = allMergedBrevoDays.filter((r: any) =>
     filterBrevoDate(r.date_utc, range.startIst, range.endIst)
   );
-  const brevoDaysPrev = prevBrevoDailyRows.filter((r: any) =>
+  const brevoDaysPrev = allMergedBrevoDays.filter((r: any) =>
     filterBrevoDate(r.date_utc, range.prevStartIst, range.prevEndIst)
   );
 
@@ -601,10 +615,90 @@ export async function getUnifiedEmailAnalytics(
       }
     );
 
-  const bRange = sumBrevo(brevoDaysInRange);
-  const bPrev = sumBrevo(brevoDaysPrev);
-  const hasBrevoRangeTracking = migration169Ready && brevoDaysInRange.length > 0 && (bRange.requests > 0 || bRange.delivered > 0);
-  const hasPrevBrevoTracking = migration169Ready && brevoDaysPrev.length > 0 && (bPrev.requests > 0 || bPrev.delivered > 0);
+  // Sum disjoint sent native Brevo marketing campaigns (never overlaps with /smtp/statistics/reports!)
+  const campByIstDay = new Map<string, { sent: number; delivered: number }>();
+  const sumSentCampaigns = (startKey: string, endKey: string, recordDaily: boolean) => {
+    const acc = {
+      sent: 0,
+      delivered: 0,
+      opens: 0,
+      uniqueOpens: 0,
+      clicks: 0,
+      uniqueClicks: 0,
+      hardBounces: 0,
+      softBounces: 0,
+      unsubscribed: 0,
+      count: 0,
+    };
+    for (const bc of brevoLive.campaigns) {
+      if (bc.status !== 'sent' && bc.status !== 'in_process') continue;
+      if (!bc.statsAvailable || (bc.sent <= 0 && bc.delivered <= 0)) continue;
+      const eventIso = bc.sentAtUtc || bc.scheduledAtUtc || bc.createdAtUtc;
+      if (!eventIso) continue;
+      const istKey = getLocalDateKey(new Date(eventIso), DEFAULT_EMAIL_TIMEZONE);
+      if (istKey < startKey || istKey > endKey) continue;
+      acc.sent += bc.sent;
+      acc.delivered += bc.delivered;
+      acc.opens += bc.opens;
+      acc.uniqueOpens += bc.uniqueOpens;
+      acc.clicks += bc.clicks;
+      acc.uniqueClicks += bc.uniqueClicks;
+      acc.hardBounces += bc.hardBounces;
+      acc.softBounces += bc.softBounces;
+      acc.unsubscribed += bc.unsubscriptions;
+      acc.count++;
+      if (recordDaily) {
+        const cur = campByIstDay.get(istKey) || { sent: 0, delivered: 0 };
+        cur.sent += bc.sent;
+        cur.delivered += bc.delivered;
+        campByIstDay.set(istKey, cur);
+      }
+    }
+    return acc;
+  };
+
+  const bSmtpRange = sumBrevo(brevoDaysInRange);
+  const bSmtpPrev = sumBrevo(brevoDaysPrev);
+  const bCampRange = sumSentCampaigns(range.startIst, range.endIst, true);
+  const bCampPrev = sumSentCampaigns(range.prevStartIst, range.prevEndIst, false);
+
+  const bRange = {
+    requests: bSmtpRange.requests + bCampRange.sent,
+    delivered: bSmtpRange.delivered + bCampRange.delivered,
+    opens: bSmtpRange.opens + bCampRange.opens,
+    uniqueOpens: bSmtpRange.uniqueOpens + bCampRange.uniqueOpens,
+    clicks: bSmtpRange.clicks + bCampRange.clicks,
+    uniqueClicks: bSmtpRange.uniqueClicks + bCampRange.uniqueClicks,
+    hardBounces: bSmtpRange.hardBounces + bCampRange.hardBounces,
+    softBounces: bSmtpRange.softBounces + bCampRange.softBounces,
+    blocked: bSmtpRange.blocked,
+    unsubscribed: bSmtpRange.unsubscribed + bCampRange.unsubscribed,
+  };
+  const bPrev = {
+    requests: bSmtpPrev.requests + bCampPrev.sent,
+    delivered: bSmtpPrev.delivered + bCampPrev.delivered,
+    opens: bSmtpPrev.opens + bCampPrev.opens,
+    uniqueOpens: bSmtpPrev.uniqueOpens + bCampPrev.uniqueOpens,
+    clicks: bSmtpPrev.clicks + bCampPrev.clicks,
+    uniqueClicks: bSmtpPrev.uniqueClicks + bCampPrev.uniqueClicks,
+    hardBounces: bSmtpPrev.hardBounces + bCampPrev.hardBounces,
+    softBounces: bSmtpPrev.softBounces + bCampPrev.softBounces,
+    blocked: bSmtpPrev.blocked,
+    unsubscribed: bSmtpPrev.unsubscribed + bCampPrev.unsubscribed,
+  };
+
+  const hasBrevoRangeTracking =
+    bCampRange.count > 0 ||
+    ((migration169Ready || (brevoLive.smtpDailyReports?.length ?? 0) > 0) &&
+      brevoDaysInRange.length > 0 &&
+      (bSmtpRange.requests > 0 || bSmtpRange.delivered > 0));
+  const hasPrevBrevoTracking =
+    bCampPrev.count > 0 ||
+    ((migration169Ready || (brevoLive.smtpDailyReports?.length ?? 0) > 0) &&
+      brevoDaysPrev.length > 0 &&
+      (bSmtpPrev.requests > 0 || bSmtpPrev.delivered > 0));
+  const brevoSourceLabel =
+    bCampRange.count > 0 ? 'Brevo SMTP + Campaigns' : 'Brevo Account Stats (UTC)';
 
   // Scheduled campaigns (Brevo queued/scheduled + DB pending, zero double counting)
   let scheduledRecipientsTotal = 0;
@@ -653,13 +747,16 @@ export async function getUnifiedEmailAnalytics(
       key: 'total_sent',
       label: 'Total Sent (App)',
       value: appSentInRange,
+      secondaryLabel: bCampRange.sent > 0 ? 'Brevo camp' : null,
+      secondaryValue: bCampRange.sent > 0 ? bCampRange.sent : null,
       pct: null,
+      pctLabel: bCampRange.sent > 0 ? 'SMTP + native campaigns shown separately' : null,
       prevValue: prevLogs.length > 0 ? prevAppSent : null,
       delta: prevLogs.length > 0 ? appSentInRange - prevAppSent : null,
       source: 'supabase_app',
-      sourceLabel: 'Supabase SMTP Logs',
+      sourceLabel: bCampRange.sent > 0 ? 'Supabase SMTP · +Brevo Camp' : 'Supabase SMTP Logs',
       trackingAvailable: migration165Ready,
-      tooltip: 'Debuggerzz app emails accepted by Brevo SMTP in the selected IST range. SMTP acceptance does not guarantee inbox delivery.',
+      tooltip: 'Debuggerzz app emails accepted by Brevo SMTP in the selected IST range (shown separately from native Brevo marketing campaigns).',
     },
     {
       key: 'delivered',
@@ -670,9 +767,9 @@ export async function getUnifiedEmailAnalytics(
       prevValue: hasPrevBrevoTracking ? bPrev.delivered : null,
       delta: hasPrevBrevoTracking ? bRange.delivered - bPrev.delivered : null,
       source: 'brevo_api',
-      sourceLabel: 'Brevo Account Stats (UTC)',
+      sourceLabel: brevoSourceLabel,
       trackingAvailable: hasBrevoRangeTracking,
-      tooltip: 'Provider-confirmed deliveries from Brevo daily stats (account-wide, UTC dates). Never inferred from SMTP acceptance alone.',
+      tooltip: 'Provider-confirmed deliveries combining Brevo transactional SMTP reports and sent marketing campaigns (zero overlap).',
     },
     {
       key: 'opened',
@@ -685,9 +782,9 @@ export async function getUnifiedEmailAnalytics(
       prevValue: hasPrevBrevoTracking ? bPrev.uniqueOpens : null,
       delta: hasPrevBrevoTracking ? bRange.uniqueOpens - bPrev.uniqueOpens : null,
       source: 'brevo_api',
-      sourceLabel: 'Brevo Account Stats (UTC)',
+      sourceLabel: brevoSourceLabel,
       trackingAvailable: hasBrevoRangeTracking,
-      tooltip: 'Unique opens vs total opens reported by Brevo. Sync Brevo to refresh recent dates; unavailable periods are never shown as 0%.',
+      tooltip: 'Unique opens vs total opens reported by Brevo across SMTP and sent marketing campaigns.',
     },
     {
       key: 'clicked',
@@ -700,9 +797,9 @@ export async function getUnifiedEmailAnalytics(
       prevValue: hasPrevBrevoTracking ? bPrev.uniqueClicks : null,
       delta: hasPrevBrevoTracking ? bRange.uniqueClicks - bPrev.uniqueClicks : null,
       source: 'brevo_api',
-      sourceLabel: 'Brevo Account Stats (UTC)',
+      sourceLabel: brevoSourceLabel,
       trackingAvailable: hasBrevoRangeTracking,
-      tooltip: 'Unique clicks vs total clicks reported by Brevo account stats. Distinct from app-only send counts.',
+      tooltip: 'Unique clicks vs total clicks reported by Brevo across SMTP and sent marketing campaigns.',
     },
     {
       key: 'failed',
@@ -727,9 +824,9 @@ export async function getUnifiedEmailAnalytics(
       prevValue: hasPrevBrevoTracking ? prevBounced : null,
       delta: hasPrevBrevoTracking ? totalBounced - prevBounced : null,
       source: 'brevo_api',
-      sourceLabel: 'Brevo Account Stats (UTC)',
+      sourceLabel: brevoSourceLabel,
       trackingAvailable: hasBrevoRangeTracking,
-      tooltip: 'Combined hard and soft bounces reported by Brevo. Hard bounces indicate permanent delivery failure.',
+      tooltip: 'Combined hard and soft bounces reported by Brevo across SMTP and sent marketing campaigns.',
     },
     {
       key: 'pending',
@@ -789,19 +886,23 @@ export async function getUnifiedEmailAnalytics(
     },
   ];
 
-  // Daily usage chart (strictly real points, never fake full-height gray bars for empty days!)
+  // Daily usage chart (includes live Brevo SMTP + sent marketing campaigns by IST date!)
   const brevoByDate = new Map<string, number>();
   for (const r of brevoDaysInRange) {
-    brevoByDate.set(String(r.date_utc).slice(0, 10), Number(r.delivered || 0));
+    const dk = String(r.date_utc).slice(0, 10);
+    brevoByDate.set(dk, (brevoByDate.get(dk) || 0) + Number(r.delivered || 0));
   }
   const dailyUsage: DailySeriesPoint[] = range.dayKeys.map((dk) => {
     const b = dayMap.get(dk) || { sent: 0, pending: 0, failed: 0 };
-    const deliv = brevoByDate.has(dk) ? brevoByDate.get(dk)! : null;
-    const hasData = b.sent > 0 || b.pending > 0 || b.failed > 0 || (deliv !== null && deliv > 0);
+    const camp = campByIstDay.get(dk);
+    const totalSentDay = b.sent + (camp?.sent || 0);
+    const smtpDeliv = brevoByDate.has(dk) ? brevoByDate.get(dk)! : 0;
+    const deliv = brevoByDate.has(dk) || camp ? smtpDeliv + (camp?.delivered || 0) : null;
+    const hasData = totalSentDay > 0 || b.pending > 0 || b.failed > 0 || (deliv !== null && deliv > 0);
     return {
       dateKey: dk,
       label: formatDayShort(dk),
-      sent: b.sent,
+      sent: totalSentDay,
       delivered: deliv,
       pending: b.pending,
       failed: b.failed,
@@ -836,7 +937,7 @@ export async function getUnifiedEmailAnalytics(
       label: 'Delivered (Brevo)',
       value: hasBrevoRangeTracking ? bRange.delivered : null,
       pctOfBase: hasBrevoRangeTracking ? pctSafe(bRange.delivered, Math.max(1, bRange.requests)) : null,
-      sourceLabel: 'Brevo Account Stats',
+      sourceLabel: brevoSourceLabel,
       trackingAvailable: hasBrevoRangeTracking,
     },
     {
@@ -844,7 +945,7 @@ export async function getUnifiedEmailAnalytics(
       label: 'Unique Opens (Brevo)',
       value: hasBrevoRangeTracking ? bRange.uniqueOpens : null,
       pctOfBase: hasBrevoRangeTracking ? pctSafe(bRange.uniqueOpens, Math.max(1, bRange.delivered)) : null,
-      sourceLabel: 'Brevo Account Stats',
+      sourceLabel: brevoSourceLabel,
       trackingAvailable: hasBrevoRangeTracking,
     },
     {
@@ -852,7 +953,7 @@ export async function getUnifiedEmailAnalytics(
       label: 'Unique Clicks (Brevo)',
       value: hasBrevoRangeTracking ? bRange.uniqueClicks : null,
       pctOfBase: hasBrevoRangeTracking ? pctSafe(bRange.uniqueClicks, Math.max(1, bRange.delivered)) : null,
-      sourceLabel: 'Brevo Account Stats',
+      sourceLabel: brevoSourceLabel,
       trackingAvailable: hasBrevoRangeTracking,
     },
   ];

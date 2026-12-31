@@ -29,7 +29,7 @@ registerHooksFn?.({
   },
 });
 
-const { maskEmailAddress } = await import('../src/lib/email/brevoClient');
+const { extractBrevoCampaignStats, maskEmailAddress } = await import('../src/lib/email/brevoClient');
 const { withHiddenPreviewScrollbars } = await import('../src/lib/email/sanitize');
 const {
   reconcileCampaignRecords,
@@ -167,6 +167,62 @@ test('reconcileCampaignRecords merges Brevo #2 and #3 with DB records and drops 
   assert.equal(campA?.delivered, null);
   assert.equal(campB?.recipientCount, 90);
   assert.equal(campB?.dbCampaignId, 'camp-b-uuid');
+});
+
+test('extractBrevoCampaignStats falls back to campaignStats[] when globalStats are all zeros without double counting', () => {
+  const realBrevoPayload = {
+    status: 'sent',
+    statistics: {
+      globalStats: {
+        sent: 0,
+        delivered: 0,
+        uniqueViews: 0,
+        viewed: 0,
+        uniqueClicks: 0,
+        clickers: 0,
+        hardBounces: 0,
+        softBounces: 0,
+        unsubscriptions: 0,
+        complaints: 0,
+      },
+      campaignStats: [
+        {
+          listId: 6,
+          sent: 82,
+          delivered: 81,
+          uniqueViews: 2,
+          viewed: 4,
+          uniqueClicks: 0,
+          clickers: 0,
+          hardBounces: 0,
+          softBounces: 1,
+          complaints: 0,
+          unsubscriptions: 0,
+        },
+      ],
+    },
+  };
+  const stats = extractBrevoCampaignStats(realBrevoPayload);
+  assert.equal(stats.statsAvailable, true);
+  assert.equal(stats.sent, 82);
+  assert.equal(stats.delivered, 81);
+  assert.equal(stats.uniqueOpens, 2);
+  assert.equal(stats.opens, 4);
+  assert.equal(stats.softBounces, 1);
+  assert.equal(stats.hardBounces, 0);
+
+  // When both globalStats and campaignStats are populated, take max (never sum both!)
+  const bothPopulated = {
+    status: 'sent',
+    statistics: {
+      globalStats: { sent: 90, delivered: 87, softBounces: 3 },
+      campaignStats: [{ sent: 90, delivered: 87, softBounces: 3 }],
+    },
+  };
+  const stats2 = extractBrevoCampaignStats(bothPopulated);
+  assert.equal(stats2.sent, 90);
+  assert.equal(stats2.delivered, 87);
+  assert.equal(stats2.softBounces, 3);
 });
 
 test('withHiddenPreviewScrollbars injects preview-only CSS cleanly and idempotently', () => {
