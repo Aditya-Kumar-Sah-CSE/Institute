@@ -866,7 +866,8 @@ export async function fetchBrevoLiveOverview(options?: {
   }
 
   const smtpEnd = toUtcDateKey(now);
-  const smtpStart = toUtcDateKey(new Date(now.getTime() - 34 * 24 * 60 * 60 * 1000));
+  // Brevo /smtp/statistics/reports enforces max 30 days difference between startDate and endDate
+  const smtpStart = toUtcDateKey(new Date(now.getTime() - 29 * 24 * 60 * 60 * 1000));
 
   const [acctSettled, listsSettled, campsSettled, eventsSettled, reportsSettled] = await Promise.allSettled([
     brevoGetJson('/account', apiKey, fetchImpl),
