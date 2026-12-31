@@ -39,6 +39,12 @@
       "timezone": "Asia/Kolkata",
       "path": "/api/cron/email-retries",
       "requestMethod": "GET"
+    },
+    "new-year-2027-campaign": {
+      "schedule": "0 0 1 1 *",
+      "timezone": "Asia/Kolkata",
+      "path": "/api/cron/email-retries",
+      "requestMethod": "GET"
     }
   }
 }

@@ -22,7 +22,7 @@ export async function GET(request: Request) {
   }
 
   const { searchParams } = new URL(request.url);
-  const limit = Number.parseInt(searchParams.get('limit') || '40', 10) || 40;
+  const limit = Math.min(100, Math.max(1, Number.parseInt(searchParams.get('limit') || '100', 10) || 100));
   const isVercelCron = request.headers.get('user-agent') === 'vercel-cron/1.0' || Boolean(request.headers.get('ce-vssschedulename'));
   const triggerSource = searchParams.get('source') || (isVercelCron ? 'vercel_schedule' : 'retry_schedule');
 
