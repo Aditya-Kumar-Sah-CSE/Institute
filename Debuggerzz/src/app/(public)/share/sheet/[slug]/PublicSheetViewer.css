@@ -360,71 +360,80 @@
   }
 }
 
-/* === Enrolled Students & Sheet-Specific Leaderboard === */
-.pub-community-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 16px;
-  align-items: start;
-}
-
-.pub-comm-card {
-  background: var(--card);
-  border: 1px solid var(--border);
-  border-radius: 14px;
-  padding: 18px;
+/* === Compact Community Trigger Buttons & Modals === */
+.pub-comm-actions {
   display: flex;
-  flex-direction: column;
-  gap: 12px;
-  min-width: 0;
-  box-shadow: var(--shadow-sm);
-}
-
-.pub-comm-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  gap: 10px;
   flex-wrap: wrap;
-}
-
-.pub-comm-title-wrap {
-  display: flex;
   align-items: center;
   gap: 10px;
-  min-width: 0;
 }
 
-.pub-comm-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: 9px;
-  background: rgba(34, 197, 94, 0.14);
-  border: 1px solid rgba(34, 197, 94, 0.4);
+.pub-comm-trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 14px;
+  border-radius: 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  color: var(--foreground);
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+  white-space: nowrap;
+}
+
+.pub-comm-trigger:hover {
+  border-color: #22c55e;
+  background: rgba(34, 197, 94, 0.08);
+  transform: translateY(-1px);
+}
+
+.pub-comm-trigger-gold:hover {
+  border-color: #facc15;
+  background: rgba(250, 204, 21, 0.08);
+}
+
+.pub-comm-trigger-icon {
   color: #22c55e;
-  display: grid;
-  place-items: center;
   flex-shrink: 0;
 }
 
-.pub-comm-icon-gold {
+.pub-comm-trigger-icon-gold {
+  color: #facc15;
+  flex-shrink: 0;
+}
+
+.pub-comm-trigger-count {
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.14);
+  border: 1px solid rgba(34, 197, 94, 0.4);
+  color: #22c55e;
+  font-variant-numeric: tabular-nums;
+}
+
+.pub-comm-trigger-count-gold {
   background: rgba(250, 204, 21, 0.14);
   border-color: rgba(250, 204, 21, 0.45);
   color: #facc15;
 }
 
-.pub-comm-title {
-  margin: 0;
-  font-size: 16px;
-  font-weight: 800;
-  color: var(--foreground);
-  letter-spacing: -0.2px;
+.pub-modal-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
-.pub-comm-sub {
-  margin: 2px 0 0 0;
-  font-size: 11.5px;
-  color: var(--muted-foreground);
+.pub-modal-meta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .pub-comm-count-badge {
@@ -437,6 +446,12 @@
   color: #22c55e;
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
+}
+
+.pub-comm-count-badge-gold {
+  background: rgba(250, 204, 21, 0.14);
+  border-color: rgba(250, 204, 21, 0.45);
+  color: #facc15;
 }
 
 .pub-comm-updated {
@@ -469,12 +484,12 @@
 .pub-comm-search-input {
   width: 100%;
   box-sizing: border-box;
-  padding: 8px 12px 8px 34px;
+  padding: 9px 12px 9px 34px;
   border-radius: 9px;
   border: 1px solid var(--border);
   background: var(--secondary);
   color: var(--foreground);
-  font-size: 12.5px;
+  font-size: 13px;
   outline: none;
   transition: border-color 0.15s ease;
 }
@@ -483,47 +498,57 @@
   border-color: #22c55e;
 }
 
-.pub-students-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, 155px), 1fr));
-  gap: 8px;
+.pub-modal-student-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
 }
 
-.pub-student-chip {
+.pub-modal-student-row {
   display: flex;
   align-items: center;
-  gap: 9px;
-  padding: 8px 10px;
+  gap: 10px;
+  padding: 9px 12px;
   border-radius: 10px;
   background: var(--secondary);
   border: 1px solid var(--border);
   text-decoration: none;
   color: var(--foreground);
   min-width: 0;
-  transition: border-color 0.15s ease, transform 0.15s ease, background 0.15s ease;
+  transition: border-color 0.15s ease, background 0.15s ease;
 }
 
-.pub-student-chip:hover {
+.pub-modal-student-row:hover {
   border-color: #22c55e;
   background: rgba(34, 197, 94, 0.08);
-  transform: translateY(-1px);
 }
 
-.pub-student-chip.is-self {
+.pub-modal-student-row.is-self {
   border-color: #22c55e;
   background: rgba(34, 197, 94, 0.1);
 }
 
+.pub-modal-student-info {
+  min-width: 0;
+  flex: 1;
+}
+
 .pub-student-name {
-  font-size: 12.5px;
+  font-size: 13px;
   font-weight: 700;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 6px;
   min-width: 0;
+}
+
+.pub-modal-student-sub {
+  font-size: 11px;
+  color: var(--muted-foreground);
+  margin-top: 2px;
 }
 
 .pub-self-tag {
@@ -593,19 +618,12 @@
   color: var(--muted-foreground);
 }
 
-@media (max-width: 900px) {
-  .pub-community-grid {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 @media (max-width: 480px) {
-  .pub-comm-card {
-    padding: 14px;
-  }
-
-  .pub-students-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+  .pub-comm-trigger {
+    flex: 1 1 auto;
+    justify-content: center;
+    padding: 9px 10px;
+    font-size: 12px;
   }
 }
 
