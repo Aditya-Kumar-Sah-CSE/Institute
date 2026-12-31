@@ -651,3 +651,402 @@ export async function getBrevoAnalyticsDashboardData(
   }
 }
 
+/**
+ * Mask an email address for non-expanded table views (e.g. `adityakumarsah@gmail.com` -> `ad***@gmail.com`).
+ */
+export function maskEmailAddress(email: string | null | undefined): string {
+  const clean = normalizeEmail(email);
+  if (!clean || !clean.includes('@')) return 'hidden';
+  const [local, domain] = clean.split('@');
+  if (!domain) return 'hidden';
+  const prefix = local.length <= 2 ? local.slice(0, 1) : local.slice(0, 2);
+  return `${prefix}***@${domain}`;
+}
+
+export interface BrevoNativeCampaignItem {
+  id: number;
+  name: string;
+  type: string;
+  status: string;
+  subject: string;
+  senderName: string | null;
+  senderEmail: string | null;
+  listIds: number[];
+  exclusionListIds: number[];
+  recipientCount: number | null;
+  scheduledAtUtc: string | null;
+  scheduledAtIstLabel: string | null;
+  createdAtUtc: string | null;
+  createdAtIstLabel: string | null;
+  modifiedAtUtc: string | null;
+  hasHtmlContent: boolean;
+  statsAvailable: boolean;
+  sent: number;
+  delivered: number;
+  opens: number;
+  uniqueOpens: number;
+  clicks: number;
+  uniqueClicks: number;
+  hardBounces: number;
+  softBounces: number;
+  unsubscriptions: number;
+  complaints: number;
+}
+
+export interface BrevoSampleDeliveryItem {
+  messageId: string;
+  subject: string;
+  recipientMasked: string;
+  requested: boolean;
+  delivered: boolean;
+  opened: boolean;
+  clicked: boolean;
+  bounced: boolean;
+  blocked: boolean;
+  sentAtIso: string | null;
+  lastEventAtIso: string | null;
+  lastEventType: string;
+}
+
+export interface BrevoLiveOverview {
+  apiConfigured: boolean;
+  status: 'ok' | 'partial' | 'unconfigured' | 'rate_limited' | 'error';
+  fetchedAt: string;
+  accountPlanType: string | null;
+  accountCreditsRemaining: number | null;
+  campaigns: BrevoNativeCampaignItem[];
+  sampleDeliveries: BrevoSampleDeliveryItem[];
+  errors: string[];
+  listCounts: Record<number, number>;
+}
+
+const LIVE_CACHE_TTL_MS = 60_000;
+let liveOverviewCache: { at: number; data: BrevoLiveOverview } | null = null;
+const campaignPreviewCache = new Map<
+  number,
+  {
+    at: number;
+    data: {
+      ok: boolean;
+      html: string | null;
+      subject: string | null;
+      sender: string | null;
+      status: string | null;
+      modifiedAt: string | null;
+      error?: string;
+    };
+  }
+>();
+
+function formatIstShort(iso: string | null | undefined): string | null {
+  if (!iso) return null;
+  const d = new Date(iso);
+  if (!Number.isFinite(d.getTime())) return null;
+  return `${new Intl.DateTimeFormat('en-IN', {
+    timeZone: DEFAULT_EMAIL_TIMEZONE,
+    day: 'numeric',
+    month: 'short',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true,
+  }).format(d)} IST`;
+}
+
+function toValidIso(raw: unknown): string | null {
+  if (!raw || typeof raw !== 'string') return null;
+  const d = new Date(raw);
+  return Number.isFinite(d.getTime()) ? d.toISOString() : null;
+}
+
+/**
+ * Fetch live Brevo account credits, list sizes, native campaigns, and recent sample delivery events.
+ * Uses a 60s server-side cache and partial-failure isolation so a single API failure never blocks the dashboard.
+ */
+export async function fetchBrevoLiveOverview(options?: {
+  apiKey?: string;
+  forceRefresh?: boolean;
+  fetchImpl?: typeof fetch;
+  now?: Date;
+}): Promise<BrevoLiveOverview> {
+  const apiKey = options?.apiKey ?? getBrevoApiKey();
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  const now = options?.now ?? new Date();
+  const useCache = !options?.forceRefresh && !options?.fetchImpl;
+
+  if (!apiKey) {
+    return {
+      apiConfigured: false,
+      status: 'unconfigured',
+      fetchedAt: now.toISOString(),
+      accountPlanType: null,
+      accountCreditsRemaining: null,
+      campaigns: [],
+      sampleDeliveries: [],
+      errors: ['BREVO_API_KEY is not configured on the server.'],
+      listCounts: {},
+    };
+  }
+
+  if (useCache && liveOverviewCache && Date.now() - liveOverviewCache.at < LIVE_CACHE_TTL_MS) {
+    return liveOverviewCache.data;
+  }
+
+  const [acctSettled, listsSettled, campsSettled, eventsSettled] = await Promise.allSettled([
+    brevoGetJson('/account', apiKey, fetchImpl),
+    brevoGetJson('/contacts/lists?limit=50', apiKey, fetchImpl),
+    brevoGetJson('/emailCampaigns?limit=30&sort=desc', apiKey, fetchImpl),
+    brevoGetJson('/smtp/statistics/events?limit=100&sort=desc', apiKey, fetchImpl),
+  ]);
+
+  const errors: string[] = [];
+  let rateLimited = false;
+  let successCount = 0;
+
+  let accountPlanType: string | null = null;
+  let accountCreditsRemaining: number | null = null;
+  if (acctSettled.status === 'fulfilled' && acctSettled.value.ok) {
+    successCount++;
+    const plans = Array.isArray(acctSettled.value.data?.plan) ? acctSettled.value.data.plan : [];
+    const primary = plans.find((p: any) => p?.type === 'free') || plans[0];
+    if (primary) {
+      accountPlanType = typeof primary.type === 'string' ? primary.type : null;
+      if (typeof primary.credits === 'number' && Number.isFinite(primary.credits)) {
+        accountCreditsRemaining = Math.max(0, Math.floor(primary.credits));
+      }
+    }
+  } else {
+    const err = acctSettled.status === 'fulfilled' && !acctSettled.value.ok ? acctSettled.value : null;
+    if (err?.rateLimited) rateLimited = true;
+    errors.push(err ? err.error : 'Brevo /account check failed');
+  }
+
+  const listCounts: Record<number, number> = {};
+  let listLookupOk = false;
+  if (listsSettled.status === 'fulfilled' && listsSettled.value.ok) {
+    successCount++;
+    listLookupOk = true;
+    for (const l of Array.isArray(listsSettled.value.data?.lists) ? listsSettled.value.data.lists : []) {
+      const id = Number(l?.id);
+      if (Number.isFinite(id)) {
+        const count = Number(l?.uniqueSubscribers ?? l?.totalSubscribers ?? 0);
+        listCounts[id] = Number.isFinite(count) ? Math.max(0, Math.floor(count)) : 0;
+      }
+    }
+  } else {
+    const err = listsSettled.status === 'fulfilled' && !listsSettled.value.ok ? listsSettled.value : null;
+    if (err?.rateLimited) rateLimited = true;
+    errors.push(err ? err.error : 'Brevo /contacts/lists check failed');
+  }
+
+  const campaigns: BrevoNativeCampaignItem[] = [];
+  if (campsSettled.status === 'fulfilled' && campsSettled.value.ok) {
+    successCount++;
+    for (const c of Array.isArray(campsSettled.value.data?.campaigns) ? campsSettled.value.data.campaigns : []) {
+      const id = Number(c?.id);
+      if (!Number.isFinite(id)) continue;
+      const listIds: number[] = Array.isArray(c?.recipients?.lists)
+        ? c.recipients.lists.map((x: unknown) => Number(x)).filter((x: number) => Number.isFinite(x))
+        : [];
+      const exclusionListIds: number[] = Array.isArray(c?.recipients?.exclusionLists)
+        ? c.recipients.exclusionLists.map((x: unknown) => Number(x)).filter((x: number) => Number.isFinite(x))
+        : [];
+      const recipientCount =
+        listIds.length === 0
+          ? 0
+          : listLookupOk
+          ? listIds.reduce((sum, lid) => sum + (listCounts[lid] ?? 0), 0)
+          : null;
+      const gs = c?.statistics?.globalStats;
+      const sentVal = Math.max(0, Math.floor(Number(gs?.sent || 0)));
+      const statusStr = String(c?.status || 'draft').toLowerCase();
+      const statsAvailable = Boolean(gs) && (sentVal > 0 || statusStr === 'sent' || statusStr === 'in_process');
+      const schedUtc = toValidIso(c?.scheduledAt);
+      const createdUtc = toValidIso(c?.createdAt);
+
+      campaigns.push({
+        id,
+        name: String(c?.name || `Campaign #${id}`),
+        type: String(c?.type || 'classic'),
+        status: statusStr,
+        subject: String(c?.subject || ''),
+        senderName: c?.sender?.name ? String(c.sender.name) : null,
+        senderEmail: c?.sender?.email ? normalizeEmail(c.sender.email) : null,
+        listIds,
+        exclusionListIds,
+        recipientCount,
+        scheduledAtUtc: schedUtc,
+        scheduledAtIstLabel: formatIstShort(schedUtc),
+        createdAtUtc: createdUtc,
+        createdAtIstLabel: formatIstShort(createdUtc),
+        modifiedAtUtc: toValidIso(c?.modifiedAt),
+        hasHtmlContent: Boolean(c?.htmlContent && String(c.htmlContent).trim().length > 0),
+        statsAvailable,
+        sent: sentVal,
+        delivered: Math.max(0, Math.floor(Number(gs?.delivered || 0))),
+        opens: Math.max(0, Math.floor(Number(gs?.viewed || 0))),
+        uniqueOpens: Math.max(0, Math.floor(Number(gs?.uniqueViews || 0))),
+        clicks: Math.max(0, Math.floor(Number(gs?.uniqueClicks ?? gs?.clickers ?? 0))),
+        uniqueClicks: Math.max(0, Math.floor(Number(gs?.uniqueClicks || 0))),
+        hardBounces: Math.max(0, Math.floor(Number(gs?.hardBounces || 0))),
+        softBounces: Math.max(0, Math.floor(Number(gs?.softBounces || 0))),
+        unsubscriptions: Math.max(0, Math.floor(Number(gs?.unsubscriptions || 0))),
+        complaints: Math.max(0, Math.floor(Number(gs?.complaints || 0))),
+      });
+    }
+  } else {
+    const err = campsSettled.status === 'fulfilled' && !campsSettled.value.ok ? campsSettled.value : null;
+    if (err?.rateLimited) rateLimited = true;
+    errors.push(err ? err.error : 'Brevo /emailCampaigns check failed');
+  }
+
+  // Extract actual [SAMPLE ...] / [TEST] email delivery statuses from Brevo transactional events
+  const sampleMap = new Map<string, BrevoSampleDeliveryItem>();
+  if (eventsSettled.status === 'fulfilled' && eventsSettled.value.ok) {
+    successCount++;
+    const rawEvents = Array.isArray(eventsSettled.value.data?.events) ? eventsSettled.value.data.events : [];
+    for (const ev of rawEvents) {
+      const subject = String(ev?.subject || '').trim();
+      if (!/^\[(sample|test|preview)/i.test(subject)) continue;
+      const msgId = String(ev?.messageId || ev?.['message-id'] || '').trim();
+      if (!msgId) continue;
+      const evType = normalizeBrevoEventType(ev?.event);
+      if (!evType) continue;
+      const occurredIso = parseBrevoEventTimestamp(ev).toISOString();
+
+      let item = sampleMap.get(msgId);
+      if (!item) {
+        item = {
+          messageId: msgId,
+          subject,
+          recipientMasked: maskEmailAddress(ev?.email),
+          requested: false,
+          delivered: false,
+          opened: false,
+          clicked: false,
+          bounced: false,
+          blocked: false,
+          sentAtIso: null,
+          lastEventAtIso: null,
+          lastEventType: evType,
+        };
+        sampleMap.set(msgId, item);
+      }
+      if (evType === 'request') {
+        item.requested = true;
+        if (!item.sentAtIso || occurredIso < item.sentAtIso) item.sentAtIso = occurredIso;
+      } else if (evType === 'delivered') {
+        item.delivered = true;
+      } else if (evType === 'opened') {
+        item.opened = true;
+      } else if (evType === 'clicked') {
+        item.clicked = true;
+      } else if (evType === 'hard_bounce' || evType === 'soft_bounce') {
+        item.bounced = true;
+      } else if (evType === 'blocked' || evType === 'invalid_email' || evType === 'error') {
+        item.blocked = true;
+      }
+      if (!item.lastEventAtIso || occurredIso >= item.lastEventAtIso) {
+        item.lastEventAtIso = occurredIso;
+        item.lastEventType = evType;
+      }
+    }
+  } else {
+    const err = eventsSettled.status === 'fulfilled' && !eventsSettled.value.ok ? eventsSettled.value : null;
+    if (err?.rateLimited) rateLimited = true;
+    errors.push(err ? err.error : 'Brevo /smtp/statistics/events check failed');
+  }
+
+  const sampleDeliveries = Array.from(sampleMap.values())
+    .sort((a, b) => String(b.lastEventAtIso || '').localeCompare(String(a.lastEventAtIso || '')))
+    .slice(0, 12);
+
+  const status: BrevoLiveOverview['status'] =
+    successCount === 0
+      ? rateLimited
+        ? 'rate_limited'
+        : 'error'
+      : errors.length > 0
+      ? 'partial'
+      : 'ok';
+
+  const result: BrevoLiveOverview = {
+    apiConfigured: true,
+    status,
+    fetchedAt: now.toISOString(),
+    accountPlanType,
+    accountCreditsRemaining,
+    campaigns,
+    sampleDeliveries,
+    errors,
+    listCounts,
+  };
+
+  if (useCache) {
+    liveOverviewCache = { at: Date.now(), data: result };
+  }
+  return result;
+}
+
+/**
+ * Fetch exact stored HTML of a native Brevo email campaign server-side (API key never leaves server).
+ */
+export async function fetchBrevoCampaignPreviewHtml(
+  campaignId: number,
+  options?: { apiKey?: string; forceRefresh?: boolean; fetchImpl?: typeof fetch }
+): Promise<{
+  ok: boolean;
+  html: string | null;
+  subject: string | null;
+  sender: string | null;
+  status: string | null;
+  modifiedAt: string | null;
+  error?: string;
+}> {
+  const apiKey = options?.apiKey ?? getBrevoApiKey();
+  const fetchImpl = options?.fetchImpl ?? fetch;
+  if (!apiKey) {
+    return {
+      ok: false,
+      html: null,
+      subject: null,
+      sender: null,
+      status: null,
+      modifiedAt: null,
+      error: 'BREVO_API_KEY not configured on server.',
+    };
+  }
+  const useCache = !options?.forceRefresh && !options?.fetchImpl;
+  const cached = campaignPreviewCache.get(campaignId);
+  if (useCache && cached && Date.now() - cached.at < LIVE_CACHE_TTL_MS) {
+    return cached.data;
+  }
+
+  const res = await brevoGetJson(`/emailCampaigns/${campaignId}`, apiKey, fetchImpl);
+  if (!res.ok) {
+    return {
+      ok: false,
+      html: null,
+      subject: null,
+      sender: null,
+      status: null,
+      modifiedAt: null,
+      error: res.error,
+    };
+  }
+
+  const c = res.data;
+  const data = {
+    ok: true,
+    html: typeof c?.htmlContent === 'string' && c.htmlContent.trim() ? c.htmlContent : null,
+    subject: c?.subject ? String(c.subject) : null,
+    sender: c?.sender?.email
+      ? `${c.sender.name ? `${c.sender.name} ` : ''}<${normalizeEmail(c.sender.email)}>`
+      : null,
+    status: c?.status ? String(c.status).toLowerCase() : null,
+    modifiedAt: toValidIso(c?.modifiedAt),
+  };
+  if (useCache) campaignPreviewCache.set(campaignId, { at: Date.now(), data });
+  return data;
+}
+

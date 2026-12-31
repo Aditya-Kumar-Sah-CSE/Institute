@@ -92,14 +92,14 @@
 .notification-list {
   max-height: min(400px, calc(100dvh - 140px));
   overflow-y: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
 }
 
 .notification-list::-webkit-scrollbar {
-  width: 6px;
-}
-.notification-list::-webkit-scrollbar-thumb {
-  background: var(--scrollbar-thumb);
-  border-radius: 3px;
+  display: none;
+  width: 0;
+  height: 0;
 }
 
 .notification-empty {

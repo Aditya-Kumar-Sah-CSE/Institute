@@ -223,3 +223,23 @@ export function stripHtmlToText(html: string): string {
     .trim();
 }
 
+const PREVIEW_NO_SCROLLBAR_STYLE =
+  '<style data-preview-no-scrollbar>html,body,*{scrollbar-width:none!important;-ms-overflow-style:none!important;}html::-webkit-scrollbar,body::-webkit-scrollbar,*::-webkit-scrollbar{display:none!important;width:0!important;height:0!important;}</style>';
+
+/**
+ * Inject scrollbar-hiding CSS strictly into an email preview iframe `srcDoc`.
+ * Never alters production templates or outgoing email payloads.
+ */
+export function withHiddenPreviewScrollbars(html: string): string {
+  const source = String(html || '');
+  if (!source) return '';
+  if (source.includes('data-preview-no-scrollbar')) return source;
+  if (/<\/head>/i.test(source)) {
+    return source.replace(/<\/head>/i, `${PREVIEW_NO_SCROLLBAR_STYLE}</head>`);
+  }
+  if (/<\/body>/i.test(source)) {
+    return source.replace(/<\/body>/i, `${PREVIEW_NO_SCROLLBAR_STYLE}</body>`);
+  }
+  return `${PREVIEW_NO_SCROLLBAR_STYLE}${source}`;
+}
+

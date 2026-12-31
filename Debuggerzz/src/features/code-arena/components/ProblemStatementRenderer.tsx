@@ -450,7 +450,8 @@ const PROBLEM_STATEMENT_STYLES = `
     display: flex;
     flex-direction: column;
     gap: 12px;
-    scrollbar-width: thin;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
   }
   .ai-message {
     max-width: 85%;

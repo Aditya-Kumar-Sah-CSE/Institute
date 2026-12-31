@@ -144,7 +144,7 @@ async function recordSuppression(
   );
 }
 
-async function getScheduleConfig(adminClient: any) {
+export async function getScheduleConfig(adminClient: any) {
   const envCfg = getEmailRuntimeConfig();
   const { data } = await adminClient
     .from('email_schedule_config')

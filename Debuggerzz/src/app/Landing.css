@@ -1497,8 +1497,8 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
   scroll-behavior: smooth;
   gap: 24px;
   padding: 12px 4px 28px 4px;
-  scrollbar-width: thin !important;
-  scrollbar-color: var(--border-strong) var(--secondary);
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
   scroll-snap-type: x mandatory;
   -webkit-overflow-scrolling: touch;
   touch-action: pan-x;
@@ -1507,23 +1507,9 @@ header.landing-nav .landing-nav-links a.landing-nav-link:hover {
 }
 
 .preview-grid::-webkit-scrollbar {
-  height: 8px !important;
-  display: block !important;
-}
-
-.preview-grid::-webkit-scrollbar-track {
-  background: var(--secondary);
-  border-radius: 10px;
-}
-
-.preview-grid::-webkit-scrollbar-thumb {
-  background: var(--border-strong);
-  border-radius: 10px;
-  border: 2px solid var(--secondary);
-}
-
-.preview-grid::-webkit-scrollbar-thumb:hover {
-  background: var(--primary);
+  width: 0 !important;
+  height: 0 !important;
+  display: none !important;
 }
 
 /* ========================================= */

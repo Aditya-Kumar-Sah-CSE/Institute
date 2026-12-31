@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import Card from '@/components/ui/Card';
 import Button from '@/components/ui/Button';
 import { buildCustomCampaignEmail } from '@/lib/email/templates';
+import { withHiddenPreviewScrollbars } from '@/lib/email/sanitize';
 import {
   Send,
   Save,
@@ -802,7 +803,8 @@ export default function BattleEmailManager() {
                 <iframe
                   title="Email Live Preview"
                   sandbox=""
-                  srcDoc={previewHtml}
+                  className="no-scrollbar"
+                  srcDoc={withHiddenPreviewScrollbars(previewHtml)}
                   style={{ width: '100%', height: '380px', border: '1px solid var(--border)', borderRadius: '10px', background: '#ffffff' }}
                 />
               )}
