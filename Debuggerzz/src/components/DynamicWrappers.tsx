@@ -52,6 +52,7 @@ export const DynamicFeedbackWidget = safeDynamicImport(() => import('@/component
 export const DynamicPwaRegister = safeDynamicImport(() => import('@/components/PwaRegister'));
 export const DynamicPwaUpdateToast = safeDynamicImport(() => import('@/components/pwa/PwaUpdateToast'));
 export const DynamicPWAInstallPrompt = safeDynamicImport(() => import('@/components/pwa/PWAInstallPrompt'));
+export const DynamicWinterWonderland = safeDynamicImport(() => import('@/features/winter/WinterWonderland'));
 export const DynamicCrownBanner = safeDynamicImport(() => import('@/app/(dashboard)/profile/components/CrownBanner'));
 
 // Lazy Trigger Proxies to avoid loading BadgeCelebrator resources unless triggered

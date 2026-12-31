@@ -627,3 +627,128 @@
   }
 }
 
+/* === 3-Second Auto Enroll Now Popup === */
+@keyframes pubEnrollPopIn {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.pub-auto-enroll-modal {
+  background: #0a0d0b !important;
+  border: 1px solid #1f3d2b !important;
+  color: #ffffff !important;
+  animation: pubEnrollPopIn 220ms ease-out;
+}
+
+.pub-auto-enroll-modal .modal-header {
+  border-bottom: 1px solid #1b2820;
+}
+
+.pub-auto-enroll-modal .modal-title {
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.pub-auto-enroll-modal .modal-close {
+  color: #a3a3a3;
+}
+
+.pub-auto-enroll-modal .modal-close:hover {
+  color: #ffffff;
+}
+
+.pub-auto-enroll-body {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 4px 0 2px 0;
+}
+
+.pub-auto-enroll-sheet-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 12px;
+  border-radius: 9px;
+  background: #101914;
+  border: 1px solid #1e3d2b;
+  font-size: 12.5px;
+  min-width: 0;
+}
+
+.pub-auto-enroll-desc {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #d4d4d4;
+}
+
+.pub-auto-enroll-error {
+  padding: 9px 12px;
+  border-radius: 8px;
+  background: rgba(239, 68, 68, 0.12);
+  border: 1px solid rgba(239, 68, 68, 0.4);
+  color: #f87171;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.pub-auto-enroll-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.pub-auto-enroll-primary {
+  width: 100%;
+  padding: 11px 16px;
+  border-radius: 9px;
+  background: #22c55e;
+  border: none;
+  color: #050505;
+  font-size: 13.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  transition: background 0.15s ease, transform 0.15s ease;
+}
+
+.pub-auto-enroll-primary:hover:not(:disabled) {
+  background: #16a34a;
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
+.pub-auto-enroll-primary:disabled {
+  opacity: 0.7;
+  cursor: not-allowed;
+}
+
+.pub-auto-enroll-secondary {
+  width: 100%;
+  padding: 9px 16px;
+  border-radius: 9px;
+  background: transparent;
+  border: 1px solid #2a2a2a;
+  color: #a3a3a3;
+  font-size: 12.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.pub-auto-enroll-secondary:hover:not(:disabled) {
+  border-color: #525252;
+  color: #ffffff;
+}
+

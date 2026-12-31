@@ -1,0 +1,279 @@
+/* === Debuggerzz Winter Wonderland (Physics + Snowbanks + World Snowmen) === */
+/* Black / White / Emerald Green / Natural Snow White — Zero Blue/Purple */
+
+.winter-canvas {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  pointer-events: none;
+  z-index: 42;
+}
+
+/* Physics-driven draggable snowballs (direct RAF transform updates, 0 re-renders/frame) */
+.winter-snowball {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 65;
+  border-radius: 999px;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  will-change: transform;
+  background:
+    radial-gradient(circle at 32% 28%, #ffffff 0%, #f1f5f4 54%, #cbd5d1 86%, #9ca3af 100%);
+  box-shadow:
+    inset -3px -4px 8px rgba(0, 0, 0, 0.22),
+    inset 2px 2px 4px rgba(255, 255, 255, 0.92),
+    0 6px 14px rgba(0, 0, 0, 0.44);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.winter-snowball.is-dragging {
+  cursor: grabbing;
+  z-index: 75;
+  box-shadow:
+    inset -3px -4px 8px rgba(0, 0, 0, 0.22),
+    0 10px 26px rgba(34, 197, 94, 0.34),
+    0 4px 10px rgba(0, 0, 0, 0.55);
+}
+
+.winter-snowball.is-near-burst {
+  box-shadow:
+    inset -3px -4px 8px rgba(0, 0, 0, 0.18),
+    0 0 0 2px rgba(255, 255, 255, 0.65),
+    0 0 18px rgba(34, 197, 94, 0.45);
+}
+
+.winter-snowball-size {
+  font-size: 9px;
+  font-weight: 800;
+  color: #1f2937;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+/* Bottom-left compact winter control FAB & popover (never touches Sidebar/Feedback/BottomNav) */
+.winter-dock {
+  position: fixed;
+  left: 16px;
+  bottom: 16px;
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+
+@media (max-width: 768px) {
+  .winter-dock {
+    left: 10px;
+    bottom: calc(4.8rem + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+.winter-fab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(10, 13, 11, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f5f5f5;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
+  transition: border-color 150ms ease, transform 150ms ease;
+}
+
+.winter-fab:hover {
+  border-color: #22c55e;
+  transform: translateY(-1px);
+}
+
+.winter-fab.is-active {
+  border-color: rgba(34, 197, 94, 0.55);
+}
+
+.winter-fab-flake {
+  color: #e5e7eb;
+  flex-shrink: 0;
+}
+
+.winter-fab.is-active .winter-fab-flake {
+  color: #22c55e;
+}
+
+.winter-fab-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: rgba(34, 197, 94, 0.18);
+  color: #22c55e;
+  font-variant-numeric: tabular-nums;
+}
+
+.winter-panel {
+  width: 236px;
+  max-width: calc(100vw - 24px);
+  padding: 12px;
+  border-radius: 14px;
+  background: rgba(10, 13, 11, 0.94);
+  border: 1px solid rgba(34, 197, 94, 0.35);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.62);
+  backdrop-filter: blur(12px);
+  color: #f5f5f5;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.winter-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.winter-panel-title {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.winter-icon-close {
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: transparent;
+  color: #a3a3a3;
+  border-radius: 6px;
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+}
+
+.winter-icon-close:hover {
+  color: #ffffff;
+  border-color: rgba(255, 255, 255, 0.3);
+}
+
+.winter-panel-tip {
+  font-size: 10.5px;
+  line-height: 1.45;
+  color: #b3b3b3;
+  padding: 8px 9px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.winter-toggles {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.winter-toggle-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  color: #d4d4d4;
+  gap: 8px;
+}
+
+.winter-switch {
+  padding: 3px 8px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 800;
+  cursor: pointer;
+  border: 1px solid #333333;
+  background: #171717;
+  color: #a3a3a3;
+  min-width: 40px;
+}
+
+.winter-switch.is-on {
+  border-color: rgba(34, 197, 94, 0.6);
+  background: rgba(34, 197, 94, 0.16);
+  color: #22c55e;
+}
+
+.winter-btn-row {
+  display: flex;
+  gap: 6px;
+}
+
+.winter-btn {
+  flex: 1;
+  padding: 6px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  cursor: pointer;
+  border: 1px solid #2e2e2e;
+  background: #141414;
+  color: #f5f5f5;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.winter-btn:hover {
+  border-color: #525252;
+}
+
+.winter-btn-primary {
+  background: #22c55e;
+  border-color: #22c55e;
+  color: #050505;
+}
+
+.winter-btn-primary:hover {
+  background: #16a34a;
+  color: #ffffff;
+}
+
+@keyframes winterToastIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.winter-toast {
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: rgba(10, 13, 11, 0.95);
+  border: 1px solid #22c55e;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+  animation: winterToastIn 240ms ease-out;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 24px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .winter-toast {
+    animation: none !important;
+  }
+  .winter-fab {
+    transition: none !important;
+  }
+}

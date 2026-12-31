@@ -65,7 +65,11 @@ export const metadata: Metadata = {
 };
 
 import PwaRegister from '@/components/PwaRegister';
-import { DynamicPWAInstallPrompt, DynamicPwaUpdateToast } from '@/components/DynamicWrappers';
+import {
+  DynamicPWAInstallPrompt,
+  DynamicPwaUpdateToast,
+  DynamicWinterWonderland,
+} from '@/components/DynamicWrappers';
 import GlobalAgentProvider from '@/components/GlobalAgentProvider';
 
 export default function RootLayout({
@@ -83,6 +87,7 @@ export default function RootLayout({
             <PwaRegister />
             <DynamicPwaUpdateToast />
             <DynamicPWAInstallPrompt />
+            <DynamicWinterWonderland />
             {children}
           </GlobalAgentProvider>
         </ThemeProvider>

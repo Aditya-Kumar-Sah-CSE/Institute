@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { 
@@ -38,6 +38,7 @@ type PublicSheet = {
   title: string;
   description: string;
   created_at: string;
+  created_by?: string | null;
   enrollment_access?: string;
   attachment_url?: string | null;
   attachment_type?: string | null;
@@ -76,6 +77,10 @@ export default function PublicSheetViewer({
 
   // Enroll state
   const [showEnrollConfirm, setShowEnrollConfirm] = useState(false);
+  const [showAutoEnrollPrompt, setShowAutoEnrollPrompt] = useState(false);
+  const [authCheckDone, setAuthCheckDone] = useState(false);
+  const [delayElapsed, setDelayElapsed] = useState(false);
+  const [isStaffOrCurator, setIsStaffOrCurator] = useState(false);
   const [enrolling, setEnrolling] = useState(false);
   const [enrolled, setEnrolled] = useState(false);
   const [enrollError, setEnrollError] = useState<string | null>(null);
@@ -84,30 +89,101 @@ export default function PublicSheetViewer({
   const [activeVideoProblem, setActiveVideoProblem] = useState<PublicProblem | null>(null);
   const [activeSolutionProblem, setActiveSolutionProblem] = useState<PublicProblem | null>(null);
 
+  const enrollPromptStorageKey = `pub_enroll_prompt_seen_${sheet.id}`;
+
+  const markEnrollPromptSeen = useCallback(() => {
+    try {
+      sessionStorage.setItem(enrollPromptStorageKey, '1');
+    } catch {
+      // Ignore storage access errors (private mode)
+    }
+  }, [enrollPromptStorageKey]);
+
+  const dismissAutoEnrollPrompt = () => {
+    markEnrollPromptSeen();
+    setShowAutoEnrollPrompt(false);
+    setEnrollError(null);
+  };
+
   useEffect(() => {
+    let active = true;
     try {
       const supabase = createClient();
-      supabase.auth.getUser().then(({ data }) => {
+      supabase.auth.getUser().then(async ({ data }) => {
+        if (!active) return;
         if (data?.user) {
           setCurrentUser(data.user);
-          // Check if already enrolled
-          supabase
-            .from('coding_sheet_enrollments')
-            .select('id')
-            .eq('sheet_id', sheet.id)
-            .eq('user_id', data.user.id)
-            .maybeSingle()
-            .then(({ data: enrollment }) => {
-              if (enrollment) {
-                setEnrolled(true);
-              }
-            });
+          const [{ data: enrollment }, { data: profile }] = await Promise.all([
+            supabase
+              .from('coding_sheet_enrollments')
+              .select('id')
+              .eq('sheet_id', sheet.id)
+              .eq('user_id', data.user.id)
+              .maybeSingle(),
+            supabase
+              .from('profiles')
+              .select('role')
+              .eq('id', data.user.id)
+              .maybeSingle(),
+          ]);
+          if (!active) return;
+          if (enrollment) {
+            setEnrolled(true);
+          }
+          const role = String(profile?.role || '').toLowerCase();
+          const isCurator = Boolean(sheet.created_by && data.user.id === sheet.created_by);
+          const isStaff = ['admin', 'super_admin', 'developer', 'instructor'].includes(role);
+          if (isCurator || isStaff) {
+            setIsStaffOrCurator(true);
+          }
         }
-      }).catch(() => {});
-    } catch (e) {
-      // Ignore auth check error on static pages
+        if (active) setAuthCheckDone(true);
+      }).catch(() => {
+        if (active) setAuthCheckDone(true);
+      });
+    } catch {
+      if (active) setAuthCheckDone(true);
     }
+    return () => {
+      active = false;
+    };
+  }, [sheet.id, sheet.created_by]);
+
+  // 3-second delayed auto-open Enroll Now timer (cancelled on unmount/navigation)
+  useEffect(() => {
+    setDelayElapsed(false);
+    const timer = window.setTimeout(() => {
+      setDelayElapsed(true);
+    }, 3000);
+    return () => {
+      window.clearTimeout(timer);
+    };
   }, [sheet.id]);
+
+  // Show popup once per sheet per session after both 3s delay and auth/enrollment check finish
+  useEffect(() => {
+    if (!delayElapsed || !authCheckDone || enrolled || isStaffOrCurator) return;
+    if (showEnrollConfirm || activeVideoProblem || activeSolutionProblem) return;
+    let alreadySeen = false;
+    try {
+      alreadySeen = sessionStorage.getItem(enrollPromptStorageKey) === '1';
+    } catch {
+      alreadySeen = false;
+    }
+    if (alreadySeen) return;
+    markEnrollPromptSeen();
+    setShowAutoEnrollPrompt(true);
+  }, [
+    delayElapsed,
+    authCheckDone,
+    enrolled,
+    isStaffOrCurator,
+    showEnrollConfirm,
+    activeVideoProblem,
+    activeSolutionProblem,
+    enrollPromptStorageKey,
+    markEnrollPromptSeen,
+  ]);
 
   const problems = sheet.problems || [];
 
@@ -128,6 +204,7 @@ export default function PublicSheetViewer({
   };
 
   const handleEnrollConfirm = async () => {
+    if (enrolling || enrolled) return;
     setEnrolling(true);
     setEnrollError(null);
     try {
@@ -139,6 +216,8 @@ export default function PublicSheetViewer({
       if (res.ok && json.success) {
         setEnrolled(true);
         setShowEnrollConfirm(false);
+        setShowAutoEnrollPrompt(false);
+        markEnrollPromptSeen();
         fetch(`/api/public/sheets/${encodeURIComponent(sheet.slug || sheet.id)}?section=community`, {
           cache: 'no-store',
         })
@@ -157,6 +236,23 @@ export default function PublicSheetViewer({
     } finally {
       setEnrolling(false);
     }
+  };
+
+  const handleAutoEnrollAction = () => {
+    if (enrolling) return;
+    markEnrollPromptSeen();
+    if (!currentUser) {
+      setShowAutoEnrollPrompt(false);
+      const returnPath = `/share/sheet/${sheet.slug || sheet.id}`;
+      router.push(`/login?next=${encodeURIComponent(returnPath)}`);
+      return;
+    }
+    if (enrolled) {
+      setShowAutoEnrollPrompt(false);
+      router.push(`/code-arena/sheets/${sheet.id}`);
+      return;
+    }
+    void handleEnrollConfirm();
   };
 
   const handleCopyLink = async () => {
@@ -884,6 +980,63 @@ export default function PublicSheetViewer({
               No text solution available yet.
             </p>
           )}
+        </div>
+      </Modal>
+
+      {/* 3-Second Auto Enroll Now Popup */}
+      <Modal
+        isOpen={showAutoEnrollPrompt}
+        onClose={dismissAutoEnrollPrompt}
+        title="Start Your DSA Journey!"
+        size="sm"
+        hideScrollbar
+        contentClassName="pub-auto-enroll-modal"
+      >
+        <div className="pub-auto-enroll-body">
+          <div className="pub-auto-enroll-sheet-pill">
+            <BookOpen size={15} style={{ color: '#22c55e', flexShrink: 0 }} />
+            <span style={{ fontWeight: 700, color: '#ffffff', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {sheet.title}
+            </span>
+            <span style={{ color: '#a3a3a3', flexShrink: 0 }}>· {problems.length} problems</span>
+          </div>
+
+          <p className="pub-auto-enroll-desc">
+            Enroll in this sheet to track your progress, solve problems and compete on the leaderboard.
+          </p>
+
+          {enrollError && (
+            <div className="pub-auto-enroll-error" role="alert">
+              {enrollError}
+            </div>
+          )}
+
+          <div className="pub-auto-enroll-actions">
+            <button
+              type="button"
+              className="pub-auto-enroll-primary"
+              onClick={handleAutoEnrollAction}
+              disabled={enrolling}
+            >
+              {enrolling ? (
+                <>
+                  <Loader2 size={14} style={{ animation: 'spin 1s linear infinite' }} /> Enrolling...
+                </>
+              ) : (
+                <>
+                  <UserPlus size={14} /> Enroll Now
+                </>
+              )}
+            </button>
+            <button
+              type="button"
+              className="pub-auto-enroll-secondary"
+              onClick={dismissAutoEnrollPrompt}
+              disabled={enrolling}
+            >
+              Maybe Later
+            </button>
+          </div>
         </div>
       </Modal>
 

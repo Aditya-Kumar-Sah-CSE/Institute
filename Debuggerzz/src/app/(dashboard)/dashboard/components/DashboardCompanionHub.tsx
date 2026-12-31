@@ -375,6 +375,20 @@ export default function DashboardCompanionHub({
                   <stop offset="0%" stopColor="#7ecb89" />
                   <stop offset="100%" stopColor="#4c995b" />
                 </linearGradient>
+                <linearGradient id="spiritCoatGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+                  <stop offset="0%" stopColor="#166534" />
+                  <stop offset="55%" stopColor="#14532d" />
+                  <stop offset="100%" stopColor="#0f3920" />
+                </linearGradient>
+                <linearGradient id="spiritBeanieGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                  <stop offset="0%" stopColor="#22c55e" />
+                  <stop offset="100%" stopColor="#15803d" />
+                </linearGradient>
+                <linearGradient id="spiritScarfGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+                  <stop offset="0%" stopColor="#b91c1c" />
+                  <stop offset="50%" stopColor="#dc2626" />
+                  <stop offset="100%" stopColor="#991b1b" />
+                </linearGradient>
               </defs>
 
               <ellipse cx="70" cy="126" rx="38" ry="6" fill="rgba(0, 0, 0, 0.28)" />
@@ -386,7 +400,7 @@ export default function DashboardCompanionHub({
                 strokeWidth="1"
                 className="companion-sparkle"
               />
-              <circle cx="24" cy="36" r="2.2" fill="#a5f3fc" className="companion-sparkle-dot" />
+              <circle cx="24" cy="36" r="2.2" fill="#f8fafc" className="companion-sparkle-dot" />
 
               <ellipse cx="47" cy="119" rx="11" ry="6" fill="#efe2cc" stroke="#3b332d" strokeWidth="2.4" />
               <ellipse cx="93" cy="119" rx="11" ry="6" fill="#efe2cc" stroke="#3b332d" strokeWidth="2.4" />
@@ -406,21 +420,10 @@ export default function DashboardCompanionHub({
                 strokeLinejoin="round"
               />
 
-              <g className="companion-leaf-group">
-                <path
-                  d="M70 28 C70 28, 66 13, 81 9 C84 22, 75 28, 70 28 Z"
-                  fill="url(#spiritLeafGrad)"
-                  stroke="#354b38"
-                  strokeWidth="2"
-                  strokeLinejoin="round"
-                />
-                <path d="M70 27 L77 14" stroke="#354b38" strokeWidth="1.4" strokeLinecap="round" />
-              </g>
-
               <path
                 d="M27 72 C17 78, 17 92, 27 92 C31 92, 33 88, 33 83"
-                fill="#6a5f56"
-                stroke="#3b332d"
+                fill="url(#spiritCoatGrad)"
+                stroke="#0d2b1a"
                 strokeWidth="2.4"
                 strokeLinecap="round"
               />
@@ -428,11 +431,13 @@ export default function DashboardCompanionHub({
               <g className="companion-wave-arm">
                 <path
                   d="M111 66 C121 56, 128 58, 124 69 C120 76, 114 78, 110 77"
-                  fill="#73675e"
-                  stroke="#3b332d"
+                  fill="url(#spiritCoatGrad)"
+                  stroke="#0d2b1a"
                   strokeWidth="2.4"
                   strokeLinecap="round"
                 />
+                {/* Fluffy sleeve cuff */}
+                <path d="M112 67 Q117 65 119 72" fill="none" stroke="#f5f5f4" strokeWidth="2.6" strokeLinecap="round" />
               </g>
 
               <path
@@ -461,11 +466,95 @@ export default function DashboardCompanionHub({
               />
 
               <g fill="none" stroke="#5b5046" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
-                <path d="M52 79 L56 75 L60 79" />
-                <path d="M66 77 L70 73 L74 77" />
-                <path d="M80 79 L84 75 L88 79" />
-                <path d="M59 89 L63 85 L67 89" />
-                <path d="M73 89 L77 85 L81 89" />
+                <path d="M52 84 L56 80 L60 84" />
+                <path d="M66 82 L70 78 L74 82" />
+                <path d="M80 84 L84 80 L88 84" />
+                <path d="M59 95 L63 91 L67 95" />
+                <path d="M73 95 L77 91 L81 95" />
+              </g>
+
+              {/* Cool Open Winter Parka Coat (leaves center belly chevron visible) */}
+              <g>
+                <path
+                  d="M27 72 C22 93, 27 111, 43 119 L56 119 C53 103, 52 86, 55 72 Z"
+                  fill="url(#spiritCoatGrad)"
+                  stroke="#0d2b1a"
+                  strokeWidth="2.4"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M113 72 C118 93, 113 111, 97 119 L84 119 C87 103, 88 86, 85 72 Z"
+                  fill="url(#spiritCoatGrad)"
+                  stroke="#0d2b1a"
+                  strokeWidth="2.4"
+                  strokeLinejoin="round"
+                />
+                {/* Shearling white fur trim along front lapels + bottom hem */}
+                <path d="M55 73 C52 88, 53 103, 56 118" fill="none" stroke="#f5f5f4" strokeWidth="4.2" strokeLinecap="round" />
+                <path d="M85 73 C88 88, 87 103, 84 118" fill="none" stroke="#f5f5f4" strokeWidth="4.2" strokeLinecap="round" />
+                <path d="M35 113 Q45 119 56 118" fill="none" stroke="#f5f5f4" strokeWidth="3.2" strokeLinecap="round" />
+                <path d="M84 118 Q95 119 105 113" fill="none" stroke="#f5f5f4" strokeWidth="3.2" strokeLinecap="round" />
+                {/* Cozy wooden/gold toggle buttons */}
+                <circle cx="48" cy="87" r="2.2" fill="#f59e0b" stroke="#78350f" strokeWidth="1" />
+                <circle cx="49" cy="100" r="2.2" fill="#f59e0b" stroke="#78350f" strokeWidth="1" />
+                <circle cx="92" cy="87" r="2.2" fill="#f59e0b" stroke="#78350f" strokeWidth="1" />
+                <circle cx="91" cy="100" r="2.2" fill="#f59e0b" stroke="#78350f" strokeWidth="1" />
+                {/* Left sleeve fur cuff */}
+                <path d="M23 82 Q28 84 31 89" fill="none" stroke="#f5f5f4" strokeWidth="2.6" strokeLinecap="round" />
+              </g>
+
+              {/* Cozy Crimson Winter Scarf */}
+              <g>
+                <path
+                  d="M37 68 Q70 79 103 68 L100 76 Q70 86 40 76 Z"
+                  fill="url(#spiritScarfGrad)"
+                  stroke="#7f1d1d"
+                  strokeWidth="2"
+                  strokeLinejoin="round"
+                />
+                <path
+                  d="M82 74 L89 96 L79 97 L75 76 Z"
+                  fill="url(#spiritScarfGrad)"
+                  stroke="#7f1d1d"
+                  strokeWidth="1.9"
+                  strokeLinejoin="round"
+                />
+                {/* Scarf fringe stripes */}
+                <line x1="79" y1="90" x2="87" y2="89" stroke="#fef2f2" strokeWidth="1.5" strokeLinecap="round" />
+                <line x1="80" y1="94" x2="88" y2="93" stroke="#fef2f2" strokeWidth="1.5" strokeLinecap="round" />
+                <line x1="80" y1="97" x2="80.5" y2="101" stroke="#fef2f2" strokeWidth="1.4" strokeLinecap="round" />
+                <line x1="84" y1="97" x2="84.8" y2="101" stroke="#fef2f2" strokeWidth="1.4" strokeLinecap="round" />
+                <line x1="88" y1="96" x2="89" y2="100" stroke="#fef2f2" strokeWidth="1.4" strokeLinecap="round" />
+              </g>
+
+              {/* Cozy Winter Beanie Cap + Knit Ribs + White Cuff + Pom-Pom */}
+              <g>
+                <path
+                  d="M40 36 C44 13, 96 13, 100 36 Z"
+                  fill="url(#spiritBeanieGrad)"
+                  stroke="#143321"
+                  strokeWidth="2.5"
+                  strokeLinejoin="round"
+                />
+                <path d="M53 33 Q55 21 62 17" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M70 33 L70 15" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.6" strokeLinecap="round" />
+                <path d="M87 33 Q85 21 78 17" fill="none" stroke="rgba(255,255,255,0.22)" strokeWidth="1.6" strokeLinecap="round" />
+                <rect x="37" y="32" width="66" height="9.5" rx="4.8" fill="#f8fafc" stroke="#334155" strokeWidth="2.1" />
+                <line x1="48" y1="33" x2="48" y2="40.5" stroke="#cbd5e1" strokeWidth="1.3" />
+                <line x1="59" y1="33" x2="59" y2="40.5" stroke="#cbd5e1" strokeWidth="1.3" />
+                <line x1="70" y1="33" x2="70" y2="40.5" stroke="#cbd5e1" strokeWidth="1.3" />
+                <line x1="81" y1="33" x2="81" y2="40.5" stroke="#cbd5e1" strokeWidth="1.3" />
+                <line x1="92" y1="33" x2="92" y2="40.5" stroke="#cbd5e1" strokeWidth="1.3" />
+                <circle cx="70" cy="11" r="6.8" fill="#ffffff" stroke="#334155" strokeWidth="2.1" />
+                <g className="companion-leaf-group">
+                  <path
+                    d="M77 20 C79 14, 88 11, 91 17 C87 22, 80 22, 77 20 Z"
+                    fill="url(#spiritLeafGrad)"
+                    stroke="#354b38"
+                    strokeWidth="1.6"
+                    strokeLinejoin="round"
+                  />
+                </g>
               </g>
 
               <g ref={headTiltRef}>

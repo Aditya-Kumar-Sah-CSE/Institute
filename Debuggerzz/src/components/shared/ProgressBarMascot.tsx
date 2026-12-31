@@ -44,17 +44,35 @@ export default function ProgressBarMascot({ percent, size = 'xs' }: ProgressBarM
             <stop offset="0%" stopColor="#f5ecdc" />
             <stop offset="100%" stopColor="#e6d6bc" />
           </linearGradient>
-          <linearGradient id={`pb-l-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="#7ecb89" />
-            <stop offset="100%" stopColor="#4c995b" />
+          <linearGradient id={`pb-c-${uid}`} x1="0%" y1="0%" x2="0%" y2="100%">
+            <stop offset="0%" stopColor="#166534" />
+            <stop offset="100%" stopColor="#0f3f24" />
+          </linearGradient>
+          <linearGradient id={`pb-h-${uid}`} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor="#22c55e" />
+            <stop offset="100%" stopColor="#15803d" />
           </linearGradient>
         </defs>
+        {/* Ears peeking out below beanie */}
+        <path d="M39 40 C34 22, 41 14, 49 20 C52 24, 54 31, 54 36 Z" fill={`url(#pb-b-${uid})`} stroke="#3b332d" strokeWidth="2.6" strokeLinejoin="round" />
+        <path d="M101 40 C106 22, 99 14, 91 20 C88 24, 86 31, 86 36 Z" fill={`url(#pb-b-${uid})`} stroke="#3b332d" strokeWidth="2.6" strokeLinejoin="round" />
         {/* Body */}
         <path d="M70 28 C44 28, 25 52, 25 84 C25 110, 42 121, 70 121 C98 121, 115 110, 115 84 C115 52, 96 28, 70 28 Z" fill={`url(#pb-b-${uid})`} stroke="#3b332d" strokeWidth="3" />
         {/* Belly */}
         <ellipse cx="70" cy="91" rx="32" ry="26" fill={`url(#pb-y-${uid})`} stroke="#5c4f44" strokeWidth="2" />
-        {/* Leaf */}
-        <path d="M70 28 C70 28, 66 13, 81 9 C84 22, 75 28, 70 28 Z" fill={`url(#pb-l-${uid})`} stroke="#354b38" strokeWidth="2.5" />
+        {/* Cool Open Winter Parka Coat */}
+        <path d="M27 72 C24 92, 27 110, 42 119 L58 119 L55 71 Z" fill={`url(#pb-c-${uid})`} stroke="#0d2b1a" strokeWidth="2.5" strokeLinejoin="round" />
+        <path d="M113 72 C116 92, 113 110, 98 119 L82 119 L85 71 Z" fill={`url(#pb-c-${uid})`} stroke="#0d2b1a" strokeWidth="2.5" strokeLinejoin="round" />
+        {/* White Fur Coat Lapels */}
+        <path d="M55 71 L58 119" stroke="#f5f5f4" strokeWidth="4.2" strokeLinecap="round" />
+        <path d="M85 71 L82 119" stroke="#f5f5f4" strokeWidth="4.2" strokeLinecap="round" />
+        {/* Cozy Scarf */}
+        <path d="M40 69 Q70 79 100 69 L98 76 Q70 86 42 76 Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="2" strokeLinejoin="round" />
+        <path d="M81 74 L86 95 L76 94 L74 75 Z" fill="#dc2626" stroke="#7f1d1d" strokeWidth="1.8" strokeLinejoin="round" />
+        {/* Winter Beanie Cap + White Trim + Pom-Pom */}
+        <path d="M40 36 C44 13, 96 13, 100 36 Z" fill={`url(#pb-h-${uid})`} stroke="#143321" strokeWidth="2.6" strokeLinejoin="round" />
+        <rect x="37" y="32" width="66" height="9.5" rx="4.8" fill="#f8fafc" stroke="#334155" strokeWidth="2.2" />
+        <circle cx="70" cy="11" r="6.8" fill="#ffffff" stroke="#334155" strokeWidth="2.2" />
         {/* Eyes */}
         <circle cx="52" cy="52" r="9" fill="#ffffff" stroke="#3b332d" strokeWidth="2.5" />
         <circle cx="53.5" cy="51.5" r="5" fill="#2d241e" />
