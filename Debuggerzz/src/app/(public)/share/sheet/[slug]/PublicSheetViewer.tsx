@@ -12,7 +12,9 @@ import Modal from '@/components/ui/Modal';
 import MarkdownRenderer from '@/components/ui/MarkdownRenderer';
 import { createClient } from '@/lib/supabase/client';
 import PlatformLinkIcons from '@/features/code-arena/components/PlatformLinkIcons';
+import PublicSheetCommunitySections from '@/features/code-arena/components/PublicSheetCommunitySections';
 import { getProblemExternalLinks } from '@/features/code-arena/utils/externalLinks';
+import type { PublicSheetCommunitySummary } from '@/lib/sheet-cache';
 import './PublicSheetViewer.css';
 
 type PublicProblem = {
@@ -51,15 +53,18 @@ type PublicSheet = {
 export default function PublicSheetViewer({
   sheet,
   shareUrl,
+  initialCommunity = null,
 }: {
   sheet: PublicSheet;
   shareUrl: string;
+  initialCommunity?: PublicSheetCommunitySummary | null;
 }) {
   const router = useRouter();
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedDifficulty, setSelectedDifficulty] = useState<string>('ALL');
   const [copied, setCopied] = useState(false);
   const [currentUser, setCurrentUser] = useState<any | null>(null);
+  const [community, setCommunity] = useState<PublicSheetCommunitySummary | null>(initialCommunity);
 
   // 10 problems per page pagination state
   const [currentPage, setCurrentPage] = useState(1);
@@ -134,6 +139,16 @@ export default function PublicSheetViewer({
       if (res.ok && json.success) {
         setEnrolled(true);
         setShowEnrollConfirm(false);
+        fetch(`/api/public/sheets/${encodeURIComponent(sheet.slug || sheet.id)}?section=community`, {
+          cache: 'no-store',
+        })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((payload) => {
+            if (payload?.success && payload?.data) {
+              setCommunity(payload.data);
+            }
+          })
+          .catch(() => {});
       } else {
         setEnrollError(json.error?.message || 'Failed to enroll. Please try again.');
       }
@@ -434,6 +449,15 @@ export default function PublicSheetViewer({
             </div>
           </div>
         </div>
+
+        {/* Enrolled Students & Sheet-Specific Leaderboard */}
+        {community && (
+          <PublicSheetCommunitySections
+            community={community}
+            totalProblems={problems.length}
+            currentUserId={currentUser?.id || null}
+          />
+        )}
 
         {/* Filter and Search Bar */}
         <div className="pub-controls">

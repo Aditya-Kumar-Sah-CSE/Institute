@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSerializedPublicSheet } from '@/lib/sheet-cache';
+import { getPublicSheetCommunitySummary, getSerializedPublicSheet } from '@/lib/sheet-cache';
 
 export async function GET(
   request: Request,
@@ -19,6 +19,23 @@ export async function GET(
       return NextResponse.json(
         { success: false, error: { code: 'NOT_FOUND', message: 'Coding sheet not found or is private.' } },
         { status: 404 }
+      );
+    }
+
+    const { searchParams } = new URL(request.url);
+    if (searchParams.get('section') === 'community') {
+      const sheet = serialized.payload;
+      const community = await getPublicSheetCommunitySummary(
+        String(sheet.id),
+        String(sheet.sheet_type || 'DSA')
+      );
+      return NextResponse.json(
+        { success: true, data: community },
+        {
+          headers: {
+            'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
+          },
+        }
       );
     }
 

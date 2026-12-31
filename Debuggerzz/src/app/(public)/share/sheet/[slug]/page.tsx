@@ -3,7 +3,7 @@ import { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { unstable_cache } from 'next/cache';
 import { createClient } from '@supabase/supabase-js';
-import { getSerializedPublicSheet } from '@/lib/sheet-cache';
+import { getPublicSheetCommunitySummary, getSerializedPublicSheet } from '@/lib/sheet-cache';
 import PublicSheetViewer from './PublicSheetViewer';
 import SqlSheetDetailClient from '@/features/code-arena/components/sql-sheet/SqlSheetDetailClient';
 import RoadmapSheetDetailClient from '@/features/code-arena/components/roadmap/RoadmapSheetDetailClient';
@@ -177,9 +177,14 @@ export default async function PublicSheetPage({
     );
   }
 
+  const community = await getPublicSheetCommunitySummary(
+    String(sheet.id),
+    String(sheet.sheet_type || 'DSA')
+  );
+
   return (
     <Suspense fallback={<div style={{ padding: '40px', textAlign: 'center', color: 'var(--text-muted)' }}>Loading Public Sheet…</div>}>
-      <PublicSheetViewer sheet={sheet} shareUrl={shareUrl} />
+      <PublicSheetViewer sheet={sheet} shareUrl={shareUrl} initialCommunity={community} />
     </Suspense>
   );
 }

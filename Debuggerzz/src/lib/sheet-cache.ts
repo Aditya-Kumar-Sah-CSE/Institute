@@ -377,6 +377,118 @@ export async function getCachedSheetCommunityData(
   });
 }
 
+export interface PublicEnrolledStudent {
+  id: string;
+  name: string;
+  avatar_url: string | null;
+  enrolled_at: string | null;
+}
+
+export interface PublicLeaderboardEntry {
+  id: string;
+  userId: string;
+  name: string;
+  avatar_url: string | null;
+  solvedCount: number;
+}
+
+export interface PublicSheetCommunitySummary {
+  totalEnrolledStudents: number;
+  enrolledStudents: PublicEnrolledStudent[];
+  enrolledTruncated: boolean;
+  totalSolvers: number;
+  totalSolvedSum: number;
+  leaderboard: PublicLeaderboardEntry[];
+  lastUpdatedAt: string;
+}
+
+const PUBLIC_ENROLLED_FETCH_LIMIT = 200;
+
+/**
+ * Fetch strictly non-PII enrolled active students and sheet-specific leaderboard
+ * for public share pages. Reuses the existing `get_sheet_community_stats` RPC
+ * so ranking, counts, and tie-breaking match the in-app Sheet Leaderboard UI.
+ */
+export async function getPublicSheetCommunitySummary(
+  sheetId: string,
+  sheetType: string
+): Promise<PublicSheetCommunitySummary> {
+  const key = `pub-community:${sheetId}:${sheetType}`;
+  return withCoalescedMemory(key, 60_000, async () => {
+    const serviceRoleClient = getSheetServiceClient();
+    const [{ data: enrollmentsData, count: enrollmentsCount }, { data: statsRaw }] =
+      await Promise.all([
+        serviceRoleClient
+          .from('coding_sheet_enrollments')
+          .select(
+            'user_id, enrolled_at, profiles!inner(id, name, avatar_url, role, status)',
+            { count: 'exact' }
+          )
+          .eq('sheet_id', sheetId)
+          .eq('profiles.role', 'student')
+          .eq('profiles.status', 'active')
+          .order('enrolled_at', { ascending: false })
+          .limit(PUBLIC_ENROLLED_FETCH_LIMIT),
+        serviceRoleClient.rpc('get_sheet_community_stats', {
+          p_sheet_id: sheetId,
+          p_sheet_type: sheetType,
+          p_limit: 100,
+        } as any),
+      ]);
+
+    const seenIds = new Set<string>();
+    const enrolledStudents: PublicEnrolledStudent[] = [];
+    for (const row of enrollmentsData || []) {
+      const prof = Array.isArray((row as any).profiles)
+        ? (row as any).profiles[0]
+        : (row as any).profiles;
+      const uid = String(prof?.id || (row as any).user_id || '').trim();
+      if (!uid || seenIds.has(uid)) continue;
+      // Defense-in-depth: never expose staff, suspended, or invalid records publicly
+      if (prof?.role !== 'student' || prof?.status !== 'active') continue;
+      seenIds.add(uid);
+      enrolledStudents.push({
+        id: uid,
+        name: String(prof?.name || 'Learner').trim() || 'Learner',
+        avatar_url: prof?.avatar_url ? String(prof.avatar_url) : null,
+        enrolled_at: (row as any).enrolled_at ? String((row as any).enrolled_at) : null,
+      });
+    }
+
+    const totalEnrolledStudents = Math.max(
+      enrolledStudents.length,
+      Number(enrollmentsCount || 0)
+    );
+
+    const rawStats: any = statsRaw || null;
+    const topSolvers = Array.isArray(rawStats?.top_solvers) ? rawStats.top_solvers : [];
+    const seenSolvers = new Set<string>();
+    const leaderboard: PublicLeaderboardEntry[] = [];
+    for (const s of topSolvers) {
+      const uid = String(s?.user_id || '').trim();
+      if (!uid || seenSolvers.has(uid)) continue;
+      seenSolvers.add(uid);
+      leaderboard.push({
+        id: uid,
+        userId: uid,
+        name: String(s?.name || 'Learner').trim() || 'Learner',
+        avatar_url: s?.avatar_url ? String(s.avatar_url) : null,
+        solvedCount: Math.max(0, Number(s?.solved_count || 0)),
+      });
+    }
+
+    return {
+      totalEnrolledStudents,
+      enrolledStudents,
+      enrolledTruncated: totalEnrolledStudents > enrolledStudents.length,
+      totalSolvers: Number(rawStats?.total_solvers || leaderboard.length || 0),
+      totalSolvedSum: Number(rawStats?.total_solved_sum || 0),
+      leaderboard,
+      lastUpdatedAt: new Date().toISOString(),
+    };
+  });
+}
+
 export function invalidateSheetCache(sheetId: string, slug?: string | null) {
   invalidateSheetCatalogueCount(sheetId);
   for (const key of cacheState.mem.keys()) {
