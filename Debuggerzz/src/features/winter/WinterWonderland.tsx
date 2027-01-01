@@ -82,6 +82,10 @@ interface CachedElMeta {
   radius: number;
 }
 
+const MOBILE_BREAKPOINT_QUERY = '(max-width: 767px)';
+const MOBILE_FLAKE_COUNT = 18;
+const DESKTOP_FLAKE_COUNT = 54;
+const RECT_SYNC_INTERVAL_MS = 450;
 const MAX_CARD_SURFACES = 10;
 const MAX_BUTTON_SURFACES = 16;
 const MAX_SNOWBALLS = 10;
@@ -363,6 +367,7 @@ export default function WinterWonderland() {
   const [prefs, setPrefs] = useState<WinterPreferences>(DEFAULT_WINTER_PREFS);
   const [prefsReady, setPrefsReady] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
+  const [isMobile, setIsMobile] = useState(true);
   const [panelOpen, setPanelOpen] = useState(false);
   const [ballIds, setBallIds] = useState<Array<{ id: string; radius: number; isDragging: boolean }>>([]);
   const [snowmanCount, setSnowmanCount] = useState(0);
@@ -371,6 +376,8 @@ export default function WinterWonderland() {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const prefsRef = useRef<WinterPreferences>(prefs);
   const reducedMotionRef = useRef(false);
+  const isMobileRef = useRef(true);
+  const lastRectSyncAtRef = useRef(0);
   const flakesRef = useRef<SnowFlake[]>([]);
   const puffsRef = useRef<PuffParticle[]>([]);
   const ringsRef = useRef<ShockRing[]>([]);
@@ -407,13 +414,30 @@ export default function WinterWonderland() {
   }, [reducedMotion]);
 
   useEffect(() => {
+    isMobileRef.current = isMobile;
+  }, [isMobile]);
+
+  useEffect(() => {
     setPrefs(loadWinterPrefs());
+    const mqMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const mqMobile = window.matchMedia(MOBILE_BREAKPOINT_QUERY);
+    setReducedMotion(mqMotion.matches);
+    setIsMobile(mqMobile.matches);
+    isMobileRef.current = mqMobile.matches;
     setPrefsReady(true);
-    const mq = window.matchMedia('(prefers-reduced-motion: reduce)');
-    setReducedMotion(mq.matches);
-    const onMq = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
-    mq.addEventListener?.('change', onMq);
-    return () => mq.removeEventListener?.('change', onMq);
+
+    const onMotion = (e: MediaQueryListEvent) => setReducedMotion(e.matches);
+    const onMobile = (e: MediaQueryListEvent) => {
+      setIsMobile(e.matches);
+      isMobileRef.current = e.matches;
+      if (e.matches) setPanelOpen(false);
+    };
+    mqMotion.addEventListener?.('change', onMotion);
+    mqMobile.addEventListener?.('change', onMobile);
+    return () => {
+      mqMotion.removeEventListener?.('change', onMotion);
+      mqMobile.removeEventListener?.('change', onMobile);
+    };
   }, []);
 
   useEffect(() => {
@@ -688,7 +712,7 @@ export default function WinterWonderland() {
   /** Measure visible cards AND buttons cleanly with cached style metadata. */
   const measureSurfaces = useCallback(
     (allowAutoSample = false) => {
-      if (!prefsRef.current.accumulationEnabled) {
+      if (isMobileRef.current || !prefsRef.current.accumulationEnabled) {
         surfacesRef.current = [];
         return;
       }
@@ -768,6 +792,7 @@ export default function WinterWonderland() {
       }
 
       surfacesRef.current = next;
+      lastRectSyncAtRef.current = performance.now();
 
       if (allowAutoSample && next.length > 0 && snowmenRef.current.length === 0) {
         createSampleSnowmen();
@@ -776,19 +801,26 @@ export default function WinterWonderland() {
     [createSampleSnowmen, getCachedElMeta]
   );
 
-  // Route change -> immediately kill all snowmen + clear balls + re-measure + seed fresh auto snowmen
+  // Route change -> immediately kill all snowmen + clear balls + re-measure + seed fresh auto snowmen (desktop only)
   useEffect(() => {
-    if (!prefsReady) return;
+    if (!prefsReady || isMobile) {
+      if (isMobile) {
+        killSnowmenAndFloatingBalls(true);
+        surfacesRef.current = [];
+        segmentCacheRef.current.clear();
+      }
+      return;
+    }
     killSnowmenAndFloatingBalls(true);
     segmentCacheRef.current.clear();
     nextAutoSpawnAtRef.current = Date.now() + randomBetween(AUTO_SPAWN_MIN_MS, AUTO_SPAWN_MAX_MS);
     const t = window.setTimeout(() => measureSurfaces(true), 240);
     return () => window.clearTimeout(t);
-  }, [pathname, prefsReady, prefs.accumulationEnabled, killSnowmenAndFloatingBalls, measureSurfaces]);
+  }, [pathname, prefsReady, isMobile, prefs.accumulationEnabled, killSnowmenAndFloatingBalls, measureSurfaces]);
 
-  // Scroll & resize -> kill snowmen & floating balls immediately! Re-measure surfaces smoothly after settle.
+  // Scroll & resize -> kill snowmen & floating balls immediately! Re-measure surfaces smoothly after settle (desktop only).
   useEffect(() => {
-    if (!prefsReady) return;
+    if (!prefsReady || isMobile) return;
     let remeasureTimer = 0;
 
     const onScroll = (e: Event) => {
@@ -827,12 +859,12 @@ export default function WinterWonderland() {
       window.removeEventListener('scroll', onScroll, true);
       window.removeEventListener('resize', onResize);
     };
-  }, [prefsReady, killSnowmenAndFloatingBalls, measureSurfaces]);
+  }, [prefsReady, isMobile, killSnowmenAndFloatingBalls, measureSurfaces]);
 
   // Hover gently brushes snow ONLY (no snowball created!).
-  // Press + drag on snow (mouse button held or touch/pen drag) wipes snow & rolls a snowball!
+  // Press + drag on snow (mouse button held or touch/pen drag) wipes snow & rolls a snowball! (desktop only)
   useEffect(() => {
-    if (!prefsReady || !prefs.accumulationEnabled) return;
+    if (!prefsReady || isMobile || !prefs.accumulationEnabled) return;
     const onPointerMove = (e: PointerEvent) => {
       if (dragRef.current) return;
       const isDraggingSnow =
@@ -882,13 +914,11 @@ export default function WinterWonderland() {
       window.removeEventListener('pointerup', onPointerReset);
       window.removeEventListener('pointercancel', onPointerReset);
     };
-  }, [prefsReady, prefs.accumulationEnabled, spawnBall, spawnPuff]);
+  }, [prefsReady, isMobile, prefs.accumulationEnabled, spawnBall, spawnPuff]);
 
-  // Dragging & releasing snowballs:
-  // 1) Drop onto 2-ball snowman -> INSTANT upgrade to 3-ball snowman (fresh 1-min timer)
-  // 2) Drop onto another snowball vertically -> INSTANT 2-ball snowman!
-  // 3) Drop horizontally onto another snowball -> merge (burst if too big)
+  // Dragging & releasing snowballs (desktop only)
   useEffect(() => {
+    if (!prefsReady || isMobile) return;
     const onMove = (e: PointerEvent) => {
       const ds = dragRef.current;
       if (!ds || e.pointerId !== ds.pointerId) return;
@@ -1022,10 +1052,11 @@ export default function WinterWonderland() {
       window.removeEventListener('pointerup', onUp);
       window.removeEventListener('pointercancel', onUp);
     };
-  }, [buildSnowmanOnSurface, burstBall, burstSnowman, findAnchorSurface, spawnPuff, spawnRing, syncBallIds]);
+  }, [prefsReady, isMobile, buildSnowmanOnSurface, burstBall, burstSnowman, findAnchorSurface, spawnPuff, spawnRing, syncBallIds]);
 
-  // Unified Production Canvas Engine: pauses cleanly in hidden tabs, fixed-timestep physics,
-  // card + button snowfall, 1-min snowman burst lifecycle, random auto-spawn, NO viewport floor!
+  // Unified Production Canvas Engine:
+  // - Mobile (< 768px): ONLY 18 tiny snowfall dots at dpr=1 (zero DOM reads, zero gradients, zero snowmen/buttons)
+  // - Desktop: throttled rect sync (450ms instead of 60fps reflow), hidden-tab pause, idle stop when disabled
   useEffect(() => {
     if (!prefsReady) return;
     const canvas = canvasRef.current;
@@ -1033,6 +1064,91 @@ export default function WinterWonderland() {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
 
+    // ── Ultra-lightweight mobile snowfall path ──
+    if (isMobile) {
+      let mobileRafId = 0;
+      let mobileRunning = true;
+      const resizeMobile = () => {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        canvas.style.width = `${window.innerWidth}px`;
+        canvas.style.height = `${window.innerHeight}px`;
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        if (flakesRef.current.length !== MOBILE_FLAKE_COUNT) {
+          flakesRef.current = Array.from({ length: MOBILE_FLAKE_COUNT }, () => ({
+            x: Math.random() * window.innerWidth,
+            y: Math.random() * window.innerHeight,
+            r: randomBetween(0.9, 2.0),
+            vy: randomBetween(0.35, 0.9),
+            vxDrift: randomBetween(0.14, 0.32),
+            phase: Math.random() * Math.PI * 2,
+            alpha: randomBetween(0.25, 0.65),
+          }));
+        }
+      };
+      resizeMobile();
+      window.addEventListener('resize', resizeMobile, { passive: true });
+
+      const tickMobile = () => {
+        if (!mobileRunning || document.hidden) {
+          mobileRafId = 0;
+          return;
+        }
+        const w = canvas.width;
+        const h = canvas.height;
+        ctx.clearRect(0, 0, w, h);
+        if (prefsRef.current.snowfallEnabled && !reducedMotionRef.current) {
+          const flakes = flakesRef.current;
+          ctx.fillStyle = '#ffffff';
+          for (let i = 0; i < flakes.length; i++) {
+            const f = flakes[i];
+            f.phase += 0.014;
+            f.x += Math.sin(f.phase) * f.vxDrift;
+            f.y += f.vy;
+            if (f.y > h + 4) {
+              f.y = -4;
+              f.x = Math.random() * w;
+            }
+            if (f.x < -6) f.x = w + 4;
+            else if (f.x > w + 6) f.x = -4;
+            ctx.globalAlpha = f.alpha;
+            ctx.beginPath();
+            ctx.arc(f.x, f.y, f.r, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.globalAlpha = 1;
+          mobileRafId = window.requestAnimationFrame(tickMobile);
+        } else {
+          mobileRafId = 0;
+        }
+      };
+
+      const onVisMobile = () => {
+        if (document.hidden) {
+          if (mobileRafId) {
+            window.cancelAnimationFrame(mobileRafId);
+            mobileRafId = 0;
+          }
+        } else if (mobileRunning && !mobileRafId && prefsRef.current.snowfallEnabled && !reducedMotionRef.current) {
+          mobileRafId = window.requestAnimationFrame(tickMobile);
+        }
+      };
+      document.addEventListener('visibilitychange', onVisMobile);
+      if (!document.hidden && prefsRef.current.snowfallEnabled && !reducedMotionRef.current) {
+        mobileRafId = window.requestAnimationFrame(tickMobile);
+      } else {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+
+      return () => {
+        mobileRunning = false;
+        if (mobileRafId) window.cancelAnimationFrame(mobileRafId);
+        window.removeEventListener('resize', resizeMobile);
+        document.removeEventListener('visibilitychange', onVisMobile);
+      };
+    }
+
+    // ── Full desktop engine (optimized) ──
     const resize = () => {
       const dpr = Math.min(1.5, window.devicePixelRatio || 1);
       canvas.width = Math.floor(window.innerWidth * dpr);
@@ -1041,9 +1157,8 @@ export default function WinterWonderland() {
       canvas.style.height = `${window.innerHeight}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-      const target = window.innerWidth < 768 ? 32 : 58;
-      if (flakesRef.current.length !== target) {
-        flakesRef.current = Array.from({ length: target }, () => ({
+      if (flakesRef.current.length !== DESKTOP_FLAKE_COUNT) {
+        flakesRef.current = Array.from({ length: DESKTOP_FLAKE_COUNT }, () => ({
           x: Math.random() * window.innerWidth,
           y: Math.random() * window.innerHeight,
           r: randomBetween(1.1, 3.2),
@@ -1173,16 +1288,20 @@ export default function WinterWonderland() {
       ctx.clearRect(0, 0, w, h);
 
       const surfaces = prefsRef.current.accumulationEnabled ? surfacesRef.current : [];
-      for (let i = surfaces.length - 1; i >= 0; i--) {
-        const s = surfaces[i];
-        if (!s.el.isConnected) {
-          surfaces.splice(i, 1);
-          continue;
+      // Throttle getBoundingClientRect() to avoid 60fps forced layout reflow thrashing.
+      if (surfaces.length > 0 && nowMs - lastRectSyncAtRef.current >= RECT_SYNC_INTERVAL_MS) {
+        lastRectSyncAtRef.current = nowMs;
+        for (let i = surfaces.length - 1; i >= 0; i--) {
+          const s = surfaces[i];
+          if (!s.el.isConnected) {
+            surfaces.splice(i, 1);
+            continue;
+          }
+          const r = s.el.getBoundingClientRect();
+          s.left = r.left;
+          s.top = r.top;
+          s.width = r.width;
         }
-        const r = s.el.getBoundingClientRect();
-        s.left = r.left;
-        s.top = r.top;
-        s.width = r.width;
       }
 
       // 1. Accumulated snowbanks on BOTH cards & buttons
@@ -1388,7 +1507,19 @@ export default function WinterWonderland() {
       }
       ctx.globalAlpha = 1;
 
-      rafId = window.requestAnimationFrame(tick);
+      const hasWork =
+        (prefsRef.current.snowfallEnabled && !reducedMotionRef.current) ||
+        prefsRef.current.accumulationEnabled ||
+        ballsRef.current.length > 0 ||
+        snowmenRef.current.length > 0 ||
+        puffsRef.current.length > 0 ||
+        ringsRef.current.length > 0;
+
+      if (hasWork) {
+        rafId = window.requestAnimationFrame(tick);
+      } else {
+        rafId = 0;
+      }
     };
 
     const onVisibility = () => {
@@ -1416,6 +1547,10 @@ export default function WinterWonderland() {
     };
   }, [
     prefsReady,
+    isMobile,
+    prefs.snowfallEnabled,
+    prefs.accumulationEnabled,
+    reducedMotion,
     buildSnowmanOnSurface,
     burstBall,
     burstSnowman,
@@ -1434,6 +1569,11 @@ export default function WinterWonderland() {
   };
 
   if (!prefsReady) return null;
+
+  // Mobile (< 768px): ONLY tiny lightweight snowfall canvas — zero snowmen, snowballs, collection, or Winter button!
+  if (isMobile) {
+    return <canvas ref={canvasRef} className="winter-canvas" aria-hidden="true" />;
+  }
 
   return (
     <>

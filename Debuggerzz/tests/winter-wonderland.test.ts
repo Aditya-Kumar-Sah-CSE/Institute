@@ -214,4 +214,7 @@ test('WinterWonderland CSS obeys black/white/emerald theme with zero blue/purple
   assert.ok(tsx.includes('visibilitychange'), 'RAF should pause in hidden tabs for production perf');
   assert.ok(tsx.includes('.sidebar-wrapper') && tsx.includes('.mobile-bottom-nav'), 'menu and navigation must be excluded from snow accumulation');
   assert.ok(tsx.includes('isDraggingSnow') && tsx.includes('e.buttons & 1'), 'snowballs must only be created while dragging on snow, not on pure hover');
+  assert.ok(tsx.includes('MOBILE_BREAKPOINT_QUERY') && tsx.includes('if (isMobile)'), 'mobile must render only lightweight snowfall without snowmen/collection/winter button');
+  assert.ok(tsx.includes('RECT_SYNC_INTERVAL_MS'), 'desktop must throttle getBoundingClientRect() instead of reflowing every frame');
+  assert.ok(css.includes('.winter-dock,\n  .winter-snowball') || css.includes('.winter-snowball {'), 'CSS must hide dock and snowballs on mobile with zero hydration flash');
 });

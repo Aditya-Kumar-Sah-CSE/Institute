@@ -69,10 +69,10 @@
   gap: 8px;
 }
 
-@media (max-width: 768px) {
-  .winter-dock {
-    left: 10px;
-    bottom: calc(4.8rem + env(safe-area-inset-bottom, 0px));
+@media (max-width: 767px) {
+  .winter-dock,
+  .winter-snowball {
+    display: none !important;
   }
 }
 
