@@ -6,6 +6,7 @@ import {
   slugifyProblem,
 } from '@/features/code-arena/server';
 import { fetchExternalProblem, validateAndNormalizeInput } from '@/lib/coding-platforms';
+import { syncSampleTestCasesIdempotently } from '@/features/code-arena/lib/testCaseDedupe';
 
 export async function POST(request: Request) {
   try {
@@ -326,40 +327,14 @@ export async function POST(request: Request) {
       );
     }
 
-    // 5. Save Public Sample Test Cases
-    const testCasesToInsert = (externalProblem.examples || []).map((example, idx) => ({
-      problem_id: insertedProblem.id,
-      input: example.input,
-      expected_output: example.output,
-      is_hidden: false,
-      sample_name: `Sample ${idx + 1}`,
-      order_index: idx,
-    }));
-
-    let savedSamples: any[] = [];
-    if (testCasesToInsert.length > 0) {
-      let { data: samplesData, error: samplesError } = await writerClient
-        .from('coding_problem_test_cases')
-        .insert(testCasesToInsert)
-        .select();
-
-      if (samplesError && shouldRetryWithAdminClient(samplesError) && writerClient === supabase) {
-        const adminClient = await getOptionalAdminClient();
-        if (adminClient) {
-          const retrySamples = await adminClient
-            .from('coding_problem_test_cases')
-            .insert(testCasesToInsert)
-            .select();
-          samplesData = retrySamples.data;
-          samplesError = retrySamples.error;
-        }
-      }
-
-      if (samplesError) {
-        console.error('[CODE ARENA SAMPLE TESTCASES DB ERROR]', samplesError);
-      }
-      savedSamples = samplesData || [];
-    }
+    // 5. Idempotently save Public Sample Test Cases (prevents duplicate rows on re-import/refresh)
+    const { savedSamples } = await syncSampleTestCasesIdempotently({
+      client: writerClient,
+      problemId: insertedProblem.id,
+      examples: externalProblem.examples || [],
+      getFallbackAdminClient: writerClient === supabase ? getOptionalAdminClient : undefined,
+      shouldRetryWithAdmin: shouldRetryWithAdminClient,
+    });
 
     return NextResponse.json({
       success: true,

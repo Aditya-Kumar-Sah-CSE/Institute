@@ -161,6 +161,25 @@ export async function POST(request: Request) {
     const startTimeVal = hasScheduled ? new Date(scheduledStartTime).toISOString() : null;
     const endTimeVal = hasScheduled ? new Date(new Date(scheduledStartTime).getTime() + duration * 60 * 1000).toISOString() : null;
 
+    const MAX_INLINE_DATA_URI_CHARS = 100_000;
+    const normalizedLogo = organizerLogo?.trim() || null;
+    const normalizedSignature = instructorSignature?.trim() || null;
+    if (
+      (normalizedLogo?.startsWith('data:') && normalizedLogo.length > MAX_INLINE_DATA_URI_CHARS) ||
+      (normalizedSignature?.startsWith('data:') && normalizedSignature.length > MAX_INLINE_DATA_URI_CHARS)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'ASSET_TOO_LARGE',
+            message: 'Inline base64 battle logos/signatures must be under 100 KB. Upload the image to Storage and provide its URL instead.',
+          },
+        },
+        { status: 400 }
+      );
+    }
+
     const rawBrandingPayload: Record<string, any> = {
       title: title.trim(),
       description: description || null,

@@ -219,6 +219,25 @@ export async function PATCH(request: Request, { params }: { params: Promise<{ id
       anti_cheat_config: antiCheatConfig ?? body.anti_cheat_config ?? existingHydrated.anti_cheat_config,
     });
 
+    const MAX_INLINE_DATA_URI_CHARS = 100_000;
+    const candidateLogo = organizerLogo !== undefined ? (organizerLogo?.trim() || null) : null;
+    const candidateSig = instructorSignature !== undefined ? (instructorSignature?.trim() || null) : null;
+    if (
+      (candidateLogo?.startsWith('data:') && candidateLogo.length > MAX_INLINE_DATA_URI_CHARS) ||
+      (candidateSig?.startsWith('data:') && candidateSig.length > MAX_INLINE_DATA_URI_CHARS)
+    ) {
+      return NextResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'ASSET_TOO_LARGE',
+            message: 'Inline base64 battle logos/signatures must be under 100 KB. Upload the image to Storage and provide its URL instead.',
+          },
+        },
+        { status: 400 }
+      );
+    }
+
     const updates: any = {};
     if (title?.trim()) updates.title = title.trim();
     if (description !== undefined) updates.description = description || null;

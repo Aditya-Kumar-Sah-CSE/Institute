@@ -17,6 +17,7 @@ import { gfgAdapter } from '@/lib/coding-platforms/gfg';
 import LocalProblemSolver from '@/features/code-arena/components/LocalProblemSolver';
 import PracticeArenaHeader from '@/features/code-arena/components/PracticeArenaHeader';
 import { enrichProblemWithExternalLinks } from '@/features/code-arena/utils/externalLinksServer';
+import { syncSampleTestCasesIdempotently } from '@/features/code-arena/lib/testCaseDedupe';
 import '@/features/code-arena/components/CodeArena.css';
 
 // Cache Codeforces problem data for 1 hour
@@ -317,15 +318,11 @@ export default async function CodeProblemPage({ params, searchParams }: { params
           .eq('id', problem.id);
         
         if ((samples || []).length === 0 && scraped.examples && scraped.examples.length > 0) {
-          const testCasesToInsert = scraped.examples.map((ex, idx) => ({
-            problem_id: problem.id,
-            input: ex.input,
-            expected_output: ex.output,
-            is_hidden: false,
-            sample_name: `Sample ${idx + 1}`,
-            order_index: idx,
-          }));
-          await adminClient.from('coding_problem_test_cases').insert(testCasesToInsert);
+          await syncSampleTestCasesIdempotently({
+            client: adminClient,
+            problemId: problem.id,
+            examples: scraped.examples,
+          });
         }
 
         problemData = {

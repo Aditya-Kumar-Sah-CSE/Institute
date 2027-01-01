@@ -498,20 +498,14 @@ export async function getOrSyncLeetCodeDailyProblem(
       }
       problemRow = upserted;
 
-      // Insert public sample test cases ONLY when none exist to prevent duplicates
+      // Idempotently insert public sample test cases only when missing (race-safe with 23505 recovery)
       if (existingSampleCount === 0 && (externalProblem.examples || []).length > 0) {
-        const samples = externalProblem.examples.map((ex, idx) => ({
-          problem_id: upserted.id,
-          input: ex.input,
-          expected_output: ex.output,
-          is_hidden: false,
-          sample_name: `Sample ${idx + 1}`,
-          order_index: idx,
-        }));
-        const { error: sampleErr } = await adminClient.from('coding_problem_test_cases').insert(samples);
-        if (sampleErr) {
-          console.warn('[LEETCODE DAILY] Sample test cases insert warning:', sampleErr.message);
-        }
+        const { syncSampleTestCasesIdempotently } = await import('../../features/code-arena/lib/testCaseDedupe');
+        await syncSampleTestCasesIdempotently({
+          client: adminClient,
+          problemId: upserted.id,
+          examples: externalProblem.examples,
+        });
       }
     }
   } else if (existingProblem?.id) {
