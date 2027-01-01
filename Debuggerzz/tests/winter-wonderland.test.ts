@@ -212,4 +212,6 @@ test('WinterWonderland CSS obeys black/white/emerald theme with zero blue/purple
   assert.equal(tsx.includes('floorY'), false, 'invisible viewport floor must remain removed');
   assert.ok(tsx.includes('BUTTON_SELECTOR'), 'snow should collect on buttons too');
   assert.ok(tsx.includes('visibilitychange'), 'RAF should pause in hidden tabs for production perf');
+  assert.ok(tsx.includes('.sidebar-wrapper') && tsx.includes('.mobile-bottom-nav'), 'menu and navigation must be excluded from snow accumulation');
+  assert.ok(tsx.includes('isDraggingSnow') && tsx.includes('e.buttons & 1'), 'snowballs must only be created while dragging on snow, not on pure hover');
 });

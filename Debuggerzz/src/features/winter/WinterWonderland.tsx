@@ -129,8 +129,31 @@ const CARD_SELECTOR = [
 /** Buttons & CTA links where delicate snowfall frosting collects along the top edge */
 const BUTTON_SELECTOR = 'button, a[class*="btn"], a[class*="cta"], .btn, [role="button"]';
 
-const EXCLUDED_ANCESTORS =
-  '.winter-dock, .winter-snowball, .modal-backdrop, .monaco-editor, .xterm, .code-monaco-wrapper, .code-workspace-panel, [data-no-snow]';
+const EXCLUDED_ANCESTORS = [
+  '.sidebar-wrapper',
+  '.sidebar',
+  '.sidebar-nav',
+  '.navbar-wrapper',
+  '.dashboard-navbar',
+  '.mobile-bottom-nav',
+  'aside',
+  'nav',
+  'header',
+  '[role="navigation"]',
+  '[role="menu"]',
+  '[role="menubar"]',
+  '[role="tablist"]',
+  '.dropdown-menu',
+  '.notification-dropdown',
+  '.winter-dock',
+  '.winter-snowball',
+  '.modal-backdrop',
+  '.monaco-editor',
+  '.xterm',
+  '.code-monaco-wrapper',
+  '.code-workspace-panel',
+  '[data-no-snow]',
+].join(', ');
 
 function randomBetween(min: number, max: number): number {
   return min + Math.random() * (max - min);
@@ -806,11 +829,14 @@ export default function WinterWonderland() {
     };
   }, [prefsReady, killSnowmenAndFloatingBalls, measureSurfaces]);
 
-  // Mouse / touch hover brushing snow off cards AND buttons -> spawns snowballs cleanly!
+  // Hover gently brushes snow ONLY (no snowball created!).
+  // Press + drag on snow (mouse button held or touch/pen drag) wipes snow & rolls a snowball!
   useEffect(() => {
     if (!prefsReady || !prefs.accumulationEnabled) return;
     const onPointerMove = (e: PointerEvent) => {
       if (dragRef.current) return;
+      const isDraggingSnow =
+        e.pointerType === 'touch' || e.pointerType === 'pen' || (e.buttons & 1) === 1;
       const px = e.clientX;
       const py = e.clientY;
       const surfaces = surfacesRef.current;
@@ -823,27 +849,39 @@ export default function WinterWonderland() {
           s.segments,
           xRatio,
           s.kind === 'button' ? 0.16 : 0.1,
-          s.kind === 'button' ? 0.48 : 0.42
+          isDraggingSnow ? (s.kind === 'button' ? 0.5 : 0.44) : 0.28
         );
         if (wiped > 0.04) {
-          spawnPuff(px, s.top, 4, undefined, 0.65);
-          sweptAccumRef.current += wiped;
+          spawnPuff(px, s.top, isDraggingSnow ? 5 : 3, undefined, isDraggingSnow ? 0.72 : 0.55);
           const nowMs = Date.now();
           if (nowMs - lastWipeSoundAtRef.current > 190) {
             lastWipeSoundAtRef.current = nowMs;
             playWinterSound('wipe', prefsRef.current.soundEnabled);
           }
-          if (sweptAccumRef.current >= 1.6) {
-            sweptAccumRef.current = 0;
-            const r = randomBetween(11, 17);
-            spawnBall(px, s.top - r - 2, r, (Math.random() - 0.5) * 75, -90);
+          // Only create a snowball when explicitly dragging across snow (never on pure hover!)
+          if (isDraggingSnow) {
+            sweptAccumRef.current += wiped;
+            if (sweptAccumRef.current >= 0.65) {
+              sweptAccumRef.current = 0;
+              const r = randomBetween(11, 17);
+              spawnBall(px, s.top - r - 2, r, (Math.random() - 0.5) * 65, -75);
+            }
           }
         }
         break;
       }
     };
+    const onPointerReset = () => {
+      sweptAccumRef.current = 0;
+    };
     window.addEventListener('pointermove', onPointerMove, { passive: true });
-    return () => window.removeEventListener('pointermove', onPointerMove);
+    window.addEventListener('pointerup', onPointerReset, { passive: true });
+    window.addEventListener('pointercancel', onPointerReset, { passive: true });
+    return () => {
+      window.removeEventListener('pointermove', onPointerMove);
+      window.removeEventListener('pointerup', onPointerReset);
+      window.removeEventListener('pointercancel', onPointerReset);
+    };
   }, [prefsReady, prefs.accumulationEnabled, spawnBall, spawnPuff]);
 
   // Dragging & releasing snowballs:
@@ -1480,7 +1518,7 @@ export default function WinterWonderland() {
             </div>
 
             <div className="winter-panel-tip">
-              Hover <strong>cards &amp; buttons</strong> to wipe snow into balls. Drop one ball on top of another for an instant <strong>2-ball</strong> snowman, drop a 3rd to make it <strong>3-ball</strong>! Snowmen burst after <strong>1 min</strong> &amp; fresh ones appear randomly. Merge past <strong>{MAX_SNOWBALL_RADIUS * 2}px</strong> to burst!
+              <strong>Drag</strong> across snow on <strong>cards &amp; buttons</strong> to roll snowballs (hover only brushes snow). Drop one ball on top of another for an instant <strong>2-ball</strong> snowman, drop a 3rd to make it <strong>3-ball</strong>! Snowmen burst after <strong>1 min</strong> &amp; fresh ones appear randomly. Merge past <strong>{MAX_SNOWBALL_RADIUS * 2}px</strong> to burst!
             </div>
 
             <div className="winter-btn-row">
