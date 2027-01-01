@@ -21,24 +21,26 @@ export interface GeneratedAppJwt {
  * Never logs or persists the signed JWT.
  */
 export function generateGitHubAppJwt(
-  config: Pick<GitHubAppConfig, 'appId' | 'privateKeyPem'>,
+  config: Pick<GitHubAppConfig, 'appId' | 'privateKeyPem'> & { clientId?: string | null },
   nowMs: number = Date.now()
 ): GeneratedAppJwt {
   assertGitHubServerContext();
 
-  if (!config.appId || !/^\d{1,20}$/.test(config.appId)) {
-    throw new GitHubConfigError('Invalid GitHub App ID for JWT generation.');
+  const clientId = typeof config.clientId === 'string' ? config.clientId.trim() : '';
+  if (!clientId && (!config.appId || !/^\d{1,20}$/.test(config.appId))) {
+    throw new GitHubConfigError('Invalid GitHub App ID or Client ID for JWT generation.');
   }
   if (!Number.isFinite(nowMs) || nowMs <= 0) {
     throw new GitHubConfigError('Invalid timestamp for JWT generation.');
   }
 
+  const issuer = clientId || config.appId;
   const nowSec = Math.floor(nowMs / 1000);
   const iat = nowSec - CLOCK_SKEW_BACKDATE_SECONDS;
   const exp = nowSec + JWT_LIFETIME_SECONDS;
 
   const headerEncoded = toBase64Url(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
-  const payloadEncoded = toBase64Url(JSON.stringify({ iat, exp, iss: config.appId }));
+  const payloadEncoded = toBase64Url(JSON.stringify({ iat, exp, iss: issuer }));
   const signingInput = `${headerEncoded}.${payloadEncoded}`;
 
   let signature: Buffer;
@@ -55,7 +57,7 @@ export function generateGitHubAppJwt(
     token: `${signingInput}.${toBase64Url(signature)}`,
     iat,
     exp,
-    iss: config.appId,
+    iss: issuer,
   };
 }
 
