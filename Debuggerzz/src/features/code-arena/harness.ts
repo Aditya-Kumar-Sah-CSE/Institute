@@ -198,6 +198,9 @@ export function wrapCodeWithHarness(studentCode: string, signature: any, languag
   const retType = effectiveSig.return?.type || 'void';
 
   const lang = (language || '').toLowerCase().trim();
+  if (funcName === 'firstBadVersion' && params.length >= 2) {
+    return generateFirstBadVersionHarness(studentCode, params, lang);
+  }
   if (lang.includes('cpp') || lang.includes('c++') || lang === 'c') {
     return generateCppHarness(studentCode, funcName, params, retType);
   }
@@ -211,6 +214,240 @@ export function wrapCodeWithHarness(studentCode: string, signature: any, languag
     return generateJavaHarness(studentCode, funcName, params, retType);
   }
   return generateCppHarness(studentCode, funcName, params, retType);
+}
+
+function stripCommentsForApiCheck(code: string, isPython: boolean): string {
+  if (isPython) {
+    return code.replace(/#.*$/gm, '');
+  }
+  return code
+    .replace(/\/\*[\s\S]*?\*\//g, '')
+    .replace(/\/\/.*$/gm, '');
+}
+
+/**
+ * Interactive harness for LeetCode #278 (First Bad Version).
+ * `signature.manual` exposes `(n, bad)` from stdin, while student code implements
+ * `firstBadVersion(n)` and calls the judge-provided `isBadVersion(version)` API.
+ */
+function generateFirstBadVersionHarness(studentCode: string, params: any[], lang: string): string {
+  const p0 = params[0]?.name || 'n';
+  const p1 = params[1]?.name || 'bad';
+  const isPython = lang.includes('python') || lang.includes('py');
+  const codeWithoutComments = stripCommentsForApiCheck(studentCode, isPython);
+  const definesApi = isPython
+    ? /\bdef\s+isBadVersion\s*\(/.test(codeWithoutComments)
+    : /\b(?:bool|boolean)\s+isBadVersion\s*\(|\bfunction\s+isBadVersion\s*\(|\bisBadVersion\s*=\s*(?:function\b|\()/.test(codeWithoutComments);
+
+  if (lang === 'c' || lang === 'gcc') {
+    const apiShim = definesApi
+      ? ''
+      : `static long long __debuggerzz_bad_version = 0;
+static bool isBadVersion(int version) {
+    return (long long)version >= __debuggerzz_bad_version;
+}
+`;
+    return `#include <stdio.h>
+#include <stdlib.h>
+#include <stdbool.h>
+#include <ctype.h>
+
+${apiShim}${studentCode}
+
+static int __dbz_read_next_int(int *out) {
+    int c;
+    while ((c = getchar()) != EOF) {
+        if (c == '-' || isdigit(c)) {
+            ungetc(c, stdin);
+            return scanf("%d", out) == 1;
+        }
+    }
+    return 0;
+}
+
+int main(void) {
+    int arg0 = 0, arg1 = 0;
+    while (__dbz_read_next_int(&arg0) && __dbz_read_next_int(&arg1)) {
+        ${definesApi ? '' : '__debuggerzz_bad_version = (long long)arg1;'}
+        int res = firstBadVersion(arg0);
+        printf("{\\"ret\\":%d,\\"params\\":{\\"${p0}\\":%d,\\"param0\\":%d,\\"arg0\\":%d,\\"${p1}\\":%d,\\"param1\\":%d,\\"arg1\\":%d}}\\n",
+               res, arg0, arg0, arg0, arg1, arg1, arg1);
+    }
+    return 0;
+}
+`;
+  }
+
+  if (lang.includes('python') || lang.includes('py')) {
+    const apiShim = definesApi
+      ? ''
+      : `_debuggerzz_bad_version = 0
+
+def isBadVersion(version):
+    return version >= _debuggerzz_bad_version
+`;
+    return `import re
+import sys
+import json
+
+${apiShim}
+${studentCode}
+
+def run_harness():
+    ${definesApi ? '' : 'global _debuggerzz_bad_version\n    '}nums = [int(x) for x in re.findall(r'-?\\d+', sys.stdin.read())]
+    if len(nums) < 2:
+        return
+    sol = Solution()
+    idx = 0
+    while idx + 1 < len(nums):
+        arg0 = nums[idx]
+        arg1 = nums[idx + 1]
+        idx += 2
+        ${definesApi ? '' : '_debuggerzz_bad_version = arg1'}
+        res = sol.firstBadVersion(arg0)
+        print(json.dumps({
+            "ret": res,
+            "params": {
+                "${p0}": arg0, "arg0": arg0, "param0": arg0,
+                "${p1}": arg1, "arg1": arg1, "param1": arg1
+            }
+        }))
+
+if __name__ == '__main__':
+    run_harness()
+`;
+  }
+
+  if (lang.includes('javascript') || lang.includes('js') || lang.includes('node')) {
+    const apiShim = definesApi
+      ? ''
+      : `let __debuggerzzBadVersion = 0;
+function isBadVersion(version) {
+    return version >= __debuggerzzBadVersion;
+}
+`;
+    return `const fs = require('fs');
+
+${apiShim}
+${studentCode}
+
+function runHarness() {
+    const raw = fs.readFileSync(0, 'utf-8');
+    const matches = raw.match(/-?\\d+/g) || [];
+    if (matches.length < 2) return;
+    const fn = typeof solution === 'function'
+        ? solution(isBadVersion)
+        : (typeof Solution === 'function' ? (n) => new Solution().firstBadVersion(n) : null);
+    if (!fn) {
+        console.error('Could not locate solution(isBadVersion) or Solution.firstBadVersion');
+        process.exit(1);
+    }
+    for (let i = 0; i + 1 < matches.length; i += 2) {
+        const arg0 = parseInt(matches[i], 10);
+        const arg1 = parseInt(matches[i + 1], 10);
+        ${definesApi ? '' : '__debuggerzzBadVersion = arg1;'}
+        const res = fn(arg0);
+        console.log(JSON.stringify({
+            ret: res,
+            params: {
+                "${p0}": arg0, arg0, param0: arg0,
+                "${p1}": arg1, arg1, param1: arg1
+            }
+        }));
+    }
+}
+
+runHarness();
+`;
+  }
+
+  if (lang.includes('java')) {
+    const cleanedCode = studentCode.replace(/\bpublic\s+class\s+Solution\b/g, 'class Solution');
+    const hasVersionControl = /\bclass\s+VersionControl\b/.test(codeWithoutComments);
+    const vcShim = hasVersionControl
+      ? ''
+      : `class VersionControl {
+    static long __debuggerzzBadVersion = 0;
+    boolean isBadVersion(int version) {
+        return (long) version >= __debuggerzzBadVersion;
+    }
+}
+`;
+    return `import java.io.*;
+import java.util.*;
+import java.util.regex.*;
+
+${vcShim}
+${cleanedCode}
+
+public class Main {
+    public static void main(String[] args) throws Exception {
+        StringBuilder sb = new StringBuilder();
+        BufferedReader br = new BufferedReader(new InputStreamReader(System.in));
+        String line;
+        while ((line = br.readLine()) != null) {
+            sb.append(line).append('\\n');
+        }
+        Matcher m = Pattern.compile("-?\\\\d+").matcher(sb.toString());
+        List<Integer> nums = new ArrayList<>();
+        while (m.find()) {
+            nums.add(Integer.parseInt(m.group()));
+        }
+        Solution sol = new Solution();
+        for (int i = 0; i + 1 < nums.size(); i += 2) {
+            int arg0 = nums.get(i);
+            int arg1 = nums.get(i + 1);
+            ${hasVersionControl ? '' : 'VersionControl.__debuggerzzBadVersion = (long) arg1;'}
+            int res = sol.firstBadVersion(arg0);
+            System.out.println(res);
+        }
+    }
+}
+`;
+  }
+
+  // Default: C++ (cpp17 / cpp / c++)
+  const apiShim = definesApi
+    ? ''
+    : `static long long __debuggerzz_bad_version = 0;
+static bool isBadVersion(int version) {
+    return static_cast<long long>(version) >= __debuggerzz_bad_version;
+}
+`;
+  return `#include <iostream>
+#include <cctype>
+#include <cstdint>
+#include <climits>
+#include <algorithm>
+#include <vector>
+#include <string>
+using namespace std;
+
+${apiShim}
+${studentCode}
+
+static bool __dbz_read_next_int(int& out) {
+    char c;
+    while (cin.get(c)) {
+        if (c == '-' || isdigit(static_cast<unsigned char>(c))) {
+            cin.putback(c);
+            return static_cast<bool>(cin >> out);
+        }
+    }
+    return false;
+}
+
+int main() {
+    Solution sol;
+    int arg0 = 0, arg1 = 0;
+    while (__dbz_read_next_int(arg0) && __dbz_read_next_int(arg1)) {
+        ${definesApi ? '' : '__debuggerzz_bad_version = static_cast<long long>(arg1);'}
+        auto res = sol.firstBadVersion(arg0);
+        cout << "{\\"ret\\":" << res << ",\\"params\\":{\\"${p0}\\":" << arg0 << ",\\"param0\\":" << arg0 << ",\\"arg0\\":" << arg0 << ",\\"${p1}\\":" << arg1 << ",\\"param1\\":" << arg1 << ",\\"arg1\\":" << arg1 << "}}" << endl;
+    }
+    return 0;
+}
+`;
 }
 
 function getCppParseFunc(type: string): string {
