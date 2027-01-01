@@ -307,7 +307,10 @@ export default async function CodeProblemPage({ params, searchParams }: { params
             hints: scraped.hints || [],
             follow_up: scraped.followUp || null,
             is_premium: !!scraped.isPremium,
-            metadata: scraped.metadata || {},
+            metadata: {
+              ...((pAny.metadata && typeof pAny.metadata === 'object' ? pAny.metadata : {}) as Record<string, unknown>),
+              ...(scraped.metadata || {}),
+            },
             external_problem_id: scraped.externalId || problem.external_problem_id,
             external_url: scraped.officialUrl || problem.external_url,
           })

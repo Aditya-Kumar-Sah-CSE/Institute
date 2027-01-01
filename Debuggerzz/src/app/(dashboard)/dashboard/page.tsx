@@ -6,6 +6,9 @@ import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import DashboardCompanionHub from './components/DashboardCompanionHub';
 import DashboardContestCard from './components/DashboardContestCard';
 import DashboardAlertMarquee from './components/DashboardAlertMarquee';
+import LeetCodeDailyCard from './components/LeetCodeDailyCard';
+import { getOptionalAdminClient } from '@/features/code-arena/server';
+import { getOrSyncLeetCodeDailyProblem } from '@/lib/coding-platforms/leetcode-daily';
 import type { DashboardSheetSummary } from '@/features/code-arena/components/DashboardSheetsCard';
 import type { DashboardCourseSummary } from '@/features/courses/components/DashboardCourseCard';
 import { Suspense } from 'react';
@@ -176,6 +179,10 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
         />
       </Suspense>
 
+      <Suspense fallback={<div className="dashboard-skeleton-block lc-daily-skeleton" aria-hidden="true" />}>
+        <AsyncLeetCodeDailyCard userId={user.id} />
+      </Suspense>
+
       <div className="dashboard-stats-grid dashboard-stats-grid--cards">
         <DashboardContestCard />
 
@@ -258,6 +265,19 @@ async function getDashboardSheetSummary(supabase: any, userId: string): Promise<
   };
 }
 
+async function AsyncLeetCodeDailyCard({ userId }: { userId: string }) {
+  try {
+    const supabase = await createClient();
+    const adminClient = (await getOptionalAdminClient()) || supabase;
+    const daily = await getOrSyncLeetCodeDailyProblem({ adminClient, userId });
+    if (!daily) return null;
+    return <LeetCodeDailyCard daily={daily} />;
+  } catch (err) {
+    console.warn('[DASHBOARD LEETCODE DAILY]', err);
+    return null;
+  }
+}
+
 async function DeferredActivityHub({
   userId,
   userXp,
@@ -334,15 +354,7 @@ async function DeferredActivityHub({
 
   return (
     <>
-      <DashboardAlertMarquee
-        initialBattles={((battlesRes as any)?.data || [])
-          .filter((battle: any) => ['LIVE', 'UPCOMING'].includes(resolveBattleStatus(battle)))}
-        initialNotices={(Array.isArray(globalNotices) ? globalNotices : []).map((notice: any) => ({
-          id: notice.id,
-          title: notice.title,
-          content: notice.content,
-        }))}
-      />
+      <DashboardAlertMarquee />
       <DashboardCompanionHub
         activePollsCount={activeGlobalPollsCount}
         noticesCount={globalNoticesCount + courseNoticesCount}
