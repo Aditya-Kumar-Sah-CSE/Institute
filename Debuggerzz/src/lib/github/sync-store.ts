@@ -113,6 +113,11 @@ export interface GitHubSyncStore {
     commitSha: string;
     syncedAtIso: string;
   }): Promise<void>;
+  /** Clears verbose runtime/compiler outputs strictly after confirmed GitHub commit (never deletes rows or source_code). */
+  clearSyncedSubmissionOutputs?(input: {
+    userId: string;
+    submissionIds: string[];
+  }): Promise<void>;
 }
 
 const BATCH_COLS =
@@ -430,6 +435,25 @@ export function createSupabaseGitHubSyncStore(adminClient: SupabaseClient): GitH
 
       if (error) {
         throw new GitHubError('Failed to update repository last commit SHA.', { status: 500, cause: error });
+      }
+    },
+
+    async clearSyncedSubmissionOutputs(input) {
+      const uniqueIds = Array.from(new Set(input.submissionIds.filter(Boolean)));
+      if (uniqueIds.length === 0) return;
+
+      const { error } = await adminClient
+        .from('coding_submissions')
+        .update({
+          runtime_output: null,
+          compiler_output: null,
+        })
+        .eq('student_id', input.userId)
+        .eq('status', 'ACCEPTED')
+        .in('id', uniqueIds);
+
+      if (error) {
+        throw new GitHubError('Failed to clear outputs for synced submissions.', { status: 500, cause: error });
       }
     },
   };

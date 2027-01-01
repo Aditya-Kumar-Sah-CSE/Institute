@@ -52,17 +52,17 @@ SELECT count(*) AS rows_to_delete FROM ranked WHERE rn > 1;
 -- WHERE created_at < now() - interval '30 days'
 --   AND (runtime_output IS NOT NULL OR compiler_output IS NOT NULL);
 
--- 4b) Strip raw webhook payloads after 30 days (keeps event_dedup_key intact)
+-- 4b) Strip raw webhook payloads after 30 days (NOT NULL column -> use '{}'::jsonb; keeps event_dedup_key intact)
 -- UPDATE public.brevo_webhook_events
--- SET raw_payload = NULL
+-- SET raw_payload = '{}'::jsonb
 -- WHERE received_at < now() - interval '30 days'
---   AND raw_payload IS NOT NULL;
+--   AND raw_payload <> '{}'::jsonb;
 
--- 4c) Trim verbose email delivery metadata after 90 days (keeps status/counts)
+-- 4c) Trim verbose email delivery metadata after 90 days (NOT NULL column -> use '{}'::jsonb; keeps status/counts)
 -- UPDATE public.email_delivery_logs
--- SET metadata = NULL
+-- SET metadata = '{}'::jsonb
 -- WHERE created_at < now() - interval '90 days'
---   AND metadata IS NOT NULL;
+--   AND metadata <> '{}'::jsonb;
 
 -- 4d) Purge read notifications older than 60 days (87 rows eligible on 2027-01-02)
 -- DELETE FROM public.notifications
@@ -77,3 +77,4 @@ SELECT count(*) AS rows_to_delete FROM ranked WHERE rn > 1;
 -- VACUUM (ANALYZE) public.coding_problem_test_cases;
 -- VACUUM (ANALYZE) public.notifications;
 -- VACUUM (ANALYZE) public.student_external_accounts;
+

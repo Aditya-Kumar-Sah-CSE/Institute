@@ -974,6 +974,22 @@ export async function executeSyncBatch(
       syncedAtIso: nowIso,
     });
 
+    // After GitHub commit & sync metadata are persisted, prune verbose runtime/compiler outputs
+    // for those verified ACCEPTED submissions (non-fatal; rows, XP, and source_code stay intact).
+    const syncedSubmissionIds = metadataRows
+      .map((r) => r.submission_id)
+      .filter((id): id is string => typeof id === 'string' && id.length > 0);
+    if (syncedSubmissionIds.length > 0 && ctx.syncStore.clearSyncedSubmissionOutputs) {
+      try {
+        await ctx.syncStore.clearSyncedSubmissionOutputs({
+          userId: user.id,
+          submissionIds: syncedSubmissionIds,
+        });
+      } catch (cleanupErr) {
+        console.warn('[GITHUB SYNC] Post-commit output cleanup skipped:', cleanupErr);
+      }
+    }
+
     for (const item of toCommit) {
       itemResults.push({
         localId: item.localId,
