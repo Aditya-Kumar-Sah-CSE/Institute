@@ -905,7 +905,6 @@ export default function ProblemStatementRenderer({
   hideExplanation?: boolean;
   disableAssistance?: boolean;
 }) {
-  const [showVideoSolution, setShowVideoSolution] = useState(false);
   const [showTextSolution, setShowTextSolution] = useState(false);
 
   const [isAiDrawerOpen, setIsAiDrawerOpen] = useState(false);
@@ -928,7 +927,6 @@ export default function ProblemStatementRenderer({
         setIsAiDrawerOpen(false);
         setIsGptModalOpen(false);
         setShowTextSolution(false);
-        setShowVideoSolution(false);
       }
     };
     window.addEventListener('bce:battle-ai-lock', handleAiLock);
@@ -943,7 +941,6 @@ export default function ProblemStatementRenderer({
       setIsAiDrawerOpen(false);
       setIsGptModalOpen(false);
       setShowTextSolution(false);
-      setShowVideoSolution(false);
     }
   }, [isCompetitiveLocked]);
   
@@ -1000,21 +997,16 @@ export default function ProblemStatementRenderer({
     const handleCustomOpenText = () => {
       if (!isCompetitiveLocked && !hideExplanation) setShowTextSolution(true);
     };
-    const handleCustomOpenVideo = () => {
-      if (!isCompetitiveLocked && !hideExplanation) setShowVideoSolution(true);
-    };
     const handleCustomOpenAi = () => {
       if (!isCompetitiveLocked) handleAskSmartLearnAI();
     };
 
     window.addEventListener('code-arena:open-text-solution', handleCustomOpenText);
-    window.addEventListener('code-arena:open-video-solution', handleCustomOpenVideo);
     window.addEventListener('code-arena:open-ai-drawer', handleCustomOpenAi);
 
     return () => {
       window.removeEventListener('keydown', handleKeyDown);
       window.removeEventListener('code-arena:open-text-solution', handleCustomOpenText);
-      window.removeEventListener('code-arena:open-video-solution', handleCustomOpenVideo);
       window.removeEventListener('code-arena:open-ai-drawer', handleCustomOpenAi);
     };
   }, [navigation, router, isCompetitiveLocked, hideExplanation]);
@@ -1704,33 +1696,6 @@ export default function ProblemStatementRenderer({
         </div>
       </Modal>
 
-      {/* Video Solution Modal */}
-      <Modal
-        isOpen={showVideoSolution}
-        onClose={() => setShowVideoSolution(false)}
-        title={`Video Solution: ${problem.title}`}
-        size="lg"
-      >
-        {problem.youtube_url && (
-          <div style={{ width: '100%', aspectRatio: '16/9', background: '#000', borderRadius: '8px', overflow: 'hidden' }}>
-            <iframe
-              width="100%"
-              height="100%"
-              src={problem.youtube_url.replace('watch?v=', 'embed/').replace('youtu.be/', 'www.youtube.com/embed/')}
-              title="YouTube video player"
-              frameBorder="0"
-              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-              allowFullScreen
-              style={{ border: 'none' }}
-            />
-          </div>
-        )}
-        {!problem.youtube_url && (
-          <p style={{ color: 'var(--text-muted)', fontStyle: 'italic', textAlign: 'center', padding: '20px 0' }}>
-            No video solution available.
-          </p>
-        )}
-      </Modal>
       {/* Smart Learn AI Assistant Drawer (completely omitted during active battle) */}
       {!isCompetitiveLocked && (
       <div className={`ai-drawer-overlay ${isAiDrawerOpen ? 'open' : ''}`}>

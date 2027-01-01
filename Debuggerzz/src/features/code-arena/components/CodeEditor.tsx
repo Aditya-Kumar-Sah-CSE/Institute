@@ -30,7 +30,9 @@ import {
   GitBranch,
   RefreshCw,
   WifiOff,
+  PlayCircle,
 } from 'lucide-react';
+import ConsoleVideoPanel from './ConsoleVideoPanel';
 import { useGitHubEditorSync } from '@/features/github/useGitHubEditorSync';
 import { shouldConfirmEditorOverwrite } from '@/features/github/client-service';
 import { useSmartAgentLauncher } from '@/features/analytics/context/SmartAgentShellContext';
@@ -345,7 +347,7 @@ const starters: Record<CodeLanguage, string> = {
   html: '<!-- Write your HTML/CSS/React code here -->',
 };
 
-type ConsoleTab = 'output' | 'error' | 'input' | 'tests';
+type ConsoleTab = 'output' | 'error' | 'input' | 'tests' | 'video';
 
 interface CodeAnalysisProps {
   runtimeMs?: number;
@@ -1014,6 +1016,23 @@ export default function CodeEditor({
   const [isFullscreen, setIsFullscreen] = useState(false); // Do not open fullscreen by default
   const [activeTab, setActiveTab] = useState<ConsoleTab>('output');
   const [activeRightTab, setActiveRightTab] = useState<'split' | 'editor' | 'results'>(mobileTab || 'split');
+  const [battleAiLocked, setBattleAiLocked] = useState(false);
+
+  // Sync with existing competitive battle lock so video explanations stay hidden during active battles.
+  useEffect(() => {
+    if (typeof document !== 'undefined') {
+      setBattleAiLocked(document.documentElement.dataset.battleAiLocked === '1');
+    }
+    const handleAiLock = (ev: Event) => {
+      const locked = Boolean((ev as CustomEvent)?.detail?.locked);
+      setBattleAiLocked(locked);
+      if (locked) {
+        setActiveTab((prev) => (prev === 'video' ? 'output' : prev));
+      }
+    };
+    window.addEventListener('bce:battle-ai-lock', handleAiLock);
+    return () => window.removeEventListener('bce:battle-ai-lock', handleAiLock);
+  }, []);
 
   useEffect(() => {
     if (mobileTab) {
@@ -1658,6 +1677,22 @@ export default function CodeEditor({
       window.removeEventListener('mouseup', handleMouseUp);
     };
   }, [isResizingConsoleVsTestcases]);
+
+  // Top toolbar "Video Solution" button activates the Console Video tab instead of the old centered modal.
+  useEffect(() => {
+    const handleOpenVideoSolution = () => {
+      if (document.documentElement.dataset.battleAiLocked === '1') return;
+      if (onMobileTabChange) {
+        onMobileTabChange('results');
+      } else {
+        setActiveRightTab((prev) => (prev === 'editor' ? 'split' : prev));
+      }
+      setActiveTab('video');
+      setConsoleVsTestcasesSplit((prev) => Math.max(prev, 68));
+    };
+    window.addEventListener('code-arena:open-video-solution', handleOpenVideoSolution);
+    return () => window.removeEventListener('code-arena:open-video-solution', handleOpenVideoSolution);
+  }, [onMobileTabChange]);
 
   useEffect(() => {
     if (!editorRef.current || !monacoRef.current) return;
@@ -2681,6 +2716,16 @@ export default function CodeEditor({
             >
               Tests
             </button>
+            {!battleAiLocked && (
+              <button
+                type="button"
+                className={`oj-tab ${activeTab === 'video' ? 'active' : ''}`}
+                onClick={() => setActiveTab('video')}
+              >
+                <PlayCircle size={13} aria-hidden="true" />
+                Video
+              </button>
+            )}
           </div>
 
           {/* Console Display Body */}
@@ -3078,6 +3123,16 @@ export default function CodeEditor({
                   <p className="oj-empty-sub">Submit your solution to view test case pass/fail evaluations.</p>
                 </div>
               )
+            )}
+            {activeTab === 'video' && !battleAiLocked && (
+              <ConsoleVideoPanel
+                key={problem.id}
+                problemId={problem.id}
+                problemTitle={problem.title}
+                youtubeUrl={problem.youtube_url}
+                sheetId={problem.navigation?.sheetId ?? null}
+                onExpandContainer={() => setConsoleVsTestcasesSplit((prev) => Math.max(prev, 72))}
+              />
             )}
           </div>
         </div>
