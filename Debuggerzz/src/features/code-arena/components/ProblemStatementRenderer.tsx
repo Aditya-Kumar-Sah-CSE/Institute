@@ -46,6 +46,7 @@ export interface ProblemSample {
 
 export interface ProblemData {
   id: string;
+  slug?: string | null;
   title: string;
   difficulty?: string;
   rating?: number | null;

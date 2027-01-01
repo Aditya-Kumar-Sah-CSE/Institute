@@ -3,7 +3,7 @@ import { createHash } from 'node:crypto';
 import { getCodeArenaActor } from '@/features/code-arena/server';
 import { assertActiveBattleAiAllowed } from '@/features/code-arena/lib/battleAiGuard';
 import { createAdminClient } from '@/lib/supabase/server';
-import { decryptKey } from '@/lib/security/encryption';
+import { decryptLegacyRecord } from '@/lib/security/encryption';
 import { GoogleGenAI } from '@google/genai';
 
 const ANALYSIS_PROMPT_VERSION = 'v3';
@@ -215,7 +215,7 @@ async function getAvailableAiCredentials(userId?: string): Promise<AiCredential[
         const groqKey = userKeys.find((k) => k.provider === 'groq');
         if (groqKey?.encrypted_api_key) {
           try {
-            pushCred('groq', decryptKey(groqKey.encrypted_api_key));
+            pushCred('groq', decryptLegacyRecord(groqKey.encrypted_api_key));
           } catch {
             // Skip unreadable user key and fall through to next credential
           }
@@ -223,7 +223,7 @@ async function getAvailableAiCredentials(userId?: string): Promise<AiCredential[
         const gemKey = userKeys.find((k) => k.provider === 'gemini');
         if (gemKey?.encrypted_api_key) {
           try {
-            pushCred('gemini', decryptKey(gemKey.encrypted_api_key));
+            pushCred('gemini', decryptLegacyRecord(gemKey.encrypted_api_key));
           } catch {
             // Skip unreadable user key and fall through to next credential
           }

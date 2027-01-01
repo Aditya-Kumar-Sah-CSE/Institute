@@ -1,10 +1,11 @@
 import { getUser } from '@/lib/supabase/server';
 import { redirect } from 'next/navigation';
 import AISettingsClient from '@/features/ai-settings/components/AISettingsClient';
+import GitHubSettingsSection from '@/features/github/components/GitHubSettingsSection';
 
 export const metadata = {
-  title: 'AI Agent Settings — Debuggerzz',
-  description: 'Manage your personal Google Gemini and xAI Grok API keys securely.'
+  title: 'AI Agent & Storage Settings — Debuggerzz',
+  description: 'Manage your personal AI provider keys and optional GitHub solution storage.'
 };
 
 export default async function AIAgentSettingsPage() {
@@ -13,5 +14,10 @@ export default async function AIAgentSettingsPage() {
     redirect('/login');
   }
 
-  return <AISettingsClient />;
+  return (
+    <>
+      <AISettingsClient />
+      <GitHubSettingsSection userId={user.id} />
+    </>
+  );
 }
