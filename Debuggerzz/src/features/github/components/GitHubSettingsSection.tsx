@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import {
   AlertTriangle,
+  BookOpen,
   CheckCircle2,
   ExternalLink,
   GitBranch,
@@ -13,6 +14,8 @@ import {
   Trash2,
   WifiOff,
 } from 'lucide-react';
+import { buildSafeGitHubRepoUrl, deriveGitHubOnboardingProgress } from '../onboarding';
+import GitHubOnboardingGuideModal from './GitHubOnboardingGuideModal';
 import type { SafeRepositoryListItem } from '@/lib/github/service';
 import {
   getGitHubOutboxEngine,
@@ -121,6 +124,7 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
   const [backfillInfo, setBackfillInfo] = useState<GitHubBackfillResponse | null>(null);
   const [backfilling, setBackfilling] = useState(false);
   const [backfillProgress, setBackfillProgress] = useState<string | null>(null);
+  const [guideOpen, setGuideOpen] = useState(false);
 
   const refreshBackfill = useCallback(async () => {
     if (!isBrowserOnline()) return;
@@ -174,6 +178,9 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
       setNotice(CALLBACK_MESSAGES[`status:${st}`]);
     } else if (er && CALLBACK_MESSAGES[`error:${er}`]) {
       setNotice(CALLBACK_MESSAGES[`error:${er}`]);
+    }
+    if (params.get('github_guide') === '1') {
+      setGuideOpen(true);
     }
     loadConnection();
     refreshOutbox();
@@ -416,6 +423,13 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
   };
 
   const activeRepo = connection?.activeRepository ?? null;
+  const activeRepoUrl = buildSafeGitHubRepoUrl(activeRepo?.fullName);
+  const onboardingProgress = deriveGitHubOnboardingProgress({
+    online,
+    connection,
+    outbox,
+    hasAcceptedSubmission: (backfillInfo?.totalAcceptedUnique ?? 0) > 0,
+  });
   const totalPendingWarning = outbox.unsyncedTotal;
 
   const surfaceStyle: React.CSSProperties = {
@@ -466,22 +480,32 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
           <GitHubIcon size={20} />
           GitHub Solution Storage
         </h2>
-        {!online && (
-          <span
-            role="status"
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '5px',
-              fontSize: '12px',
-              fontWeight: 600,
-              color: '#f59e0b',
-            }}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => setGuideOpen(true)}
+            style={secondaryBtnStyle}
           >
-            <WifiOff size={14} aria-hidden="true" />
-            Offline
-          </span>
-        )}
+            <BookOpen size={14} aria-hidden="true" />
+            Setup Guide
+          </button>
+          {!online && (
+            <span
+              role="status"
+              style={{
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+                fontSize: '12px',
+                fontWeight: 600,
+                color: '#f59e0b',
+              }}
+            >
+              <WifiOff size={14} aria-hidden="true" />
+              Offline
+            </span>
+          )}
+        </div>
       </div>
 
       <div style={surfaceStyle}>
@@ -699,11 +723,24 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
                     {activeRepo.lastSyncAt && <span>Last sync: {new Date(activeRepo.lastSyncAt).toLocaleString()}</span>}
                   </div>
                 </div>
-                {activeRepo.publicRepoWarningPending && (
-                  <span style={{ fontSize: '12px', color: '#f59e0b', fontWeight: 600 }}>
-                    Visibility changed to Public — review privacy
-                  </span>
-                )}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  {activeRepo.publicRepoWarningPending && (
+                    <span style={{ fontSize: '12px', color: '#f59e0b', fontWeight: 600 }}>
+                      Visibility changed to Public — review privacy
+                    </span>
+                  )}
+                  {activeRepoUrl && (
+                    <a
+                      href={activeRepoUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      style={secondaryBtnStyle}
+                    >
+                      View Repository
+                      <ExternalLink size={13} aria-hidden="true" />
+                    </a>
+                  )}
+                </div>
               </div>
             ) : (
               <div style={{ fontSize: '13px', color: 'var(--muted-foreground, #A3ACA6)' }}>
@@ -911,6 +948,15 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
           </div>
         </div>
       )}
+      <GitHubOnboardingGuideModal
+        open={guideOpen}
+        onClose={() => setGuideOpen(false)}
+        progress={onboardingProgress}
+        connection={connection}
+        online={online}
+        insideSettings
+        onOpenRepoSelector={loadRepositories}
+      />
     </section>
   );
 }

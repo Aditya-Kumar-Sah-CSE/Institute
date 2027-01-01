@@ -6,6 +6,7 @@ import { SUPER_ADMIN_EMAIL } from '@/lib/constants';
 import DashboardCompanionHub from './components/DashboardCompanionHub';
 import DashboardContestCard from './components/DashboardContestCard';
 import DashboardAlertMarquee from './components/DashboardAlertMarquee';
+import GitHubOnboardingCard from '@/features/github/components/GitHubOnboardingCard';
 import LeetCodeDailyCard from './components/LeetCodeDailyCard';
 import { getOptionalAdminClient } from '@/features/code-arena/server';
 import { getOrSyncLeetCodeDailyProblem } from '@/lib/coding-platforms/leetcode-daily';
@@ -183,6 +184,10 @@ export default async function DashboardPage(props: { searchParams: Promise<{ [ke
         <AsyncLeetCodeDailyCard userId={user.id} />
       </Suspense>
 
+      <Suspense fallback={null}>
+        <AsyncGitHubOnboardingCard userId={user.id} />
+      </Suspense>
+
       <div className="dashboard-stats-grid dashboard-stats-grid--cards">
         <DashboardContestCard />
 
@@ -263,6 +268,24 @@ async function getDashboardSheetSummary(supabase: any, userId: string): Promise<
     nextProblemId: nextProblem?.id || null,
     nextProblemTitle: nextProblem?.title || null,
   };
+}
+
+async function AsyncGitHubOnboardingCard({ userId }: { userId: string }) {
+  let hasAcceptedSubmission = false;
+  try {
+    const supabase = await createClient();
+    const { data } = await supabase
+      .from('coding_submissions')
+      .select('id')
+      .eq('student_id', userId)
+      .eq('status', 'ACCEPTED')
+      .limit(1)
+      .maybeSingle();
+    hasAcceptedSubmission = Boolean(data?.id);
+  } catch {
+    hasAcceptedSubmission = false;
+  }
+  return <GitHubOnboardingCard userId={userId} hasAcceptedSubmission={hasAcceptedSubmission} />;
 }
 
 async function AsyncLeetCodeDailyCard({ userId }: { userId: string }) {
