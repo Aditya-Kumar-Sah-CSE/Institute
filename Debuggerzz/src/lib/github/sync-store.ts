@@ -118,6 +118,62 @@ export interface GitHubSyncStore {
 const BATCH_COLS =
   'id, user_id, repository_id, idempotency_key, branch, base_commit_sha, result_commit_sha, commit_message, item_count, status, results_json, error_code, error_message';
 
+export interface BackfillAcceptedSubmissionRow {
+  id: string;
+  problem_id: string;
+  language: string;
+  source_code: string;
+  created_at: string;
+}
+
+export interface BackfillExistingSyncRow {
+  problem_id: string | null;
+  language: string;
+  code_sha256: string | null;
+  sync_status: string;
+}
+
+export interface GitHubBackfillStore {
+  listAcceptedSubmissions(userId: string): Promise<BackfillAcceptedSubmissionRow[]>;
+  listSyncedRowsForRepository(input: {
+    userId: string;
+    repositoryId: string;
+  }): Promise<BackfillExistingSyncRow[]>;
+}
+
+export function createSupabaseGitHubBackfillStore(adminClient: SupabaseClient): GitHubBackfillStore {
+  return {
+    async listAcceptedSubmissions(userId) {
+      const { data, error } = await adminClient
+        .from('coding_submissions')
+        .select('id, problem_id, language, source_code, created_at')
+        .eq('student_id', userId)
+        .eq('status', 'ACCEPTED')
+        .order('created_at', { ascending: false })
+        .limit(1000);
+
+      if (error) {
+        throw new GitHubError('Failed to load past accepted submissions.', { status: 500, cause: error });
+      }
+      return (data || []) as BackfillAcceptedSubmissionRow[];
+    },
+
+    async listSyncedRowsForRepository(input) {
+      const { data, error } = await adminClient
+        .from('github_solution_sync')
+        .select('problem_id, language, code_sha256, sync_status')
+        .eq('user_id', input.userId)
+        .eq('repository_id', input.repositoryId)
+        .eq('sync_status', 'synced');
+
+      if (error) {
+        throw new GitHubError('Failed to load synced GitHub solution records.', { status: 500, cause: error });
+      }
+      return (data || []) as BackfillExistingSyncRow[];
+    },
+  };
+}
+
 export function createSupabaseGitHubSyncStore(adminClient: SupabaseClient): GitHubSyncStore {
   return {
     async claimSyncBatch(input) {

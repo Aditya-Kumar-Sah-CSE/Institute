@@ -22,11 +22,14 @@ import {
 } from '@/lib/cache/githubOutbox';
 import {
   disconnectGitHubConnection,
+  fetchGitHubBackfillStatus,
   fetchGitHubConnection,
   fetchGitHubRepositories,
   isBrowserOnline,
+  runGitHubBackfillBatch,
   selectGitHubRepository,
   submitOutboxBatch,
+  type GitHubBackfillResponse,
   type GitHubConnectionStatusResponse,
 } from '../client-service';
 
@@ -115,6 +118,18 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
   const [showDisconnectModal, setShowDisconnectModal] = useState(false);
   const [disconnecting, setDisconnecting] = useState(false);
   const [syncingOutbox, setSyncingOutbox] = useState(false);
+  const [backfillInfo, setBackfillInfo] = useState<GitHubBackfillResponse | null>(null);
+  const [backfilling, setBackfilling] = useState(false);
+  const [backfillProgress, setBackfillProgress] = useState<string | null>(null);
+
+  const refreshBackfill = useCallback(async () => {
+    if (!isBrowserOnline()) return;
+    try {
+      setBackfillInfo(await fetchGitHubBackfillStatus());
+    } catch {
+      setBackfillInfo(null);
+    }
+  }, []);
 
   const refreshOutbox = useCallback(async () => {
     try {
@@ -163,6 +178,70 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
     loadConnection();
     refreshOutbox();
   }, [loadConnection, refreshOutbox]);
+
+  useEffect(() => {
+    if (connection?.connected && connection.activeRepository && online) {
+      void refreshBackfill();
+    } else {
+      setBackfillInfo(null);
+    }
+  }, [connection?.connected, connection?.activeRepository, online, refreshBackfill]);
+
+  const handleBackfillPastSolved = async () => {
+    if (!connection?.connected || !connection.activeRepository || backfilling) return;
+    setBackfilling(true);
+    setBackfillProgress('Checking past accepted solutions...');
+    setNotice(null);
+    try {
+      let totalPushed = 0;
+      let totalEmbargoed = 0;
+      let latest: GitHubBackfillResponse | null = null;
+      for (let round = 0; round < 40; round += 1) {
+        const res = await runGitHubBackfillBatch();
+        latest = res;
+        setBackfillInfo(res);
+        totalPushed += res.syncedInBatch;
+        totalEmbargoed = res.embargoed;
+        setBackfillProgress(
+          res.remaining > 0
+            ? `Pushed ${res.alreadySynced} / ${res.totalAcceptedUnique} (${res.remaining} left)...`
+            : `Completed ${res.alreadySynced} / ${res.totalAcceptedUnique}`
+        );
+        if (res.remaining === 0 || res.batchStatus === 'noop' || (res.syncedInBatch === 0 && res.failedInBatch > 0)) {
+          break;
+        }
+      }
+      await loadConnection();
+      await refreshOutbox();
+      if (latest && latest.remaining === 0 && totalPushed === 0) {
+        setNotice({
+          type: 'success',
+          text: `All ${latest.alreadySynced} past solved code solution(s) are already synced on GitHub.`,
+        });
+      } else if (latest && totalPushed > 0) {
+        setNotice({
+          type: latest.remaining > 0 || totalEmbargoed > 0 ? 'warning' : 'success',
+          text:
+            `Pushed ${totalPushed} past accepted solution(s) to GitHub.` +
+            (totalEmbargoed > 0 ? ` ${totalEmbargoed} skipped due to active battle embargo.` : '') +
+            (latest.remaining > 0 ? ` ${latest.remaining} remaining — click again to continue.` : ''),
+        });
+      } else {
+        setNotice({
+          type: 'warning',
+          text: 'No past accepted solutions could be pushed right now.',
+        });
+      }
+    } catch (err) {
+      setNotice({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to push past solved solutions.',
+      });
+    } finally {
+      setBackfilling(false);
+      setBackfillProgress(null);
+    }
+  };
 
   // Close open dialogs on Escape for keyboard accessibility.
   useEffect(() => {
@@ -216,6 +295,7 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
           type: 'success',
           text: `Repository ${repo.fullName} (${repo.defaultBranch}) selected for GitHub solution storage.`,
         });
+        void refreshBackfill();
       } catch (err) {
         setNotice({
           type: 'error',
@@ -526,6 +606,30 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
                 </div>
               </div>
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: '8px' }}>
+                {activeRepo && (
+                  <button
+                    type="button"
+                    onClick={handleBackfillPastSolved}
+                    disabled={backfilling || !online || (backfillInfo !== null && backfillInfo.remaining === 0)}
+                    style={{
+                      ...(backfillInfo && backfillInfo.remaining > 0 ? primaryBtnStyle : secondaryBtnStyle),
+                      opacity: backfilling || !online || (backfillInfo !== null && backfillInfo.remaining === 0) ? 0.65 : 1,
+                    }}
+                  >
+                    {backfilling ? (
+                      <Loader2 size={14} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <GitBranch size={14} aria-hidden="true" />
+                    )}
+                    {backfilling
+                      ? backfillProgress || 'Syncing past...'
+                      : backfillInfo && backfillInfo.remaining > 0
+                      ? `Push Past Solved (${backfillInfo.remaining})`
+                      : backfillInfo && backfillInfo.totalAcceptedUnique > 0
+                      ? `All Solved Synced (${backfillInfo.alreadySynced})`
+                      : 'Push Past Solved'}
+                  </button>
+                )}
                 <button
                   type="button"
                   onClick={loadRepositories}

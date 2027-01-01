@@ -504,6 +504,63 @@ export function resolveEditorSyncBadge(params: {
   return { kind: 'pending', label: 'Pending' };
 }
 
+export interface GitHubBackfillResponse {
+  success: boolean;
+  totalAcceptedUnique: number;
+  alreadySynced: number;
+  embargoed: number;
+  remaining: number;
+  batchCommitted: boolean;
+  commitSha: string | null;
+  syncedInBatch: number;
+  failedInBatch: number;
+  batchStatus: 'succeeded' | 'partial' | 'noop' | 'skipped';
+}
+
+export async function fetchGitHubBackfillStatus(
+  fetchImpl: typeof fetch = getDefaultFetch()
+): Promise<GitHubBackfillResponse> {
+  if (!isBrowserOnline()) {
+    throw new GitHubClientApiError('You are offline.', { code: 'OFFLINE', status: 0, retryable: true });
+  }
+  const res = await fetchImpl('/api/github/backfill', {
+    method: 'GET',
+    cache: 'no-store',
+    credentials: 'same-origin',
+  });
+  if (!res.ok) {
+    const parsed = await parseErrorJson(res, 'Could not check past solved solutions.');
+    throw new GitHubClientApiError(parsed.message, { code: parsed.code, status: res.status });
+  }
+  return (await res.json()) as GitHubBackfillResponse;
+}
+
+export async function runGitHubBackfillBatch(
+  fetchImpl: typeof fetch = getDefaultFetch()
+): Promise<GitHubBackfillResponse> {
+  if (!isBrowserOnline()) {
+    throw new GitHubClientApiError('You are offline. Reconnect to sync past solutions.', {
+      code: 'OFFLINE',
+      status: 0,
+      retryable: true,
+    });
+  }
+  const res = await fetchImpl('/api/github/backfill', {
+    method: 'POST',
+    credentials: 'same-origin',
+    headers: { 'Content-Type': 'application/json' },
+  });
+  if (!res.ok) {
+    const parsed = await parseErrorJson(res, 'Failed to push past solved solutions.');
+    throw new GitHubClientApiError(parsed.message, {
+      code: parsed.code,
+      status: res.status,
+      safeToRetryWithNewKey: parsed.safeToRetryWithNewKey,
+    });
+  }
+  return (await res.json()) as GitHubBackfillResponse;
+}
+
 /**
  * Prevents silently overwriting unsaved editor content when loading a GitHub or past solution.
  */

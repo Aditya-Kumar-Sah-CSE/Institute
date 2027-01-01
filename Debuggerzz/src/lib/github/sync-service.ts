@@ -16,7 +16,13 @@ import {
 } from './errors';
 import type { SyncBatchItemResult, SyncBatchResponsePayload } from './outbox-engine';
 import type { GitHubStorageStore } from './store';
-import type { DbProblemInfo, DbSheetRef, GitHubSyncStore, SyncMetadataWriteRow } from './sync-store';
+import type {
+  DbProblemInfo,
+  DbSheetRef,
+  GitHubBackfillStore,
+  GitHubSyncStore,
+  SyncMetadataWriteRow,
+} from './sync-store';
 import {
   SUPPORTED_SOLUTION_EXTENSIONS,
   buildCanonicalSolutionPath,
@@ -1100,6 +1106,229 @@ export async function executeSyncBatch(
     }
     throw err;
   }
+}
+
+export interface BackfillResultBody {
+  success: true;
+  totalAcceptedUnique: number;
+  alreadySynced: number;
+  embargoed: number;
+  remaining: number;
+  batchCommitted: boolean;
+  commitSha: string | null;
+  syncedInBatch: number;
+  failedInBatch: number;
+  batchStatus: 'succeeded' | 'partial' | 'noop' | 'skipped';
+}
+
+/**
+ * Backfills historical server-confirmed ACCEPTED submissions for the authenticated user
+ * into their connected repository in atomic batches (reusing executeSyncBatch security checks).
+ */
+export async function executeBackfillSolvedSolutions(
+  ctx: SyncServiceContext & { backfillStore: GitHubBackfillStore },
+  input: {
+    user: { id?: string | null } | null;
+    dryRun?: boolean;
+    batchSize?: number;
+  }
+): Promise<{ status: 200; body: BackfillResultBody }> {
+  const user = requireAuthenticatedUser(input.user);
+  const nowMs = ctx.now?.() ?? Date.now();
+  const connection = assertConnectionOwnership(
+    user.id,
+    await ctx.connectionStore.getConnectionByUserId(user.id)
+  );
+  const activeRepo = assertRepositoryOwnership(
+    user.id,
+    await ctx.connectionStore.getActiveRepositoryByUserId(user.id),
+    connection
+  );
+
+  if (activeRepo.is_archived) {
+    throw new GitHubConflictError('Selected repository is archived and read-only.', {
+      code: 'GITHUB_VALIDATION_ERROR',
+      status: 409,
+    });
+  }
+
+  const [rawSubs, syncedRows] = await Promise.all([
+    ctx.backfillStore.listAcceptedSubmissions(user.id),
+    ctx.backfillStore.listSyncedRowsForRepository({ userId: user.id, repositoryId: activeRepo.id }),
+  ]);
+
+  // Deduplicate to latest ACCEPTED code submission per (problem_id, canonical language).
+  const latestByKey = new Map<
+    string,
+    { submissionId: string; problemId: string; language: GitHubSolutionLanguage; sourceCode: string; sha256: string; sizeBytes: number }
+  >();
+  for (const row of rawSubs) {
+    if (!row?.id || !row.problem_id || typeof row.source_code !== 'string') continue;
+    let canonicalLang: GitHubSolutionLanguage;
+    try {
+      canonicalLang = normalizeSolutionLanguage(row.language);
+    } catch {
+      continue; // Skip MCQ / unsupported languages cleanly
+    }
+    const sizeBytes = Buffer.byteLength(row.source_code, 'utf8');
+    if (sizeBytes === 0 || sizeBytes > MAX_SOLUTION_SOURCE_BYTES || row.source_code.includes('\0')) continue;
+    const key = `${row.problem_id}:${canonicalLang}`;
+    if (!latestByKey.has(key)) {
+      latestByKey.set(key, {
+        submissionId: String(row.id),
+        problemId: String(row.problem_id),
+        language: canonicalLang,
+        sourceCode: row.source_code,
+        sha256: computeContentSha256(row.source_code),
+        sizeBytes,
+      });
+    }
+  }
+
+  const syncedHashByKey = new Map<string, string>();
+  for (const s of syncedRows) {
+    if (s.problem_id && s.language && s.code_sha256) {
+      syncedHashByKey.set(`${s.problem_id}:${s.language}`, s.code_sha256);
+    }
+  }
+
+  const allUnique = Array.from(latestByKey.entries());
+  const problemIds = Array.from(new Set(allUnique.map(([, v]) => v.problemId)));
+  const submissionIds = allUnique.map(([, v]) => v.submissionId);
+
+  const [problemMap, embargoState] = await Promise.all([
+    ctx.syncStore.getProblemsByIds(problemIds),
+    ctx.syncStore.getBattleEmbargoState({ userId: user.id, problemIds, submissionIds }),
+  ]);
+
+  let totalAcceptedUnique = 0;
+  let alreadySynced = 0;
+  let embargoed = 0;
+  const pending: Array<{
+    submissionId: string;
+    problemId: string;
+    problemSlug: string;
+    language: GitHubSolutionLanguage;
+    sourceCode: string;
+    sizeBytes: number;
+  }> = [];
+
+  for (const [key, item] of allUnique) {
+    const dbProblem = problemMap.get(item.problemId);
+    if (!dbProblem) continue;
+    totalAcceptedUnique += 1;
+    if (syncedHashByKey.get(key) === item.sha256) {
+      alreadySynced += 1;
+      continue;
+    }
+    const subInfo = embargoState.submissionOwners.get(item.submissionId);
+    const activeBattles = embargoState.problemActiveBattles.get(item.problemId) ?? [];
+    if (
+      (subInfo && isBattleEmbargoActive(subInfo.battle, nowMs)) ||
+      activeBattles.some((b) => isBattleEmbargoActive(b, nowMs))
+    ) {
+      embargoed += 1;
+      continue;
+    }
+    pending.push({
+      submissionId: item.submissionId,
+      problemId: item.problemId,
+      problemSlug: dbProblem.slug,
+      language: item.language,
+      sourceCode: item.sourceCode,
+      sizeBytes: item.sizeBytes,
+    });
+  }
+
+  if (input.dryRun || pending.length === 0) {
+    return {
+      status: 200,
+      body: {
+        success: true,
+        totalAcceptedUnique,
+        alreadySynced,
+        embargoed,
+        remaining: pending.length,
+        batchCommitted: false,
+        commitSha: null,
+        syncedInBatch: 0,
+        failedInBatch: 0,
+        batchStatus: pending.length === 0 ? 'noop' : 'skipped',
+      },
+    };
+  }
+
+  const maxItems = Math.min(MAX_SYNC_BATCH_ITEMS, Math.max(1, Math.floor(input.batchSize ?? MAX_SYNC_BATCH_ITEMS)));
+  const chunk: typeof pending = [];
+  let totalBytes = 0;
+  for (const p of pending) {
+    if (chunk.length >= maxItems) break;
+    if (chunk.length > 0 && totalBytes + p.sizeBytes > MAX_SYNC_BATCH_TOTAL_BYTES - 150_000) break;
+    chunk.push(p);
+    totalBytes += p.sizeBytes;
+  }
+
+  const sortedIds = chunk.map((c) => c.submissionId).sort().join(',');
+  const baseKey = `backfill-${computeContentSha256(`${activeRepo.id}:${sortedIds}`).slice(0, 32)}`;
+  const items = chunk.map((c, idx) => ({
+    localId: `bf-${idx}-${c.submissionId.slice(0, 12)}`,
+    problemId: c.problemId,
+    problemSlug: c.problemSlug,
+    language: c.language,
+    sourceCode: c.sourceCode,
+    submissionId: c.submissionId,
+  }));
+
+  let syncRes;
+  try {
+    syncRes = await executeSyncBatch(ctx, {
+      user,
+      body: {
+        idempotencyKey: baseKey,
+        commitMessage: `chore(debuggerzz): backfill ${chunk.length} accepted solution(s)`,
+        items,
+      },
+    });
+  } catch (err) {
+    if (err instanceof GitHubConflictError && err.safeToRetryWithNewKey) {
+      syncRes = await executeSyncBatch(ctx, {
+        user,
+        body: {
+          idempotencyKey: `${baseKey}-${nowMs.toString(36)}`,
+          commitMessage: `chore(debuggerzz): backfill ${chunk.length} accepted solution(s)`,
+          items,
+        },
+      });
+    } else {
+      throw err;
+    }
+  }
+
+  const syncedInBatch = syncRes.body.results.filter((r) => r.status === 'synced').length;
+  const failedInBatch = syncRes.body.results.filter((r) => r.status === 'failed').length;
+  const embargoedInBatch = syncRes.body.results.filter((r) => r.status === 'embargoed').length;
+  const remaining = Math.max(0, pending.length - syncedInBatch - embargoedInBatch);
+
+  return {
+    status: 200,
+    body: {
+      success: true,
+      totalAcceptedUnique,
+      alreadySynced: alreadySynced + syncedInBatch,
+      embargoed: embargoed + embargoedInBatch,
+      remaining,
+      batchCommitted: syncRes.body.committed,
+      commitSha: syncRes.body.commitSha,
+      syncedInBatch,
+      failedInBatch,
+      batchStatus:
+        syncRes.body.batchStatus === 'noop'
+          ? 'noop'
+          : syncRes.body.batchStatus === 'succeeded'
+          ? 'succeeded'
+          : 'partial',
+    },
+  };
 }
 
 /**
