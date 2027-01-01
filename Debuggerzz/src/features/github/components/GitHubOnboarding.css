@@ -401,6 +401,13 @@
   border-top: 1px solid var(--border);
 }
 
+.gh-guide-counter {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--text-secondary);
+  white-space: nowrap;
+}
+
 .gh-guide-nav {
   display: flex;
   align-items: center;
@@ -408,8 +415,20 @@
 }
 
 @media (max-width: 760px) {
+  .gh-onboard-card {
+    padding: 14px;
+    gap: 12px;
+  }
+
   .gh-onboard-steps {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .gh-onboard-step {
+    padding: 7px 8px;
+    font-size: 0.7rem;
+    gap: 6px;
   }
 
   .gh-onboard-actions {
@@ -421,21 +440,46 @@
     flex: 1 1 auto;
   }
 
+  .gh-guide-overlay {
+    align-items: flex-end;
+    padding: 0;
+  }
+
   .gh-guide-dialog {
-    max-height: 92vh;
+    max-width: 100%;
+    max-height: 90dvh;
+    border-radius: 16px 16px 0 0;
+    border-bottom: none;
+  }
+
+  .gh-guide-cta-row .gh-onboard-btn-primary,
+  .gh-guide-cta-row .gh-onboard-btn-secondary {
+    width: 100%;
   }
 }
 
 @media (max-width: 480px) {
-  .gh-onboard-steps {
-    grid-template-columns: 1fr;
+  .gh-guide-header {
+    padding: 14px 14px 10px;
   }
 
-  .gh-guide-header,
-  .gh-guide-body,
+  .gh-guide-body {
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .gh-guide-panel {
+    padding: 12px;
+    gap: 8px;
+  }
+
   .gh-guide-footer {
-    padding-left: 14px;
-    padding-right: 14px;
+    padding: 10px 14px calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .gh-guide-tab {
+    padding: 6px 10px;
+    font-size: 0.7rem;
   }
 }
 

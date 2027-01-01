@@ -179,12 +179,20 @@ export default function GitHubSettingsSection({ userId }: { userId: string }) {
     } else if (er && CALLBACK_MESSAGES[`error:${er}`]) {
       setNotice(CALLBACK_MESSAGES[`error:${er}`]);
     }
-    if (params.get('github_guide') === '1') {
-      setGuideOpen(true);
-    }
     loadConnection();
     refreshOutbox();
   }, [loadConnection, refreshOutbox]);
+
+  // Auto-open guide from `?github_guide=1` ONLY for users who haven't connected GitHub yet.
+  useEffect(() => {
+    if (
+      connection !== null &&
+      !connection.connected &&
+      new URLSearchParams(window.location.search).get('github_guide') === '1'
+    ) {
+      setGuideOpen(true);
+    }
+  }, [connection]);
 
   useEffect(() => {
     if (connection?.connected && connection.activeRepository && online) {

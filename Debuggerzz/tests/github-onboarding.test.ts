@@ -190,6 +190,13 @@ test('deriveGitHubOnboardingProgress reports offline, pending, and failed states
   assert.equal(failed.allComplete, true);
 
   assert.equal(mod.GITHUB_GUIDE_SECTIONS.length, 6);
+  for (const s of mod.GITHUB_GUIDE_SECTIONS) {
+    assert.ok(s.tabLabel.length <= 10, `tabLabel too long: ${s.tabLabel}`);
+    assert.ok(s.summary.length <= 50, `summary too long: ${s.summary}`);
+    for (const pt of s.points) {
+      assert.ok(pt.length <= 45, `bullet too long: ${pt}`);
+    }
+  }
   const fullGuideText = mod.GITHUB_GUIDE_SECTIONS.map((s) => `${s.title} ${s.summary} ${s.points.join(' ')}`).join(' ');
   assert.match(fullGuideText, /ACCEPTED/);
   assert.match(fullGuideText, /submissionId/);

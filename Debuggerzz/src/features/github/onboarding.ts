@@ -115,6 +115,7 @@ export function deriveGitHubOnboardingProgress(input: {
 export interface GitHubGuideSection {
   id: string;
   stepNumber: number;
+  tabLabel: string;
   title: string;
   summary: string;
   points: string[];
@@ -125,79 +126,79 @@ export const GITHUB_GUIDE_SECTIONS: GitHubGuideSection[] = [
   {
     id: 'why-github',
     stepNumber: 1,
-    title: 'Why Connect GitHub?',
-    summary:
-      'GitHub is the standard platform developers use to store and showcase code. Linking it once turns your daily Debuggerzz practice into a structured coding portfolio.',
+    tabLabel: 'Why',
+    title: 'Why Connect?',
+    summary: 'Build your coding portfolio automatically.',
     points: [
-      'Keep a permanent backup of your accepted DSA and Daily LeetCode solutions inside your own GitHub account.',
-      'Build a real commit history as you solve problems consistently across sheets.',
-      'Each problem is stored once under problems/{slug}/solution.{ext} and indexed by sheet READMEs (no duplicate code files across overlapping sheets).',
+      'Auto backup in your repo',
+      'Real daily commit history',
+      'One file per problem (no dupes)',
     ],
-    note: 'Connecting GitHub is optional. You can keep practicing on Debuggerzz even if you stay disconnected.',
+    note: 'Optional — practice works without GitHub.',
   },
   {
     id: 'authorize-app',
     stepNumber: 2,
-    title: 'Authorize the Debuggerzz GitHub App',
-    summary:
-      'Debuggerzz uses a minimum-permission GitHub App — never your password and never broad admin access to your whole account.',
+    tabLabel: 'Connect',
+    title: 'Connect Bot',
+    summary: 'Minimum permissions only.',
     points: [
-      'Click "Connect GitHub" to open the official GitHub App installation screen.',
-      'Requested permissions are strictly minimal: Contents (Read & Write) and Metadata (Read).',
-      'Choose "Only select repositories" if you want Debuggerzz to access only one dedicated DSA repo.',
-      'After approving, GitHub redirects you safely back to Settings -> GitHub Solution Storage.',
+      'Click Connect GitHub',
+      'Contents: Read & Write',
+      'Metadata: Read only',
+      'Select only 1 repo (recommended)',
     ],
   },
   {
     id: 'create-private-repo',
     stepNumber: 3,
-    title: 'Create a Private Repository',
-    summary:
-      'A private repository is recommended by default so your solutions stay visible only to you until you choose to share them.',
+    tabLabel: 'Repo',
+    title: 'Private Repo',
+    summary: 'Create your DSA repo.',
     points: [
-      'Open GitHub using "Create Private Repo" (pre-filled with name "debuggerzz-solutions").',
-      'Keep Visibility set to Private, then click "Create repository".',
-      'When installing or configuring the Debuggerzz GitHub App, grant access to this repository.',
+      'Click Create Private Repo',
+      'Keep Visibility: Private',
+      'Grant repo access to the App',
     ],
-    note: 'If you prefer a public repository, Debuggerzz will show a privacy warning and ask for explicit confirmation before selecting it.',
+    note: 'Public repos show a warning first.',
   },
   {
     id: 'select-repo',
     stepNumber: 4,
-    title: 'Select Your Repository in Debuggerzz',
-    summary:
-      'Tell Debuggerzz which authorized repository and default branch should receive your accepted solutions.',
+    tabLabel: 'Select',
+    title: 'Select Repo',
+    summary: 'Link it in Debuggerzz.',
     points: [
-      'Go to Settings -> GitHub Solution Storage and click "Select Repository".',
-      'Pick your private repository from the list and click "Select".',
-      'Already solved problems earlier? Use "Push Past Solved" to backfill your past accepted submissions safely in batched commits.',
+      'Settings → Select Repository',
+      'Choose repo & click Select',
+      'Old solves? Push Past Solved',
     ],
   },
   {
     id: 'auto-sync',
     stepNumber: 5,
-    title: 'How Automatic Solution Sync Works',
-    summary:
-      'Draft edits stay local and fast. GitHub commits happen only after Debuggerzz confirms your submission is ACCEPTED.',
+    tabLabel: 'Sync',
+    title: 'Auto-Sync',
+    summary: 'Only verified solves push.',
     points: [
-      'Normal typing and Ctrl+S save local drafts only — zero noisy WIP commits on GitHub.',
-      'When you submit and the server verifies ACCEPTED with a valid submissionId, your exact accepted code is queued for sync.',
-      'Rejected, wrong-answer, and compilation-error attempts are never pushed.',
-      'Solutions for scheduled or live battles stay embargoed server-side until the battle ends.',
-      'Daily LeetCode problems solved inside Debuggerzz automatically appear in sheets/leetcode-daily/README.md.',
+      'Drafts & Ctrl+S stay local',
+      'ACCEPTED + submissionId only',
+      'Wrong / CE never pushed',
+      'Live Battle embargo active',
+      'POTD → sheets/leetcode-daily/',
     ],
   },
   {
     id: 'status-retry',
     stepNumber: 6,
-    title: 'Check Sync Status & Retry Failed Syncs',
-    summary:
-      'Your browser stores unsynced items in IndexedDB so nothing is lost if your internet drops or GitHub is temporarily busy.',
+    tabLabel: 'Retry',
+    title: 'Status & Retry',
+    summary: 'Safe offline queue.',
     points: [
-      'Look at the sync badge in the editor: Pending, Syncing, Synced, Offline, or Failed.',
-      'A solution is only marked "Synced" after GitHub confirms the commit SHA.',
-      'If a sync fails or runs offline, it stays queued locally. Reconnect and click "Retry" in the editor or "Sync Pending Now" in Settings.',
-      'Disconnecting GitHub never deletes your previously committed repository files or local pending queue.',
+      'Pending · Syncing · Synced · Failed',
+      'Synced = commit SHA confirmed',
+      'Offline queue saved in IndexedDB',
+      'Retry in editor or Settings',
     ],
   },
 ];

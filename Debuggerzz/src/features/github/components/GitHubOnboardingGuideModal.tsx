@@ -182,12 +182,12 @@ export default function GitHubOnboardingGuideModal({
     >
       <div className="gh-guide-dialog">
         <div className="gh-guide-header">
-          <div>
+          <div style={{ minWidth: 0 }}>
             <h2 id="gh-guide-modal-title" className="gh-guide-title">
-              GitHub Solution Storage Setup Guide
+              GitHub Setup Guide
             </h2>
             <p className="gh-guide-subtitle">
-              {progress.completedCount}/4 steps completed · Minimum-permission GitHub App integration
+              {progress.completedCount}/4 done · Quick 1-min setup
             </p>
           </div>
           <button
@@ -229,14 +229,14 @@ export default function GitHubOnboardingGuideModal({
                 className={`gh-guide-tab${idx === activeIndex ? ' is-active' : ''}`}
                 onClick={() => setActiveIndex(idx)}
               >
-                {item.stepNumber}. {item.title.split(' ').slice(0, 2).join(' ')}
+                {item.stepNumber}. {item.tabLabel}
               </button>
             ))}
           </div>
 
           <div className="gh-guide-panel" role="tabpanel">
             <h3 className="gh-guide-panel-title">
-              Step {section.stepNumber}: {section.title}
+              {section.stepNumber}. {section.title}
             </h3>
             <p className="gh-guide-panel-summary">{section.summary}</p>
             <ul className="gh-guide-points">
@@ -250,8 +250,8 @@ export default function GitHubOnboardingGuideModal({
         </div>
 
         <div className="gh-guide-footer">
-          <span style={{ fontSize: '0.74rem', color: 'var(--text-secondary)' }}>
-            Topic {activeIndex + 1} of {GITHUB_GUIDE_SECTIONS.length}
+          <span className="gh-guide-counter">
+            {activeIndex + 1}/{GITHUB_GUIDE_SECTIONS.length}
           </span>
           <div className="gh-guide-nav">
             <button
@@ -261,7 +261,7 @@ export default function GitHubOnboardingGuideModal({
               disabled={isFirst}
               style={isFirst ? { opacity: 0.5, cursor: 'default' } : undefined}
             >
-              <ArrowLeft size={13} aria-hidden="true" /> Previous
+              <ArrowLeft size={13} aria-hidden="true" /> Prev
             </button>
             {isLast ? (
               <button type="button" className="gh-onboard-btn-primary" onClick={onClose}>
