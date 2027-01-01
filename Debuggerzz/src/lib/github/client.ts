@@ -267,7 +267,9 @@ export class GitHubApiClient {
   }
 
   /**
-   * Lists repositories accessible to the installation using Metadata: Read.
+   * Lists repositories accessible to the installation.
+   * Note: GitHub App installation tokens always return legacy repo.permissions.{pull,push} as false,
+   * so authoritative read/write access is derived from the minted installation token permissions.
    */
   async listInstallationRepositories(
     installationId: number,
@@ -277,15 +279,51 @@ export class GitHubApiClient {
     const page = Math.max(1, Math.floor(options.page ?? 1));
     const perPage = Math.min(100, Math.max(1, Math.floor(options.perPage ?? 50)));
 
+    let tokenMode: GitHubPermissionMode = 'write';
+    let grantedToken;
+    try {
+      grantedToken = await this.tokenManager.getToken({
+        installationId: safeInstallId,
+        repositoryId: null,
+        mode: 'write',
+      });
+    } catch (err) {
+      if (err instanceof GitHubPermissionError) {
+        tokenMode = 'read';
+        grantedToken = await this.tokenManager.getToken({
+          installationId: safeInstallId,
+          repositoryId: null,
+          mode: 'read',
+        });
+      } else {
+        throw err;
+      }
+    }
+
+    const canWrite = grantedToken.permissions.contents === 'write';
+    const canRead = canWrite || grantedToken.permissions.contents === 'read';
+
     const data = await this.requestJson<{ total_count?: number; repositories?: any[] }>({
       installationId: safeInstallId,
       repositoryId: null,
-      mode: 'read',
+      mode: tokenMode,
       method: 'GET',
       path: `/installation/repositories?per_page=${perPage}&page=${page}`,
     });
 
-    const repositories = Array.isArray(data?.repositories) ? data.repositories.map(mapRepoSummary) : [];
+    const repositories = Array.isArray(data?.repositories)
+      ? data.repositories.map((raw) => {
+          const summary = mapRepoSummary(raw);
+          return {
+            ...summary,
+            permissions: {
+              ...summary.permissions,
+              pull: canRead,
+              push: canWrite && !summary.archived,
+            },
+          };
+        })
+      : [];
     return {
       totalCount: Number(data?.total_count ?? repositories.length),
       repositories,
@@ -311,11 +349,12 @@ export class GitHubApiClient {
 
   /**
    * Confirms the installation token actually holds Contents: Write & Metadata: Read on the target repo.
+   * Authoritative write access comes from the downscoped installation token grant — not GitHub's legacy
+   * repo.permissions.push boolean (which GitHub always returns as false for App installation tokens).
    */
   async validateRepositoryWriteAccess(ctx: GitHubRepoContext): Promise<GitHubRepoSummary> {
     const safe = this.validateRepoCtx(ctx);
-    // Minting a downscoped write token enforces Contents: Write + Metadata: Read + repository_ids grant.
-    await this.tokenManager.getToken({
+    const writeToken = await this.tokenManager.getToken({
       installationId: safe.installationId,
       repositoryId: safe.repositoryId,
       mode: 'write',
@@ -327,10 +366,14 @@ export class GitHubApiClient {
         status: 409,
       });
     }
-    if (repo.permissions.push === false) {
-      throw new GitHubPermissionError('Selected repository does not grant write (push) access to Debuggerzz.');
-    }
-    return repo;
+    return {
+      ...repo,
+      permissions: {
+        ...repo.permissions,
+        pull: true,
+        push: writeToken.permissions.contents === 'write',
+      },
+    };
   }
 
   /**

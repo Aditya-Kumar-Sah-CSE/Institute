@@ -569,12 +569,17 @@ test('8-11. private repo, public ack, missing write, archived repo, and invalid 
     errMod.GitHubConflictError
   );
 
-  // 10. Missing write permission (both repo push:false and token contents:read)
-  await assert.rejects(
-    () => svcMod.executeSelectRepository(okCtx, { user: { id: 'user-a' }, body: { repoId: 204 } }),
-    errMod.GitHubPermissionError
-  );
+  // 10. Real GitHub App contract: legacy repo.permissions.{pull,push}=false still succeeds when
+  //     the minted installation token grants contents:write; contents:read-only is rejected!
+  const legacyFalseCtx = makeCtx(store, makeGitHubFetchMock({ repos: [roRepo], tokenPermissions: { contents: 'write', metadata: 'read' } }));
+  const listedLegacy = await svcMod.executeListRepositories(legacyFalseCtx, { user: { id: 'user-a' } });
+  assert.equal(listedLegacy.repositories[0].permissions.push, true);
+  const selectedLegacy = await svcMod.executeSelectRepository(legacyFalseCtx, { user: { id: 'user-a' }, body: { repoId: 204 } });
+  assert.equal(selectedLegacy.activeRepository?.repoId, 204);
+
   const roTokenCtx = makeCtx(store, makeGitHubFetchMock({ repos: [privRepo], tokenPermissions: { contents: 'read', metadata: 'read' } }));
+  const listedRo = await svcMod.executeListRepositories(roTokenCtx, { user: { id: 'user-a' } });
+  assert.equal(listedRo.repositories[0].permissions.push, false);
   await assert.rejects(
     () => svcMod.executeSelectRepository(roTokenCtx, { user: { id: 'user-a' }, body: { repoId: 201 } }),
     errMod.GitHubPermissionError
