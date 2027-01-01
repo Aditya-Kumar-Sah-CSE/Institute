@@ -828,20 +828,34 @@ export async function executeSyncBatch(
         refInfo = await ctx.client.getBranchRef(repoCtx, activeRepo.default_branch);
       } catch (err) {
         if (err instanceof GitHubConflictError && err.status === 409) {
-          // Empty freshly created repository -> bootstrap initial README commit once.
-          await ctx.client.bootstrapEmptyRepository(
+          // Empty freshly created repository -> bootstrap initial README commit once and use its
+          // returned commitSha directly (avoids GitHub eventual-consistency 409 on immediate ref GET).
+          const bootstrapped = await ctx.client.bootstrapEmptyRepository(
             repoCtx,
             activeRepo.default_branch,
             '# Debuggerzz Solutions\n'
           );
-          refInfo = await ctx.client.getBranchRef(repoCtx, activeRepo.default_branch);
+          refInfo = {
+            ref: `refs/heads/${activeRepo.default_branch}`,
+            sha: bootstrapped.commitSha,
+          };
         } else {
           throw err;
         }
       }
 
       baseCommitSha = refInfo.sha;
-      const baseTreeSha = await ctx.client.getCommitTreeSha(repoCtx, baseCommitSha);
+      let baseTreeSha: string;
+      try {
+        baseTreeSha = await ctx.client.getCommitTreeSha(repoCtx, baseCommitSha);
+      } catch (err) {
+        if (err instanceof GitHubConflictError || err instanceof GitHubNotFoundError) {
+          await new Promise((r) => setTimeout(r, 400));
+          baseTreeSha = await ctx.client.getCommitTreeSha(repoCtx, baseCommitSha);
+        } else {
+          throw err;
+        }
+      }
 
       // Fetch ONLY manifest and affected READMEs (never download the whole repository).
       const readOptionalFile = async (filePath: string): Promise<string | null> => {
@@ -1057,7 +1071,7 @@ export async function executeSyncBatch(
         }
       );
     }
-    if (definiteNoCommit && err instanceof GitHubError && err.isRetryable) {
+    if (definiteNoCommit && err instanceof GitHubError) {
       if (err instanceof GitHubRateLimitError) {
         throw new GitHubRateLimitError(err.message, {
           status: err.status,
@@ -1066,14 +1080,23 @@ export async function executeSyncBatch(
           safeToRetryWithNewKey: true,
         });
       }
-      throw new GitHubError(err.message, {
-        code: err.code,
-        status: err.status,
-        isRetryable: true,
-        retryAfterSeconds: err.retryAfterSeconds,
-        safeToRetryWithNewKey: true,
-        cause: err,
-      });
+      if (err instanceof GitHubConflictError) {
+        throw new GitHubConflictError(err.message, {
+          code: err.code,
+          status: err.status,
+          safeToRetryWithNewKey: true,
+        });
+      }
+      if (err.isRetryable) {
+        throw new GitHubError(err.message, {
+          code: err.code,
+          status: err.status,
+          isRetryable: true,
+          retryAfterSeconds: err.retryAfterSeconds,
+          safeToRetryWithNewKey: true,
+          cause: err,
+        });
+      }
     }
     throw err;
   }
