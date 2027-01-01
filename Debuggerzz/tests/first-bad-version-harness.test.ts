@@ -38,7 +38,7 @@ registerHooksFn?.({
   },
 });
 
-const { wrapCodeWithHarness } = await import('../src/features/code-arena/harness');
+const { wrapCodeWithHarness, detectUnsupportedManualHarness } = await import('../src/features/code-arena/harness');
 
 const FBV_SIG = {
   name: 'firstBadVersion',
@@ -187,3 +187,59 @@ class Solution(object):
     if ((err as NodeJS.ErrnoException)?.code !== 'ENOENT') throw err;
   }
 });
+
+test('detectUnsupportedManualHarness skips registered adapters, normal problems, matching manual problems, and custom main()', () => {
+  const fbvCpp = 'class Solution { public: int firstBadVersion(int n) { return 1; } };';
+  assert.equal(detectUnsupportedManualHarness(fbvCpp, FBV_SIG, 'cpp17'), null);
+
+  const normalSig = { name: 'twoSum', params: [{ name: 'nums', type: 'integer[]' }, { name: 'target', type: 'integer' }], return: { type: 'integer[]' } };
+  assert.equal(detectUnsupportedManualHarness('class Solution { public: vector<int> twoSum(vector<int>& n, int t) { return {}; } };', normalSig, 'cpp17'), null);
+
+  const islandsSig = { name: 'numIslands', manual: true, params: [{ name: 'grid', type: 'character[][]' }], return: { type: 'integer' } };
+  assert.equal(detectUnsupportedManualHarness('class Solution { public: int numIslands(vector<vector<char>>& grid) { return 0; } };', islandsSig, 'cpp17'), null);
+
+  const guessSig = { name: 'guessNumber', manual: true, params: [{ name: 'n', type: 'integer' }, { name: 'pick', type: 'integer' }], return: { type: 'integer' } };
+  assert.equal(detectUnsupportedManualHarness('int main() { return 0; }', guessSig, 'cpp17'), null);
+});
+
+test('detectUnsupportedManualHarness catches arity and node/primitive mismatches on unregistered manual problems', () => {
+  const guessSig = { name: 'guessNumber', manual: true, params: [{ name: 'n', type: 'integer' }, { name: 'pick', type: 'integer' }], return: { type: 'integer' } };
+  const guessRes = detectUnsupportedManualHarness(
+    'class Solution { public: int guessNumber(int n) { return guess(n); } };',
+    guessSig,
+    'cpp17'
+  );
+  assert.ok(guessRes);
+  assert.equal(guessRes.expectedParams, 2);
+  assert.equal(guessRes.actualParams, 1);
+  assert.match(guessRes.message, /Submit to LeetCode/);
+
+  const cycleSig = { name: 'hasCycle', manual: true, params: [{ name: 'head', type: 'ListNode' }, { name: 'pos', type: 'integer' }], return: { type: 'boolean' } };
+  const cycleRes = detectUnsupportedManualHarness(
+    'class Solution { public: bool hasCycle(ListNode *head) { return false; } };',
+    cycleSig,
+    'cpp17'
+  );
+  assert.ok(cycleRes);
+  assert.equal(cycleRes.expectedParams, 2);
+  assert.equal(cycleRes.actualParams, 1);
+
+  const lcaSig = { name: 'lowestCommonAncestor', manual: true, params: [{ name: 'root', type: 'TreeNode' }, { name: 'p', type: 'integer' }, { name: 'q', type: 'integer' }], return: { type: 'TreeNode' } };
+  const lcaRes = detectUnsupportedManualHarness(
+    'class Solution { public: TreeNode* lowestCommonAncestor(TreeNode* root, TreeNode* p, TreeNode* q) { return root; } };',
+    lcaSig,
+    'cpp17'
+  );
+  assert.ok(lcaRes);
+  assert.match(lcaRes.detail, /expects treenode.*provides integer/i);
+
+  const cloneSig = { name: 'cloneGraph', manual: true, params: [{ name: 'edges', type: 'integer[][]' }], return: { type: 'boolean' } };
+  const cloneRes = detectUnsupportedManualHarness(
+    'class Solution { public: Node* cloneGraph(Node* node) { return node; } };',
+    cloneSig,
+    'cpp17'
+  );
+  assert.ok(cloneRes);
+  assert.match(cloneRes.detail, /expects node.*provides integer\[\]\[\]/i);
+});
+

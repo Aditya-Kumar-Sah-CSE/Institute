@@ -179,6 +179,117 @@ export function inferSignatureFromCode(code: string, language: string): any | nu
   return null;
 }
 
+export interface ManualHarnessAdapter {
+  matches(signature: any): boolean;
+  build(studentCode: string, params: any[], lang: string): string;
+}
+
+/**
+ * Registry of custom/interactive LeetCode adapters where `signature.manual === true`
+ * exposes extra judge inputs (e.g. `bad`, `pick`) or hidden APIs (e.g. `isBadVersion`).
+ * Add future interactive adapters here without touching normal problem wrapping.
+ */
+const MANUAL_HARNESS_REGISTRY: Record<string, ManualHarnessAdapter> = {
+  firstBadVersion: {
+    matches: (sig) => Array.isArray(sig?.params) && sig.params.length >= 2,
+    build: (studentCode, params, lang) => generateFirstBadVersionHarness(studentCode, params, lang),
+  },
+};
+
+export interface UnsupportedManualHarnessInfo {
+  functionName: string;
+  expectedParams: number;
+  actualParams: number | null;
+  detail: string;
+  message: string;
+}
+
+const NODE_POINTER_TYPES = new Set(['listnode', 'treenode', 'node', '_node']);
+const SCALAR_SIG_TYPES = new Set(['integer', 'int', 'long', 'float', 'double', 'boolean', 'bool', 'character', 'char', 'string']);
+
+function normalizeCheckType(raw: unknown): string {
+  return String(raw || '').toLowerCase().replace(/\s+/g, '');
+}
+
+/**
+ * Detects `signature.manual === true` LeetCode problems that have no registered adapter
+ * and cannot be safely wrapped by the generic harness (arity mismatch or node/primitive mismatch).
+ * Returns `null` for normal problems, registered adapters, or code with a custom `main()`.
+ */
+export function detectUnsupportedManualHarness(
+  studentCode: string,
+  signature: any,
+  language: string
+): UnsupportedManualHarnessInfo | null {
+  if (!signature || typeof signature !== 'object' || signature.manual !== true) {
+    return null;
+  }
+  if (hasMainFunction(studentCode, language)) {
+    return null;
+  }
+
+  const funcName = typeof signature.name === 'string' ? signature.name : 'solution';
+  const sigParams = Array.isArray(signature.params) ? signature.params : [];
+  const adapter = MANUAL_HARNESS_REGISTRY[funcName];
+  if (adapter && adapter.matches(signature)) {
+    return null;
+  }
+
+  const inferred = inferSignatureFromCode(studentCode, language);
+  if (!inferred) {
+    if (typeof signature.typescriptCustomType === 'string' && signature.typescriptCustomType.trim().length > 0) {
+      const detail = 'requires a judge-provided custom type or interactive API';
+      return {
+        functionName: funcName,
+        expectedParams: sigParams.length,
+        actualParams: null,
+        detail,
+        message: `This LeetCode problem (${funcName}) uses a custom/interactive judge driver that cannot be auto-wrapped (${detail}). Use "Submit to LeetCode" to verify on LeetCode, or add a custom main() to run locally.`,
+      };
+    }
+    return null;
+  }
+
+  const actualCount = Array.isArray(inferred.params) ? inferred.params.length : 0;
+  if (actualCount !== sigParams.length) {
+    const detail = `stdin provides ${sigParams.length} parameter(s) while ${inferred.name}() accepts ${actualCount}`;
+    return {
+      functionName: funcName,
+      expectedParams: sigParams.length,
+      actualParams: actualCount,
+      detail,
+      message: `This LeetCode problem (${funcName}) uses a custom/interactive judge driver that cannot be auto-wrapped (${detail}). Use "Submit to LeetCode" to verify on LeetCode, or add a custom main() to run locally.`,
+    };
+  }
+
+  for (let i = 0; i < sigParams.length; i++) {
+    const sigParam = sigParams[i];
+    const stuParam = inferred.params[i];
+    const sigType = normalizeCheckType(sigParam?.type);
+    const stuType = normalizeCheckType(stuParam?.type);
+
+    const isNodeVsIncompatible =
+      NODE_POINTER_TYPES.has(stuType) &&
+      (SCALAR_SIG_TYPES.has(sigType) || sigType.includes('[]'));
+    const isCustomNodeVsListNode =
+      (stuType === 'node' || stuType === '_node') && sigType === 'listnode';
+
+    if (isNodeVsIncompatible || isCustomNodeVsListNode) {
+      const pName = sigParam?.name || `arg${i}`;
+      const detail = `parameter "${pName}" expects ${stuParam.type} in ${inferred.name}() but judge stdin provides ${sigParam.type}`;
+      return {
+        functionName: funcName,
+        expectedParams: sigParams.length,
+        actualParams: actualCount,
+        detail,
+        message: `This LeetCode problem (${funcName}) uses a custom/interactive judge driver that cannot be auto-wrapped (${detail}). Use "Submit to LeetCode" to verify on LeetCode, or add a custom main() to run locally.`,
+      };
+    }
+  }
+
+  return null;
+}
+
 export function wrapCodeWithHarness(studentCode: string, signature: any, language: string): string {
   // If student provided a complete program containing main(), do not wrap
   if (hasMainFunction(studentCode, language)) {
@@ -198,8 +309,9 @@ export function wrapCodeWithHarness(studentCode: string, signature: any, languag
   const retType = effectiveSig.return?.type || 'void';
 
   const lang = (language || '').toLowerCase().trim();
-  if (funcName === 'firstBadVersion' && params.length >= 2) {
-    return generateFirstBadVersionHarness(studentCode, params, lang);
+  const manualAdapter = MANUAL_HARNESS_REGISTRY[funcName];
+  if (manualAdapter && manualAdapter.matches(effectiveSig)) {
+    return manualAdapter.build(studentCode, params, lang);
   }
   if (lang.includes('cpp') || lang.includes('c++') || lang === 'c') {
     return generateCppHarness(studentCode, funcName, params, retType);

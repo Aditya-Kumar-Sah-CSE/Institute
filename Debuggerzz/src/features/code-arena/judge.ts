@@ -1,5 +1,5 @@
 import type { CodeExecutionRequest, CodeExecutionResult, SubmissionStatus, ProblemSignature } from './types';
-import { wrapCodeWithHarness, hasMainFunction } from './harness';
+import { wrapCodeWithHarness, hasMainFunction, detectUnsupportedManualHarness } from './harness';
 import { validateContract, ExecutionCapturedState } from './lib/contractValidator';
 import { executeCodeResiliently } from './execution-engine';
 
@@ -261,6 +261,26 @@ export const judgeService: JudgeService = {
     if (signature) {
       const userHasMain = hasMainFunction(sourceCode, language);
       if (!userHasMain) {
+        const unsupportedManual = detectUnsupportedManualHarness(sourceCode, signature, language);
+        if (unsupportedManual) {
+          return {
+            status: 'COMPILATION_ERROR',
+            passedTests: 0,
+            totalTests: testCases.length,
+            executionTimeMs: 0,
+            compilerOutput: unsupportedManual.message,
+            runtimeOutput: JSON.stringify([
+              {
+                status: 'COMPILATION_ERROR',
+                input: testCases[0]?.input ?? '',
+                expectedOutput: testCases[0]?.expectedOutput ?? '',
+                actualOutput: '',
+                passed: false,
+                stderr: unsupportedManual.message,
+              },
+            ]),
+          };
+        }
         mode = 'leetcode_function';
         sourceCode = wrapCodeWithHarness(sourceCode, signature, language);
       }

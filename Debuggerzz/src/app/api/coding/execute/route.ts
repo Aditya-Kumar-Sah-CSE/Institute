@@ -154,12 +154,32 @@ export async function POST(request: Request) {
       }
     }
 
-    const { wrapCodeWithHarness, hasMainFunction, inferSignatureFromCode } = await import('@/features/code-arena/harness');
+    const {
+      wrapCodeWithHarness,
+      hasMainFunction,
+      inferSignatureFromCode,
+      detectUnsupportedManualHarness,
+    } = await import('@/features/code-arena/harness');
     if (!raw) {
       if (!sig) {
         sig = inferSignatureFromCode(codeToSend, language);
       }
       if (sig && !hasMainFunction(codeToSend, language)) {
+        const unsupportedManual = detectUnsupportedManualHarness(codeToSend, sig, language);
+        if (unsupportedManual) {
+          return NextResponse.json({
+            status: 'COMPILATION_ERROR',
+            stdout: '',
+            stderr: unsupportedManual.message,
+            compileStdout: '',
+            compileStderr: unsupportedManual.message,
+            exitCode: 1,
+            signal: null,
+            executionTimeMs: Date.now() - reqStart,
+            memoryUsedMb: null,
+            message: unsupportedManual.message,
+          } as NormalizedExecutionResult);
+        }
         codeToSend = wrapCodeWithHarness(codeToSend, sig, language);
       }
     }

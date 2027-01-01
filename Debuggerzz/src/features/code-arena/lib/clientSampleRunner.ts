@@ -1,7 +1,7 @@
 'use client';
 
 import type { NormalizedExecutionResult, ProblemSignature } from '../types';
-import { hasMainFunction, inferSignatureFromCode, wrapCodeWithHarness } from '../harness';
+import { hasMainFunction, inferSignatureFromCode, wrapCodeWithHarness, detectUnsupportedManualHarness } from '../harness';
 import { validateContract, type ExecutionCapturedState } from './contractValidator';
 
 const WORKER_SCRIPT_URL = '/workers/js-sandbox.worker.js';
@@ -298,6 +298,26 @@ export async function runJsSampleTestsClient(opts: {
   let runnableCode = code;
   const sig = opts.signature || inferSignatureFromCode(code, 'javascript');
   if (sig && !hasMainFunction(code, 'javascript')) {
+    const unsupportedManual = detectUnsupportedManualHarness(code, sig, 'javascript');
+    if (unsupportedManual) {
+      return {
+        status: 'COMPILATION_ERROR',
+        passedTests: 0,
+        totalTests: testCases.length,
+        compilerOutput: unsupportedManual.message,
+        runtimeOutput: JSON.stringify([
+          {
+            status: 'COMPILATION_ERROR',
+            input: testCases[0]?.input ?? '',
+            expectedOutput: testCases[0]?.expectedOutput ?? '',
+            actualOutput: '',
+            passed: false,
+            stderr: unsupportedManual.message,
+          },
+        ]),
+        executionSource: 'client_worker',
+      };
+    }
     runnableCode = wrapCodeWithHarness(code, sig, 'javascript');
   }
 
