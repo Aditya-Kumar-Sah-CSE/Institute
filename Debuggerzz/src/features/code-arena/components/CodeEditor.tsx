@@ -27,7 +27,12 @@ import {
   Brain,
   MessageSquare,
   AlertTriangle,
+  GitBranch,
+  RefreshCw,
+  WifiOff,
 } from 'lucide-react';
+import { useGitHubEditorSync } from '@/features/github/useGitHubEditorSync';
+import { shouldConfirmEditorOverwrite } from '@/features/github/client-service';
 import { useSmartAgentLauncher } from '@/features/analytics/context/SmartAgentShellContext';
 import type { CodeLanguage, NormalizedExecutionResult } from '../types';
 import { useRouter } from 'next/navigation';
@@ -966,6 +971,7 @@ export default function CodeEditor({
   onMobileTabChange?: (tab: 'editor' | 'results') => void;
 }) {
   const problemId = problem.id;
+  const isLocalProblem = String(problemId || '').startsWith('local-');
   const supportedLanguages = (problem.supported_languages || ['cpp17', 'c', 'java', 'python', 'javascript']) as CodeLanguage[];
 
   const router = useRouter();
@@ -994,6 +1000,15 @@ export default function CodeEditor({
   useEffect(() => {
     codeRef.current = code;
   }, [code]);
+
+  const githubSync = useGitHubEditorSync({
+    userId: currentUserId,
+    problemId,
+    problemSlug: problem.slug,
+    language,
+    sheetSlug: null,
+    isLocalProblem,
+  });
 
   const [customInput, setCustomInput] = useState(samples[0]?.input || '');
   const [isFullscreen, setIsFullscreen] = useState(false); // Do not open fullscreen by default
@@ -1851,11 +1866,14 @@ export default function CodeEditor({
     }
 
     const isLocalProblem = problemId.startsWith('local-');
+    // Capture exact snapshot sent to the server so concurrent edits during judging cannot corrupt GitHub sync.
+    const submittedCode = code;
+    const submittedLanguage = language;
     try {
       const submitBody: Record<string, any> = {
         problemId,
-        language,
-        sourceCode: code,
+        language: submittedLanguage,
+        sourceCode: submittedCode,
       };
       // Only send client testCases/signature for offline local-* problems; DB problems use server-authoritative hidden tests
       if (isLocalProblem) {
@@ -1920,6 +1938,14 @@ export default function CodeEditor({
 
           // Open the real analysis celebration popup modal!
           setShowSuccessModal(true);
+          if (!isLocalProblem && typeof subData?.id === 'string' && subData.id.trim().length > 0) {
+            // Queue the exact server-confirmed ACCEPTED snapshot non-blockingly.
+            void githubSync.enqueueSolution({
+              code: submittedCode,
+              language: submittedLanguage,
+              submissionId: subData.id.trim(),
+            });
+          }
         }
       }
     } catch {
@@ -2089,6 +2115,7 @@ export default function CodeEditor({
             <button
               type="button"
               onClick={handleManualSave}
+              title="Save local draft (Ctrl+S). Accepted submissions queue for GitHub sync."
               style={{
                 background: 'var(--subtle-green)',
                 border: '1px solid var(--border)',
@@ -2103,6 +2130,109 @@ export default function CodeEditor({
             >
               Save
             </button>
+
+            {/* Optional GitHub Sync Badge & Fetch Action (hidden when disconnected & queue empty) */}
+            {(githubSync.badge.kind !== 'hidden' || (githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem)) && (
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '6px' }}>
+                {githubSync.badge.kind !== 'hidden' && (
+                  <span
+                    role="status"
+                    title={githubSync.lastError || (githubSync.commitSha ? `Commit ${githubSync.commitSha.slice(0, 7)}` : githubSync.badge.label)}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      padding: '3px 8px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--border)',
+                      color:
+                        githubSync.badge.kind === 'synced'
+                          ? '#22c55e'
+                          : githubSync.badge.kind === 'failed'
+                          ? '#ef4444'
+                          : githubSync.badge.kind === 'offline' || githubSync.badge.kind === 'pending'
+                          ? '#f59e0b'
+                          : 'var(--foreground)',
+                      background: 'var(--secondary)',
+                    }}
+                  >
+                    {githubSync.badge.kind === 'offline' ? (
+                      <WifiOff size={11} aria-hidden="true" />
+                    ) : githubSync.badge.kind === 'syncing' ? (
+                      <LoaderCircle size={11} className="animate-spin" aria-hidden="true" />
+                    ) : (
+                      <GitBranch size={11} aria-hidden="true" />
+                    )}
+                    {githubSync.badge.label}
+                  </span>
+                )}
+
+                {(githubSync.badge.kind === 'failed' || githubSync.badge.kind === 'pending') && githubSync.online && (
+                  <button
+                    type="button"
+                    onClick={() => void githubSync.manualRetry()}
+                    aria-label="Retry GitHub sync"
+                    title={githubSync.lastError || 'Retry syncing this solution to GitHub'}
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '3px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      padding: '3px 7px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--border)',
+                      background: 'var(--secondary)',
+                      color: 'var(--foreground)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <RefreshCw size={11} aria-hidden="true" />
+                    Retry
+                  </button>
+                )}
+
+                {githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem && (
+                  <button
+                    type="button"
+                    disabled={githubSync.fetchingSolution}
+                    onClick={async () => {
+                      const res = await githubSync.fetchFromGitHub();
+                      if ((res.status === 'loaded' || res.status === 'not_modified') && res.data) {
+                        setPastSolutionData({
+                          code: res.data.sourceCode,
+                          language: res.data.language,
+                          origin: 'github',
+                          filePath: res.data.filePath,
+                        });
+                        setIsViewingPastSolution(true);
+                      } else if (res.errorMessage) {
+                        alert(res.errorMessage);
+                      }
+                    }}
+                    title="Fetch saved solution for this problem from GitHub"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      padding: '3px 8px',
+                      borderRadius: 'var(--radius-sm)',
+                      border: '1px solid var(--border)',
+                      background: 'var(--secondary)',
+                      color: 'var(--foreground)',
+                      cursor: 'pointer',
+                    }}
+                  >
+                    <GitBranch size={11} aria-hidden="true" />
+                    {githubSync.fetchingSolution ? 'Fetching...' : 'GitHub'}
+                  </button>
+                )}
+              </div>
+            )}
 
             {/* Past Solution in Terminal Button */}
             <button
@@ -2215,6 +2345,17 @@ export default function CodeEditor({
                       type="button"
                       onClick={() => {
                         if (pastSolutionData?.code) {
+                          const needsConfirm = shouldConfirmEditorOverwrite({
+                            currentCode: codeRef.current,
+                            lastSavedCode: lastSavedCodeRef.current,
+                            incomingCode: pastSolutionData.code,
+                          });
+                          if (
+                            needsConfirm &&
+                            !window.confirm('You have unsaved edits in the editor. Replace them with this saved solution?')
+                          ) {
+                            return;
+                          }
                           setCode(pastSolutionData.code);
                           setIsViewingPastSolution(false);
                           saveCode(pastSolutionData.code, (pastSolutionData?.language as any) || language);

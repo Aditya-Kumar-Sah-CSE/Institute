@@ -195,7 +195,8 @@ export async function updateSession(request: NextRequest) {
     pathname === '/api/auth/callback' ||
     pathname === '/api/coding/contests' ||
     pathname === '/api/email/unsubscribe' ||
-    pathname.startsWith('/api/email/webhooks/');
+    pathname.startsWith('/api/email/webhooks/') ||
+    pathname === '/api/github/webhooks';
   const isPublicRoute =
     publicRoutes.includes(pathname) ||
     isPublicApi ||

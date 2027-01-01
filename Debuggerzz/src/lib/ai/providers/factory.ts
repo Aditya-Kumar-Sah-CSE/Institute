@@ -1,5 +1,5 @@
 import { createAdminClient } from '@/lib/supabase/server';
-import { decryptKey } from '@/lib/security/encryption';
+import { decryptLegacyRecord } from '@/lib/security/encryption';
 import { AIProvider, AIProviderName } from './types';
 import { GeminiProvider } from './GeminiProvider';
 import { GrokProvider } from './GrokProvider';
@@ -68,7 +68,7 @@ export async function getUserAIProvider(userId: string, targetProvider?: AIProvi
     }
 
     // 3. Decrypt key securely on server
-    const plainApiKey = decryptKey(providerRecord.encrypted_api_key);
+    const plainApiKey = decryptLegacyRecord(providerRecord.encrypted_api_key);
     const providerName: AIProviderName = providerRecord.provider as AIProviderName;
 
     // 4. Instantiate provider

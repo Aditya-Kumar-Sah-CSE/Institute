@@ -1,0 +1,1207 @@
+import {
+  assertConnectionOwnership,
+  assertRepositoryOwnership,
+  isBattleEmbargoActive,
+  requireAuthenticatedUser,
+} from './authorization';
+import type { GitHubApiClient, GitHubRepoContext, GitHubTreeEntryInput } from './client';
+import {
+  GitHubConflictError,
+  GitHubError,
+  GitHubNotFoundError,
+  GitHubPermissionError,
+  GitHubRateLimitError,
+  GitHubValidationError,
+  sanitizeGitHubErrorMessage,
+} from './errors';
+import type { SyncBatchItemResult, SyncBatchResponsePayload } from './outbox-engine';
+import type { GitHubStorageStore } from './store';
+import type { DbProblemInfo, DbSheetRef, GitHubSyncStore, SyncMetadataWriteRow } from './sync-store';
+import {
+  SUPPORTED_SOLUTION_EXTENSIONS,
+  buildCanonicalSolutionPath,
+  buildSheetReadmePath,
+  computeContentSha256,
+  normalizeSolutionLanguage,
+  validateRepoFilePath,
+  validateRootPath,
+  validateStrictSlug,
+  type GitHubSolutionLanguage,
+} from './validation';
+
+export const MAX_SYNC_BATCH_ITEMS = 25;
+export const MAX_SOLUTION_SOURCE_BYTES = 200_000;
+export const MAX_SYNC_BATCH_TOTAL_BYTES = 1_500_000;
+export const MAX_FETCH_SOLUTION_BYTES = 256_000;
+const MAX_BRANCH_CONFLICT_RETRIES = 2;
+const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{8,128}$/;
+
+const FORBIDDEN_BATCH_KEYS = new Set([
+  'repoUrl',
+  'repositoryUrl',
+  'cloneUrl',
+  'htmlUrl',
+  'installationId',
+  'installation_id',
+  'token',
+  'githubToken',
+  'accessToken',
+  'userId',
+  'user_id',
+  'branch',
+  'rootPath',
+]);
+
+const FORBIDDEN_ITEM_KEYS = new Set([
+  'filePath',
+  'path',
+  'repoUrl',
+  'installationId',
+  'battleStatus',
+  'battleEndTime',
+  'now',
+  'userId',
+  'user_id',
+  'status',
+  'sourceHash',
+  'codeSha256',
+  'sha256',
+  'studentId',
+  'student_id',
+  'isAccepted',
+  'verdict',
+]);
+
+const MARKER_START = '<!-- debuggerzz:start -->';
+const MARKER_END = '<!-- debuggerzz:end -->';
+
+export interface SyncServiceContext {
+  client: GitHubApiClient;
+  connectionStore: Pick<GitHubStorageStore, 'getConnectionByUserId' | 'getActiveRepositoryByUserId'>;
+  syncStore: GitHubSyncStore;
+  now?: () => number;
+}
+
+interface ValidatedCandidate {
+  localId: string;
+  problem: DbProblemInfo;
+  canonicalLang: GitHubSolutionLanguage;
+  sourceCode: string;
+  sizeBytes: number;
+  sha256: string;
+  filePath: string;
+  relativePath: string;
+  submissionId: string | null;
+  verifiedSheets: DbSheetRef[];
+}
+
+export interface ManifestProblemEntry {
+  slug: string;
+  title: string;
+  sheets: string[];
+  files: Record<string, { path: string; sha256: string; updatedAt: string }>;
+}
+
+export interface DebuggerzzManifest {
+  schemaVersion: 1;
+  generator: 'debuggerzz';
+  updatedAt: string;
+  problems: Record<string, ManifestProblemEntry>;
+}
+
+/**
+ * Merges updated solutions into `.debuggerzz/manifest.json` deterministically,
+ * preserving unrelated keys and existing problem entries.
+ */
+export function buildUpdatedManifest(
+  existingRaw: string | null,
+  candidates: ValidatedCandidate[],
+  nowIso: string
+): string {
+  let manifest: DebuggerzzManifest & Record<string, unknown> = {
+    schemaVersion: 1,
+    generator: 'debuggerzz',
+    updatedAt: nowIso,
+    problems: {},
+  };
+
+  if (existingRaw) {
+    try {
+      const parsed = JSON.parse(existingRaw);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        manifest = {
+          ...parsed,
+          schemaVersion: 1,
+          generator: 'debuggerzz',
+          updatedAt: nowIso,
+          problems:
+            parsed.problems && typeof parsed.problems === 'object' && !Array.isArray(parsed.problems)
+              ? { ...parsed.problems }
+              : {},
+        };
+      }
+    } catch {
+      // Malformed user-edited manifest -> start clean without throwing
+    }
+  }
+
+  for (const item of candidates) {
+    const existing = manifest.problems[item.problem.id];
+    const sheetSet = new Set<string>([
+      ...(Array.isArray(existing?.sheets) ? existing.sheets : []),
+      ...item.verifiedSheets.map((s) => s.slug),
+    ]);
+    const files: Record<string, { path: string; sha256: string; updatedAt: string }> = {
+      ...(existing?.files && typeof existing.files === 'object' ? existing.files : {}),
+    };
+    files[item.canonicalLang] = {
+      path: item.filePath,
+      sha256: item.sha256,
+      updatedAt: nowIso,
+    };
+
+    const sortedFiles: Record<string, { path: string; sha256: string; updatedAt: string }> = {};
+    for (const key of Object.keys(files).sort()) {
+      sortedFiles[key] = files[key];
+    }
+
+    manifest.problems[item.problem.id] = {
+      slug: item.problem.slug,
+      title: item.problem.title,
+      sheets: Array.from(sheetSet).sort(),
+      files: sortedFiles,
+    };
+  }
+
+  const sortedProblems: Record<string, ManifestProblemEntry> = {};
+  for (const key of Object.keys(manifest.problems).sort()) {
+    sortedProblems[key] = manifest.problems[key];
+  }
+  manifest.problems = sortedProblems;
+
+  return `${JSON.stringify(manifest, null, 2)}\n`;
+}
+
+/**
+ * Replaces only the managed Debuggerzz section inside a README file,
+ * preserving unrelated user-authored markdown outside the markers.
+ */
+export function mergeManagedMarkdown(
+  existingContent: string | null,
+  heading: string,
+  generatedBody: string
+): string {
+  const managed = `${MARKER_START}\n${generatedBody.trim()}\n${MARKER_END}`;
+  if (!existingContent || !existingContent.trim()) {
+    return `${heading}\n\n${managed}\n`;
+  }
+
+  const startIdx = existingContent.indexOf(MARKER_START);
+  const endIdx = existingContent.indexOf(MARKER_END);
+  if (startIdx !== -1 && endIdx !== -1 && endIdx > startIdx) {
+    const before = existingContent.slice(0, startIdx);
+    const after = existingContent.slice(endIdx + MARKER_END.length);
+    return `${before}${managed}${after}`;
+  }
+
+  const sep = existingContent.endsWith('\n') ? '\n' : '\n\n';
+  return `${existingContent}${sep}${managed}\n`;
+}
+
+function buildRootReadme(existingRaw: string | null, manifestJson: string): string {
+  const manifest = JSON.parse(manifestJson) as DebuggerzzManifest;
+  const problemIds = Object.keys(manifest.problems);
+  const sheetSet = new Set<string>();
+  let totalFiles = 0;
+
+  for (const pid of problemIds) {
+    const entry = manifest.problems[pid];
+    totalFiles += Object.keys(entry.files).length;
+    for (const s of entry.sheets) sheetSet.add(s);
+  }
+
+  const sheetsList = Array.from(sheetSet).sort();
+  const lines = [
+    `Synced coding solutions managed by **Debuggerzz** (problem-canonical storage — no duplicate files across sheets).`,
+    '',
+    `- **Problems solved**: ${problemIds.length}`,
+    `- **Solution files**: ${totalFiles}`,
+    `- **Sheets indexed**: ${sheetsList.length}`,
+  ];
+  if (sheetsList.length > 0) {
+    lines.push('', '### Coding Sheets');
+    for (const slug of sheetsList) {
+      lines.push(`- [${slug}](./sheets/${slug}/README.md)`);
+    }
+  }
+
+  return mergeManagedMarkdown(existingRaw, '# Debuggerzz Solutions', lines.join('\n'));
+}
+
+function buildSheetReadme(
+  existingRaw: string | null,
+  sheet: DbSheetRef,
+  manifestJson: string
+): string {
+  const manifest = JSON.parse(manifestJson) as DebuggerzzManifest;
+  const rows: string[] = [];
+
+  for (const pid of Object.keys(manifest.problems).sort()) {
+    const entry = manifest.problems[pid];
+    if (!entry.sheets.includes(sheet.slug)) continue;
+    const links = Object.keys(entry.files)
+      .sort()
+      .map((lang) => {
+        const ext = SUPPORTED_SOLUTION_EXTENSIONS[lang as GitHubSolutionLanguage] ?? lang;
+        return `[${lang}](../../problems/${entry.slug}/solution.${ext})`;
+      })
+      .join(', ');
+    rows.push(`| ${entry.title.replace(/\|/g, '\\|')} | ${links || '—'} |`);
+  }
+
+  const body = [
+    `Index of canonical solutions belonging to **${sheet.title}**.`,
+    '',
+    '| Problem | Solutions |',
+    '|---|---|',
+    ...(rows.length > 0 ? rows : ['| _No synced solutions yet_ | — |']),
+  ].join('\n');
+
+  return mergeManagedMarkdown(existingRaw, `# ${sheet.title}`, body);
+}
+
+/**
+ * POST /api/github/sync-batch
+ * Commits all validated, non-embargoed, changed solutions in ONE atomic Git Data API commit.
+ * Never stores source code in Supabase; persists sync metadata ONLY after commit confirmation.
+ */
+export async function executeSyncBatch(
+  ctx: SyncServiceContext,
+  input: {
+    user: { id?: string | null } | null;
+    body: unknown;
+  }
+): Promise<{ status: number; body: SyncBatchResponsePayload & { idempotentReplay?: boolean; batchId?: string } }> {
+  const user = requireAuthenticatedUser(input.user);
+  const nowMs = (ctx.now ?? Date.now)();
+  const nowIso = new Date(nowMs).toISOString();
+
+  if (!input.body || typeof input.body !== 'object' || Array.isArray(input.body)) {
+    throw new GitHubValidationError('Request body must be a JSON object.');
+  }
+  const reqBody = input.body as Record<string, unknown>;
+  for (const key of FORBIDDEN_BATCH_KEYS) {
+    if (Object.prototype.hasOwnProperty.call(reqBody, key)) {
+      throw new GitHubValidationError(`Unsupported field "${key}" in sync-batch request.`);
+    }
+  }
+
+  const idempotencyKey = typeof reqBody.idempotencyKey === 'string' ? reqBody.idempotencyKey.trim() : '';
+  if (!IDEMPOTENCY_KEY_RE.test(idempotencyKey)) {
+    throw new GitHubValidationError('A valid idempotencyKey (8-128 chars, alphanumeric/._:-) is required.');
+  }
+
+  if (!Array.isArray(reqBody.items) || reqBody.items.length === 0) {
+    throw new GitHubValidationError('Batch must contain at least 1 solution item.');
+  }
+  if (reqBody.items.length > MAX_SYNC_BATCH_ITEMS) {
+    throw new GitHubValidationError(`Batch size exceeds maximum limit of ${MAX_SYNC_BATCH_ITEMS} items.`);
+  }
+
+  // Validate connection and active repository strictly from server-side state.
+  const connection = assertConnectionOwnership(user.id, await ctx.connectionStore.getConnectionByUserId(user.id));
+  const activeRepo = assertRepositoryOwnership(
+    user.id,
+    await ctx.connectionStore.getActiveRepositoryByUserId(user.id),
+    connection
+  );
+  if (activeRepo.is_archived) {
+    throw new GitHubConflictError('Selected repository is archived and read-only.', {
+      code: 'GITHUB_VALIDATION_ERROR',
+      status: 409,
+    });
+  }
+
+  // Compute total batch payload byte limit before claiming idempotency row.
+  let totalBatchBytes = 0;
+  for (const rawItem of reqBody.items) {
+    if (rawItem && typeof rawItem === 'object' && typeof (rawItem as any).sourceCode === 'string') {
+      totalBatchBytes += Buffer.byteLength((rawItem as any).sourceCode, 'utf8');
+    }
+  }
+  if (totalBatchBytes > MAX_SYNC_BATCH_TOTAL_BYTES) {
+    throw new GitHubError('Batch source payload exceeds maximum allowed size.', {
+      code: 'GITHUB_VALIDATION_ERROR',
+      status: 413,
+    });
+  }
+
+  const commitMessage =
+    typeof reqBody.commitMessage === 'string' && reqBody.commitMessage.trim()
+      ? reqBody.commitMessage.trim().slice(0, 200)
+      : `feat(solutions): sync ${reqBody.items.length} Debuggerzz solution(s)`;
+
+  // Atomic idempotency claim prevents duplicate GitHub commits on retry.
+  const claim = await ctx.syncStore.claimSyncBatch({
+    userId: user.id,
+    repositoryId: activeRepo.id,
+    idempotencyKey,
+    branch: activeRepo.default_branch,
+    commitMessage,
+    itemCount: reqBody.items.length,
+  });
+
+  if (claim.kind === 'existing') {
+    const existing = claim.batch;
+    if (existing.status === 'in_progress') {
+      throw new GitHubConflictError('This sync batch is already in progress. Please wait and retry.', {
+        code: 'GITHUB_CONFLICT',
+        status: 409,
+      });
+    }
+    if (existing.status === 'succeeded' || existing.status === 'partial' || existing.status === 'noop') {
+      return {
+        status: 200,
+        body: {
+          success: existing.status === 'succeeded' || existing.status === 'noop',
+          batchStatus: existing.status,
+          committed: Boolean(existing.result_commit_sha),
+          commitSha: existing.result_commit_sha,
+          results: Array.isArray(existing.results_json) ? existing.results_json : [],
+          idempotentReplay: true,
+          batchId: existing.id,
+        },
+      };
+    }
+    // Prior failed/conflict batch with a recorded result_commit_sha landed on GitHub before DB persistence failed.
+    if (existing.result_commit_sha) {
+      return {
+        status: 200,
+        body: {
+          success: false,
+          batchStatus: 'partial',
+          committed: true,
+          commitSha: existing.result_commit_sha,
+          results: Array.isArray(existing.results_json) ? existing.results_json : [],
+          idempotentReplay: true,
+          batchId: existing.id,
+        },
+      };
+    }
+    // Prior attempt timed out or failed ambiguously after calling updateBranchRef:
+    // reconcile against the live GitHub branch ref before refusing or rotating.
+    if (existing.error_code === 'COMMIT_OUTCOME_UNCERTAIN') {
+      const marker = Array.isArray(existing.results_json)
+        ? existing.results_json.find(
+            (r) => r && r.localId === '__batch__' && typeof r.commitSha === 'string' && /^[0-9a-f]{40}$/.test(r.commitSha)
+          )
+        : undefined;
+      const candidateSha = marker?.commitSha;
+      if (candidateSha) {
+        try {
+          const liveRef = await ctx.client.getBranchRef(
+            {
+              installationId: connection.installation_id,
+              repositoryId: activeRepo.repo_id,
+              owner: activeRepo.repo_owner,
+              repo: activeRepo.repo_name,
+            },
+            existing.branch
+          );
+          if (liveRef.sha === candidateSha) {
+            await ctx.syncStore.finalizeSyncBatch({
+              batchId: existing.id,
+              status: 'partial',
+              baseCommitSha: existing.base_commit_sha,
+              resultCommitSha: candidateSha,
+              results: Array.isArray(existing.results_json) ? existing.results_json : [],
+              errorCode: null,
+              errorMessage: null,
+              completedAtIso: nowIso,
+            });
+            return {
+              status: 200,
+              body: {
+                success: false,
+                batchStatus: 'partial',
+                committed: true,
+                commitSha: candidateSha,
+                results: Array.isArray(existing.results_json) ? existing.results_json : [],
+                idempotentReplay: true,
+                batchId: existing.id,
+              },
+            };
+          }
+        } catch {
+          // Live reconciliation unavailable; keep key locked against blind duplicate commits.
+        }
+      }
+      throw new GitHubConflictError(
+        'Previous commit outcome on GitHub is uncertain. Refusing duplicate commit until reconciled.',
+        { code: 'COMMIT_OUTCOME_UNCERTAIN', status: 409, safeToRetryWithNewKey: false }
+      );
+    }
+    // Prior batch definitely failed BEFORE updating the branch ref (zero commit created).
+    throw new GitHubConflictError(
+      existing.error_message || 'Previous attempt did not commit to GitHub. Safe to retry with a new idempotencyKey.',
+      { code: 'PREVIOUS_BATCH_DID_NOT_COMMIT', status: 409, safeToRetryWithNewKey: true }
+    );
+  }
+
+  const batchId = claim.batchId;
+  let baseCommitSha = '';
+  let newCommitSha = '';
+  let candidateCommitSha = '';
+  let attemptedRefUpdate = false;
+  const repoCtx: GitHubRepoContext = {
+    installationId: connection.installation_id,
+    repositoryId: activeRepo.repo_id,
+    owner: activeRepo.repo_owner,
+    repo: activeRepo.repo_name,
+  };
+
+  try {
+    // 1. Pre-parse items and collect DB IDs for batched lookup (zero N+1).
+    const parsedProblemIds: string[] = [];
+    const parsedSubmissionIds: string[] = [];
+    for (const rawItem of reqBody.items) {
+      if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) continue;
+      const r = rawItem as Record<string, unknown>;
+      if (typeof r.problemId === 'string' && r.problemId.trim()) parsedProblemIds.push(r.problemId.trim());
+      if (typeof r.submissionId === 'string' && r.submissionId.trim()) parsedSubmissionIds.push(r.submissionId.trim());
+    }
+
+    const [problemMap, sheetLinkMap, embargoState] = await Promise.all([
+      ctx.syncStore.getProblemsByIds(parsedProblemIds),
+      ctx.syncStore.getSheetLinksForProblems(parsedProblemIds),
+      ctx.syncStore.getBattleEmbargoState({
+        userId: user.id,
+        problemIds: parsedProblemIds,
+        submissionIds: parsedSubmissionIds,
+      }),
+    ]);
+
+    const itemResults: SyncBatchItemResult[] = [];
+    const validCandidates: ValidatedCandidate[] = [];
+    const candidateByPath = new Map<string, ValidatedCandidate>();
+    const supersededLocalIds = new Map<string, string>(); // supersededLocalId -> winning filePath
+
+    const rootPath = validateRootPath(activeRepo.root_path);
+
+    for (let i = 0; i < reqBody.items.length; i += 1) {
+      const rawItem = reqBody.items[i];
+      if (!rawItem || typeof rawItem !== 'object' || Array.isArray(rawItem)) {
+        itemResults.push({
+          localId: `item-${i}`,
+          problemId: '',
+          language: '',
+          status: 'failed',
+          errorCode: 'GITHUB_VALIDATION_ERROR',
+          errorMessage: 'Item must be a JSON object.',
+          retryable: false,
+        });
+        continue;
+      }
+
+      const item = rawItem as Record<string, unknown>;
+      const localId = typeof item.localId === 'string' && item.localId.trim() ? item.localId.trim().slice(0, 128) : `item-${i}`;
+      const problemId = typeof item.problemId === 'string' ? item.problemId.trim() : '';
+      const rawLang = typeof item.language === 'string' ? item.language.trim() : '';
+
+      const forbiddenKey = Object.keys(item).find((k) => FORBIDDEN_ITEM_KEYS.has(k));
+      if (forbiddenKey) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: rawLang,
+          status: 'failed',
+          errorCode: 'GITHUB_VALIDATION_ERROR',
+          errorMessage: `Unsupported item field "${forbiddenKey}".`,
+          retryable: false,
+        });
+        continue;
+      }
+
+      // Problem identity check against trusted DB record
+      const dbProblem = problemMap.get(problemId);
+      if (!dbProblem) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: rawLang,
+          status: 'failed',
+          errorCode: 'INVALID_PROBLEM',
+          errorMessage: 'Problem does not exist in Debuggerzz catalog.',
+          retryable: false,
+        });
+        continue;
+      }
+
+      // Reject client slug mismatch or traversal attempt
+      if (typeof item.problemSlug === 'string' && item.problemSlug.trim()) {
+        try {
+          const clientSlug = validateStrictSlug(item.problemSlug.trim(), 'problemSlug');
+          if (clientSlug !== dbProblem.slug) {
+            itemResults.push({
+              localId,
+              problemId,
+              language: rawLang,
+              status: 'failed',
+              errorCode: 'INVALID_PROBLEM',
+              errorMessage: 'Provided problemSlug does not match canonical database slug.',
+              retryable: false,
+            });
+            continue;
+          }
+        } catch (err) {
+          itemResults.push({
+            localId,
+            problemId,
+            language: rawLang,
+            status: 'failed',
+            errorCode: 'PATH_TRAVERSAL',
+            errorMessage: sanitizeGitHubErrorMessage(err instanceof Error ? err.message : 'Invalid slug.'),
+            retryable: false,
+          });
+          continue;
+        }
+      }
+
+      // Language validation & alias normalization
+      let canonicalLang: GitHubSolutionLanguage;
+      try {
+        canonicalLang = normalizeSolutionLanguage(rawLang);
+      } catch (err) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: rawLang,
+          status: 'failed',
+          errorCode: 'INVALID_LANGUAGE',
+          errorMessage: sanitizeGitHubErrorMessage(err instanceof Error ? err.message : 'Unsupported language.'),
+          retryable: false,
+        });
+        continue;
+      }
+
+      // Source code validation
+      const sourceCode = typeof item.sourceCode === 'string' ? item.sourceCode : '';
+      const sizeBytes = Buffer.byteLength(sourceCode, 'utf8');
+      if (sizeBytes === 0 || sourceCode.includes('\0')) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'failed',
+          errorCode: 'GITHUB_VALIDATION_ERROR',
+          errorMessage: 'Source code must be non-empty valid UTF-8 text without null bytes.',
+          retryable: false,
+        });
+        continue;
+      }
+      if (sizeBytes > MAX_SOLUTION_SOURCE_BYTES) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'failed',
+          errorCode: 'OVERSIZED_SOURCE',
+          errorMessage: `Source code exceeds ${MAX_SOLUTION_SOURCE_BYTES} bytes limit.`,
+          retryable: false,
+        });
+        continue;
+      }
+
+      // REQUIRED submissionId ownership, server-authoritative ACCEPTED verdict, integrity & direct battle embargo check
+      const submissionId =
+        typeof item.submissionId === 'string' && item.submissionId.trim() ? item.submissionId.trim() : null;
+      const sourceSha256 = computeContentSha256(sourceCode);
+      if (!submissionId) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'failed',
+          errorCode: 'SUBMISSION_REQUIRED',
+          errorMessage: 'A server-confirmed accepted submissionId is required to sync to GitHub.',
+          retryable: false,
+        });
+        continue;
+      }
+
+      const subInfo = embargoState.submissionOwners.get(submissionId);
+      if (!subInfo || subInfo.studentId !== user.id) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'failed',
+          errorCode: 'FORBIDDEN_SUBMISSION',
+          errorMessage: 'Submission does not exist or belongs to another user.',
+          retryable: false,
+        });
+        continue;
+      }
+      if (!subInfo.status || subInfo.status !== 'ACCEPTED') {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'failed',
+          errorCode: 'SUBMISSION_NOT_ACCEPTED',
+          errorMessage: 'Only server-confirmed ACCEPTED submissions can be synced to GitHub.',
+          retryable: false,
+        });
+        continue;
+      }
+      if (!subInfo.problemId || subInfo.problemId !== problemId) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'failed',
+          errorCode: 'SUBMISSION_MISMATCH',
+          errorMessage: 'Submission does not match the specified problem.',
+          retryable: false,
+        });
+        continue;
+      }
+      let subCanonicalLang: string | null = null;
+      if (typeof subInfo.language === 'string') {
+        try {
+          subCanonicalLang = normalizeSolutionLanguage(subInfo.language);
+        } catch {
+          subCanonicalLang = null;
+        }
+      }
+      if (!subCanonicalLang || subCanonicalLang !== canonicalLang) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'failed',
+          errorCode: 'SUBMISSION_MISMATCH',
+          errorMessage: 'Submission language does not match the requested solution language.',
+          retryable: false,
+        });
+        continue;
+      }
+      if (!subInfo.sourceCodeSha256 || subInfo.sourceCodeSha256 !== sourceSha256) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'failed',
+          errorCode: 'SUBMISSION_MISMATCH',
+          errorMessage: 'Source code does not match the accepted submission stored on the server.',
+          retryable: false,
+        });
+        continue;
+      }
+      if (isBattleEmbargoActive(subInfo.battle, nowMs)) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'embargoed',
+          errorCode: 'BATTLE_EMBARGO_ACTIVE',
+          errorMessage: 'Battle solution cannot be pushed until the battle ends. Kept safely in queue.',
+          retryable: true,
+        });
+        continue;
+      }
+
+      // Indirect problem-level embargo check (cannot be bypassed by omitting battleId or submissionId!)
+      const activeBattles = embargoState.problemActiveBattles.get(problemId) ?? [];
+      if (activeBattles.some((b) => isBattleEmbargoActive(b, nowMs))) {
+        itemResults.push({
+          localId,
+          problemId,
+          language: canonicalLang,
+          status: 'embargoed',
+          errorCode: 'BATTLE_EMBARGO_ACTIVE',
+          errorMessage: 'This problem is part of a scheduled or live battle you joined. Retry after the battle ends.',
+          retryable: true,
+        });
+        continue;
+      }
+
+      // Server-generated canonical path
+      const filePath = buildCanonicalSolutionPath({
+        problemSlug: dbProblem.slug,
+        language: canonicalLang,
+        rootPath,
+      });
+      const relativePath = `problems/${dbProblem.slug}/solution.${SUPPORTED_SOLUTION_EXTENSIONS[canonicalLang]}`;
+      const verifiedSheets = sheetLinkMap.get(problemId) ?? [];
+
+      const candidate: ValidatedCandidate = {
+        localId,
+        problem: dbProblem,
+        canonicalLang,
+        sourceCode,
+        sizeBytes,
+        sha256: sourceSha256,
+        filePath,
+        relativePath,
+        submissionId,
+        verifiedSheets,
+      };
+
+      const prev = candidateByPath.get(filePath);
+      if (prev) {
+        supersededLocalIds.set(prev.localId, filePath);
+      }
+      candidateByPath.set(filePath, candidate);
+    }
+
+    for (const candidate of candidateByPath.values()) {
+      validCandidates.push(candidate);
+    }
+
+    // 2. Filter unchanged files against persisted sync metadata (avoid empty commits!).
+    const existingSyncMap = await ctx.syncStore.getExistingSyncRows({
+      userId: user.id,
+      repositoryId: activeRepo.id,
+      filePaths: validCandidates.map((c) => c.filePath),
+    });
+
+    const toCommit: ValidatedCandidate[] = [];
+    for (const candidate of validCandidates) {
+      const existing = existingSyncMap.get(candidate.filePath);
+      if (existing && existing.sync_status === 'synced' && existing.code_sha256 === candidate.sha256) {
+        itemResults.push({
+          localId: candidate.localId,
+          problemId: candidate.problem.id,
+          language: candidate.canonicalLang,
+          status: 'unchanged',
+          filePath: candidate.filePath,
+          commitSha: existing.commit_sha,
+        });
+      } else {
+        toCommit.push(candidate);
+      }
+    }
+
+    // If nothing needs committing, finalize as noop (or partial if other items failed/embargoed) with ZERO GitHub commits!
+    if (toCommit.length === 0) {
+      const hasErrorsOrEmbargo = itemResults.some((r) => r.status === 'failed' || r.status === 'embargoed');
+      const finalStatus = hasErrorsOrEmbargo ? 'partial' : 'noop';
+      await ctx.syncStore.finalizeSyncBatch({
+        batchId,
+        status: finalStatus,
+        results: itemResults,
+        completedAtIso: nowIso,
+      });
+
+      return {
+        status: 200,
+        body: {
+          success: !hasErrorsOrEmbargo,
+          batchStatus: finalStatus,
+          committed: false,
+          commitSha: null,
+          results: itemResults,
+          batchId,
+        },
+      };
+    }
+
+    // 3. Enforce minimum write permissions before touching Git Data API.
+    await ctx.client.validateRepositoryWriteAccess(repoCtx);
+
+    // 4. Atomic Git Data API commit with bounded retry on non-fast-forward 422 conflicts.
+    const blobShaByPath = new Map<string, string>();
+    const manifestPath = validateRepoFilePath(rootPath ? `${rootPath}/.debuggerzz/manifest.json` : '.debuggerzz/manifest.json');
+    const rootReadmePath = validateRepoFilePath(rootPath ? `${rootPath}/README.md` : 'README.md');
+
+    const affectedSheets = new Map<string, DbSheetRef>();
+    for (const c of toCommit) {
+      for (const s of c.verifiedSheets) {
+        affectedSheets.set(s.slug, s);
+      }
+    }
+
+    for (let attempt = 1; attempt <= MAX_BRANCH_CONFLICT_RETRIES; attempt += 1) {
+      let refInfo: { ref: string; sha: string };
+      try {
+        refInfo = await ctx.client.getBranchRef(repoCtx, activeRepo.default_branch);
+      } catch (err) {
+        if (err instanceof GitHubConflictError && err.status === 409) {
+          // Empty freshly created repository -> bootstrap initial README commit once.
+          await ctx.client.bootstrapEmptyRepository(
+            repoCtx,
+            activeRepo.default_branch,
+            '# Debuggerzz Solutions\n'
+          );
+          refInfo = await ctx.client.getBranchRef(repoCtx, activeRepo.default_branch);
+        } else {
+          throw err;
+        }
+      }
+
+      baseCommitSha = refInfo.sha;
+      const baseTreeSha = await ctx.client.getCommitTreeSha(repoCtx, baseCommitSha);
+
+      // Fetch ONLY manifest and affected READMEs (never download the whole repository).
+      const readOptionalFile = async (filePath: string): Promise<string | null> => {
+        try {
+          const res = await ctx.client.getFileAtRef(repoCtx, { path: filePath, ref: baseCommitSha });
+          return res.notModified ? null : res.content;
+        } catch (err) {
+          if (err instanceof GitHubNotFoundError) return null;
+          throw err;
+        }
+      };
+
+      const [existingManifest, existingRootReadme] = await Promise.all([
+        readOptionalFile(manifestPath),
+        readOptionalFile(rootReadmePath),
+      ]);
+
+      const nextManifest = buildUpdatedManifest(existingManifest, toCommit, nowIso);
+      const nextRootReadme = buildRootReadme(existingRootReadme, nextManifest);
+
+      const treeEntries: GitHubTreeEntryInput[] = [];
+      blobShaByPath.clear();
+
+      // Create blobs once (reuse on conflict retry if needed; here deterministic fresh creation on retry).
+      for (const item of toCommit) {
+        const blob = await ctx.client.createBlob(repoCtx, item.sourceCode);
+        blobShaByPath.set(item.filePath, blob.sha);
+        treeEntries.push({ path: item.filePath, mode: '100644', type: 'blob', sha: blob.sha });
+      }
+
+      const manifestBlob = await ctx.client.createBlob(repoCtx, nextManifest);
+      treeEntries.push({ path: manifestPath, mode: '100644', type: 'blob', sha: manifestBlob.sha });
+
+      const rootReadmeBlob = await ctx.client.createBlob(repoCtx, nextRootReadme);
+      treeEntries.push({ path: rootReadmePath, mode: '100644', type: 'blob', sha: rootReadmeBlob.sha });
+
+      for (const sheet of affectedSheets.values()) {
+        const sheetReadmePath = buildSheetReadmePath(sheet.slug, rootPath);
+        const existingSheetReadme = await readOptionalFile(sheetReadmePath);
+        const nextSheetReadme = buildSheetReadme(existingSheetReadme, sheet, nextManifest);
+        const sheetBlob = await ctx.client.createBlob(repoCtx, nextSheetReadme);
+        treeEntries.push({ path: sheetReadmePath, mode: '100644', type: 'blob', sha: sheetBlob.sha });
+      }
+
+      const newTree = await ctx.client.createTree(repoCtx, baseTreeSha, treeEntries);
+      const newCommit = await ctx.client.createCommit(repoCtx, {
+        message: commitMessage,
+        treeSha: newTree.sha,
+        parents: [baseCommitSha],
+      });
+
+      candidateCommitSha = newCommit.sha;
+      attemptedRefUpdate = true;
+      try {
+        const updatedRef = await ctx.client.updateBranchRef(repoCtx, activeRepo.default_branch, newCommit.sha);
+        newCommitSha = updatedRef.sha;
+        attemptedRefUpdate = false;
+        break;
+      } catch (err) {
+        if (err instanceof GitHubConflictError && err.status === 422 && attempt < MAX_BRANCH_CONFLICT_RETRIES) {
+          attemptedRefUpdate = false;
+          candidateCommitSha = '';
+          continue; // Concurrent branch update -> definitely not applied, re-read fresh ref & retry!
+        }
+        // Explicit non-retryable 4xx rejection means GitHub did NOT move the branch ref.
+        if (err instanceof GitHubError && !err.isRetryable && err.status >= 400 && err.status < 500) {
+          attemptedRefUpdate = false;
+          candidateCommitSha = '';
+          throw err;
+        }
+        // Ambiguous timeout/network/5xx failure: confirm whether GitHub actually moved the ref before failing.
+        if (err instanceof GitHubError && err.isRetryable) {
+          try {
+            const verifyRef = await ctx.client.getBranchRef(repoCtx, activeRepo.default_branch);
+            if (verifyRef.sha === newCommit.sha) {
+              newCommitSha = verifyRef.sha;
+              attemptedRefUpdate = false;
+              break;
+            }
+          } catch {
+            // Verification failed too; keep attemptedRefUpdate = true so retry reconciles before re-committing.
+          }
+        }
+        throw err;
+      }
+    }
+
+    // 5. Persist metadata ONLY after GitHub confirmed the commit ref update.
+    const metadataRows: SyncMetadataWriteRow[] = toCommit.map((item) => ({
+      user_id: user.id,
+      repository_id: activeRepo.id,
+      problem_id: item.problem.id,
+      submission_id: item.submissionId,
+      source_kind: 'submission',
+      language: item.canonicalLang,
+      file_path: item.filePath,
+      blob_sha: blobShaByPath.get(item.filePath)!,
+      commit_sha: newCommitSha,
+      code_sha256: item.sha256,
+      size_bytes: item.sizeBytes,
+      sync_status: 'synced',
+      idempotency_key: null,
+      synced_at: nowIso,
+    }));
+
+    await ctx.syncStore.upsertSyncedSolutions(metadataRows);
+    await ctx.syncStore.updateRepositoryLastCommit({
+      repositoryId: activeRepo.id,
+      commitSha: newCommitSha,
+      syncedAtIso: nowIso,
+    });
+
+    for (const item of toCommit) {
+      itemResults.push({
+        localId: item.localId,
+        problemId: item.problem.id,
+        language: item.canonicalLang,
+        status: 'synced',
+        filePath: item.filePath,
+        commitSha: newCommitSha,
+      });
+    }
+    for (const [supId, path] of supersededLocalIds.entries()) {
+      const winner = toCommit.find((c) => c.filePath === path);
+      if (winner) {
+        itemResults.push({
+          localId: supId,
+          problemId: winner.problem.id,
+          language: winner.canonicalLang,
+          status: 'synced',
+          filePath: path,
+          commitSha: newCommitSha,
+        });
+        continue;
+      }
+      const existing = existingSyncMap.get(path);
+      if (existing) {
+        const match = candidateByPath.get(path);
+        itemResults.push({
+          localId: supId,
+          problemId: match?.problem.id ?? '',
+          language: match?.canonicalLang ?? '',
+          status: 'unchanged',
+          filePath: path,
+          commitSha: existing.commit_sha,
+        });
+      }
+    }
+
+    const hasFailures = itemResults.some((r) => r.status === 'failed' || r.status === 'embargoed');
+    const finalStatus = hasFailures ? 'partial' : 'succeeded';
+
+    await ctx.syncStore.finalizeSyncBatch({
+      batchId,
+      status: finalStatus,
+      baseCommitSha,
+      resultCommitSha: newCommitSha,
+      results: itemResults,
+      completedAtIso: nowIso,
+    });
+
+    return {
+      status: 200,
+      body: {
+        success: !hasFailures,
+        batchStatus: finalStatus,
+        committed: true,
+        commitSha: newCommitSha,
+        results: itemResults,
+        batchId,
+      },
+    };
+  } catch (err) {
+    const isConflict = err instanceof GitHubConflictError && err.status === 422;
+    const commitUncertain = attemptedRefUpdate && !newCommitSha && Boolean(candidateCommitSha);
+    const definiteNoCommit = !attemptedRefUpdate && !newCommitSha;
+    const errorCode = commitUncertain
+      ? 'COMMIT_OUTCOME_UNCERTAIN'
+      : err instanceof GitHubError
+      ? err.code
+      : 'GITHUB_API_ERROR';
+    const errorMessage = sanitizeGitHubErrorMessage(err instanceof Error ? err.message : 'GitHub sync failed.');
+    await ctx.syncStore.finalizeSyncBatch({
+      batchId,
+      status: isConflict ? 'conflict' : 'failed',
+      baseCommitSha: baseCommitSha || null,
+      resultCommitSha: newCommitSha || null,
+      results: commitUncertain
+        ? [
+            {
+              localId: '__batch__',
+              problemId: '',
+              language: '',
+              status: 'conflict',
+              errorCode: 'COMMIT_OUTCOME_UNCERTAIN',
+              commitSha: candidateCommitSha,
+            },
+          ]
+        : [],
+      errorCode,
+      errorMessage,
+      completedAtIso: nowIso,
+    });
+    if (commitUncertain) {
+      throw new GitHubError(
+        'GitHub commit outcome is uncertain. Preserving idempotency key for safe reconciliation.',
+        {
+          code: 'COMMIT_OUTCOME_UNCERTAIN',
+          status: 503,
+          isRetryable: true,
+          safeToRetryWithNewKey: false,
+          cause: err,
+        }
+      );
+    }
+    if (definiteNoCommit && err instanceof GitHubError && err.isRetryable) {
+      if (err instanceof GitHubRateLimitError) {
+        throw new GitHubRateLimitError(err.message, {
+          status: err.status,
+          retryAfterSeconds: err.retryAfterSeconds,
+          resetAt: err.resetAt,
+          safeToRetryWithNewKey: true,
+        });
+      }
+      throw new GitHubError(err.message, {
+        code: err.code,
+        status: err.status,
+        isRetryable: true,
+        retryAfterSeconds: err.retryAfterSeconds,
+        safeToRetryWithNewKey: true,
+        cause: err,
+      });
+    }
+    throw err;
+  }
+}
+
+/**
+ * GET /api/github/solution
+ * Fetches ONLY the requested canonical solution file from the user's selected repo/branch.
+ * Supports ETag / If-None-Match conditional requests and never downloads the entire repo.
+ */
+export async function executeGetSolution(
+  ctx: SyncServiceContext,
+  input: {
+    user: { id?: string | null } | null;
+    problemId?: string | null;
+    problemSlug?: string | null;
+    language: string | null;
+    ifNoneMatch?: string | null;
+  }
+): Promise<
+  | { status: 304; etag: string | null }
+  | {
+      status: 200;
+      etag: string | null;
+      body: {
+        success: true;
+        data: {
+          problemId: string;
+          problemSlug: string;
+          language: GitHubSolutionLanguage;
+          filePath: string;
+          branch: string;
+          sha: string;
+          sizeBytes: number;
+          etag: string | null;
+          sourceCode: string;
+        };
+      };
+    }
+> {
+  const user = requireAuthenticatedUser(input.user);
+  const canonicalLang = normalizeSolutionLanguage(input.language);
+
+  const problemId = input.problemId?.trim() || null;
+  const problemSlug = input.problemSlug?.trim() || null;
+  if (!problemId && !problemSlug) {
+    throw new GitHubValidationError('Either problemId or problemSlug is required.');
+  }
+
+  let dbProblem: DbProblemInfo | null = null;
+  if (problemId) {
+    const map = await ctx.syncStore.getProblemsByIds([problemId]);
+    dbProblem = map.get(problemId) ?? null;
+  } else if (problemSlug) {
+    const safeSlug = validateStrictSlug(problemSlug, 'problemSlug');
+    dbProblem = await ctx.syncStore.getProblemBySlug(safeSlug);
+  }
+  if (!dbProblem) {
+    throw new GitHubNotFoundError('Problem not found in Debuggerzz catalog.');
+  }
+
+  const connection = assertConnectionOwnership(user.id, await ctx.connectionStore.getConnectionByUserId(user.id));
+  const activeRepo = assertRepositoryOwnership(
+    user.id,
+    await ctx.connectionStore.getActiveRepositoryByUserId(user.id),
+    connection
+  );
+
+  const filePath = buildCanonicalSolutionPath({
+    problemSlug: dbProblem.slug,
+    language: canonicalLang,
+    rootPath: activeRepo.root_path,
+  });
+
+  const repoCtx: GitHubRepoContext = {
+    installationId: connection.installation_id,
+    repositoryId: activeRepo.repo_id,
+    owner: activeRepo.repo_owner,
+    repo: activeRepo.repo_name,
+  };
+
+  let fetched;
+  try {
+    fetched = await ctx.client.getFileAtRef(repoCtx, {
+      path: filePath,
+      ref: activeRepo.default_branch,
+      ifNoneMatch: input.ifNoneMatch,
+      maxBytes: MAX_FETCH_SOLUTION_BYTES,
+    });
+  } catch (err) {
+    if (err instanceof GitHubNotFoundError) {
+      // Distinguish deleted repository from missing solution file cleanly.
+      try {
+        await ctx.client.getRepository(repoCtx);
+      } catch (repoErr) {
+        if (repoErr instanceof GitHubNotFoundError) {
+          throw new GitHubNotFoundError('Selected GitHub repository no longer exists or access was removed.');
+        }
+        throw repoErr;
+      }
+      throw new GitHubNotFoundError('Solution file not found in the selected GitHub repository.');
+    }
+    if (err instanceof GitHubPermissionError) {
+      throw err;
+    }
+    throw err;
+  }
+
+  if (fetched.notModified) {
+    return { status: 304, etag: fetched.etag };
+  }
+
+  return {
+    status: 200,
+    etag: fetched.etag,
+    body: {
+      success: true,
+      data: {
+        problemId: dbProblem.id,
+        problemSlug: dbProblem.slug,
+        language: canonicalLang,
+        filePath,
+        branch: activeRepo.default_branch,
+        sha: fetched.sha,
+        sizeBytes: fetched.size,
+        etag: fetched.etag,
+        sourceCode: fetched.content,
+      },
+    },
+  };
+}

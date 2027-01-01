@@ -156,8 +156,14 @@ export default function AuthChangeHandler() {
             const userId = lastUserRef.current;
             if (userId) {
               try {
-                const { clearOfflineCache } = await import('@/lib/cache/offlineDb');
-                await clearOfflineCache(userId);
+                const { clearOfflineCache, hasPendingGitHubSolutions } = await import('@/lib/cache/offlineDb');
+                const preservePendingOutbox = await hasPendingGitHubSolutions(userId);
+                await clearOfflineCache(userId, { preservePendingOutbox });
+                if (preservePendingOutbox) {
+                  window.dispatchEvent(
+                    new CustomEvent('debuggerzz:github-pending-preserved', { detail: { userId } })
+                  );
+                }
               } catch {
                 // Non-critical offline cache cleanup failure
               }

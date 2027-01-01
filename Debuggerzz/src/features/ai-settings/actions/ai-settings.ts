@@ -1,7 +1,7 @@
 'use server';
 
 import { getUser, createAdminClient } from '@/lib/supabase/server';
-import { encryptKey, decryptKey, maskKey } from '@/lib/security/encryption';
+import { encryptKey, decryptLegacyRecord, maskKey } from '@/lib/security/encryption';
 import { AIProviderName } from '@/lib/ai/providers/types';
 import { GeminiProvider } from '@/lib/ai/providers/GeminiProvider';
 import { GrokProvider } from '@/lib/ai/providers/GrokProvider';
@@ -250,7 +250,7 @@ export async function testAIProviderConnectionAction(params: {
           message: `No connected key found for ${getProviderTitle(provider)}.`
         };
       }
-      keyToTest = decryptKey(rec.encrypted_api_key);
+      keyToTest = decryptLegacyRecord(rec.encrypted_api_key);
     }
 
     let testInstance;
