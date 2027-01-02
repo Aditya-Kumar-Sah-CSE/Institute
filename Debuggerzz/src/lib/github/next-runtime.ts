@@ -5,12 +5,25 @@ import { checkRateLimitByTier, type RateLimitTier } from '@/lib/rate-limit';
 import { checkCookieCsrfOrigin } from '@/lib/fastapi-proxy';
 import { loadGitHubAppConfig, type LoadGitHubAppConfigOptions } from './config';
 import { GitHubApiClient } from './client';
+import { InstallationTokenManager } from './tokens';
 import { createSupabaseGitHubStore } from './store';
 import {
   toGitHubErrorResponseBody,
   type CookieInstruction,
   type ServiceContext,
 } from './service';
+
+const sharedTokenManagers = new Map<string, InstallationTokenManager>();
+
+function getSharedTokenManager(config: ReturnType<typeof loadGitHubAppConfig>): InstallationTokenManager {
+  const key = `${config.appId}:${config.apiBaseUrl}`;
+  let mgr = sharedTokenManagers.get(key);
+  if (!mgr) {
+    mgr = new InstallationTokenManager({ config });
+    sharedTokenManagers.set(key, mgr);
+  }
+  return mgr;
+}
 
 export async function getAuthenticatedSupabaseUser(): Promise<{ id: string } | null> {
   const supabase = await createClient();
@@ -27,7 +40,7 @@ export async function buildGitHubServiceContext(
 ): Promise<ServiceContext> {
   const config = loadGitHubAppConfig(options);
   const adminClient = await createAdminClient();
-  const client = new GitHubApiClient({ config });
+  const client = new GitHubApiClient({ config, tokenManager: getSharedTokenManager(config) });
   const store = createSupabaseGitHubStore(adminClient);
   return { config, client, store };
 }

@@ -3,6 +3,8 @@ import type { ExecutionStatus, NormalizedExecutionResult } from '@/features/code
 import { checkRateLimit } from '@/lib/rate-limit';
 import { getCachedProblemSignature, setCachedProblemSignature } from '@/features/code-arena/judge';
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const reqStart = Date.now();
   try {
@@ -104,6 +106,60 @@ export async function POST(request: Request) {
           executionTimeMs: null,
           memoryUsedMb: null,
           message: 'Code string is required',
+        } as NormalizedExecutionResult,
+        { status: 400 }
+      );
+    }
+
+    if (Buffer.byteLength(code, 'utf8') > 200_000) {
+      return NextResponse.json(
+        {
+          status: 'SYSTEM_ERROR',
+          stdout: '',
+          stderr: '',
+          compileStdout: '',
+          compileStderr: '',
+          exitCode: null,
+          signal: null,
+          executionTimeMs: null,
+          memoryUsedMb: null,
+          message: 'Code exceeds maximum allowed size (200 KB).',
+        } as NormalizedExecutionResult,
+        { status: 413 }
+      );
+    }
+
+    if (typeof stdin === 'string' && Buffer.byteLength(stdin, 'utf8') > 64_000) {
+      return NextResponse.json(
+        {
+          status: 'SYSTEM_ERROR',
+          stdout: '',
+          stderr: '',
+          compileStdout: '',
+          compileStderr: '',
+          exitCode: null,
+          signal: null,
+          executionTimeMs: null,
+          memoryUsedMb: null,
+          message: 'Input exceeds maximum allowed size (64 KB).',
+        } as NormalizedExecutionResult,
+        { status: 413 }
+      );
+    }
+
+    if (Array.isArray(testCases) && testCases.length > 20) {
+      return NextResponse.json(
+        {
+          status: 'SYSTEM_ERROR',
+          stdout: '',
+          stderr: '',
+          compileStdout: '',
+          compileStderr: '',
+          exitCode: null,
+          signal: null,
+          executionTimeMs: null,
+          memoryUsedMb: null,
+          message: 'Too many custom test cases (maximum 20 per run).',
         } as NormalizedExecutionResult,
         { status: 400 }
       );

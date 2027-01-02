@@ -44,6 +44,8 @@ function acquireSubmissionLock(key: string): boolean {
   return true;
 }
 
+export const maxDuration = 60;
+
 export async function POST(request: Request) {
   const { supabase, user, isInstructor } = await getCodeArenaActor();
   if (!user) {
@@ -70,6 +72,18 @@ export async function POST(request: Request) {
     if (!problemId || !language || !sourceCode?.trim()) {
       return NextResponse.json(
         { success: false, error: { code: 'INVALID_INPUT', message: 'Problem, language and source code are required.' } },
+        { status: 400 }
+      );
+    }
+    if (Buffer.byteLength(sourceCode, 'utf8') > 200_000) {
+      return NextResponse.json(
+        { success: false, error: { code: 'PAYLOAD_TOO_LARGE', message: 'Source code exceeds maximum allowed size (200 KB).' } },
+        { status: 413 }
+      );
+    }
+    if (Array.isArray((body as any).testCases) && (body as any).testCases.length > 20) {
+      return NextResponse.json(
+        { success: false, error: { code: 'INVALID_INPUT', message: 'Maximum 20 client test cases allowed.' } },
         { status: 400 }
       );
     }
@@ -475,18 +489,24 @@ export async function POST(request: Request) {
 
       scheduleBackgroundTask(async () => {
         try {
-          // 1. Check if already solved
-          const { data: alreadySolved } = await dbClient
+          // 1. Atomically claim completion first (prevents concurrent XP double-awards across lambdas).
+          const { data: insertedCompletion, error: claimErr } = await dbClient
             .from('student_completed_problems')
+            .insert({
+              student_id: user.id,
+              platform: 'SMART_LEARN',
+              problem_id: problemId,
+              solved_at: new Date().toISOString(),
+            })
             .select('id')
-            .eq('student_id', user.id)
-            .eq('platform', 'SMART_LEARN')
-            .eq('problem_id', problemId)
             .maybeSingle();
 
-          const isNewSolve = !alreadySolved;
+          const isNewSolve = !claimErr && Boolean(insertedCompletion?.id);
+          if (claimErr && claimErr.code !== '23505') {
+            console.error('[COMPLETION] Claim error:', claimErr.message);
+          }
 
-          // 2. Perform parallelized activity & completion updates
+          // 2. Perform parallelized activity & XP updates ONLY when this request won the completion claim.
           const formatter = new Intl.DateTimeFormat('en-CA', {
             timeZone: 'Asia/Kolkata',
             year: 'numeric',
@@ -528,18 +548,6 @@ export async function POST(request: Request) {
             })();
             tasks.push(updateActivityTask);
           }
-
-          const updateSolvedTask = (async () => {
-            await dbClient
-              .from('student_completed_problems')
-              .upsert({
-                student_id: user.id,
-                platform: 'SMART_LEARN',
-                problem_id: problemId,
-                solved_at: new Date().toISOString(),
-              }, { onConflict: 'student_id,platform,problem_id' });
-          })();
-          tasks.push(updateSolvedTask);
 
           const triggerBadgesTask = (async () => {
             try {

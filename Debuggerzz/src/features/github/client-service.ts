@@ -150,8 +150,18 @@ async function parseErrorJson(
   return { code: 'GITHUB_API_ERROR', message: fallback, safeToRetryWithNewKey: false };
 }
 
+const CONNECTION_CACHE_TTL_MS = 30_000;
+let cachedConnection: { data: GitHubConnectionStatusResponse; expiresAt: number } | null = null;
+let inFlightConnection: Promise<GitHubConnectionStatusResponse> | null = null;
+
+export function invalidateGitHubConnectionCache(): void {
+  cachedConnection = null;
+  inFlightConnection = null;
+}
+
 export async function fetchGitHubConnection(
-  fetchImpl: typeof fetch = getDefaultFetch()
+  fetchImpl: typeof fetch = getDefaultFetch(),
+  options: { bypassCache?: boolean } = {}
 ): Promise<GitHubConnectionStatusResponse> {
   if (!isBrowserOnline()) {
     throw new GitHubClientApiError('You are offline. Showing local status only.', {
@@ -161,31 +171,59 @@ export async function fetchGitHubConnection(
     });
   }
 
-  let res: Response;
-  try {
-    res = await fetchImpl('/api/github/connection', {
-      method: 'GET',
-      cache: 'no-store',
-      credentials: 'same-origin',
-    });
-  } catch {
-    throw new GitHubClientApiError('Network error while checking GitHub connection.', {
-      code: 'NETWORK_ERROR',
-      status: 0,
-      retryable: true,
-    });
+  const useSharedCache = !options.bypassCache && fetchImpl === getDefaultFetch();
+  // Note: getDefaultFetch() returns a fresh bound function, so detect default callers by arity/flag below.
+  const canCache = !options.bypassCache && arguments.length === 0;
+  if (canCache) {
+    if (cachedConnection && cachedConnection.expiresAt > Date.now()) {
+      return cachedConnection.data;
+    }
+    if (inFlightConnection) {
+      return inFlightConnection;
+    }
   }
+  void useSharedCache;
 
-  if (!res.ok) {
-    const parsed = await parseErrorJson(res, 'Could not load GitHub connection status.');
-    throw new GitHubClientApiError(parsed.message, { code: parsed.code, status: res.status });
-  }
+  const task = (async () => {
+    let res: Response;
+    try {
+      res = await fetchImpl('/api/github/connection', {
+        method: 'GET',
+        cache: 'no-store',
+        credentials: 'same-origin',
+      });
+    } catch {
+      throw new GitHubClientApiError('Network error while checking GitHub connection.', {
+        code: 'NETWORK_ERROR',
+        status: 0,
+        retryable: true,
+      });
+    }
 
-  const json = (await res.json()) as { success?: boolean; data?: GitHubConnectionStatusResponse };
-  if (!json?.success || !json.data) {
-    throw new GitHubClientApiError('Unexpected response while loading GitHub connection.', { status: 502 });
+    if (!res.ok) {
+      const parsed = await parseErrorJson(res, 'Could not load GitHub connection status.');
+      throw new GitHubClientApiError(parsed.message, { code: parsed.code, status: res.status });
+    }
+
+    const json = (await res.json()) as { success?: boolean; data?: GitHubConnectionStatusResponse };
+    if (!json?.success || !json.data) {
+      throw new GitHubClientApiError('Unexpected response while loading GitHub connection.', { status: 502 });
+    }
+    if (canCache) {
+      cachedConnection = { data: json.data, expiresAt: Date.now() + CONNECTION_CACHE_TTL_MS };
+    }
+    return json.data;
+  })();
+
+  if (canCache) {
+    inFlightConnection = task;
+    try {
+      return await task;
+    } finally {
+      if (inFlightConnection === task) inFlightConnection = null;
+    }
   }
-  return json.data;
+  return task;
 }
 
 export async function fetchGitHubRepositories(
@@ -287,6 +325,7 @@ export async function selectGitHubRepository(
   if (!json?.success || !json.data) {
     throw new GitHubClientApiError('Unexpected repository selection response.', { status: 502 });
   }
+  invalidateGitHubConnectionCache();
   return json.data;
 }
 
@@ -334,6 +373,7 @@ export async function disconnectGitHubConnection(
   if (!json?.success || !json.data) {
     throw new GitHubClientApiError('Unexpected disconnect response.', { status: 502 });
   }
+  invalidateGitHubConnectionCache();
   return json.data;
 }
 

@@ -45,7 +45,7 @@ export const MAX_SYNC_BATCH_ITEMS = 25;
 export const MAX_SOLUTION_SOURCE_BYTES = 200_000;
 export const MAX_SYNC_BATCH_TOTAL_BYTES = 1_500_000;
 export const MAX_FETCH_SOLUTION_BYTES = 256_000;
-const MAX_BRANCH_CONFLICT_RETRIES = 2;
+const MAX_BRANCH_CONFLICT_RETRIES = 3;
 const IDEMPOTENCY_KEY_RE = /^[A-Za-z0-9._:-]{8,128}$/;
 
 const FORBIDDEN_BATCH_KEYS = new Set([
@@ -342,6 +342,7 @@ async function commitCandidatesAtomically(params: {
   await client.validateRepositoryWriteAccess(repoCtx);
 
   const blobShaByPath = new Map<string, string>();
+  const cachedSolutionBlobShas = new Map<string, string>();
   const manifestPath = validateRepoFilePath(rootPath ? `${rootPath}/.debuggerzz/manifest.json` : '.debuggerzz/manifest.json');
   const rootReadmePath = validateRepoFilePath(rootPath ? `${rootPath}/README.md` : 'README.md');
 
@@ -350,6 +351,18 @@ async function commitCandidatesAtomically(params: {
     for (const s of c.verifiedSheets) {
       affectedSheets.set(s.slug, s);
     }
+  }
+
+  // Create solution blobs once with bounded concurrency and reuse SHAs across 422 retries.
+  const BLOB_CONCURRENCY = 4;
+  for (let i = 0; i < toCommit.length; i += BLOB_CONCURRENCY) {
+    const slice = toCommit.slice(i, i + BLOB_CONCURRENCY);
+    await Promise.all(
+      slice.map(async (item) => {
+        const blob = await client.createBlob(repoCtx, item.sourceCode);
+        cachedSolutionBlobShas.set(item.filePath, blob.sha);
+      })
+    );
   }
 
   for (let attempt = 1; attempt <= MAX_BRANCH_CONFLICT_RETRIES; attempt += 1) {
@@ -407,23 +420,31 @@ async function commitCandidatesAtomically(params: {
     blobShaByPath.clear();
 
     for (const item of toCommit) {
-      const blob = await client.createBlob(repoCtx, item.sourceCode);
-      blobShaByPath.set(item.filePath, blob.sha);
-      treeEntries.push({ path: item.filePath, mode: '100644', type: 'blob', sha: blob.sha });
+      const sha = cachedSolutionBlobShas.get(item.filePath)!;
+      blobShaByPath.set(item.filePath, sha);
+      treeEntries.push({ path: item.filePath, mode: '100644', type: 'blob', sha });
     }
 
-    const manifestBlob = await client.createBlob(repoCtx, nextManifest);
+    const [manifestBlob, rootReadmeBlob] = await Promise.all([
+      client.createBlob(repoCtx, nextManifest),
+      client.createBlob(repoCtx, nextRootReadme),
+    ]);
     treeEntries.push({ path: manifestPath, mode: '100644', type: 'blob', sha: manifestBlob.sha });
-
-    const rootReadmeBlob = await client.createBlob(repoCtx, nextRootReadme);
     treeEntries.push({ path: rootReadmePath, mode: '100644', type: 'blob', sha: rootReadmeBlob.sha });
 
-    for (const sheet of affectedSheets.values()) {
-      const sheetReadmePath = buildSheetReadmePath(sheet.slug, rootPath);
-      const existingSheetReadme = await readOptionalFile(sheetReadmePath);
-      const nextSheetReadme = buildSheetReadme(existingSheetReadme, sheet, nextManifest);
-      const sheetBlob = await client.createBlob(repoCtx, nextSheetReadme);
-      treeEntries.push({ path: sheetReadmePath, mode: '100644', type: 'blob', sha: sheetBlob.sha });
+    const sheetList = Array.from(affectedSheets.values());
+    for (let i = 0; i < sheetList.length; i += BLOB_CONCURRENCY) {
+      const batch = sheetList.slice(i, i + BLOB_CONCURRENCY);
+      const sheetEntries = await Promise.all(
+        batch.map(async (sheet) => {
+          const sheetReadmePath = buildSheetReadmePath(sheet.slug, rootPath);
+          const existingSheetReadme = await readOptionalFile(sheetReadmePath);
+          const nextSheetReadme = buildSheetReadme(existingSheetReadme, sheet, nextManifest);
+          const sheetBlob = await client.createBlob(repoCtx, nextSheetReadme);
+          return { path: sheetReadmePath, mode: '100644' as const, type: 'blob' as const, sha: sheetBlob.sha };
+        })
+      );
+      treeEntries.push(...sheetEntries);
     }
 
     const newTree = await client.createTree(repoCtx, baseTreeSha, treeEntries);
@@ -444,6 +465,8 @@ async function commitCandidatesAtomically(params: {
       if (err instanceof GitHubConflictError && err.status === 422 && attempt < MAX_BRANCH_CONFLICT_RETRIES) {
         state.attemptedRefUpdate = false;
         state.candidateCommitSha = '';
+        const backoffMs = 250 + Math.floor(Math.random() * 350);
+        await new Promise((r) => setTimeout(r, backoffMs));
         continue;
       }
       if (err instanceof GitHubError && !err.isRetryable && err.status >= 400 && err.status < 500) {

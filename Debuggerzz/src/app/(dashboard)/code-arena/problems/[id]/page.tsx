@@ -370,7 +370,15 @@ export default async function CodeProblemPage({ params, searchParams }: { params
       }
     }
   } else if (isGfg) {
-    const scraped = await getGfgProblemSafe(problem.external_problem_id || problem.slug || '');
+    const needGfgSync =
+      !pAny.starter_code ||
+      Object.keys(pAny.starter_code).length === 0 ||
+      !problem.description ||
+      !String(problem.description).trim() ||
+      (samples || []).length === 0;
+    const scraped = needGfgSync
+      ? await getGfgProblemSafe(problem.external_problem_id || problem.slug || '')
+      : null;
     if (scraped) {
       const { createAdminClient } = await import('@/lib/supabase/server');
       const adminClient = await createAdminClient();

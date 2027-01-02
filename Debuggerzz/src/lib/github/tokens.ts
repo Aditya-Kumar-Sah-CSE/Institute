@@ -92,6 +92,7 @@ export class InstallationTokenManager {
   private readonly now: () => number;
   private readonly expiryBufferMs: number;
   private readonly cache = new Map<string, InstallationTokenRecord>();
+  private readonly inFlight = new Map<string, Promise<InstallationTokenRecord>>();
 
   constructor(options: InstallationTokenManagerOptions) {
     assertGitHubServerContext();
@@ -152,8 +153,37 @@ export class InstallationTokenManager {
       if (cached) {
         this.cache.delete(cacheKey);
       }
+      const existingFlight = this.inFlight.get(cacheKey);
+      if (existingFlight) {
+        return existingFlight;
+      }
     }
 
+    const mintPromise = this.mintInstallationToken({
+      installationId,
+      repositoryId,
+      mode,
+      cacheKey,
+      nowMs,
+    });
+    this.inFlight.set(cacheKey, mintPromise);
+    try {
+      return await mintPromise;
+    } finally {
+      if (this.inFlight.get(cacheKey) === mintPromise) {
+        this.inFlight.delete(cacheKey);
+      }
+    }
+  }
+
+  private async mintInstallationToken(params: {
+    installationId: number;
+    repositoryId: number | null;
+    mode: GitHubPermissionMode;
+    cacheKey: string;
+    nowMs: number;
+  }): Promise<InstallationTokenRecord> {
+    const { installationId, repositoryId, mode, cacheKey, nowMs } = params;
     const appJwt = generateGitHubAppJwt(this.config, nowMs);
     const requestedPermissions =
       mode === 'write' ? REQUIRED_GITHUB_WRITE_PERMISSIONS : REQUIRED_GITHUB_READ_PERMISSIONS;
