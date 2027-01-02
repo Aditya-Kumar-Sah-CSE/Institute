@@ -328,6 +328,53 @@ export function wrapCodeWithHarness(studentCode: string, signature: any, languag
   return generateCppHarness(studentCode, funcName, params, retType);
 }
 
+/**
+ * Computes the exact count of generated wrapper lines immediately preceding studentCode.
+ * Returns 0 when unwrapped OR when a `#line 1 "solution.*"` directive already maps
+ * compiler diagnostics directly to 1-based user editor line numbers.
+ */
+export function computeUserCodeLineOffset(wrappedCode: string, studentCode: string): number {
+  if (!wrappedCode || !studentCode || wrappedCode === studentCode) {
+    return 0;
+  }
+
+  const normWrapped = wrappedCode.replace(/\r\n/g, '\n');
+  const normStudent = studentCode.replace(/\r\n/g, '\n');
+
+  const lineDirectiveIdx = normWrapped.indexOf('#line 1 "solution.');
+  if (lineDirectiveIdx !== -1) {
+    const directiveEnd = normWrapped.indexOf('\n', lineDirectiveIdx);
+    if (directiveEnd !== -1 && normWrapped.slice(directiveEnd + 1).startsWith(normStudent)) {
+      return 0;
+    }
+  }
+
+  const candidates = [normStudent];
+  const javaCleaned = normStudent.replace(/\bpublic\s+class\s+Solution\b/g, 'class Solution');
+  if (javaCleaned !== normStudent) {
+    candidates.push(javaCleaned);
+  }
+
+  for (const candidate of candidates) {
+    if (normWrapped.startsWith(candidate)) {
+      return 0;
+    }
+    let idx = normWrapped.indexOf(`\n${candidate}\n`);
+    if (idx === -1) {
+      idx = normWrapped.indexOf(`\n${candidate}`);
+    }
+    if (idx !== -1) {
+      let lineCount = 0;
+      for (let i = 0; i <= idx; i++) {
+        if (normWrapped.charCodeAt(i) === 10) lineCount++;
+      }
+      return lineCount;
+    }
+  }
+
+  return 0;
+}
+
 function stripCommentsForApiCheck(code: string, isPython: boolean): string {
   if (isPython) {
     return code.replace(/#.*$/gm, '');
@@ -364,7 +411,9 @@ static bool isBadVersion(int version) {
 #include <stdbool.h>
 #include <ctype.h>
 
-${apiShim}${studentCode}
+${apiShim}#line 1 "solution.c"
+${studentCode}
+#line 10000 "harness.c"
 
 static int __dbz_read_next_int(int *out) {
     int c;
@@ -536,7 +585,9 @@ static bool isBadVersion(int version) {
 using namespace std;
 
 ${apiShim}
+#line 1 "solution.cpp"
 ${studentCode}
+#line 10000 "harness.cpp"
 
 static bool __dbz_read_next_int(int& out) {
     char c;
@@ -1339,7 +1390,9 @@ namespace HarnessParser {
 `;
 
   return `${parserLibrary}
+#line 1 "solution.cpp"
 ${studentCode}
+#line 10000 "harness.cpp"
 
 int main() {
     Solution sol;

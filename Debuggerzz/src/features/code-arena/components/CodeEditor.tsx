@@ -1188,6 +1188,7 @@ export default function CodeEditor({
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
   const decorationsRef = useRef<string[]>([]);
+  const errorHighlightsStaleRef = useRef(false);
 
   // Fetch current user and load initial saved code
 
@@ -1373,6 +1374,10 @@ export default function CodeEditor({
 
   const handleCodeChange = (newVal: string) => {
     userHasEditedRef.current = true;
+    errorHighlightsStaleRef.current = true;
+    if (editorRef.current && monacoRef.current) {
+      highlightErrorInMonaco(editorRef.current, monacoRef.current, null, newVal, decorationsRef);
+    }
     setCode(newVal);
     
     if (newVal === lastSavedCodeRef.current && language === lastSavedLangRef.current) {
@@ -1474,6 +1479,10 @@ export default function CodeEditor({
     }
 
     setCode(initialCode);
+    errorHighlightsStaleRef.current = true;
+    if (editorRef.current && monacoRef.current) {
+      highlightErrorInMonaco(editorRef.current, monacoRef.current, null, initialCode, decorationsRef);
+    }
     lastSavedCodeRef.current = initialCode;
     lastSavedLangRef.current = nextLang;
     lastSavedTimeRef.current = lastSavedTime || Date.now();
@@ -1485,6 +1494,10 @@ export default function CodeEditor({
       githubAutoLoadedKeysRef.current.add(`${problemId}:${language}`);
       const resetTo = getStarterTemplate(language);
       setCode(resetTo);
+      errorHighlightsStaleRef.current = true;
+      if (editorRef.current && monacoRef.current) {
+        highlightErrorInMonaco(editorRef.current, monacoRef.current, null, resetTo, decorationsRef);
+      }
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
         saveTimeoutRef.current = null;
@@ -1803,17 +1816,46 @@ export default function CodeEditor({
   useEffect(() => {
     if (!editorRef.current || !monacoRef.current) return;
 
+    if (isViewingPastSolution || errorHighlightsStaleRef.current) {
+      highlightErrorInMonaco(editorRef.current, monacoRef.current, null, code, decorationsRef);
+      return;
+    }
+
+    const extractRuntimeStderr = (raw: unknown): string | null => {
+      if (typeof raw !== 'string' || !raw.trim()) return null;
+      const trimmed = raw.trim();
+      if (trimmed.startsWith('[')) {
+        try {
+          const parsed = JSON.parse(trimmed);
+          if (Array.isArray(parsed)) {
+            const errs = Array.from(
+              new Set(parsed.map((item: any) => (typeof item?.stderr === 'string' ? item.stderr.trim() : '')).filter(Boolean))
+            );
+            return errs.length > 0 ? errs.join('\n') : null;
+          }
+        } catch {
+          return raw;
+        }
+      }
+      return raw;
+    };
+
     let errText: string | null = null;
     if (batchResult && (batchResult.status === 'COMPILATION_ERROR' || batchResult.status === 'SYSTEM_ERROR' || batchResult.status === 'RUNTIME_ERROR')) {
-      errText = batchResult.compilerOutput || (typeof batchResult.runtimeOutput === 'string' ? batchResult.runtimeOutput : null) || batchResult.status;
+      errText = batchResult.compilerOutput || extractRuntimeStderr(batchResult.runtimeOutput) || batchResult.status;
     } else if (execResult && (execResult.status === 'COMPILATION_ERROR' || execResult.status === 'RUNTIME_ERROR' || execResult.status === 'SYSTEM_ERROR')) {
       errText = execResult.compileStderr || execResult.stderr || execResult.message || null;
-    } else if (submissionResult && (submissionResult.status === 'COMPILATION_ERROR' || submissionResult.status === 'RUNTIME_ERROR' || submissionResult.error)) {
-      errText = submissionResult.compilerOutput || submissionResult.error || null;
+    } else if (submissionResult && (submissionResult.status === 'COMPILATION_ERROR' || submissionResult.status === 'RUNTIME_ERROR' || submissionResult.status === 'SYSTEM_ERROR' || submissionResult.error)) {
+      errText =
+        submissionResult.compilerOutput ||
+        submissionResult.compiler_output ||
+        extractRuntimeStderr(submissionResult.runtimeOutput || submissionResult.runtime_output) ||
+        submissionResult.error ||
+        null;
     }
 
     highlightErrorInMonaco(editorRef.current, monacoRef.current, errText, code, decorationsRef);
-  }, [execResult, batchResult, submissionResult, code]);
+  }, [execResult, batchResult, submissionResult, isViewingPastSolution]);
 
 
   const runCode = async () => {
@@ -1826,6 +1868,7 @@ export default function CodeEditor({
     abortControllerRef.current = controller;
 
     setRunning(true);
+    errorHighlightsStaleRef.current = false;
     setExecResult(null);
     setBatchResult(null);
     setSubmissionResult(null);
@@ -1998,6 +2041,8 @@ export default function CodeEditor({
     if (running || submitting) return;
 
     setSubmitting(true);
+    errorHighlightsStaleRef.current = false;
+    setBatchResult(null);
     setSubmissionResult(null);
     setExecResult(null);
     if (onMobileTabChange) {

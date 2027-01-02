@@ -1,7 +1,8 @@
 import type { CodeExecutionRequest, CodeExecutionResult, SubmissionStatus, ProblemSignature } from './types';
-import { wrapCodeWithHarness, hasMainFunction, detectUnsupportedManualHarness } from './harness';
+import { wrapCodeWithHarness, hasMainFunction, detectUnsupportedManualHarness, computeUserCodeLineOffset } from './harness';
 import { validateContract, ExecutionCapturedState } from './lib/contractValidator';
 import { executeCodeResiliently } from './execution-engine';
+import { remapDiagnosticsLineNumbers } from './lib/errorHighlighter';
 
 const WANDBOX_COMPILERS: Record<string, string> = {
   cpp17: 'gcc-13.2.0',
@@ -258,6 +259,10 @@ export const judgeService: JudgeService = {
       signature = inferSignatureFromCode(sourceCode, language);
     }
 
+    const originalStudentCode = sourceCode;
+    let userLineOffset = 0;
+    const totalUserLines = originalStudentCode.split(/\r?\n/).length;
+
     if (signature) {
       const userHasMain = hasMainFunction(sourceCode, language);
       if (!userHasMain) {
@@ -283,20 +288,37 @@ export const judgeService: JudgeService = {
         }
         mode = 'leetcode_function';
         sourceCode = wrapCodeWithHarness(sourceCode, signature, language);
+        userLineOffset = computeUserCodeLineOffset(sourceCode, originalStudentCode);
       }
     }
+
+    const remapIfNeeded = (res: SingleTestResult): SingleTestResult => {
+      if (
+        userLineOffset > 0 &&
+        res.stderr &&
+        (res.status === 'COMPILATION_ERROR' || res.status === 'RUNTIME_ERROR')
+      ) {
+        return {
+          ...res,
+          stderr: remapDiagnosticsLineNumbers(res.stderr, userLineOffset, totalUserLines),
+        };
+      }
+      return res;
+    };
 
     const compiler = WANDBOX_COMPILERS[language] || 'gcc-head';
 
     // 1. Run the first test case first to verify syntax & compilation.
     // If compilation fails, bail out immediately to save redundant remote compiler invocations!
-    const firstResult = await runSingleTestCase(
-      compiler,
-      sourceCode,
-      testCases[0].input,
-      testCases[0].expectedOutput,
-      language,
-      signature
+    const firstResult = remapIfNeeded(
+      await runSingleTestCase(
+        compiler,
+        sourceCode,
+        testCases[0].input,
+        testCases[0].expectedOutput,
+        language,
+        signature
+      )
     );
 
     if (
@@ -323,7 +345,7 @@ export const judgeService: JudgeService = {
         const batch = remaining.slice(i, i + batchSize);
         const batchResults = await Promise.all(
           batch.map((tc) =>
-            runSingleTestCase(compiler, sourceCode, tc.input, tc.expectedOutput, language, signature)
+            runSingleTestCase(compiler, sourceCode, tc.input, tc.expectedOutput, language, signature).then(remapIfNeeded)
           )
         );
         allResults.push(...batchResults);

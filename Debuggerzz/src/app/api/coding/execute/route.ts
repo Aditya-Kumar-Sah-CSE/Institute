@@ -215,7 +215,12 @@ export async function POST(request: Request) {
       hasMainFunction,
       inferSignatureFromCode,
       detectUnsupportedManualHarness,
+      computeUserCodeLineOffset,
     } = await import('@/features/code-arena/harness');
+    const { remapDiagnosticsLineNumbers } = await import('@/features/code-arena/lib/errorHighlighter');
+    let userLineOffset = 0;
+    const originalUserCode = codeToSend;
+    const totalUserLines = originalUserCode.split(/\r?\n/).length;
     if (!raw) {
       if (!sig) {
         sig = inferSignatureFromCode(codeToSend, language);
@@ -237,6 +242,7 @@ export async function POST(request: Request) {
           } as NormalizedExecutionResult);
         }
         codeToSend = wrapCodeWithHarness(codeToSend, sig, language);
+        userLineOffset = computeUserCodeLineOffset(codeToSend, originalUserCode);
       }
     }
 
@@ -247,12 +253,16 @@ export async function POST(request: Request) {
       stdin: typeof stdin === 'string' ? stdin : String(stdin || ''),
     });
 
+    const shouldRemap =
+      userLineOffset > 0 &&
+      (result.status === 'COMPILATION_ERROR' || result.status === 'RUNTIME_ERROR');
+
     return NextResponse.json({
       status: result.status,
       stdout: result.stdout,
-      stderr: result.stderr,
+      stderr: shouldRemap ? remapDiagnosticsLineNumbers(result.stderr, userLineOffset, totalUserLines) : result.stderr,
       compileStdout: result.compileStdout,
-      compileStderr: result.compileStderr,
+      compileStderr: shouldRemap ? remapDiagnosticsLineNumbers(result.compileStderr, userLineOffset, totalUserLines) : result.compileStderr,
       exitCode: result.exitCode,
       signal: result.signal,
       executionTimeMs: result.executionTimeMs || (Date.now() - reqStart),
