@@ -92,6 +92,7 @@ interface UseGitHubEditorSyncParams {
   userId: string | null;
   problemId: string;
   problemSlug?: string | null;
+  problemTitle?: string | null;
   language: string;
   sheetSlug?: string | null;
   isLocalProblem: boolean;
@@ -101,6 +102,7 @@ export function useGitHubEditorSync({
   userId,
   problemId,
   problemSlug,
+  problemTitle,
   language,
   sheetSlug,
   isLocalProblem,
@@ -132,7 +134,7 @@ export function useGitHubEditorSync({
     }
   }, [language]);
 
-  const eligible = Boolean(userId && !isLocalProblem && problemId && canonicalLang);
+  const eligible = Boolean(userId && userId !== 'guest' && problemId && canonicalLang);
   const logicalKey = canonicalLang ? `${problemId}:${canonicalLang}` : null;
 
   // Track browser online/offline state accurately.
@@ -151,7 +153,7 @@ export function useGitHubEditorSync({
   // Load connection status once per user via shared TTL+in-flight cache (never blocks editor or flaps offline).
   const connectionLoadedForUserRef = useRef<string | null>(null);
   useEffect(() => {
-    if (!userId || userId === 'guest' || isLocalProblem) {
+    if (!userId || userId === 'guest') {
       connectionLoadedForUserRef.current = null;
       setConnected(false);
       setHasActiveRepo(false);
@@ -177,7 +179,7 @@ export function useGitHubEditorSync({
     return () => {
       cancelled = true;
     };
-  }, [userId, isLocalProblem, online]);
+  }, [userId, online]);
 
   // Bind single-flight outbox engine per user and recover stuck syncing entries after refresh.
   useEffect(() => {
@@ -197,12 +199,16 @@ export function useGitHubEditorSync({
   }, [userId]);
 
   const refreshRecord = useCallback(async () => {
-    if (!userId || userId === 'guest' || !canonicalLang || isLocalProblem) {
+    if (!userId || userId === 'guest' || !canonicalLang) {
       setRecord(null);
       setWipState(null);
       return;
     }
     setWipState(readWipMetadata(buildWipStorageKey(userId, problemId, canonicalLang)));
+    if (isLocalProblem) {
+      setRecord(null);
+      return;
+    }
     try {
       const adapter = createDexieOutboxAdapter(userId);
       const existing = await adapter.getByLogicalKey(`${problemId}:${canonicalLang}`);
@@ -325,7 +331,7 @@ export function useGitHubEditorSync({
       commitType?: 'wip' | 'progress';
       commitNote?: string;
     }): Promise<{ ok: boolean; result?: SyncWipResultPayload; errorMessage?: string }> => {
-      if (!userId || userId === 'guest' || !canonicalLang || isLocalProblem) {
+      if (!userId || userId === 'guest' || !canonicalLang) {
         return { ok: false, errorMessage: 'Connect GitHub in Settings to commit code.' };
       }
       if (!connected || !hasActiveRepo) {
@@ -390,6 +396,7 @@ export function useGitHubEditorSync({
           idempotencyKey,
           problemId,
           problemSlug: problemSlug || null,
+          problemTitle: problemTitle || null,
           language: canonicalLang,
           sourceCode: params.code,
           commitType,
@@ -452,7 +459,7 @@ export function useGitHubEditorSync({
         setWipSyncing(false);
       }
     },
-    [userId, canonicalLang, isLocalProblem, connected, hasActiveRepo, problemId, problemSlug]
+    [userId, canonicalLang, connected, hasActiveRepo, problemId, problemSlug, problemTitle]
   );
 
   const manualRetry = useCallback(

@@ -620,6 +620,7 @@ export async function syncWipToGitHub(
     idempotencyKey: string;
     problemId: string;
     problemSlug?: string | null;
+    problemTitle?: string | null;
     language: string;
     sourceCode: string;
     commitType: 'wip' | 'progress';
@@ -645,6 +646,7 @@ export async function syncWipToGitHub(
         idempotencyKey: payload.idempotencyKey,
         problemId: payload.problemId,
         ...(payload.problemSlug ? { problemSlug: payload.problemSlug } : {}),
+        ...(payload.problemTitle ? { problemTitle: payload.problemTitle } : {}),
         language: payload.language,
         sourceCode: payload.sourceCode,
         commitType: payload.commitType,

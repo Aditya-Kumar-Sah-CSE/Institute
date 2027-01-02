@@ -43,7 +43,7 @@ export interface ExistingSyncRow {
 export interface SyncMetadataWriteRow {
   user_id: string;
   repository_id: string;
-  problem_id: string;
+  problem_id: string | null;
   submission_id: string | null;
   source_kind: 'submission' | 'sql_sheet' | 'roadmap_sheet' | 'tcs_sheet' | 'snippet';
   language: string;

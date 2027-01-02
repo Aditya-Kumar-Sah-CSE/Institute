@@ -34,12 +34,45 @@ import {
   buildSheetReadmePath,
   computeContentSha256,
   normalizeSolutionLanguage,
+  toCanonicalSlug,
   validateGitSha,
   validateRepoFilePath,
   validateRootPath,
   validateStrictSlug,
   type GitHubSolutionLanguage,
 } from './validation';
+
+const LOCAL_PROBLEM_ID_RE = /^local-[a-z0-9]+-[a-z0-9._-]+$/i;
+
+export function isLocalImportedProblemId(problemId: string | null | undefined): boolean {
+  if (typeof problemId !== 'string') return false;
+  const trimmed = problemId.trim();
+  return trimmed.length >= 8 && trimmed.length <= 120 && LOCAL_PROBLEM_ID_RE.test(trimmed);
+}
+
+function resolveLocalProblemInfo(params: {
+  problemId: string;
+  problemSlug?: unknown;
+  problemTitle?: unknown;
+}): DbProblemInfo {
+  const safeId = params.problemId.trim();
+  if (!isLocalImportedProblemId(safeId)) {
+    throw new GitHubValidationError('Invalid imported local problem identifier.');
+  }
+  const slug =
+    typeof params.problemSlug === 'string' && params.problemSlug.trim()
+      ? validateStrictSlug(params.problemSlug.trim(), 'problemSlug')
+      : toCanonicalSlug(safeId, { fallback: 'imported-problem', maxLength: 100 });
+  const rawTitle =
+    typeof params.problemTitle === 'string'
+      ? params.problemTitle.replace(/[\u0000-\u001f\u007f\r\n]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80)
+      : '';
+  return {
+    id: safeId,
+    slug,
+    title: rawTitle || slug,
+  };
+}
 
 export const MAX_SYNC_BATCH_ITEMS = 25;
 export const MAX_SOLUTION_SOURCE_BYTES = 200_000;
@@ -1540,30 +1573,63 @@ export async function executeSyncWip(
     });
   }
 
-  const [problemMap, sheetLinkMap, embargoState] = await Promise.all([
-    ctx.syncStore.getProblemsByIds([problemId]),
-    ctx.syncStore.getSheetLinksForProblems([problemId]),
-    ctx.syncStore.getBattleEmbargoState({ userId: user.id, problemIds: [problemId], submissionIds: [] }),
-  ]);
+  const isLocalImported = isLocalImportedProblemId(problemId);
+  let dbProblem: DbProblemInfo;
+  let dbProblemIdForMeta: string | null;
+  let verifiedSheets: DbSheetRef[] = [];
 
-  const dbProblem = problemMap.get(problemId);
-  if (!dbProblem) {
-    throw new GitHubNotFoundError('Problem does not exist in Debuggerzz catalog.');
-  }
-
-  if (typeof reqBody.problemSlug === 'string' && reqBody.problemSlug.trim()) {
-    const clientSlug = validateStrictSlug(reqBody.problemSlug.trim(), 'problemSlug');
-    if (clientSlug !== dbProblem.slug) {
-      throw new GitHubValidationError('Provided problemSlug does not match canonical database slug.');
+  if (isLocalImported) {
+    dbProblem = resolveLocalProblemInfo({
+      problemId,
+      problemSlug: reqBody.problemSlug,
+      problemTitle: reqBody.problemTitle,
+    });
+    // Cross-check if this imported problem also exists in catalog so Live Battle embargoes cannot be bypassed.
+    const matchedDb = await ctx.syncStore.getProblemBySlug(dbProblem.slug);
+    dbProblemIdForMeta = matchedDb?.id ?? null;
+    if (matchedDb?.id) {
+      const [sheetLinkMap, embargoState] = await Promise.all([
+        ctx.syncStore.getSheetLinksForProblems([matchedDb.id]),
+        ctx.syncStore.getBattleEmbargoState({ userId: user.id, problemIds: [matchedDb.id], submissionIds: [] }),
+      ]);
+      verifiedSheets = sheetLinkMap.get(matchedDb.id) ?? [];
+      const activeBattles = embargoState.problemActiveBattles.get(matchedDb.id) ?? [];
+      if (activeBattles.some((b) => isBattleEmbargoActive(b, nowMs))) {
+        throw new GitHubConflictError(
+          'This problem is part of a scheduled or live battle you joined. Retry after the battle ends.',
+          { code: 'BATTLE_EMBARGO_ACTIVE', status: 409 }
+        );
+      }
     }
-  }
+  } else {
+    const [problemMap, sheetLinkMap, embargoState] = await Promise.all([
+      ctx.syncStore.getProblemsByIds([problemId]),
+      ctx.syncStore.getSheetLinksForProblems([problemId]),
+      ctx.syncStore.getBattleEmbargoState({ userId: user.id, problemIds: [problemId], submissionIds: [] }),
+    ]);
 
-  const activeBattles = embargoState.problemActiveBattles.get(problemId) ?? [];
-  if (activeBattles.some((b) => isBattleEmbargoActive(b, nowMs))) {
-    throw new GitHubConflictError(
-      'This problem is part of a scheduled or live battle you joined. Retry after the battle ends.',
-      { code: 'BATTLE_EMBARGO_ACTIVE', status: 409 }
-    );
+    const found = problemMap.get(problemId);
+    if (!found) {
+      throw new GitHubNotFoundError('Problem does not exist in Debuggerzz catalog.');
+    }
+    dbProblem = found;
+    dbProblemIdForMeta = found.id;
+
+    if (typeof reqBody.problemSlug === 'string' && reqBody.problemSlug.trim()) {
+      const clientSlug = validateStrictSlug(reqBody.problemSlug.trim(), 'problemSlug');
+      if (clientSlug !== dbProblem.slug) {
+        throw new GitHubValidationError('Provided problemSlug does not match canonical database slug.');
+      }
+    }
+
+    const activeBattles = embargoState.problemActiveBattles.get(problemId) ?? [];
+    if (activeBattles.some((b) => isBattleEmbargoActive(b, nowMs))) {
+      throw new GitHubConflictError(
+        'This problem is part of a scheduled or live battle you joined. Retry after the battle ends.',
+        { code: 'BATTLE_EMBARGO_ACTIVE', status: 409 }
+      );
+    }
+    verifiedSheets = sheetLinkMap.get(problemId) ?? [];
   }
 
   const rootPath = validateRootPath(activeRepo.root_path);
@@ -1763,7 +1829,7 @@ export async function executeSyncWip(
       filePath,
       relativePath,
       submissionId: null,
-      verifiedSheets: sheetLinkMap.get(problemId) ?? [],
+      verifiedSheets,
     };
 
     const blobShaByPath = await commitCandidatesAtomically({
@@ -1781,7 +1847,7 @@ export async function executeSyncWip(
       {
         user_id: user.id,
         repository_id: activeRepo.id,
-        problem_id: dbProblem.id,
+        problem_id: dbProblemIdForMeta,
         submission_id: null,
         source_kind: 'snippet',
         language: canonicalLang,
@@ -1956,7 +2022,9 @@ export async function executeGetSolution(
   const validatedRef = input.ref?.trim() ? validateGitSha(input.ref.trim(), 'commit SHA') : null;
 
   let dbProblem: DbProblemInfo | null = null;
-  if (problemId) {
+  if (problemId && isLocalImportedProblemId(problemId)) {
+    dbProblem = resolveLocalProblemInfo({ problemId, problemSlug });
+  } else if (problemId) {
     const map = await ctx.syncStore.getProblemsByIds([problemId]);
     dbProblem = map.get(problemId) ?? null;
   } else if (problemSlug) {
@@ -2077,7 +2145,9 @@ export async function executeGetSolutionHistory(
   }
 
   let dbProblem: DbProblemInfo | null = null;
-  if (problemId) {
+  if (problemId && isLocalImportedProblemId(problemId)) {
+    dbProblem = resolveLocalProblemInfo({ problemId, problemSlug });
+  } else if (problemId) {
     const map = await ctx.syncStore.getProblemsByIds([problemId]);
     dbProblem = map.get(problemId) ?? null;
   } else if (problemSlug) {

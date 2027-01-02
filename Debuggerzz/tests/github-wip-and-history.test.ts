@@ -618,3 +618,93 @@ test('9-10. sync-batch still requires ACCEPTED submissionId, emits solution: mes
   assert.match(editorSrc, /Submitted \/ Solved/);
 });
 
+test('11. imported local-* problems support WIP commit, solution fetch, history, and battle embargo cross-check', async () => {
+  const nowMs = Date.now();
+  const gh = makeFakeGitHub({
+    nowMs,
+    historyEntries: [
+      { sha: 'd'.repeat(40), message: 'progress: Next Permutation - passed sample tests', date: '2027-01-02T15:00:00Z', author: 'Alice' },
+    ],
+  });
+  const env = makeEnv({
+    problemActiveBattles: {
+      p1: [{ id: 'b-live', status: 'LIVE', end_time: new Date(nowMs + 3600_000).toISOString() }],
+    },
+  });
+  const client = new cliMod.GitHubApiClient({ config: buildConfig(), fetchImpl: gh.fetchImpl, now: () => nowMs });
+
+  // 1. Fresh imported problem not in DB catalog succeeds with nullable problem_id
+  const pushed = await syncMod.executeSyncWip(
+    { client, ...env, now: () => nowMs },
+    {
+      user: { id: 'user-a' },
+      body: {
+        idempotencyKey: 'local-wip-0001',
+        problemId: 'local-leetcode-next-permutation',
+        problemSlug: 'leetcode-next-permutation-next-permutation',
+        problemTitle: 'Next Permutation',
+        language: 'cpp17',
+        sourceCode: 'class Solution { public: void nextPermutation(vector<int>& nums) {} };\n',
+        commitType: 'progress',
+        commitNote: 'passed sample tests',
+      },
+    }
+  );
+  assert.equal(pushed.body.committed, true);
+  assert.equal(pushed.body.commitMessage, 'progress: Next Permutation - passed sample tests');
+  assert.equal(pushed.body.filePath, 'problems/leetcode-next-permutation-next-permutation/solution.cpp');
+  const syncRow = env.syncStore.syncRows.get('problems/leetcode-next-permutation-next-permutation/solution.cpp');
+  assert.equal(syncRow.problem_id, null);
+  assert.equal(syncRow.submission_id, null);
+  assert.equal(syncRow.source_kind, 'snippet');
+
+  // 2. Fetch + history work for imported problem
+  const fetched = await syncMod.executeGetSolution(
+    { client, ...env, now: () => nowMs },
+    {
+      user: { id: 'user-a' },
+      problemId: 'local-leetcode-next-permutation',
+      problemSlug: 'leetcode-next-permutation-next-permutation',
+      language: 'cpp17',
+    }
+  );
+  assert.equal(fetched.status, 200);
+  if (fetched.status === 200) {
+    assert.match(fetched.body.data.sourceCode, /nextPermutation/);
+  }
+  const hist = await syncMod.executeGetSolutionHistory(
+    { client, ...env, now: () => nowMs },
+    {
+      user: { id: 'user-a' },
+      problemId: 'local-leetcode-next-permutation',
+      problemSlug: 'leetcode-next-permutation-next-permutation',
+      language: 'cpp17',
+    }
+  );
+  assert.equal(hist.body.data.commits.length, 1);
+
+  // 3. Cannot bypass Live Battle embargo using local-* ID with a catalog slug
+  await assert.rejects(
+    () =>
+      syncMod.executeSyncWip(
+        { client, ...env, now: () => nowMs },
+        {
+          user: { id: 'user-a' },
+          body: {
+            idempotencyKey: 'local-embargo-0001',
+            problemId: 'local-leetcode-two-sum',
+            problemSlug: 'two-sum',
+            problemTitle: 'Two Sum',
+            language: 'cpp17',
+            sourceCode: 'int main() {}\n',
+          },
+        }
+      ),
+    (err: any) => err instanceof errMod.GitHubConflictError && err.code === 'BATTLE_EMBARGO_ACTIVE'
+  );
+
+  // 4. Rejects malformed local-* IDs
+  assert.equal(syncMod.isLocalImportedProblemId('local-leetcode-next-permutation'), true);
+  assert.equal(syncMod.isLocalImportedProblemId('local-../evil'), false);
+});
+

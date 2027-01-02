@@ -1007,6 +1007,7 @@ export default function CodeEditor({
     userId: currentUserId,
     problemId,
     problemSlug: problem.slug,
+    problemTitle: problem.title,
     language,
     sheetSlug: null,
     isLocalProblem,
@@ -1273,7 +1274,7 @@ export default function CodeEditor({
 
   // Auto-load latest committed GitHub solution ONLY when editor has no local draft/edits yet.
   useEffect(() => {
-    if (isReattemptMode || isLocalProblem) return;
+    if (isReattemptMode) return;
     if (!currentUserId || currentUserId === 'guest') return;
     if (!githubSync.connected || !githubSync.hasActiveRepo || !githubSync.online) return;
 
@@ -2085,6 +2086,13 @@ export default function CodeEditor({
               language: submittedLanguage,
               submissionId: subData.id.trim(),
             });
+          } else if (isLocalProblem && githubSync.connected && githubSync.hasActiveRepo) {
+            // Imported local-* problems pass sample tests without a DB submission row; commit cleanly via sync-wip.
+            void githubSync.syncWip({
+              code: submittedCode,
+              commitType: 'progress',
+              commitNote: 'passed sample tests',
+            });
           }
         }
       }
@@ -2272,7 +2280,7 @@ export default function CodeEditor({
             </button>
 
             {/* Optional GitHub Sync Badge, Sync & Commit, and Fetch Actions */}
-            {(githubSync.badge.kind !== 'hidden' || (githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem)) && (
+            {(githubSync.badge.kind !== 'hidden' || (githubSync.connected && githubSync.hasActiveRepo)) && (
               <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', position: 'relative' }}>
                 {githubSync.badge.kind !== 'hidden' && (
                   <span
@@ -2342,7 +2350,7 @@ export default function CodeEditor({
                   </button>
                 )}
 
-                {githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem && (
+                {githubSync.connected && githubSync.hasActiveRepo && (
                   <>
                     <button
                       type="button"
@@ -2587,7 +2595,7 @@ export default function CodeEditor({
                 setSelectedCommitSha(null);
                 setLoadingPastSolution(true);
                 try {
-                  if (githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem) {
+                  if (githubSync.connected && githubSync.hasActiveRepo) {
                     const [ghRes, histRes] = await Promise.all([
                       githubSync.fetchFromGitHub(),
                       githubSync.fetchHistory(),
