@@ -126,7 +126,7 @@
 .gh-onboard-btn-primary {
   background: var(--primary);
   border: 1px solid var(--primary);
-  color: #07130b;
+  color: var(--primary-foreground);
 }
 
 .gh-onboard-btn-primary:hover {
@@ -210,9 +210,9 @@
 }
 
 .gh-onboard-step.is-done .gh-onboard-step-dot {
-  border-color: #22c55e;
-  background: #22c55e;
-  color: #07130b;
+  border-color: var(--primary);
+  background: var(--primary);
+  color: var(--primary-foreground);
 }
 
 .gh-onboard-step.is-current .gh-onboard-step-dot {

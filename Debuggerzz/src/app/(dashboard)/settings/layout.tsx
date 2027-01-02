@@ -69,9 +69,9 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 borderRadius: '10px 10px 0 0',
                 fontSize: '13px',
                 fontWeight: 600,
-                color: isActive ? 'var(--neon-cyan)' : 'var(--text-secondary)',
-                borderBottom: isActive ? '2px solid var(--neon-cyan)' : '2px solid transparent',
-                background: isActive ? 'rgba(0, 229, 255, 0.08)' : 'transparent',
+                color: isActive ? 'var(--primary)' : 'var(--text-secondary)',
+                borderBottom: isActive ? '2px solid var(--primary)' : '2px solid transparent',
+                background: isActive ? 'var(--subtle-green)' : 'transparent',
                 textDecoration: 'none',
                 whiteSpace: 'nowrap',
                 transition: 'all 0.2s ease'
@@ -83,11 +83,11 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
                 <span style={{
                   fontSize: '10px',
                   fontWeight: 700,
-                  background: 'rgba(0, 229, 255, 0.2)',
-                  color: 'var(--neon-cyan)',
+                  background: 'var(--subtle-green)',
+                  color: 'var(--primary)',
                   padding: '2px 6px',
                   borderRadius: '6px',
-                  border: '1px solid rgba(0, 229, 255, 0.3)'
+                  border: '1px solid var(--border)'
                 }}>
                   {tab.badge}
                 </span>

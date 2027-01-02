@@ -163,7 +163,7 @@
   padding: 8px 14px;
   border-radius: var(--radius-sm);
   background: var(--primary);
-  color: #07130b;
+  color: var(--primary-foreground);
   font-size: 0.78rem;
   font-weight: 800;
   text-decoration: none;
@@ -203,3 +203,4 @@
     justify-content: center;
   }
 }
+

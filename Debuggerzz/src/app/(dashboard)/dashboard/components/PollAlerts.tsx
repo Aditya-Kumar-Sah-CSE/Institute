@@ -24,8 +24,8 @@ export default function PollAlerts({ alerts }: { alerts: any[] }) {
            supabase.from('notifications').update({ is_read: true }).eq('id', alert.id);
         }} style={{ textDecoration: 'none' }}>
           <div style={{
-            background: 'rgba(236, 72, 153, 0.05)',
-            border: '1px solid rgba(236, 72, 153, 0.2)',
+            background: 'var(--subtle-green)',
+            border: '1px solid var(--border)',
             borderRadius: 'var(--radius-md)',
             padding: 'var(--space-sm) var(--space-md)',
             display: 'flex',

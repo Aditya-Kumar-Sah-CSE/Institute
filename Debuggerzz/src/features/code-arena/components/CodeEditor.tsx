@@ -1288,7 +1288,10 @@ export default function CodeEditor({
     githubSync
       .fetchFromGitHub()
       .then(async (res) => {
-        if (cancelled) return;
+        if (cancelled) {
+          githubAutoLoadedKeysRef.current.delete(key);
+          return;
+        }
         if ((res.status === 'loaded' || res.status === 'not_modified') && res.data?.sourceCode) {
           // Strict guard: never overwrite if student started typing or switched code while request was in flight.
           if (userHasEditedRef.current || codeRef.current !== initialLoadedCodeRef.current) return;
@@ -1306,6 +1309,9 @@ export default function CodeEditor({
             text: `Loaded latest ${res.data.language} version from GitHub${res.data.sha ? ` (${res.data.sha.slice(0, 7)})` : ''}.`,
           });
         } else if (res.status === 'repo_deleted' || res.status === 'error') {
+          if (res.status === 'error') {
+            githubAutoLoadedKeysRef.current.delete(key);
+          }
           setGithubNotice({
             kind: 'error',
             text: res.errorMessage || 'Could not load saved solution from GitHub.',
@@ -1313,6 +1319,7 @@ export default function CodeEditor({
         }
       })
       .catch(() => {
+        githubAutoLoadedKeysRef.current.delete(key);
         // Silent degradation: keep starter editor intact.
       });
 
@@ -2373,6 +2380,9 @@ export default function CodeEditor({
                       <div
                         role="dialog"
                         aria-label="Commit code to GitHub"
+                        onKeyDown={(e) => {
+                          if (e.key === 'Escape') setShowCommitPopover(false);
+                        }}
                         style={{
                           position: 'absolute',
                           top: 'calc(100% + 6px)',
@@ -2774,11 +2784,11 @@ export default function CodeEditor({
                           }
                         }}
                         style={{
-                          background: 'var(--neon-purple)',
-                          color: '#fff',
+                          background: 'var(--primary)',
+                          color: 'var(--primary-foreground)',
                           border: 'none',
-                          padding: '3px 10px',
-                          borderRadius: '4px',
+                          padding: '4px 10px',
+                          borderRadius: 'var(--radius-sm)',
                           fontSize: '11px',
                           fontWeight: 700,
                           cursor: 'pointer'
@@ -3043,16 +3053,15 @@ export default function CodeEditor({
                     display: 'inline-flex',
                     alignItems: 'center',
                     gap: '6px',
-                    background: 'linear-gradient(135deg, #7c3aed, #db2777)',
-                    border: 'none',
-                    color: 'white',
+                    background: 'var(--primary)',
+                    border: '1px solid var(--primary)',
+                    color: 'var(--primary-foreground)',
                     fontSize: '13px',
                     padding: '10px 20px',
                     borderRadius: 'var(--radius-md)',
                     fontWeight: 750,
                     cursor: 'pointer',
-                    boxShadow: '0 0 16px rgba(124, 58, 237, 0.35)',
-                    transition: 'all 0.2s ease',
+                    transition: 'opacity 0.2s ease',
                     letterSpacing: '0.25px',
                   }}
                   onClick={() => {
@@ -3949,22 +3958,30 @@ export default function CodeEditor({
           backdropFilter: 'blur(8px)',
           padding: '16px'
         }}>
-          <div style={{
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Codeforces Submit Gateway"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setShowCFModal(false);
+          }}
+          style={{
             background: 'var(--bg-elevated)',
-            border: '1px solid var(--glass-border)',
+            border: '1px solid var(--border)',
             borderRadius: 'var(--radius-lg)',
             padding: '28px',
             maxWidth: '500px',
             width: '100%',
             color: 'var(--text-main)',
-            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6), 0 0 40px rgba(124, 58, 237, 0.15)',
+            boxShadow: '0 25px 50px -12px rgba(0, 0, 0, 0.6)',
             display: 'flex',
             flexDirection: 'column',
             gap: '20px',
             animation: 'fadeInUp 0.25s cubic-bezier(0.16, 1, 0.3, 1)'
-          }}>
+          }}
+        >
             <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, background: 'linear-gradient(135deg, var(--neon-cyan), var(--neon-purple))', WebkitBackgroundClip: 'text', WebkitTextFillColor: 'transparent' }}>
+              <h3 style={{ margin: 0, fontSize: '18px', fontWeight: 800, color: 'var(--primary)' }}>
                 Codeforces Submit Gateway
               </h3>
               <button

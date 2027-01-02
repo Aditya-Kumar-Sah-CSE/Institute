@@ -54,8 +54,8 @@ export default function ContinueLearning({ enrollments, certificatesMap }: Conti
           )}
         </>
       ) : (
-        <Card variant="glass" style={{ padding: 'var(--space-2xl) var(--space-xl)', textAlign: 'center', background: 'linear-gradient(135deg, rgba(0, 240, 255, 0.03), rgba(255, 0, 128, 0.02))', border: '1px dashed var(--border-strong)' }}>
-          <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'rgba(0, 240, 255, 0.1)', color: 'var(--neon-cyan)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto var(--space-md) auto', fontSize: '1.75rem' }}>
+        <Card variant="glass" style={{ padding: 'var(--space-2xl) var(--space-xl)', textAlign: 'center', background: 'var(--subtle-green)', border: '1px dashed var(--border-strong)' }}>
+          <div style={{ width: '64px', height: '64px', borderRadius: '50%', background: 'var(--secondary)', border: '1px solid var(--border)', color: 'var(--primary)', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto var(--space-md) auto', fontSize: '1.75rem' }}>
             📚
           </div>
           <h3 style={{ marginBottom: 'var(--space-xs)', fontSize: 'var(--text-xl)' }}>No Enrolled Courses Found</h3>
