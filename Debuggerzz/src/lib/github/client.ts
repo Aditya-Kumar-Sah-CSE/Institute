@@ -66,6 +66,14 @@ export interface GitHubTreeEntryInput {
   sha: string;
 }
 
+export interface GitHubFileCommitSummary {
+  sha: string;
+  shortSha: string;
+  message: string;
+  authorName: string;
+  committedAt: string;
+}
+
 export interface GitHubApiClientOptions {
   config: GitHubAppConfig;
   tokenManager?: InstallationTokenManager;
@@ -817,6 +825,59 @@ export class GitHubApiClient {
         retryAfterSeconds,
       });
     }
+  }
+
+  /**
+   * Lists recent commits touching a single canonical solution file on the selected branch.
+   * Never exposes tokens or downloads the entire repository history.
+   */
+  async listFileCommits(
+    ctx: GitHubRepoContext,
+    params: { path: string; ref: string; perPage?: number }
+  ): Promise<GitHubFileCommitSummary[]> {
+    const safe = this.validateRepoCtx(ctx);
+    const safePath = validateRepoFilePath(params.path);
+    const safeRef = validateBranchName(params.ref);
+    const perPage = Math.min(20, Math.max(1, Math.floor(params.perPage ?? 10)));
+
+    const data = await this.requestJson<any[]>({
+      installationId: safe.installationId,
+      repositoryId: safe.repositoryId,
+      mode: 'read',
+      method: 'GET',
+      path: `/repos/${encodeURIComponent(safe.owner)}/${encodeURIComponent(safe.repo)}/commits?path=${encodeURIComponent(safePath)}&sha=${encodeURIComponent(safeRef)}&per_page=${perPage}`,
+    });
+
+    if (!Array.isArray(data)) return [];
+    const results: GitHubFileCommitSummary[] = [];
+    for (const row of data) {
+      if (!row || typeof row.sha !== 'string') continue;
+      let sha: string;
+      try {
+        sha = validateGitSha(row.sha, 'commit SHA');
+      } catch {
+        continue;
+      }
+      const rawMessage = typeof row.commit?.message === 'string' ? row.commit.message : 'Commit';
+      const firstLine = sanitizeGitHubErrorMessage(rawMessage.split(/\r?\n/)[0] || 'Commit').slice(0, 160);
+      const authorName = sanitizeGitHubErrorMessage(
+        String(row.commit?.author?.name || row.author?.login || 'GitHub User')
+      ).slice(0, 80);
+      const committedAt =
+        typeof row.commit?.author?.date === 'string' && row.commit.author.date
+          ? row.commit.author.date
+          : typeof row.commit?.committer?.date === 'string'
+          ? row.commit.committer.date
+          : '';
+      results.push({
+        sha,
+        shortSha: sha.slice(0, 7),
+        message: firstLine,
+        authorName,
+        committedAt,
+      });
+    }
+    return results;
   }
 
   /**

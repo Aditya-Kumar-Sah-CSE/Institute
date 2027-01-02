@@ -27,6 +27,7 @@ export async function GET(request: NextRequest) {
   const problemId = params.get('problemId');
   const problemSlug = params.get('problemSlug');
   const language = params.get('language');
+  const ref = params.get('ref');
   const ifNoneMatch = request.headers.get('if-none-match');
 
   try {
@@ -40,7 +41,7 @@ export async function GET(request: NextRequest) {
         connectionStore: baseCtx.store,
         syncStore,
       },
-      { user, problemId, problemSlug, language, ifNoneMatch }
+      { user, problemId, problemSlug, language, ref, ifNoneMatch }
     );
 
     const headers: Record<string, string> = {

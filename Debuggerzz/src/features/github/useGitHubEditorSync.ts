@@ -11,14 +11,82 @@ import {
 import type { OutboxRecord } from '@/lib/github/outbox-engine';
 import { isSupportedSolutionLanguage, normalizeSolutionLanguage } from '@/lib/github/validation';
 import {
+  GitHubClientApiError,
   fetchGitHubConnection,
   fetchGitHubProblemSolution,
+  fetchGitHubSolutionHistory,
   isBrowserOnline,
   resolveEditorSyncBadge,
   sanitizeClientErrorMessage,
   submitOutboxBatch,
+  syncWipToGitHub,
+  type FetchedGitHubHistoryResult,
   type FetchedGitHubSolutionResult,
+  type GitHubSolutionCommitItem,
+  type SyncWipResultPayload,
 } from './client-service';
+
+interface WipSyncMetadata {
+  status: 'syncing' | 'pending' | 'synced' | 'failed';
+  commitSha: string | null;
+  commitMessage: string | null;
+  errorMessage: string | null;
+  idempotencyKey: string | null;
+  safeToRetryWithNewKey: boolean;
+  commitType: 'wip' | 'progress';
+  commitNote: string;
+  updatedAt: string;
+}
+
+function buildWipStorageKey(userId: string, problemId: string, lang: string): string {
+  return `dbz:github-wip:${userId}:${problemId}:${lang}`;
+}
+
+function readWipMetadata(key: string): WipSyncMetadata | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<WipSyncMetadata>;
+    if (!parsed || typeof parsed.status !== 'string' || typeof parsed.updatedAt !== 'string') return null;
+    return {
+      status:
+        parsed.status === 'syncing'
+          ? 'pending' // Recover cleanly after reload/crash — never stay stuck in 'syncing'.
+          : (parsed.status as WipSyncMetadata['status']),
+      commitSha: typeof parsed.commitSha === 'string' ? parsed.commitSha : null,
+      commitMessage: typeof parsed.commitMessage === 'string' ? parsed.commitMessage : null,
+      errorMessage: typeof parsed.errorMessage === 'string' ? parsed.errorMessage : null,
+      idempotencyKey: typeof parsed.idempotencyKey === 'string' ? parsed.idempotencyKey : null,
+      safeToRetryWithNewKey: parsed.safeToRetryWithNewKey === true,
+      commitType: parsed.commitType === 'progress' ? 'progress' : 'wip',
+      commitNote: typeof parsed.commitNote === 'string' ? parsed.commitNote : '',
+      updatedAt: parsed.updatedAt,
+    };
+  } catch {
+    return null;
+  }
+}
+
+function writeWipMetadata(key: string, meta: WipSyncMetadata | null): void {
+  if (typeof window === 'undefined') return;
+  try {
+    if (!meta) {
+      window.localStorage.removeItem(key);
+    } else {
+      window.localStorage.setItem(key, JSON.stringify(meta));
+    }
+  } catch {
+    // Ignore storage quota issues; editor drafts stay intact in IndexedDB.
+  }
+}
+
+function makeWipIdempotencyKey(): string {
+  if (typeof globalThis.crypto?.randomUUID === 'function') {
+    return `wip-${globalThis.crypto.randomUUID()}`;
+  }
+  return `wip-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+}
 
 interface UseGitHubEditorSyncParams {
   userId: string | null;
@@ -42,11 +110,18 @@ export function useGitHubEditorSync({
   const [hasActiveRepo, setHasActiveRepo] = useState(false);
   const [activeRepoName, setActiveRepoName] = useState<string | null>(null);
   const [record, setRecord] = useState<OutboxRecord | null>(null);
+  const [wipState, setWipState] = useState<WipSyncMetadata | null>(null);
+  const [wipSyncing, setWipSyncing] = useState(false);
   const [fetchingSolution, setFetchingSolution] = useState(false);
+  const [history, setHistory] = useState<GitHubSolutionCommitItem[]>([]);
+  const [loadingHistory, setLoadingHistory] = useState(false);
+  const [historyError, setHistoryError] = useState<string | null>(null);
+  const [historyLoadedFor, setHistoryLoadedFor] = useState<string | null>(null);
   const [fetchError, setFetchError] = useState<string | null>(null);
 
   const engineRef = useRef<ReturnType<typeof getGitHubOutboxEngine> | null>(null);
   const activeUserRef = useRef<string | null>(null);
+  const wipInFlightRef = useRef(false);
 
   const canonicalLang = useMemo(() => {
     try {
@@ -58,6 +133,7 @@ export function useGitHubEditorSync({
   }, [language]);
 
   const eligible = Boolean(userId && !isLocalProblem && problemId && canonicalLang);
+  const logicalKey = canonicalLang ? `${problemId}:${canonicalLang}` : null;
 
   // Track browser online/offline state accurately.
   useEffect(() => {
@@ -74,7 +150,7 @@ export function useGitHubEditorSync({
 
   // Load connection status lazily once per user (never blocks editor).
   useEffect(() => {
-    if (!userId || isLocalProblem) {
+    if (!userId || userId === 'guest' || isLocalProblem) {
       setConnected(false);
       setHasActiveRepo(false);
       setActiveRepoName(null);
@@ -100,7 +176,7 @@ export function useGitHubEditorSync({
 
   // Bind single-flight outbox engine per user and recover stuck syncing entries after refresh.
   useEffect(() => {
-    if (!userId) {
+    if (!userId || userId === 'guest') {
       engineRef.current = null;
       activeUserRef.current = null;
       setRecord(null);
@@ -116,10 +192,12 @@ export function useGitHubEditorSync({
   }, [userId]);
 
   const refreshRecord = useCallback(async () => {
-    if (!userId || !canonicalLang || isLocalProblem) {
+    if (!userId || userId === 'guest' || !canonicalLang || isLocalProblem) {
       setRecord(null);
+      setWipState(null);
       return;
     }
+    setWipState(readWipMetadata(buildWipStorageKey(userId, problemId, canonicalLang)));
     try {
       const adapter = createDexieOutboxAdapter(userId);
       const existing = await adapter.getByLogicalKey(`${problemId}:${canonicalLang}`);
@@ -131,6 +209,11 @@ export function useGitHubEditorSync({
 
   useEffect(() => {
     refreshRecord();
+    // Reset history view cleanly when switching problem or language.
+    setHistory([]);
+    setHistoryError(null);
+    setHistoryLoadedFor(null);
+    setFetchError(null);
   }, [refreshRecord]);
 
   const runSync = useCallback(async () => {
@@ -149,7 +232,7 @@ export function useGitHubEditorSync({
     }
   }, [connected, hasActiveRepo, refreshRecord]);
 
-  // Auto-resume queued sync once browser comes back online and user has a connected repo.
+  // Auto-resume queued ACCEPTED sync once browser comes back online and user has a connected repo.
   useEffect(() => {
     if (online && connected && hasActiveRepo && record && record.sync_status === 'pending') {
       runSync();
@@ -163,7 +246,7 @@ export function useGitHubEditorSync({
    */
   const enqueueSolution = useCallback(
     async (params: { code: string; language?: string; submissionId?: string | null; forceEnqueue?: boolean }) => {
-      if (!userId || isLocalProblem || !params.code.trim()) return;
+      if (!userId || userId === 'guest' || isLocalProblem || !params.code.trim()) return;
       let targetLang: string | null = null;
       try {
         const normalized = normalizeSolutionLanguage(params.language ?? language);
@@ -212,10 +295,12 @@ export function useGitHubEditorSync({
         if (isActiveTabLang) setRecord(queued);
 
         if (connected && hasActiveRepo && isBrowserOnline()) {
-          // Reflect syncing immediately while keeping source safely in Dexie.
           if (isActiveTabLang) setRecord({ ...queued, sync_status: 'syncing' });
           await engine.syncNow(submitOutboxBatch);
           await refreshRecord();
+          if (isActiveTabLang) {
+            setHistoryLoadedFor(null);
+          }
         }
       } catch (err) {
         setFetchError(sanitizeClientErrorMessage(err instanceof Error ? err.message : undefined));
@@ -225,87 +310,312 @@ export function useGitHubEditorSync({
     [userId, language, canonicalLang, isLocalProblem, connected, hasActiveRepo, record, problemId, problemSlug, sheetSlug, refreshRecord]
   );
 
-  const manualRetry = useCallback(async () => {
-    if (!userId || !record) return;
-    setFetchError(null);
-    try {
-      const reset = await prepareOutboxItemForManualRetry(userId, record.local_id);
-      if (reset) setRecord(reset as OutboxRecord);
-      await runSync();
-    } catch (err) {
-      setFetchError(sanitizeClientErrorMessage(err instanceof Error ? err.message : undefined));
-      await refreshRecord();
-    }
-  }, [userId, record, runSync, refreshRecord]);
+  /**
+   * Explicitly commits incomplete / in-progress code to GitHub without marking the problem solved.
+   * Reuses existing idempotency keys across ambiguous retries so duplicate commits are avoided.
+   */
+  const syncWip = useCallback(
+    async (params: {
+      code: string;
+      commitType?: 'wip' | 'progress';
+      commitNote?: string;
+    }): Promise<{ ok: boolean; result?: SyncWipResultPayload; errorMessage?: string }> => {
+      if (!userId || userId === 'guest' || !canonicalLang || isLocalProblem) {
+        return { ok: false, errorMessage: 'Connect GitHub in Settings to commit code.' };
+      }
+      if (!connected || !hasActiveRepo) {
+        return { ok: false, errorMessage: 'GitHub repository is not connected yet.' };
+      }
+      if (!params.code.trim()) {
+        return { ok: false, errorMessage: 'Write some code before committing to GitHub.' };
+      }
+      if (wipInFlightRef.current) {
+        return { ok: false, errorMessage: 'A GitHub commit is already in progress.' };
+      }
 
-  const fetchFromGitHub = useCallback(async (): Promise<FetchedGitHubSolutionResult> => {
-    if (!eligible || !userId || !canonicalLang) {
-      return { status: 'error', errorMessage: 'GitHub solution fetching is unavailable for this problem or language.' };
-    }
-    setFetchingSolution(true);
-    setFetchError(null);
-    const cacheKey = `${problemId}:${canonicalLang}`;
+      const storageKey = buildWipStorageKey(userId, problemId, canonicalLang);
+      const commitType = params.commitType === 'progress' ? 'progress' : 'wip';
+      const commitNote = (params.commitNote ?? '').trim();
+      const prev = readWipMetadata(storageKey);
+      const shouldReuseKey =
+        Boolean(prev?.idempotencyKey) &&
+        (prev?.status === 'failed' || prev?.status === 'pending') &&
+        prev?.safeToRetryWithNewKey === false;
+      const idempotencyKey = shouldReuseKey && prev?.idempotencyKey
+        ? prev.idempotencyKey
+        : makeWipIdempotencyKey();
 
+      if (!isBrowserOnline()) {
+        const offlineMeta: WipSyncMetadata = {
+          status: 'pending',
+          commitSha: prev?.commitSha ?? null,
+          commitMessage: prev?.commitMessage ?? null,
+          errorMessage: 'You are offline. Draft stays saved locally — retry when online.',
+          idempotencyKey,
+          safeToRetryWithNewKey: true,
+          commitType,
+          commitNote,
+          updatedAt: new Date().toISOString(),
+        };
+        writeWipMetadata(storageKey, offlineMeta);
+        setWipState(offlineMeta);
+        setFetchError(offlineMeta.errorMessage);
+        return { ok: false, errorMessage: offlineMeta.errorMessage ?? undefined };
+      }
+
+      wipInFlightRef.current = true;
+      setWipSyncing(true);
+      setFetchError(null);
+      const syncingMeta: WipSyncMetadata = {
+        status: 'syncing',
+        commitSha: prev?.commitSha ?? null,
+        commitMessage: prev?.commitMessage ?? null,
+        errorMessage: null,
+        idempotencyKey,
+        safeToRetryWithNewKey: false,
+        commitType,
+        commitNote,
+        updatedAt: new Date().toISOString(),
+      };
+      writeWipMetadata(storageKey, syncingMeta);
+      setWipState(syncingMeta);
+
+      try {
+        const result = await syncWipToGitHub({
+          idempotencyKey,
+          problemId,
+          problemSlug: problemSlug || null,
+          language: canonicalLang,
+          sourceCode: params.code,
+          commitType,
+          commitNote,
+        });
+
+        const syncedMeta: WipSyncMetadata = {
+          status: 'synced',
+          commitSha: result.commitSha,
+          commitMessage: result.commitMessage,
+          errorMessage: null,
+          idempotencyKey: null,
+          safeToRetryWithNewKey: true,
+          commitType,
+          commitNote,
+          updatedAt: new Date().toISOString(),
+        };
+        writeWipMetadata(storageKey, syncedMeta);
+        setWipState(syncedMeta);
+        setHistoryLoadedFor(null);
+
+        // Update local cache copy cleanly so reloading fetches up-to-date metadata without stale ETag.
+        await putCachedGitHubSolution(userId, {
+          cache_key: `${problemId}:${canonicalLang}`,
+          problem_id: problemId,
+          problem_slug: problemSlug || '',
+          language: canonicalLang,
+          file_path: result.filePath,
+          etag: null,
+          sha: result.commitSha,
+          source_code: params.code,
+          size_bytes: new TextEncoder().encode(params.code).byteLength,
+          updated_at: syncedMeta.updatedAt,
+        }).catch(() => {});
+
+        return { ok: true, result };
+      } catch (err) {
+        const message = sanitizeClientErrorMessage(
+          err instanceof Error ? err.message : undefined,
+          'GitHub commit failed. Your editor code is unchanged.'
+        );
+        const safeRotate = err instanceof GitHubClientApiError ? err.safeToRetryWithNewKey : false;
+        const failedMeta: WipSyncMetadata = {
+          status: err instanceof GitHubClientApiError && err.code === 'BATTLE_EMBARGO_ACTIVE' ? 'pending' : 'failed',
+          commitSha: prev?.commitSha ?? null,
+          commitMessage: prev?.commitMessage ?? null,
+          errorMessage: message,
+          idempotencyKey: safeRotate ? null : idempotencyKey,
+          safeToRetryWithNewKey: safeRotate,
+          commitType,
+          commitNote,
+          updatedAt: new Date().toISOString(),
+        };
+        writeWipMetadata(storageKey, failedMeta);
+        setWipState(failedMeta);
+        setFetchError(message);
+        return { ok: false, errorMessage: message };
+      } finally {
+        wipInFlightRef.current = false;
+        setWipSyncing(false);
+      }
+    },
+    [userId, canonicalLang, isLocalProblem, connected, hasActiveRepo, problemId, problemSlug]
+  );
+
+  const manualRetry = useCallback(
+    async (currentCode?: string) => {
+      if (!userId || userId === 'guest') return;
+      setFetchError(null);
+
+      // Prefer retrying the latest failed/pending WIP commit if it is newer than the outbox record.
+      const wipNewer =
+        wipState &&
+        (wipState.status === 'failed' || wipState.status === 'pending') &&
+        (!record || Date.parse(wipState.updatedAt) >= Date.parse(record.updated_at || ''));
+
+      if (wipNewer && typeof currentCode === 'string' && currentCode.trim()) {
+        await syncWip({
+          code: currentCode,
+          commitType: wipState.commitType,
+          commitNote: wipState.commitNote,
+        });
+        return;
+      }
+
+      if (!record) return;
+      try {
+        const reset = await prepareOutboxItemForManualRetry(userId, record.local_id);
+        if (reset) setRecord(reset as OutboxRecord);
+        await runSync();
+      } catch (err) {
+        setFetchError(sanitizeClientErrorMessage(err instanceof Error ? err.message : undefined));
+        await refreshRecord();
+      }
+    },
+    [userId, record, wipState, syncWip, runSync, refreshRecord]
+  );
+
+  const fetchFromGitHub = useCallback(
+    async (options?: { ref?: string | null }): Promise<FetchedGitHubSolutionResult> => {
+      if (!eligible || !userId || userId === 'guest' || !canonicalLang) {
+        return { status: 'error', errorMessage: 'GitHub solution fetching is unavailable for this problem or language.' };
+      }
+      setFetchingSolution(true);
+      setFetchError(null);
+      const cacheKey = `${problemId}:${canonicalLang}`;
+      const targetRef = options?.ref?.trim() || null;
+
+      try {
+        const cached = targetRef ? null : await getCachedGitHubSolution(userId, cacheKey).catch(() => null);
+        const res = await fetchGitHubProblemSolution({
+          problemId,
+          problemSlug: problemSlug || null,
+          language: canonicalLang,
+          ref: targetRef,
+          cached: cached
+            ? {
+                sourceCode: cached.source_code,
+                etag: cached.etag,
+                sha: cached.sha,
+                filePath: cached.file_path,
+                sizeBytes: cached.size_bytes,
+              }
+            : null,
+        });
+
+        if (!targetRef && res.status === 'loaded' && res.data) {
+          await putCachedGitHubSolution(userId, {
+            cache_key: cacheKey,
+            problem_id: res.data.problemId || problemId,
+            problem_slug: res.data.problemSlug || problemSlug || '',
+            language: canonicalLang,
+            file_path: res.data.filePath,
+            etag: res.data.etag,
+            sha: res.data.sha,
+            source_code: res.data.sourceCode,
+            size_bytes: res.data.sizeBytes,
+            updated_at: new Date().toISOString(),
+          }).catch(() => {});
+        } else if (!targetRef && res.status === 'offline' && cached) {
+          return {
+            status: 'not_modified',
+            data: {
+              problemId,
+              problemSlug: cached.problem_slug,
+              language: canonicalLang,
+              filePath: cached.file_path,
+              branch: '',
+              sha: cached.sha || '',
+              sizeBytes: cached.size_bytes,
+              etag: cached.etag,
+              sourceCode: cached.source_code,
+            },
+            errorMessage: res.errorMessage,
+          };
+        } else if (res.errorMessage && res.status !== 'missing') {
+          setFetchError(res.errorMessage);
+        }
+
+        return res;
+      } finally {
+        setFetchingSolution(false);
+      }
+    },
+    [eligible, userId, canonicalLang, problemId, problemSlug]
+  );
+
+  const fetchHistory = useCallback(async (): Promise<FetchedGitHubHistoryResult> => {
+    if (!eligible || !userId || userId === 'guest' || !canonicalLang || !connected || !hasActiveRepo) {
+      return { status: 'disconnected', errorMessage: 'Connect a GitHub repository to view commit history.' };
+    }
+    setLoadingHistory(true);
+    setHistoryError(null);
     try {
-      const cached = await getCachedGitHubSolution(userId, cacheKey).catch(() => null);
-      const res = await fetchGitHubProblemSolution({
+      const res = await fetchGitHubSolutionHistory({
         problemId,
         problemSlug: problemSlug || null,
         language: canonicalLang,
-        cached: cached
-          ? {
-              sourceCode: cached.source_code,
-              etag: cached.etag,
-              sha: cached.sha,
-              filePath: cached.file_path,
-              sizeBytes: cached.size_bytes,
-            }
-          : null,
+        perPage: 10,
       });
-
       if (res.status === 'loaded' && res.data) {
-        await putCachedGitHubSolution(userId, {
-          cache_key: cacheKey,
-          problem_id: res.data.problemId || problemId,
-          problem_slug: res.data.problemSlug || problemSlug || '',
-          language: canonicalLang,
-          file_path: res.data.filePath,
-          etag: res.data.etag,
-          sha: res.data.sha,
-          source_code: res.data.sourceCode,
-          size_bytes: res.data.sizeBytes,
-          updated_at: new Date().toISOString(),
-        }).catch(() => {});
-      } else if (res.status === 'offline' && cached) {
-        return {
-          status: 'not_modified',
-          data: {
-            problemId,
-            problemSlug: cached.problem_slug,
-            language: canonicalLang,
-            filePath: cached.file_path,
-            branch: '',
-            sha: cached.sha || '',
-            sizeBytes: cached.size_bytes,
-            etag: cached.etag,
-            sourceCode: cached.source_code,
-          },
-          errorMessage: res.errorMessage,
-        };
-      } else if (res.errorMessage) {
-        setFetchError(res.errorMessage);
+        setHistory(res.data.commits);
+        setHistoryLoadedFor(logicalKey);
+      } else if (res.status === 'empty') {
+        setHistory([]);
+        setHistoryLoadedFor(logicalKey);
+      } else {
+        setHistoryError(res.errorMessage || 'Could not load commit history from GitHub.');
       }
-
       return res;
     } finally {
-      setFetchingSolution(false);
+      setLoadingHistory(false);
     }
-  }, [eligible, userId, canonicalLang, problemId, problemSlug]);
+  }, [eligible, userId, canonicalLang, connected, hasActiveRepo, problemId, problemSlug, logicalKey]);
 
-  const badge = useMemo(
-    () => resolveEditorSyncBadge({ connected, hasActiveRepo, online, record }),
-    [connected, hasActiveRepo, online, record]
-  );
+  const badge = useMemo(() => {
+    if (wipState?.status === 'syncing' || wipSyncing) {
+      return { kind: 'syncing' as const, label: 'Syncing' };
+    }
+    if (record?.sync_status === 'syncing') {
+      return { kind: 'syncing' as const, label: 'Syncing' };
+    }
+    const wipIsNewer =
+      Boolean(wipState) &&
+      (!record || Date.parse(wipState!.updatedAt) >= Date.parse(record.updated_at || ''));
+
+    if (wipIsNewer && wipState) {
+      if (wipState.status === 'synced' && wipState.commitSha) {
+        return { kind: 'synced' as const, label: 'Synced' };
+      }
+      if (wipState.status === 'failed') {
+        return { kind: 'failed' as const, label: 'Failed' };
+      }
+      if (!online) {
+        return { kind: 'offline' as const, label: 'Offline · Pending' };
+      }
+      if (wipState.status === 'pending') {
+        return { kind: 'pending' as const, label: 'Pending' };
+      }
+    }
+
+    return resolveEditorSyncBadge({ connected, hasActiveRepo, online, record });
+  }, [wipState, wipSyncing, connected, hasActiveRepo, online, record]);
+
+  const commitSha = useMemo(() => {
+    const wipIsNewer =
+      Boolean(wipState?.commitSha) &&
+      (!record?.commit_sha || Date.parse(wipState!.updatedAt) >= Date.parse(record.updated_at || ''));
+    if (wipIsNewer) return wipState!.commitSha;
+    return record?.commit_sha ?? wipState?.commitSha ?? null;
+  }, [wipState, record]);
 
   return {
     eligible,
@@ -314,13 +624,20 @@ export function useGitHubEditorSync({
     hasActiveRepo,
     activeRepoName,
     record,
+    wipState,
+    wipSyncing,
     badge,
-    lastError: fetchError || record?.last_error || null,
-    commitSha: record?.commit_sha ?? null,
+    lastError: fetchError || wipState?.errorMessage || record?.last_error || null,
+    commitSha,
     fetchingSolution,
+    history,
+    loadingHistory,
+    historyError,
+    historyLoaded: Boolean(logicalKey && historyLoadedFor === logicalKey),
     enqueueSolution,
+    syncWip,
     manualRetry,
     fetchFromGitHub,
+    fetchHistory,
   };
 }
-

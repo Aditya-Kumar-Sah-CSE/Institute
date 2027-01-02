@@ -1164,6 +1164,25 @@ export default function CodeEditor({
   const [loadingPastSolution, setLoadingPastSolution] = useState(false);
   const [isViewingPastSolution, setIsViewingPastSolution] = useState(false);
   const [isReattemptMode, setIsReattemptMode] = useState(false);
+  const [pastSolutionError, setPastSolutionError] = useState<string | null>(null);
+  const [selectedCommitSha, setSelectedCommitSha] = useState<string | null>(null);
+  const [loadingCommitSha, setLoadingCommitSha] = useState<string | null>(null);
+  const [showCommitPopover, setShowCommitPopover] = useState(false);
+  const [wipCommitType, setWipCommitType] = useState<'wip' | 'progress'>('wip');
+  const [wipCommitNote, setWipCommitNote] = useState('');
+  const [githubNotice, setGithubNotice] = useState<{ kind: 'info' | 'success' | 'error'; text: string } | null>(null);
+  const [draftLoadSeq, setDraftLoadSeq] = useState(0);
+
+  const userHasEditedRef = useRef(false);
+  const draftLoadedKeyRef = useRef<string | null>(null);
+  const draftWasStarterRef = useRef(false);
+  const initialLoadedCodeRef = useRef('');
+  const githubAutoLoadedKeysRef = useRef<Set<string>>(new Set());
+
+  const getStarterTemplate = (lang: CodeLanguage): string =>
+    (problem.starterCode && typeof problem.starterCode === 'object' && (problem.starterCode as Record<string, string>)[lang])
+      ? (problem.starterCode as Record<string, string>)[lang]
+      : (starters[lang] || starters.cpp17);
 
   const editorRef = useRef<any>(null);
   const monacoRef = useRef<any>(null);
@@ -1172,24 +1191,30 @@ export default function CodeEditor({
   // Fetch current user and load initial saved code
 
   useEffect(() => {
+    let cancelled = false;
     async function loadUserAndCode() {
+      userHasEditedRef.current = false;
+      setGithubNotice(null);
+      setPastSolutionError(null);
+      setSelectedCommitSha(null);
       try {
         const supabaseClient = (await import('@/lib/supabase/client')).createClient();
         const { data } = await supabaseClient.auth.getUser();
+        if (cancelled) return;
         const uid = data.user?.id || 'guest';
         setCurrentUserId(uid);
 
         // Check if opened with reattempt query parameter
         const searchParams = new URLSearchParams(window.location.search);
         const isReattempt = searchParams.get('reattempt') === 'true';
+        const starterCodeForLang = getStarterTemplate(language);
         if (isReattempt) {
           setIsReattemptMode(true);
-          const customStarter = (problem.starterCode && typeof problem.starterCode === 'object')
-            ? (problem.starterCode as Record<string, string>)[language]
-            : null;
-          const cleanCode = customStarter || starters[language] || starters.cpp17;
-          setCode(cleanCode);
-          lastSavedCodeRef.current = cleanCode;
+          draftLoadedKeyRef.current = `${problemId}:${language}`;
+          draftWasStarterRef.current = false;
+          initialLoadedCodeRef.current = starterCodeForLang;
+          setCode(starterCodeForLang);
+          lastSavedCodeRef.current = starterCodeForLang;
           lastSavedLangRef.current = language;
           setSaveStatus('Saved');
           return;
@@ -1200,9 +1225,7 @@ export default function CodeEditor({
         
         const legacySaved = typeof window !== 'undefined' ? localStorage.getItem(legacyKey) : null;
         
-        let initialCode = (problem.starterCode && typeof problem.starterCode === 'object' && (problem.starterCode as Record<string, string>)[language])
-          ? (problem.starterCode as Record<string, string>)[language]
-          : (starters[language] || starters.cpp17);
+        let initialCode = starterCodeForLang;
         let lastSavedTime = 0;
 
         // 1. Fetch from IndexedDB
@@ -1227,17 +1250,86 @@ export default function CodeEditor({
           await saveDraft(uid, problemId, language, restoredBackup);
         }
 
+        if (cancelled) return;
+        draftLoadedKeyRef.current = `${problemId}:${language}`;
+        draftWasStarterRef.current = !initialCode.trim() || initialCode.trim() === starterCodeForLang.trim();
+        initialLoadedCodeRef.current = initialCode;
+
         setCode(initialCode);
         lastSavedCodeRef.current = initialCode;
         lastSavedLangRef.current = language;
         lastSavedTimeRef.current = lastSavedTime || Date.now();
         setSaveStatus('Saved');
+        setDraftLoadSeq((n) => n + 1);
       } catch (err) {
         console.error('Failed to load user state or draft:', err);
       }
     }
     loadUserAndCode();
+    return () => {
+      cancelled = true;
+    };
   }, [problemId, language]);
+
+  // Auto-load latest committed GitHub solution ONLY when editor has no local draft/edits yet.
+  useEffect(() => {
+    if (isReattemptMode || isLocalProblem) return;
+    if (!currentUserId || currentUserId === 'guest') return;
+    if (!githubSync.connected || !githubSync.hasActiveRepo || !githubSync.online) return;
+
+    const key = `${problemId}:${language}`;
+    if (draftLoadedKeyRef.current !== key) return;
+    if (!draftWasStarterRef.current || userHasEditedRef.current) return;
+    if (githubAutoLoadedKeysRef.current.has(key)) return;
+
+    githubAutoLoadedKeysRef.current.add(key);
+    let cancelled = false;
+
+    githubSync
+      .fetchFromGitHub()
+      .then(async (res) => {
+        if (cancelled) return;
+        if ((res.status === 'loaded' || res.status === 'not_modified') && res.data?.sourceCode) {
+          // Strict guard: never overwrite if student started typing or switched code while request was in flight.
+          if (userHasEditedRef.current || codeRef.current !== initialLoadedCodeRef.current) return;
+          const loadedCode = res.data.sourceCode;
+          setCode(loadedCode);
+          lastSavedCodeRef.current = loadedCode;
+          lastSavedLangRef.current = language;
+          lastSavedTimeRef.current = Date.now();
+          initialLoadedCodeRef.current = loadedCode;
+          draftWasStarterRef.current = false;
+          setSaveStatus('Saved');
+          await saveDraft(currentUserId, problemId, language, loadedCode).catch(() => {});
+          setGithubNotice({
+            kind: 'success',
+            text: `Loaded latest ${res.data.language} version from GitHub${res.data.sha ? ` (${res.data.sha.slice(0, 7)})` : ''}.`,
+          });
+        } else if (res.status === 'repo_deleted' || res.status === 'error') {
+          setGithubNotice({
+            kind: 'error',
+            text: res.errorMessage || 'Could not load saved solution from GitHub.',
+          });
+        }
+      })
+      .catch(() => {
+        // Silent degradation: keep starter editor intact.
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [
+    problemId,
+    language,
+    currentUserId,
+    githubSync.connected,
+    githubSync.hasActiveRepo,
+    githubSync.online,
+    isLocalProblem,
+    isReattemptMode,
+    draftLoadSeq,
+  ]);
 
   const saveCode = async (newCode: string, lang: CodeLanguage) => {
     if (newCode === lastSavedCodeRef.current && lang === lastSavedLangRef.current) {
@@ -1272,6 +1364,7 @@ export default function CodeEditor({
   };
 
   const handleCodeChange = (newVal: string) => {
+    userHasEditedRef.current = true;
     setCode(newVal);
     
     if (newVal === lastSavedCodeRef.current && language === lastSavedLangRef.current) {
@@ -1347,6 +1440,12 @@ export default function CodeEditor({
       clearLocalStorageBackup(oldBackupKey);
     }
 
+    setIsViewingPastSolution(false);
+    setPastSolutionData(null);
+    setPastSolutionError(null);
+    setSelectedCommitSha(null);
+    setShowCommitPopover(false);
+    userHasEditedRef.current = false;
     setLanguage(nextLang);
     const nextBackupKey = buildBackupKey(uid, 'practice', problemId, nextLang);
     
@@ -1375,9 +1474,8 @@ export default function CodeEditor({
 
   const resetCode = () => {
     if (confirm(`Reset code editor to starter template for ${language}?`)) {
-      const resetTo = (problem.starterCode && typeof problem.starterCode === 'object')
-        ? ((problem.starterCode as Record<string, string>)[language] || starters[language])
-        : (starters[language] || starters.cpp17);
+      githubAutoLoadedKeysRef.current.add(`${problemId}:${language}`);
+      const resetTo = getStarterTemplate(language);
       setCode(resetTo);
       if (saveTimeoutRef.current) {
         clearTimeout(saveTimeoutRef.current);
@@ -2142,15 +2240,15 @@ export default function CodeEditor({
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', position: 'relative' }}>
             {/* Save Status & Button */}
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginRight: '6px' }}>
-              {saveStatus}
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginRight: '4px' }}>
+              {saveStatus === 'Saved' ? 'Local Saved' : saveStatus}
             </span>
             <button
               type="button"
               onClick={handleManualSave}
-              title="Save local draft (Ctrl+S). Accepted submissions queue for GitHub sync."
+              title="Save local draft (Ctrl+S). Use Sync & Commit to push in-progress code to GitHub."
               style={{
                 background: 'var(--subtle-green)',
                 border: '1px solid var(--border)',
@@ -2160,15 +2258,15 @@ export default function CodeEditor({
                 borderRadius: 'var(--radius-sm)',
                 fontWeight: 600,
                 cursor: 'pointer',
-                marginRight: '8px',
+                marginRight: '4px',
               }}
             >
               Save
             </button>
 
-            {/* Optional GitHub Sync Badge & Fetch Action (hidden when disconnected & queue empty) */}
+            {/* Optional GitHub Sync Badge, Sync & Commit, and Fetch Actions */}
             {(githubSync.badge.kind !== 'hidden' || (githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem)) && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '6px' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '4px', position: 'relative' }}>
                 {githubSync.badge.kind !== 'hidden' && (
                   <span
                     role="status"
@@ -2200,14 +2298,22 @@ export default function CodeEditor({
                     ) : (
                       <GitBranch size={11} aria-hidden="true" />
                     )}
-                    {githubSync.badge.label}
+                    {githubSync.badge.kind === 'pending'
+                      ? 'GitHub Sync Pending'
+                      : githubSync.badge.kind === 'failed'
+                      ? 'GitHub Sync Failed'
+                      : githubSync.badge.kind === 'synced'
+                      ? 'GitHub Synced'
+                      : githubSync.badge.kind === 'syncing'
+                      ? 'GitHub Syncing'
+                      : githubSync.badge.label}
                   </span>
                 )}
 
                 {(githubSync.badge.kind === 'failed' || githubSync.badge.kind === 'pending') && githubSync.online && (
                   <button
                     type="button"
-                    onClick={() => void githubSync.manualRetry()}
+                    onClick={() => void githubSync.manualRetry(codeRef.current)}
                     aria-label="Retry GitHub sync"
                     title={githubSync.lastError || 'Retry syncing this solution to GitHub'}
                     style={{
@@ -2230,46 +2336,235 @@ export default function CodeEditor({
                 )}
 
                 {githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem && (
-                  <button
-                    type="button"
-                    disabled={githubSync.fetchingSolution}
-                    onClick={async () => {
-                      const res = await githubSync.fetchFromGitHub();
-                      if ((res.status === 'loaded' || res.status === 'not_modified') && res.data) {
-                        setPastSolutionData({
-                          code: res.data.sourceCode,
-                          language: res.data.language,
-                          origin: 'github',
-                          filePath: res.data.filePath,
-                        });
-                        setIsViewingPastSolution(true);
-                      } else if (res.errorMessage) {
-                        alert(res.errorMessage);
+                  <>
+                    <button
+                      type="button"
+                      disabled={githubSync.wipSyncing || !code.trim() || battleAiLocked}
+                      onClick={() => setShowCommitPopover((prev) => !prev)}
+                      title={
+                        battleAiLocked
+                          ? 'GitHub commits are locked during an active battle'
+                          : 'Commit in-progress or complete code to GitHub (does not mark solved)'
                       }
-                    }}
-                    title="Fetch saved solution for this problem from GitHub"
-                    style={{
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      gap: '4px',
-                      fontSize: '11px',
-                      fontWeight: 600,
-                      padding: '3px 8px',
-                      borderRadius: 'var(--radius-sm)',
-                      border: '1px solid var(--border)',
-                      background: 'var(--secondary)',
-                      color: 'var(--foreground)',
-                      cursor: 'pointer',
-                    }}
-                  >
-                    <GitBranch size={11} aria-hidden="true" />
-                    {githubSync.fetchingSolution ? 'Fetching...' : 'GitHub'}
-                  </button>
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '11px',
+                        fontWeight: 650,
+                        padding: '3px 8px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid rgba(16,185,129,0.4)',
+                        background: 'rgba(16,185,129,0.14)',
+                        color: 'var(--primary)',
+                        cursor: githubSync.wipSyncing || !code.trim() || battleAiLocked ? 'not-allowed' : 'pointer',
+                        opacity: !code.trim() || battleAiLocked ? 0.55 : 1,
+                      }}
+                    >
+                      {githubSync.wipSyncing ? (
+                        <LoaderCircle size={11} className="animate-spin" aria-hidden="true" />
+                      ) : (
+                        <GitBranch size={11} aria-hidden="true" />
+                      )}
+                      {githubSync.wipSyncing ? 'Committing…' : 'Sync & Commit'}
+                    </button>
+
+                    {showCommitPopover && (
+                      <div
+                        role="dialog"
+                        aria-label="Commit code to GitHub"
+                        style={{
+                          position: 'absolute',
+                          top: 'calc(100% + 6px)',
+                          right: 0,
+                          width: '280px',
+                          maxWidth: '90vw',
+                          background: 'var(--card, #141816)',
+                          border: '1px solid var(--border)',
+                          borderRadius: '10px',
+                          padding: '10px',
+                          boxShadow: '0 12px 32px rgba(0,0,0,0.45)',
+                          zIndex: 40,
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: '8px',
+                        }}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                          <span style={{ fontSize: '12px', fontWeight: 700, color: 'var(--foreground)' }}>
+                            Sync &amp; Commit to GitHub
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() => setShowCommitPopover(false)}
+                            aria-label="Close commit dialog"
+                            style={{ background: 'transparent', border: 'none', color: 'var(--text-muted)', cursor: 'pointer', padding: 2 }}
+                          >
+                            <X size={13} />
+                          </button>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: '6px' }}>
+                          {(['wip', 'progress'] as const).map((kind) => (
+                            <button
+                              key={kind}
+                              type="button"
+                              onClick={() => setWipCommitType(kind)}
+                              style={{
+                                flex: 1,
+                                fontSize: '11px',
+                                fontWeight: 650,
+                                padding: '4px 8px',
+                                borderRadius: '6px',
+                                border: wipCommitType === kind ? '1px solid var(--primary)' : '1px solid var(--border)',
+                                background: wipCommitType === kind ? 'var(--subtle-green)' : 'var(--secondary)',
+                                color: wipCommitType === kind ? 'var(--primary)' : 'var(--foreground)',
+                                cursor: 'pointer',
+                              }}
+                            >
+                              {kind === 'wip' ? 'wip:' : 'progress:'}
+                            </button>
+                          ))}
+                        </div>
+
+                        <input
+                          type="text"
+                          value={wipCommitNote}
+                          onChange={(e) => setWipCommitNote(e.target.value)}
+                          placeholder={wipCommitType === 'wip' ? 'initial approach' : 'optimized implementation'}
+                          maxLength={100}
+                          aria-label="Commit note"
+                          style={{
+                            width: '100%',
+                            fontSize: '11.5px',
+                            padding: '6px 8px',
+                            borderRadius: '6px',
+                            border: '1px solid var(--border)',
+                            background: 'var(--secondary)',
+                            color: 'var(--foreground)',
+                            outline: 'none',
+                          }}
+                        />
+
+                        <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', lineHeight: 1.35 }}>
+                          Message: <code style={{ color: 'var(--foreground)' }}>{wipCommitType}: {problem.title.slice(0, 32)} - {wipCommitNote.trim() || (wipCommitType === 'progress' ? 'updated implementation' : 'in-progress approach')}</code>
+                          <br />
+                          Saves progress on GitHub only — does <strong>not</strong> mark problem as solved.
+                        </div>
+
+                        <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '6px' }}>
+                          <button
+                            type="button"
+                            onClick={() => setShowCommitPopover(false)}
+                            style={{
+                              fontSize: '11px',
+                              padding: '4px 9px',
+                              borderRadius: '6px',
+                              border: '1px solid var(--border)',
+                              background: 'transparent',
+                              color: 'var(--text-muted)',
+                              cursor: 'pointer',
+                            }}
+                          >
+                            Cancel
+                          </button>
+                          <button
+                            type="button"
+                            disabled={githubSync.wipSyncing || !code.trim()}
+                            onClick={async () => {
+                              await saveCode(codeRef.current, language);
+                              const res = await githubSync.syncWip({
+                                code: codeRef.current,
+                                commitType: wipCommitType,
+                                commitNote: wipCommitNote,
+                              });
+                              if (res.ok && res.result) {
+                                setShowCommitPopover(false);
+                                setWipCommitNote('');
+                                setGithubNotice({
+                                  kind: 'success',
+                                  text:
+                                    res.result.status === 'noop'
+                                      ? `Already up to date on GitHub${res.result.commitSha ? ` (${res.result.commitSha.slice(0, 7)})` : ''}.`
+                                      : `Committed to GitHub (${res.result.commitSha?.slice(0, 7) || 'synced'}): ${res.result.commitMessage}`,
+                                });
+                              } else if (res.errorMessage) {
+                                setGithubNotice({ kind: 'error', text: res.errorMessage });
+                              }
+                            }}
+                            style={{
+                              fontSize: '11px',
+                              fontWeight: 700,
+                              padding: '4px 10px',
+                              borderRadius: '6px',
+                              border: 'none',
+                              background: 'var(--primary)',
+                              color: 'var(--primary-foreground, #052e16)',
+                              cursor: githubSync.wipSyncing ? 'wait' : 'pointer',
+                            }}
+                          >
+                            {githubSync.wipSyncing ? 'Committing…' : 'Commit Now'}
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
+                    <button
+                      type="button"
+                      disabled={githubSync.fetchingSolution}
+                      onClick={async () => {
+                        setIsViewingPastSolution(true);
+                        setPastSolutionError(null);
+                        setSelectedCommitSha(null);
+                        const [ghRes, histRes] = await Promise.all([
+                          githubSync.fetchFromGitHub(),
+                          githubSync.fetchHistory(),
+                        ]);
+                        if ((ghRes.status === 'loaded' || ghRes.status === 'not_modified') && ghRes.data) {
+                          const latestCommit = histRes.data?.commits?.[0];
+                          setSelectedCommitSha(latestCommit?.sha ?? null);
+                          setPastSolutionData({
+                            code: ghRes.data.sourceCode,
+                            language: ghRes.data.language,
+                            origin: 'github',
+                            filePath: ghRes.data.filePath,
+                            commitSha: latestCommit?.sha ?? null,
+                            commitMessage: latestCommit?.message ?? null,
+                            committedAt: latestCommit?.committedAt ?? null,
+                          });
+                        } else {
+                          setPastSolutionData(null);
+                          setPastSolutionError(
+                            ghRes.status === 'missing'
+                              ? 'No committed solution found on GitHub for this language yet.'
+                              : ghRes.errorMessage || 'Could not fetch solution from GitHub.'
+                          );
+                        }
+                      }}
+                      title="Fetch latest committed solution and history from GitHub"
+                      style={{
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: '4px',
+                        fontSize: '11px',
+                        fontWeight: 600,
+                        padding: '3px 8px',
+                        borderRadius: 'var(--radius-sm)',
+                        border: '1px solid var(--border)',
+                        background: 'var(--secondary)',
+                        color: 'var(--foreground)',
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <GitBranch size={11} aria-hidden="true" />
+                      {githubSync.fetchingSolution ? 'Fetching...' : 'GitHub'}
+                    </button>
+                  </>
                 )}
               </div>
             )}
 
-            {/* Past Solution in Terminal Button */}
+            {/* Past Solution & GitHub Commit History Button */}
             <button
               type="button"
               onClick={async () => {
@@ -2277,24 +2572,48 @@ export default function CodeEditor({
                   setIsViewingPastSolution(false);
                   return;
                 }
-                if (!pastSolutionData) {
-                  setLoadingPastSolution(true);
-                  try {
-                    const res = await fetch(`/api/coding/problems/${problem.id}/last-submission`);
-                    const json = await res.json();
-                    if (res.ok && json.success && (json.data || json.externalInfo)) {
-                      setPastSolutionData(json.data || { externalInfo: json.externalInfo });
-                      setIsViewingPastSolution(true);
-                    } else {
-                      alert('No past accepted submission found for this problem.');
+                setIsViewingPastSolution(true);
+                setPastSolutionError(null);
+                setSelectedCommitSha(null);
+                setLoadingPastSolution(true);
+                try {
+                  if (githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem) {
+                    const [ghRes, histRes] = await Promise.all([
+                      githubSync.fetchFromGitHub(),
+                      githubSync.fetchHistory(),
+                    ]);
+                    if ((ghRes.status === 'loaded' || ghRes.status === 'not_modified') && ghRes.data) {
+                      const latestCommit = histRes.data?.commits?.[0];
+                      setSelectedCommitSha(latestCommit?.sha ?? null);
+                      setPastSolutionData({
+                        code: ghRes.data.sourceCode,
+                        language: ghRes.data.language,
+                        origin: 'github',
+                        filePath: ghRes.data.filePath,
+                        commitSha: latestCommit?.sha ?? null,
+                        commitMessage: latestCommit?.message ?? null,
+                        committedAt: latestCommit?.committedAt ?? null,
+                      });
+                      return;
                     }
-                  } catch {
-                    alert('Failed to load past submission.');
-                  } finally {
-                    setLoadingPastSolution(false);
                   }
-                } else {
-                  setIsViewingPastSolution(true);
+
+                  const res = await fetch(`/api/coding/problems/${problem.id}/last-submission`);
+                  const json = await res.json();
+                  if (res.ok && json.success && (json.data || json.externalInfo)) {
+                    setPastSolutionData(
+                      json.data
+                        ? { ...json.data, origin: 'submission' }
+                        : { externalInfo: json.externalInfo, origin: 'external' }
+                    );
+                  } else {
+                    setPastSolutionData(null);
+                    setPastSolutionError('No saved solution found on GitHub or past accepted submissions for this problem.');
+                  }
+                } catch {
+                  setPastSolutionError('Failed to load past solution. Please check your connection and retry.');
+                } finally {
+                  setLoadingPastSolution(false);
                 }
               }}
               style={{
@@ -2309,9 +2628,9 @@ export default function CodeEditor({
                 borderRadius: 'var(--radius-sm)',
                 fontWeight: 600,
                 cursor: 'pointer',
-                marginRight: '6px',
+                marginRight: '4px',
               }}
-              title="View past accepted solution directly in terminal"
+              title="View GitHub commit history or past accepted solution"
             >
               <Code2 size={13} /> {loadingPastSolution ? 'Loading...' : isViewingPastSolution ? 'Back to My Code' : 'Past Solution'}
               {problem.hasSolved && <CheckCircle2 size={11} style={{ color: '#4ade80' }} />}
@@ -2343,126 +2662,286 @@ export default function CodeEditor({
           </div>
         </div>
 
-        {/* Monaco Editor wrapped in flex wrapper with Terminal Past Solution Banner */}
+        {/* Non-blocking GitHub sync / auto-load notice bar */}
+        {githubNotice && (
+          <div
+            role="status"
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: '8px',
+              padding: '5px 12px',
+              fontSize: '11px',
+              borderBottom: '1px solid var(--border)',
+              background:
+                githubNotice.kind === 'error'
+                  ? 'rgba(239,68,68,0.12)'
+                  : githubNotice.kind === 'success'
+                  ? 'rgba(16,185,129,0.12)'
+                  : 'var(--secondary)',
+              color:
+                githubNotice.kind === 'error'
+                  ? '#fca5a5'
+                  : githubNotice.kind === 'success'
+                  ? '#6ee7b7'
+                  : 'var(--foreground)',
+            }}
+          >
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+              {githubNotice.text}
+            </span>
+            <button
+              type="button"
+              onClick={() => setGithubNotice(null)}
+              aria-label="Dismiss GitHub notice"
+              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 2 }}
+            >
+              <X size={12} />
+            </button>
+          </div>
+        )}
+
+        {/* Monaco Editor wrapped in flex wrapper with Terminal Past Solution & Commit History Banner */}
         <div style={{ flex: 1, minHeight: 0, position: 'relative', display: 'flex', flexDirection: 'column' }}>
           {isViewingPastSolution && (
             <div className="terminal-past-solution-banner" style={{
               display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
+              flexDirection: 'column',
               background: 'var(--subtle-green)',
               borderBottom: '1px solid var(--border)',
-              padding: '7px 14px',
+              padding: '8px 12px',
               fontSize: '11.5px',
               color: 'var(--foreground)',
-              flexWrap: 'wrap',
-              gap: '8px',
+              gap: '6px',
               zIndex: 5
             }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-                <CheckCircle2 size={15} style={{ color: 'var(--primary)' }} />
-                <span style={{ fontWeight: 800, color: 'var(--foreground)' }}>Past Accepted Solution (Terminal View)</span>
-                {pastSolutionData?.runtime !== undefined && (
-                  <span style={{ color: '#86efac', fontSize: '11px', background: 'rgba(16,185,129,0.18)', padding: '2px 7px', borderRadius: '4px', fontWeight: 700 }}>
-                    ⚡ {pastSolutionData.runtime} ms
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                  {pastSolutionData?.origin === 'github' ? (
+                    <GitBranch size={14} style={{ color: 'var(--primary)' }} />
+                  ) : (
+                    <CheckCircle2 size={14} style={{ color: 'var(--primary)' }} />
+                  )}
+                  <span style={{ fontWeight: 800, color: 'var(--foreground)' }}>
+                    {pastSolutionData?.origin === 'github'
+                      ? 'GitHub Committed Version'
+                      : 'Past Accepted Solution'}
                   </span>
-                )}
-                {pastSolutionData?.language && (
-                  <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
-                    ({pastSolutionData.language})
-                  </span>
-                )}
-              </div>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                {pastSolutionData?.code ? (
-                  <>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (pastSolutionData?.code) {
-                          const needsConfirm = shouldConfirmEditorOverwrite({
-                            currentCode: codeRef.current,
-                            lastSavedCode: lastSavedCodeRef.current,
-                            incomingCode: pastSolutionData.code,
-                          });
-                          if (
-                            needsConfirm &&
-                            !window.confirm('You have unsaved edits in the editor. Replace them with this saved solution?')
-                          ) {
-                            return;
+                  {problem.hasSolved && (
+                    <span style={{ color: '#86efac', fontSize: '10.5px', background: 'rgba(16,185,129,0.18)', padding: '2px 6px', borderRadius: '4px', fontWeight: 700 }}>
+                      Submitted / Solved
+                    </span>
+                  )}
+                  {pastSolutionData?.runtime !== undefined && (
+                    <span style={{ color: '#86efac', fontSize: '11px', background: 'rgba(16,185,129,0.18)', padding: '2px 7px', borderRadius: '4px', fontWeight: 700 }}>
+                      ⚡ {pastSolutionData.runtime} ms
+                    </span>
+                  )}
+                  {pastSolutionData?.language && (
+                    <span style={{ color: 'var(--text-muted)', fontSize: '11px' }}>
+                      ({pastSolutionData.language})
+                    </span>
+                  )}
+                  {pastSolutionData?.commitSha && (
+                    <span style={{ color: 'var(--text-muted)', fontSize: '10.5px', fontFamily: 'monospace' }}>
+                      {String(pastSolutionData.commitSha).slice(0, 7)}
+                    </span>
+                  )}
+                </div>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  {pastSolutionData?.code ? (
+                    <>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (pastSolutionData?.code) {
+                            const needsConfirm = shouldConfirmEditorOverwrite({
+                              currentCode: codeRef.current,
+                              lastSavedCode: lastSavedCodeRef.current,
+                              incomingCode: pastSolutionData.code,
+                            });
+                            if (
+                              needsConfirm &&
+                              !window.confirm('You have unsaved edits in the editor. Replace them with this saved solution?')
+                            ) {
+                              return;
+                            }
+                            userHasEditedRef.current = true;
+                            setCode(pastSolutionData.code);
+                            setIsViewingPastSolution(false);
+                            saveCode(pastSolutionData.code, (pastSolutionData?.language as any) || language);
                           }
-                          setCode(pastSolutionData.code);
-                          setIsViewingPastSolution(false);
-                          saveCode(pastSolutionData.code, (pastSolutionData?.language as any) || language);
-                        }
-                      }}
+                        }}
+                        style={{
+                          background: 'var(--neon-purple)',
+                          color: '#fff',
+                          border: 'none',
+                          padding: '3px 10px',
+                          borderRadius: '4px',
+                          fontSize: '11px',
+                          fontWeight: 700,
+                          cursor: 'pointer'
+                        }}
+                        title="Load this version into active editor draft"
+                      >
+                        Load into Editor
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (pastSolutionData?.code) {
+                            navigator.clipboard.writeText(pastSolutionData.code);
+                            setGithubNotice({ kind: 'success', text: 'Solution code copied to clipboard.' });
+                          }
+                        }}
+                        style={{
+                          background: 'rgba(255,255,255,0.08)',
+                          color: 'var(--text-main)',
+                          border: '1px solid var(--glass-border)',
+                          padding: '3px 8px',
+                          borderRadius: '4px',
+                          fontSize: '11px',
+                          fontWeight: 600,
+                          cursor: 'pointer'
+                        }}
+                      >
+                        Copy
+                      </button>
+                    </>
+                  ) : pastSolutionData?.externalInfo?.externalUrl ? (
+                    <a
+                      href={pastSolutionData.externalInfo.externalUrl}
+                      target="_blank"
+                      rel="noreferrer"
                       style={{
-                        background: 'var(--neon-purple)',
-                        color: '#fff',
-                        border: 'none',
-                        padding: '3px 10px',
-                        borderRadius: '4px',
+                        color: 'var(--neon-cyan)',
                         fontSize: '11px',
-                        fontWeight: 700,
-                        cursor: 'pointer'
-                      }}
-                      title="Load past solution into active editor draft"
-                    >
-                      Load into Editor
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        if (pastSolutionData?.code) {
-                          navigator.clipboard.writeText(pastSolutionData.code);
-                          alert('Past solution code copied to clipboard!');
-                        }
-                      }}
-                      style={{
-                        background: 'rgba(255,255,255,0.08)',
-                        color: 'var(--text-main)',
-                        border: '1px solid var(--glass-border)',
-                        padding: '3px 8px',
-                        borderRadius: '4px',
-                        fontSize: '11px',
-                        fontWeight: 600,
-                        cursor: 'pointer'
+                        textDecoration: 'underline'
                       }}
                     >
-                      Copy
-                    </button>
-                  </>
-                ) : pastSolutionData?.externalInfo?.externalUrl ? (
-                  <a
-                    href={pastSolutionData.externalInfo.externalUrl}
-                    target="_blank"
-                    rel="noreferrer"
+                      Open on {pastSolutionData.externalInfo.platform || 'Platform'} ↗
+                    </a>
+                  ) : null}
+                  <button
+                    type="button"
+                    onClick={() => setIsViewingPastSolution(false)}
                     style={{
-                      color: 'var(--neon-cyan)',
+                      background: 'rgba(255,255,255,0.04)',
+                      color: 'var(--text-muted)',
+                      border: '1px solid var(--glass-border)',
+                      padding: '3px 8px',
+                      borderRadius: '4px',
                       fontSize: '11px',
-                      textDecoration: 'underline'
+                      cursor: 'pointer'
                     }}
+                    title="Return to your working draft"
                   >
-                    Open on {pastSolutionData.externalInfo.platform || 'Platform'} ↗
-                  </a>
-                ) : null}
-                <button
-                  type="button"
-                  onClick={() => setIsViewingPastSolution(false)}
-                  style={{
-                    background: 'rgba(255,255,255,0.04)',
-                    color: 'var(--text-muted)',
-                    border: '1px solid var(--glass-border)',
-                    padding: '3px 8px',
-                    borderRadius: '4px',
-                    fontSize: '11px',
-                    cursor: 'pointer'
-                  }}
-                  title="Return to your working draft"
-                >
-                  Back to My Code ✕
-                </button>
+                    Back to My Code ✕
+                  </button>
+                </div>
               </div>
+
+              {(loadingPastSolution || githubSync.loadingHistory) && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: 'var(--text-muted)' }}>
+                  <LoaderCircle size={12} className="animate-spin" /> Loading GitHub solution &amp; commit history…
+                </div>
+              )}
+
+              {pastSolutionError && !loadingPastSolution && (
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11px', color: '#fca5a5' }}>
+                  <AlertTriangle size={12} /> {pastSolutionError}
+                </div>
+              )}
+
+              {!loadingPastSolution && githubSync.historyError && (
+                <div style={{ fontSize: '10.5px', color: '#fbbf24' }}>
+                  History note: {githubSync.historyError}
+                </div>
+              )}
+
+              {githubSync.history.length > 0 && (
+                <div
+                  aria-label="GitHub commit history"
+                  style={{
+                    display: 'flex',
+                    flexDirection: 'row',
+                    gap: '6px',
+                    overflowX: 'auto',
+                    paddingBottom: '2px',
+                  }}
+                >
+                  {githubSync.history.map((c) => {
+                    const isSelected = selectedCommitSha === c.sha;
+                    const formattedTime = c.committedAt
+                      ? new Date(c.committedAt).toLocaleString(undefined, {
+                          month: 'short',
+                          day: 'numeric',
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })
+                      : '';
+                    return (
+                      <button
+                        key={c.sha}
+                        type="button"
+                        disabled={loadingCommitSha === c.sha}
+                        onClick={async () => {
+                          setSelectedCommitSha(c.sha);
+                          setLoadingCommitSha(c.sha);
+                          setPastSolutionError(null);
+                          try {
+                            const res = await githubSync.fetchFromGitHub({ ref: c.sha });
+                            if (res.status === 'loaded' && res.data) {
+                              setPastSolutionData({
+                                code: res.data.sourceCode,
+                                language: res.data.language,
+                                origin: 'github',
+                                filePath: res.data.filePath,
+                                commitSha: c.sha,
+                                commitMessage: c.message,
+                                committedAt: c.committedAt,
+                              });
+                            } else {
+                              setPastSolutionError(res.errorMessage || 'Could not load this commit from GitHub.');
+                            }
+                          } finally {
+                            setLoadingCommitSha(null);
+                          }
+                        }}
+                        style={{
+                          flex: '0 0 auto',
+                          textAlign: 'left',
+                          padding: '4px 8px',
+                          borderRadius: '6px',
+                          border: isSelected ? '1px solid var(--primary)' : '1px solid var(--border)',
+                          background: isSelected ? 'rgba(16,185,129,0.2)' : 'var(--secondary)',
+                          color: 'var(--foreground)',
+                          fontSize: '10.5px',
+                          cursor: 'pointer',
+                          maxWidth: '240px',
+                        }}
+                        title={`${c.message} (${c.shortSha})`}
+                      >
+                        <div style={{ display: 'flex', alignItems: 'center', gap: '5px', fontWeight: 700 }}>
+                          <span style={{ fontFamily: 'monospace', color: 'var(--primary)' }}>
+                            {loadingCommitSha === c.sha ? '…' : c.shortSha}
+                          </span>
+                          {formattedTime && (
+                            <span style={{ color: 'var(--text-muted)', fontWeight: 500 }}>
+                              <Clock size={9} style={{ display: 'inline', verticalAlign: 'middle', marginRight: 2 }} />
+                              {formattedTime}
+                            </span>
+                          )}
+                        </div>
+                        <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', color: 'var(--text-muted)' }}>
+                          {c.message}
+                        </div>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
             </div>
           )}
           <div style={{ flex: 1, minHeight: 0, position: 'relative' }}>

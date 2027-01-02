@@ -21,6 +21,40 @@ export interface CachedSolutionSnapshot {
   sizeBytes: number;
 }
 
+export interface GitHubSolutionCommitItem {
+  sha: string;
+  shortSha: string;
+  message: string;
+  authorName: string;
+  committedAt: string;
+}
+
+export interface FetchedGitHubHistoryResult {
+  status: 'loaded' | 'empty' | 'repo_deleted' | 'disconnected' | 'offline' | 'error';
+  data?: {
+    problemId: string;
+    problemSlug: string;
+    language: string;
+    filePath: string;
+    branch: string;
+    commits: GitHubSolutionCommitItem[];
+  };
+  errorMessage?: string;
+}
+
+export interface SyncWipResultPayload {
+  success: boolean;
+  status: 'synced' | 'noop';
+  committed: boolean;
+  commitSha: string | null;
+  commitMessage: string;
+  filePath: string;
+  problemId: string;
+  language: string;
+  idempotentReplay?: boolean;
+  batchId?: string;
+}
+
 export interface FetchedGitHubSolutionResult {
   status: 'loaded' | 'not_modified' | 'missing' | 'repo_deleted' | 'disconnected' | 'offline' | 'error';
   data?: {
@@ -29,6 +63,7 @@ export interface FetchedGitHubSolutionResult {
     language: string;
     filePath: string;
     branch: string;
+    ref?: string;
     sha: string;
     sizeBytes: number;
     etag: string | null;
@@ -380,6 +415,7 @@ export async function fetchGitHubProblemSolution(
     problemId?: string | null;
     problemSlug?: string | null;
     language: string;
+    ref?: string | null;
     cached?: CachedSolutionSnapshot | null;
   },
   fetchImpl: typeof fetch = getDefaultFetch()
@@ -387,7 +423,7 @@ export async function fetchGitHubProblemSolution(
   if (!isBrowserOnline()) {
     return {
       status: 'offline',
-      errorMessage: params.cached
+      errorMessage: params.cached && !params.ref
         ? 'You are offline. Showing your cached copy from this device.'
         : 'You are offline. Connect to the internet to fetch this solution from GitHub.',
     };
@@ -397,9 +433,10 @@ export async function fetchGitHubProblemSolution(
   if (params.problemId) query.set('problemId', params.problemId);
   else if (params.problemSlug) query.set('problemSlug', params.problemSlug);
   query.set('language', params.language);
+  if (params.ref) query.set('ref', params.ref);
 
   const headers: Record<string, string> = {};
-  if (params.cached?.etag) {
+  if (!params.ref && params.cached?.etag) {
     headers['If-None-Match'] = params.cached.etag;
   }
 
@@ -469,6 +506,150 @@ export async function fetchGitHubProblemSolution(
       etag: res.headers.get('etag') ?? json.data.etag ?? null,
     },
   };
+}
+
+export async function fetchGitHubSolutionHistory(
+  params: {
+    problemId?: string | null;
+    problemSlug?: string | null;
+    language: string;
+    perPage?: number;
+  },
+  fetchImpl: typeof fetch = getDefaultFetch()
+): Promise<FetchedGitHubHistoryResult> {
+  if (!isBrowserOnline()) {
+    return {
+      status: 'offline',
+      errorMessage: 'You are offline. Connect to the internet to view GitHub commit history.',
+    };
+  }
+
+  const query = new URLSearchParams();
+  if (params.problemId) query.set('problemId', params.problemId);
+  else if (params.problemSlug) query.set('problemSlug', params.problemSlug);
+  query.set('language', params.language);
+  if (params.perPage) query.set('perPage', String(params.perPage));
+
+  let res: Response;
+  try {
+    res = await fetchImpl(`/api/github/solution/history?${query.toString()}`, {
+      method: 'GET',
+      cache: 'no-store',
+      credentials: 'same-origin',
+    });
+  } catch {
+    return {
+      status: 'error',
+      errorMessage: 'Network error while loading GitHub commit history.',
+    };
+  }
+
+  if (res.status === 401) {
+    const parsed = await parseErrorJson(res, 'GitHub is disconnected or needs reconnection.');
+    return { status: 'disconnected', errorMessage: parsed.message };
+  }
+
+  if (res.status === 404) {
+    const parsed = await parseErrorJson(res, 'No commit history found on GitHub.');
+    const isDeletedRepo = parsed.message.toLowerCase().includes('repository no longer exists');
+    return { status: isDeletedRepo ? 'repo_deleted' : 'empty', errorMessage: parsed.message };
+  }
+
+  if (!res.ok) {
+    const parsed = await parseErrorJson(res, 'Could not load commit history from GitHub.');
+    return { status: 'error', errorMessage: parsed.message };
+  }
+
+  const json = (await res.json()) as {
+    success?: boolean;
+    data?: FetchedGitHubHistoryResult['data'];
+  };
+  if (!json?.success || !json.data || !Array.isArray(json.data.commits)) {
+    return { status: 'error', errorMessage: 'Unexpected commit history response from GitHub.' };
+  }
+
+  return {
+    status: json.data.commits.length === 0 ? 'empty' : 'loaded',
+    data: json.data,
+  };
+}
+
+/**
+ * Calls POST /api/github/sync-wip to commit incomplete/in-progress code to GitHub.
+ * Never marks the problem as solved or modifies submissions/XP.
+ */
+export async function syncWipToGitHub(
+  payload: {
+    idempotencyKey: string;
+    problemId: string;
+    problemSlug?: string | null;
+    language: string;
+    sourceCode: string;
+    commitType: 'wip' | 'progress';
+    commitNote?: string;
+  },
+  fetchImpl: typeof fetch = getDefaultFetch()
+): Promise<SyncWipResultPayload> {
+  if (!isBrowserOnline()) {
+    throw new GitHubClientApiError('You are offline. Your draft stays saved locally and ready to commit.', {
+      code: 'OFFLINE',
+      status: 0,
+      retryable: true,
+    });
+  }
+
+  let res: Response;
+  try {
+    res = await fetchImpl('/api/github/sync-wip', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        idempotencyKey: payload.idempotencyKey,
+        problemId: payload.problemId,
+        ...(payload.problemSlug ? { problemSlug: payload.problemSlug } : {}),
+        language: payload.language,
+        sourceCode: payload.sourceCode,
+        commitType: payload.commitType,
+        ...(payload.commitNote?.trim() ? { commitNote: payload.commitNote.trim() } : {}),
+      }),
+    });
+  } catch {
+    throw new GitHubClientApiError('Network interruption during GitHub commit. Editor code is unchanged.', {
+      code: 'NETWORK_ERROR',
+      status: 0,
+      retryable: true,
+    });
+  }
+
+  if (!res.ok) {
+    const parsed = await parseErrorJson(res, 'Could not commit code to GitHub. Your draft is still saved locally.');
+    const retryable =
+      res.status >= 500 ||
+      res.status === 429 ||
+      parsed.code === 'GITHUB_TIMEOUT' ||
+      parsed.code === 'GITHUB_RATE_LIMIT' ||
+      parsed.code === 'GITHUB_CONFLICT' ||
+      parsed.code === 'COMMIT_OUTCOME_UNCERTAIN' ||
+      parsed.code === 'PREVIOUS_BATCH_DID_NOT_COMMIT' ||
+      parsed.code === 'BATTLE_EMBARGO_ACTIVE';
+    throw new GitHubClientApiError(parsed.message, {
+      code: parsed.code,
+      status: res.status,
+      retryable,
+      safeToRetryWithNewKey: parsed.safeToRetryWithNewKey,
+    });
+  }
+
+  const json = (await res.json()) as Partial<SyncWipResultPayload>;
+  if (!json.success || !json.status) {
+    throw new GitHubClientApiError('Unexpected response from GitHub commit endpoint.', {
+      code: 'INVALID_SERVER_RESPONSE',
+      status: 502,
+      retryable: true,
+    });
+  }
+  return json as SyncWipResultPayload;
 }
 
 /**
