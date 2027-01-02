@@ -199,7 +199,7 @@ const WANDBOX_COMPILERS: Record<string, string> = {
 
 // Lightweight circuit breaker: only trips after consecutive upstream failures (never on user timeouts).
 const ENGINE_COOLDOWN_MS = 60 * 1000;
-const ENGINE_FAILURE_THRESHOLD = 5;
+const ENGINE_FAILURE_THRESHOLD = 3;
 const engineCooldownUntil = new Map<string, number>();
 const engineConsecutiveFailures = new Map<string, number>();
 
@@ -290,6 +290,20 @@ export async function executeCodeResiliently(req: ExecutionRequest): Promise<Exe
   }
 }
 
+async function isUpstreamHostReachable(url: string, timeoutMs = 2000): Promise<boolean> {
+  try {
+    const res = await fetch(url, {
+      method: 'HEAD',
+      headers: { 'User-Agent': 'Debuggerzz-CodeArena/1.0' },
+      signal: AbortSignal.timeout(timeoutMs),
+      cache: 'no-store',
+    });
+    return res.status < 500;
+  } catch {
+    return false;
+  }
+}
+
 async function executeCodeUncached(
   req: ExecutionRequest,
   langKey: string,
@@ -299,6 +313,7 @@ async function executeCodeUncached(
   startMs: number
 ): Promise<ExecutionResult> {
   let codeToSend = codeInput;
+  let sawExecutionTimeout = false;
 
   if (langKey === 'java') {
     codeToSend = codeToSend.replace(/\bpublic\s+class\b/g, 'class');
@@ -403,7 +418,9 @@ async function executeCodeUncached(
       console.warn(`[ExecutionEngine] Tier 1 Judge0 HTTP ${res.status}, falling back.`);
     } catch (j0Err: any) {
       const isTimeoutAbort = j0Err?.name === 'AbortError' || j0Err?.name === 'TimeoutError';
-      if (!isTimeoutAbort) {
+      if (isTimeoutAbort) {
+        sawExecutionTimeout = true;
+      } else {
         markEngineDown('judge0');
       }
       console.warn('[ExecutionEngine] Tier 1 Judge0 failed, attempting Tier 2 Compiler Explorer:', j0Err?.message || j0Err);
@@ -422,6 +439,7 @@ async function executeCodeUncached(
         headers: {
           'Content-Type': 'application/json',
           Accept: 'application/json',
+          'User-Agent': 'Debuggerzz-CodeArena/1.0',
         },
         signal: controller.signal,
         cache: 'no-store',
@@ -493,7 +511,29 @@ async function executeCodeUncached(
       }
       console.warn(`[ExecutionEngine] Tier 2 Godbolt HTTP ${res.status}, falling back to Wandbox.`);
     } catch (gbErr: any) {
-      markEngineDown('godbolt');
+      const isTimeoutAbort = gbErr?.name === 'AbortError' || gbErr?.name === 'TimeoutError';
+      if (isTimeoutAbort) {
+        sawExecutionTimeout = true;
+        // Fast reachability probe distinguishes user infinite loops from a real Godbolt outage.
+        const godboltUp = await isUpstreamHostReachable('https://godbolt.org/', 2000);
+        if (godboltUp) {
+          return {
+            status: 'TIME_LIMIT_EXCEEDED',
+            stdout: '',
+            stderr: 'Execution exceeded time limit. Check for infinite loops or very slow logic.',
+            compileStdout: '',
+            compileStderr: '',
+            exitCode: 124,
+            signal: 'SIGKILL',
+            executionTimeMs: Date.now() - startMs,
+            memoryUsedMb: null,
+            message: 'Execution exceeded time limit.',
+            tier: 'godbolt',
+          };
+        }
+      } else {
+        markEngineDown('godbolt');
+      }
       console.warn('[ExecutionEngine] Tier 2 Godbolt failed, attempting Tier 3 Wandbox:', gbErr?.message || gbErr);
     }
   }
@@ -507,7 +547,10 @@ async function executeCodeUncached(
 
       const res = await fetch('https://wandbox.org/api/compile.json', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Debuggerzz-CodeArena/1.0',
+        },
         signal: controller.signal,
         cache: 'no-store',
         body: JSON.stringify({
@@ -571,7 +614,12 @@ async function executeCodeUncached(
       }
       console.warn(`[ExecutionEngine] Tier 3 Wandbox HTTP ${res.status}.`);
     } catch (wbErr: any) {
-      markEngineDown('wandbox');
+      const isTimeoutAbort = wbErr?.name === 'AbortError' || wbErr?.name === 'TimeoutError';
+      if (isTimeoutAbort) {
+        sawExecutionTimeout = true;
+      } else {
+        markEngineDown('wandbox');
+      }
       console.warn('[ExecutionEngine] Tier 3 Wandbox failed:', wbErr?.message || wbErr);
     }
   }
@@ -579,6 +627,21 @@ async function executeCodeUncached(
   // ─── TIER 4: ISOLATED VM FALLBACK FOR JS/TS ───
   if (langKey === 'javascript' || langKey === 'js' || langKey === 'typescript' || langKey === 'ts') {
     return runSandboxedJs(codeToSend, stdinToSend, startMs);
+  }
+
+  if (sawExecutionTimeout) {
+    return {
+      status: 'TIME_LIMIT_EXCEEDED',
+      stdout: '',
+      stderr: 'Execution exceeded time limit. Check for infinite loops or overly slow logic.',
+      compileStdout: '',
+      compileStderr: '',
+      exitCode: 124,
+      signal: 'SIGKILL',
+      executionTimeMs: Date.now() - startMs,
+      memoryUsedMb: null,
+      message: 'Execution exceeded time limit.',
+    };
   }
 
   return {

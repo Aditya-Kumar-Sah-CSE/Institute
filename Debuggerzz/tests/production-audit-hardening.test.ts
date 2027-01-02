@@ -185,9 +185,10 @@ test('performance, reliability, and UI contrast contracts', async () => {
     read('../src/features/code-arena/components/CodeEditor.tsx'),
   ]);
 
-  assert.match(execEngine, /ENGINE_FAILURE_THRESHOLD = 5/);
+  assert.match(execEngine, /ENGINE_FAILURE_THRESHOLD = 3/);
+  assert.match(execEngine, /isUpstreamHostReachable/);
   assert.match(execEngine, /statusId === 1 \|\| statusId === 2 \|\| statusId === 13 \|\| statusId === 14/);
-  assert.match(execEngine, /!isTimeoutAbort/);
+  assert.match(execEngine, /!isTimeoutAbort|if \(isTimeoutAbort\)/);
   assert.match(judge, /status: 'SYSTEM_ERROR'/);
   assert.match(execRoute, /export const maxDuration = 60/);
   assert.match(execRoute, /200_000/);

@@ -2247,9 +2247,9 @@ export default function CodeEditor({
             </button>
           </div>
 
-          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap', position: 'relative' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexWrap: 'wrap', position: 'relative' }}>
             {/* Save Status & Button */}
-            <span style={{ fontSize: '11px', color: 'var(--text-muted)', marginRight: '4px' }}>
+            <span style={{ fontSize: '11px', color: 'var(--text-muted)', whiteSpace: 'nowrap' }}>
               {saveStatus === 'Saved' ? 'Local Saved' : saveStatus}
             </span>
             <button
@@ -2261,11 +2261,11 @@ export default function CodeEditor({
                 border: '1px solid var(--border)',
                 color: 'var(--primary)',
                 fontSize: '11px',
-                padding: '4px 10px',
+                padding: '3px 8px',
                 borderRadius: 'var(--radius-sm)',
                 fontWeight: 600,
                 cursor: 'pointer',
-                marginRight: '4px',
+                whiteSpace: 'nowrap',
               }}
             >
               Save
@@ -2273,7 +2273,7 @@ export default function CodeEditor({
 
             {/* Optional GitHub Sync Badge, Sync & Commit, and Fetch Actions */}
             {(githubSync.badge.kind !== 'hidden' || (githubSync.connected && githubSync.hasActiveRepo && !isLocalProblem)) && (
-              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', marginRight: '4px', position: 'relative' }}>
+              <div style={{ display: 'inline-flex', alignItems: 'center', gap: '4px', position: 'relative' }}>
                 {githubSync.badge.kind !== 'hidden' && (
                   <span
                     role="status"
@@ -2634,11 +2634,11 @@ export default function CodeEditor({
                 border: '1px solid var(--border)',
                 color: isViewingPastSolution ? 'var(--primary-foreground)' : 'var(--foreground)',
                 fontSize: '11px',
-                padding: '4px 10px',
+                padding: '3px 8px',
                 borderRadius: 'var(--radius-sm)',
                 fontWeight: 600,
                 cursor: 'pointer',
-                marginRight: '4px',
+                whiteSpace: 'nowrap',
               }}
               title="View GitHub commit history or past accepted solution"
             >
@@ -2656,6 +2656,7 @@ export default function CodeEditor({
               aria-label="Reset starter code"
               title="Reset starter code (Requires Confirmation)"
               className="oj-icon-btn"
+              style={{ flexShrink: 0 }}
             >
               <RotateCcw size={14} />
             </button>
@@ -2666,6 +2667,7 @@ export default function CodeEditor({
               aria-label={isFullscreen ? 'Exit Fullscreen' : 'Maximize Editor'}
               title={isFullscreen ? 'Exit Fullscreen Mode' : 'Maximize Editor Mode'}
               className="oj-icon-btn"
+              style={{ flexShrink: 0 }}
             >
               {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
             </button>
