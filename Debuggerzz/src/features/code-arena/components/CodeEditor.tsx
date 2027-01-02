@@ -2731,13 +2731,16 @@ export default function CodeEditor({
         {githubNotice && (
           <div
             role="status"
+            className="code-editor-github-notice"
             style={{
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: '8px',
-              padding: '5px 12px',
+              padding: '6px 12px',
               fontSize: '11px',
+              lineHeight: 1.35,
+              flexShrink: 0,
               borderBottom: '1px solid var(--border)',
               background:
                 githubNotice.kind === 'error'
@@ -2753,14 +2756,23 @@ export default function CodeEditor({
                   : 'var(--foreground)',
             }}
           >
-            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+            <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', minWidth: 0 }}>
               {githubNotice.text}
             </span>
             <button
               type="button"
               onClick={() => setGithubNotice(null)}
               aria-label="Dismiss GitHub notice"
-              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: 2 }}
+              style={{
+                background: 'transparent',
+                border: 'none',
+                color: 'inherit',
+                cursor: 'pointer',
+                padding: 2,
+                flexShrink: 0,
+                display: 'inline-flex',
+                alignItems: 'center',
+              }}
             >
               <X size={12} />
             </button>

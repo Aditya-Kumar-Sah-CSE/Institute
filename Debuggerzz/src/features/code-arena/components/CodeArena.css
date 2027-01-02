@@ -357,10 +357,14 @@
     display: flex !important;
     flex-direction: column !important;
   }
-  .code-monaco-wrapper > div:not(.code-editor-toolbar) {
+  .code-monaco-wrapper > div:not(.code-editor-toolbar):not(.code-editor-github-notice) {
     flex: 1 !important;
     min-height: 0 !important;
     height: 100% !important;
+  }
+  .code-monaco-wrapper > .code-editor-github-notice {
+    flex: 0 0 auto !important;
+    height: auto !important;
   }
 }
 
