@@ -55,6 +55,18 @@ export async function POST(request: Request) {
     const kind = body.kind;
     let error: any;
 
+    const sanitizeUrl = (raw: unknown, maxLen: number): string => {
+      const val = clean(raw, maxLen);
+      if (!val) return '';
+      if (val.startsWith('/') && !val.startsWith('//')) return val;
+      try {
+        const u = new URL(val);
+        return u.protocol === 'https:' || u.protocol === 'http:' ? u.toString() : '';
+      } catch {
+        return '';
+      }
+    };
+
     if (kind === 'hero') {
       ({ error } = await db.from('landing_content').upsert({
         id: 'default',
@@ -62,11 +74,11 @@ export async function POST(request: Request) {
         hero_heading: clean(body.hero_heading),
         hero_highlight: clean(body.hero_highlight),
         hero_description: clean(body.hero_description, 2000),
-        hero_image_url: clean(body.hero_image_url, 2000),
+        hero_image_url: sanitizeUrl(body.hero_image_url, 2000),
         hero_cta_text: clean(body.hero_cta_text),
-        hero_cta_link: clean(body.hero_cta_link, 500),
+        hero_cta_link: sanitizeUrl(body.hero_cta_link, 500),
         hero_cta_text_2: clean(body.hero_cta_text_2),
-        hero_cta_link_2: clean(body.hero_cta_link_2, 500),
+        hero_cta_link_2: sanitizeUrl(body.hero_cta_link_2, 500),
         updated_by: admin.id,
         updated_at: new Date().toISOString(),
       }));
@@ -76,7 +88,7 @@ export async function POST(request: Request) {
         .update({
           company_name: clean(body.company_name, 120),
           tagline: clean(body.tagline, 300),
-          logo_url: clean(body.logo_url, 2000),
+          logo_url: sanitizeUrl(body.logo_url, 2000),
         })
         .neq('id', '00000000-0000-0000-0000-000000000000'));
     } else if (kind === 'card') {
@@ -84,7 +96,7 @@ export async function POST(request: Request) {
         id: body.id || undefined,
         title: clean(body.title, 160),
         description: clean(body.description, 4000),
-        image_url: clean(body.image_url, 2000),
+        image_url: sanitizeUrl(body.image_url, 2000),
         sort_order: Number(body.sort_order) || 0,
         is_active: Boolean(body.is_active),
       }));
@@ -94,7 +106,7 @@ export async function POST(request: Request) {
         title: clean(body.title, 160),
         description: clean(body.description, 1000),
         icon: clean(body.icon, 60) || 'Star',
-        image_url: clean(body.image_url, 2000) || null,
+        image_url: sanitizeUrl(body.image_url, 2000) || null,
         sort_order: Number(body.sort_order) || 0,
         is_active: Boolean(body.is_active),
       }));

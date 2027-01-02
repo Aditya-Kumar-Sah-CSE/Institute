@@ -130,17 +130,30 @@ export async function GET(
     const url = new URL(request.url);
     const forceDownload = url.searchParams.get('download') === '1';
 
+    const rawMime = String(fileRecord.mime_type || driveRes.headers.get('Content-Type') || 'application/octet-stream')
+      .split(';')[0]
+      .trim()
+      .toLowerCase();
+    const SAFE_INLINE_MIMES = new Set([
+      'image/png',
+      'image/jpeg',
+      'image/webp',
+      'image/gif',
+      'application/pdf',
+      'video/mp4',
+      'video/webm',
+    ]);
+    const canInline = !forceDownload && SAFE_INLINE_MIMES.has(rawMime);
+    const safeMime = SAFE_INLINE_MIMES.has(rawMime) ? rawMime : 'application/octet-stream';
+
     const headers: Record<string, string> = {
-      'Content-Type': fileRecord.mime_type || driveRes.headers.get('Content-Type') || 'application/octet-stream',
+      'Content-Type': safeMime,
+      'X-Content-Type-Options': 'nosniff',
+      'Content-Security-Policy': "default-src 'none'; sandbox",
       'Cache-Control': isSharedSocialAsset ? 'private, max-age=86400' : 'private, max-age=3600',
       'Accept-Ranges': 'bytes',
+      'Content-Disposition': `${canInline ? 'inline' : 'attachment'}; filename="${encodeURIComponent(fileRecord.filename || 'file')}"`,
     };
-
-    if (forceDownload) {
-      headers['Content-Disposition'] = `attachment; filename="${encodeURIComponent(fileRecord.filename || 'file')}"`;
-    } else {
-      headers['Content-Disposition'] = `inline; filename="${encodeURIComponent(fileRecord.filename || 'file')}"`;
-    }
 
     const contentLength = driveRes.headers.get('Content-Length');
     if (contentLength) {

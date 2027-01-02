@@ -1,4 +1,4 @@
-import { isAdminRole, normalizeRole } from './role-utils';
+import { isAdminRole, isSuperAdminRole, normalizeRole } from './role-utils';
 
 export const SUPER_ADMIN_EMAIL = (process.env.SUPER_ADMIN_EMAIL || '').trim();
 export const SUPER_ADMIN_ROLE = 'super_admin';
@@ -54,8 +54,8 @@ export function assertNotSuperAdminTarget(targetEmail?: string | null, actionDes
  */
 export function canAssignRole(callerUser: UserAuthContext | null, targetRole: string): boolean {
   const normalizedTargetRole = normalizeRole(targetRole);
-  if (normalizedTargetRole === SUPER_ADMIN_ROLE || normalizedTargetRole === 'superadmin') {
-    // Only the existing Super Admin caller can manage super admin privileges.
+  if (isSuperAdminRole(normalizedTargetRole)) {
+    // Only the existing Super Admin caller can manage super admin / owner privileges.
     return isSuperAdmin(callerUser);
   }
   return true;

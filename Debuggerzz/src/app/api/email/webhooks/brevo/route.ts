@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { NextResponse } from 'next/server';
+import { checkRateLimitByTier } from '@/lib/rate-limit';
 import { getOptionalAdminClient } from '@/features/code-arena/server';
 import { DEFAULT_EMAIL_TIMEZONE, getLocalDateKey, normalizeEmail } from '@/lib/email/config';
 import {
@@ -48,14 +49,28 @@ export async function POST(request: Request) {
     return NextResponse.json({ success: false, error: 'Unauthorized webhook' }, { status: 401 });
   }
 
+  const rl = checkRateLimitByTier('brevo_webhook:global', 'standard');
+  if (!rl.success) {
+    return NextResponse.json({ success: false, error: 'Rate limit exceeded' }, { status: 429 });
+  }
+
+  const declaredLen = Number.parseInt(request.headers.get('content-length') || '0', 10);
+  if (Number.isFinite(declaredLen) && declaredLen > 1_048_576) {
+    return NextResponse.json({ success: false, error: 'Webhook payload too large' }, { status: 413 });
+  }
+
   let body: any;
   try {
-    body = await request.json();
+    const rawText = await request.text();
+    if (rawText.length > 1_048_576) {
+      return NextResponse.json({ success: false, error: 'Webhook payload too large' }, { status: 413 });
+    }
+    body = JSON.parse(rawText);
   } catch {
     return NextResponse.json({ success: false, error: 'Invalid JSON' }, { status: 400 });
   }
 
-  const events = Array.isArray(body) ? body : [body];
+  const events = (Array.isArray(body) ? body : [body]).slice(0, 200);
   const adminClient = await getOptionalAdminClient();
   if (!adminClient) {
     return NextResponse.json({ success: false, error: 'Admin client unavailable' }, { status: 500 });

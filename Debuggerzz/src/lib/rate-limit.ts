@@ -14,12 +14,22 @@ type RateLimitEntry = {
 const store = new Map<string, RateLimitEntry>();
 let checkCounter = 0;
 const CLEANUP_INTERVAL = 100;
+const MAX_STORE_ENTRIES = 10_000;
 
 function cleanupExpired() {
   const now = Date.now();
   for (const [key, entry] of store) {
     if (entry.resetAt < now) {
       store.delete(key);
+    }
+  }
+  if (store.size > MAX_STORE_ENTRIES) {
+    const excess = store.size - MAX_STORE_ENTRIES;
+    let removed = 0;
+    for (const key of store.keys()) {
+      store.delete(key);
+      removed++;
+      if (removed >= excess) break;
     }
   }
 }

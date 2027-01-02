@@ -724,9 +724,16 @@ function SafeContentRenderer({ rawContent, isMainStatement = false }: { rawConte
       cleanHtml = doc.body.innerHTML;
 
       cleanHtml = DOMPurify.sanitize(cleanHtml, {
-        ADD_TAGS: ['iframe', 'table', 'thead', 'tbody', 'tr', 'th', 'td', 'sub', 'sup'],
-        ADD_ATTR: ['target', 'rel', 'colspan', 'rowspan', 'style'],
+        ADD_TAGS: ['table', 'thead', 'tbody', 'tr', 'th', 'td', 'sub', 'sup'],
+        ADD_ATTR: ['target', 'rel', 'colspan', 'rowspan'],
+        FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'style'],
       });
+    } else {
+      cleanHtml = cleanHtml
+        .replace(/<(script|iframe|object|embed|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
+        .replace(/<(script|iframe|object|embed)[^>]*\/?>/gi, '')
+        .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+        .replace(/\s+(href|src)\s*=\s*["']?\s*(javascript|vbscript):[^"'\s>]*/gi, '');
     }
     return (
       <div
@@ -1479,7 +1486,18 @@ export default function ProblemStatementRenderer({
                 {sample.explanation && (
                   <div data-agent-example-part="explanation" style={{ marginTop: '8px', fontSize: '12px', color: 'var(--text-secondary)' }}>
                     <strong style={{ color: 'var(--text-muted)' }}>Explanation: </strong> 
-                    <span dangerouslySetInnerHTML={{ __html: cleanMathNotationHtml(sample.explanation) }} />
+                    <span
+                      dangerouslySetInnerHTML={{
+                        __html:
+                          typeof window !== 'undefined'
+                            ? DOMPurify.sanitize(cleanMathNotationHtml(sample.explanation), {
+                                FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'style'],
+                              })
+                            : cleanMathNotationHtml(sample.explanation)
+                                .replace(/<(script|iframe|object|embed|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
+                                .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ''),
+                      }}
+                    />
                   </div>
                 )}
               </div>
@@ -1878,7 +1896,16 @@ function CollapsibleHint({ index, content }: { index: number; content: string })
             lineHeight: '1.6',
             background: 'rgba(0, 0, 0, 0.1)'
           }}
-          dangerouslySetInnerHTML={{ __html: content }}
+          dangerouslySetInnerHTML={{
+            __html:
+              typeof window !== 'undefined'
+                ? DOMPurify.sanitize(content, {
+                    FORBID_TAGS: ['script', 'iframe', 'object', 'embed', 'style'],
+                  })
+                : content
+                    .replace(/<(script|iframe|object|embed|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
+                    .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, ''),
+          }}
         />
       )}
     </div>

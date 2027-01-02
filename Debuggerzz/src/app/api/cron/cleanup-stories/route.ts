@@ -1,12 +1,9 @@
 import { NextResponse } from 'next/server';
 import { cleanupExpiredStories } from '@/features/stories/actions/stories';
+import { isValidCronAuthorization } from '@/features/code-arena/lib/cronFinalizeBattles';
 
 export async function GET(request: Request) {
-  // Optional security token check
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-  
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!isValidCronAuthorization(request.headers.get('authorization'), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: 'Unauthorized CRON access' }, { status: 401 });
   }
 

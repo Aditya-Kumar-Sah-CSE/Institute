@@ -1,4 +1,4 @@
-import { SupabaseClient } from '@supabase/supabase-js';
+import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface DBFileItem {
   id?: string;
@@ -48,6 +48,9 @@ export function cleanAndValidatePath(rawPath: string): string {
       }
       resolvedParts.pop();
     } else {
+      if (/[,()*%\\\u0000-\u001f]/.test(part)) {
+        throw new Error('Invalid characters in workspace path.');
+      }
       resolvedParts.push(part);
     }
   }
@@ -349,15 +352,23 @@ export async function deleteWorkspaceItem(supabase: SupabaseClient, studentId: s
       throw new Error(`Delete failed: ${deleteError.message}`);
     }
   } else {
-    // Delete directory and all children
-    const { error: deleteError } = await supabase
+    // Delete directory and all children using separate parameterized queries (avoids .or() filter injection)
+    const { error: exactErr } = await supabase
       .from('student_workspace_files')
       .delete()
       .eq('student_id', studentId)
-      .or(`path.eq.${path},path.like.${path}/*`);
-      
-    if (deleteError) {
-      throw new Error(`Directory delete failed: ${deleteError.message}`);
+      .eq('path', path);
+    if (exactErr) {
+      throw new Error(`Directory delete failed: ${exactErr.message}`);
+    }
+    const escapedPrefix = path.replace(/([%_\\])/g, '\\$1');
+    const { error: childErr } = await supabase
+      .from('student_workspace_files')
+      .delete()
+      .eq('student_id', studentId)
+      .like('path', `${escapedPrefix}/%`);
+    if (childErr) {
+      throw new Error(`Directory delete failed: ${childErr.message}`);
     }
   }
 }
