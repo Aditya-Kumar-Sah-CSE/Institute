@@ -338,12 +338,15 @@ export class GitHubApiClient {
     };
   }
 
-  async getRepository(ctx: GitHubRepoContext): Promise<GitHubRepoSummary> {
+  async getRepository(
+    ctx: GitHubRepoContext,
+    tokenMode: GitHubPermissionMode = 'read'
+  ): Promise<GitHubRepoSummary> {
     const safe = this.validateRepoCtx(ctx);
     const data = await this.requestJson<any>({
       installationId: safe.installationId,
       repositoryId: safe.repositoryId,
-      mode: 'read',
+      mode: tokenMode,
       method: 'GET',
       path: `/repos/${encodeURIComponent(safe.owner)}/${encodeURIComponent(safe.repo)}`,
     });
@@ -367,7 +370,7 @@ export class GitHubApiClient {
       repositoryId: safe.repositoryId,
       mode: 'write',
     });
-    const repo = await this.getRepository(safe);
+    const repo = await this.getRepository(safe, 'write');
     if (repo.archived) {
       throw new GitHubConflictError('Archived repositories are read-only and cannot be selected for solution storage.', {
         code: 'GITHUB_VALIDATION_ERROR',
@@ -704,6 +707,7 @@ export class GitHubApiClient {
     const maxBytes = params.maxBytes ?? 512 * 1024;
 
     let tokenAttempt = 0;
+    let transientAttempt = 0;
     while (true) {
       const tokenRecord = await this.tokenManager.getToken({
         installationId: safe.installationId,
@@ -733,6 +737,10 @@ export class GitHubApiClient {
           }
         );
       } catch (err: unknown) {
+        if (transientAttempt < 1) {
+          transientAttempt += 1;
+          continue;
+        }
         const isTimeout = err instanceof Error && err.name === 'TimeoutError';
         throw new GitHubError(
           isTimeout ? 'GitHub API request timed out.' : 'Network error communicating with GitHub API.',
@@ -818,6 +826,10 @@ export class GitHubApiClient {
       }
       if (response.status === 409 || response.status === 422) {
         throw new GitHubConflictError(message, { status: response.status });
+      }
+      if (response.status >= 500 && transientAttempt < 1) {
+        transientAttempt += 1;
+        continue;
       }
       throw new GitHubError(message, {
         status: response.status,

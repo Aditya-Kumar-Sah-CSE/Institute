@@ -14,9 +14,12 @@ export const POST = withApiHandler(
   async (request, ctx) => {
     const body = await parseBody(request, createShareSchema);
     const normalizedType = body.resourceType.trim().toLowerCase();
+    if (normalizedType !== 'certificate') {
+      return ctx.error('Unsupported share resource type', 'VALIDATION_ERROR', 400);
+    }
 
     // Enforce ownership before generating a share token for protected credentials
-    if (normalizedType === 'certificate') {
+    {
       const adminClient = await createAdminClient().catch(() => null);
       const db = adminClient || ctx.supabase;
       const { data: cert } = await db

@@ -148,19 +148,24 @@ export function useGitHubEditorSync({
     };
   }, []);
 
-  // Load connection status lazily once per user (never blocks editor).
+  // Load connection status once per user via shared TTL+in-flight cache (never blocks editor or flaps offline).
+  const connectionLoadedForUserRef = useRef<string | null>(null);
   useEffect(() => {
     if (!userId || userId === 'guest' || isLocalProblem) {
+      connectionLoadedForUserRef.current = null;
       setConnected(false);
       setHasActiveRepo(false);
       setActiveRepoName(null);
       return;
     }
+    if (!online) return;
+    if (connectionLoadedForUserRef.current === userId) return;
 
     let cancelled = false;
     fetchGitHubConnection()
       .then((status) => {
         if (cancelled) return;
+        connectionLoadedForUserRef.current = userId;
         setConnected(Boolean(status.connected));
         setHasActiveRepo(Boolean(status.activeRepository));
         setActiveRepoName(status.activeRepository?.fullName ?? null);

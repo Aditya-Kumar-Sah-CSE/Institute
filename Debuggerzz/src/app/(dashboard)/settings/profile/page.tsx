@@ -76,14 +76,14 @@ export default async function SettingsProfilePage() {
       {/* SECURITY & CREDENTIALS CARD */}
       <Card variant="glass">
         <h2 style={{ margin: '0 0 8px 0', fontSize: '18px', fontWeight: 'bold', color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '8px' }}>
-          <Shield size={20} style={{ color: 'var(--neon-cyan)' }} />
+          <Shield size={20} style={{ color: 'var(--primary)' }} />
           Security & Auth Session
         </h2>
         <p style={{ margin: '0 0 16px 0', fontSize: '13px', color: 'var(--text-secondary)' }}>
           Your authentication is secured via encrypted tokens and Supabase Auth.
         </p>
 
-        <div style={{ background: 'rgba(0, 229, 255, 0.05)', border: '1px solid rgba(0, 229, 255, 0.2)', borderRadius: '10px', padding: '14px', fontSize: '13px', color: 'var(--text-primary)' }}>
+        <div style={{ background: 'var(--subtle-green)', border: '1px solid var(--border)', borderRadius: '10px', padding: '14px', fontSize: '13px', color: 'var(--text-primary)' }}>
           <strong>Session Status:</strong> Active & Authenticated ({user.email})
         </div>
       </Card>

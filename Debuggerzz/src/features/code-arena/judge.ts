@@ -195,7 +195,7 @@ async function runSingleTestCase(
     }
   } catch (err: any) {
     return {
-      status: 'RUNTIME_ERROR',
+      status: 'SYSTEM_ERROR',
       input,
       expectedOutput: expected,
       actualOutput: '',

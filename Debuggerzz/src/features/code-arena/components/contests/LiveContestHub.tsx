@@ -203,7 +203,13 @@ export default function LiveContestHub({ contest, onClose }: LiveContestHubProps
           <p style={{ margin: '0 0 14px 0', fontSize: '11px', color: 'var(--primary)', fontWeight: 600 }}>{activeProblem.constraints}</p>
 
           <div
-            dangerouslySetInnerHTML={{ __html: activeProblem.statement }}
+            dangerouslySetInnerHTML={{
+              __html: activeProblem.statement
+                .replace(/<(script|iframe|object|embed|style)[^>]*>[\s\S]*?<\/\1>/gi, '')
+                .replace(/<(script|iframe|object|embed)[^>]*\/?>/gi, '')
+                .replace(/\s+on[a-z]+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '')
+                .replace(/\s+(href|src)\s*=\s*["']?\s*(javascript|vbscript):[^"'\s>]*/gi, ''),
+            }}
             style={{ fontSize: '13px', color: 'var(--muted-foreground)', lineHeight: '1.6', marginBottom: '16px' }}
           />
 

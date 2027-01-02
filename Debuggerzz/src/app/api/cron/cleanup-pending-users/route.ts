@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { createAdminClient } from '@/lib/supabase/server';
+import { isValidCronAuthorization } from '@/features/code-arena/lib/cronFinalizeBattles';
+
+const MAX_FALLBACK_PAGES = 10;
 
 export async function GET(request: Request) {
-  const authHeader = request.headers.get('authorization');
-  const cronSecret = process.env.CRON_SECRET;
-
-  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
+  if (!isValidCronAuthorization(request.headers.get('authorization'), process.env.CRON_SECRET)) {
     return NextResponse.json({ error: 'Unauthorized CRON access' }, { status: 401 });
   }
 
@@ -63,7 +63,7 @@ export async function GET(request: Request) {
         }
       }
 
-      if (users.length < 100) {
+      if (users.length < 100 || page >= MAX_FALLBACK_PAGES) {
         hasMore = false;
       } else {
         page++;

@@ -197,9 +197,11 @@ const WANDBOX_COMPILERS: Record<string, string> = {
   js: 'nodejs-20.17.0',
 };
 
-// Lightweight 60s circuit breaker so dead upstream engines don't stall every testcase
+// Lightweight circuit breaker: only trips after consecutive upstream failures (never on user timeouts).
 const ENGINE_COOLDOWN_MS = 60 * 1000;
+const ENGINE_FAILURE_THRESHOLD = 5;
 const engineCooldownUntil = new Map<string, number>();
+const engineConsecutiveFailures = new Map<string, number>();
 
 function isEngineCoolingDown(name: string): boolean {
   const until = engineCooldownUntil.get(name) || 0;
@@ -207,11 +209,17 @@ function isEngineCoolingDown(name: string): boolean {
 }
 
 function markEngineDown(name: string): void {
-  engineCooldownUntil.set(name, Date.now() + ENGINE_COOLDOWN_MS);
+  const fails = (engineConsecutiveFailures.get(name) || 0) + 1;
+  engineConsecutiveFailures.set(name, fails);
+  if (fails >= ENGINE_FAILURE_THRESHOLD) {
+    engineCooldownUntil.set(name, Date.now() + ENGINE_COOLDOWN_MS);
+    engineConsecutiveFailures.set(name, 0);
+  }
 }
 
 function clearEngineCooldown(name: string): void {
   engineCooldownUntil.delete(name);
+  engineConsecutiveFailures.delete(name);
 }
 
 function stripAnsi(str: string): string {
@@ -356,6 +364,12 @@ async function executeCodeUncached(
           status = 'TIME_LIMIT_EXCEEDED';
           exitCode = 124;
           message = 'Execution exceeded time limit.';
+        } else if (statusId === 1 || statusId === 2 || statusId === 13 || statusId === 14) {
+          status = 'SYSTEM_ERROR';
+          exitCode = null;
+          message = data.status?.description
+            ? `Execution service error (${data.status.description}).`
+            : 'Execution service temporarily unavailable.';
         } else if (statusId > 6 || (statusId !== 3 && statusId !== 4)) {
           status = 'RUNTIME_ERROR';
           exitCode = 1;
@@ -388,7 +402,10 @@ async function executeCodeUncached(
       }
       console.warn(`[ExecutionEngine] Tier 1 Judge0 HTTP ${res.status}, falling back.`);
     } catch (j0Err: any) {
-      markEngineDown('judge0');
+      const isTimeoutAbort = j0Err?.name === 'AbortError' || j0Err?.name === 'TimeoutError';
+      if (!isTimeoutAbort) {
+        markEngineDown('judge0');
+      }
       console.warn('[ExecutionEngine] Tier 1 Judge0 failed, attempting Tier 2 Compiler Explorer:', j0Err?.message || j0Err);
     }
   }

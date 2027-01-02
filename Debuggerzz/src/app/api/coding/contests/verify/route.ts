@@ -26,11 +26,11 @@ export async function POST(request: Request) {
 
     // 2. Automated verification if Codeforces API available
     if (platform === 'CODEFORCES' && extAccount?.username) {
-      const rawCfId = contestId.replace(/^cf-/, '');
+      const rawCfId = String(contestId).replace(/^cf-/, '');
       try {
         const cfRes = await fetch(
-          `https://codeforces.com/api/contest.status?contestId=${rawCfId}&handle=${encodeURIComponent(extAccount.username)}&from=1&count=1`,
-          { cache: 'no-store' }
+          `https://codeforces.com/api/contest.status?contestId=${encodeURIComponent(rawCfId)}&handle=${encodeURIComponent(extAccount.username)}&from=1&count=1`,
+          { cache: 'no-store', signal: AbortSignal.timeout(6000) }
         );
         if (cfRes.ok) {
           const json = await cfRes.json();

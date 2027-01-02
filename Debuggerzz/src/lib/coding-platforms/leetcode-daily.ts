@@ -64,6 +64,10 @@ interface CachedDailyEntry {
 }
 
 let cachedDailyEntry: CachedDailyEntry | null = null;
+let cachedFailureUntilMs = 0;
+let inFlightDailyChallenge: Promise<LeetCodeDailyChallenge | null> | null = null;
+let cachedCreatorId: string | null = null;
+const NEGATIVE_CACHE_TTL_MS = 60_000;
 
 function slugifyLocal(value: string): string {
   return value
@@ -136,32 +140,59 @@ export function parseLeetCodeDailyPayload(json: unknown): LeetCodeDailyChallenge
 export async function fetchLeetCodeDailyChallenge(
   fetchImpl: typeof fetch = fetch
 ): Promise<LeetCodeDailyChallenge | null> {
-  try {
-    const res = await fetchImpl(LEETCODE_GRAPHQL_URL, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-        Referer: 'https://leetcode.com/problemset/',
-      },
-      body: JSON.stringify({ query: LEETCODE_DAILY_QUERY }),
-      signal: AbortSignal.timeout(6000),
-      next: { revalidate: 900 },
-    } as RequestInit);
-
-    if (!res.ok) return null;
-    const json = await res.json();
-    return parseLeetCodeDailyPayload(json);
-  } catch (err) {
-    console.warn('[LEETCODE DAILY] GraphQL fetch failed:', err);
+  const isDefaultFetch = fetchImpl === fetch;
+  if (isDefaultFetch && cachedFailureUntilMs > Date.now()) {
     return null;
   }
+  if (isDefaultFetch && inFlightDailyChallenge) {
+    return inFlightDailyChallenge;
+  }
+
+  const run = (async () => {
+    try {
+      const res = await fetchImpl(LEETCODE_GRAPHQL_URL, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
+          Referer: 'https://leetcode.com/problemset/',
+        },
+        body: JSON.stringify({ query: LEETCODE_DAILY_QUERY }),
+        signal: AbortSignal.timeout(6000),
+      } as RequestInit);
+
+      if (!res.ok) {
+        if (isDefaultFetch) cachedFailureUntilMs = Date.now() + NEGATIVE_CACHE_TTL_MS;
+        return null;
+      }
+      const json = await res.json();
+      const parsed = parseLeetCodeDailyPayload(json);
+      if (!parsed && isDefaultFetch) cachedFailureUntilMs = Date.now() + NEGATIVE_CACHE_TTL_MS;
+      else if (parsed && isDefaultFetch) cachedFailureUntilMs = 0;
+      return parsed;
+    } catch (err) {
+      if (isDefaultFetch) cachedFailureUntilMs = Date.now() + NEGATIVE_CACHE_TTL_MS;
+      console.warn('[LEETCODE DAILY] GraphQL fetch failed:', err);
+      return null;
+    }
+  })();
+
+  if (isDefaultFetch) {
+    inFlightDailyChallenge = run;
+    try {
+      return await run;
+    } finally {
+      if (inFlightDailyChallenge === run) inFlightDailyChallenge = null;
+    }
+  }
+  return run;
 }
 
 async function resolveSheetCreatorId(
   adminClient: SupabaseClient,
   fallbackUserId?: string | null
 ): Promise<string | null> {
+  if (cachedCreatorId) return cachedCreatorId;
   const { data: staff } = await adminClient
     .from('profiles')
     .select('id')
@@ -169,7 +200,10 @@ async function resolveSheetCreatorId(
     .limit(1)
     .maybeSingle();
 
-  if (staff?.id) return String(staff.id);
+  if (staff?.id) {
+    cachedCreatorId = String(staff.id);
+    return cachedCreatorId;
+  }
   return fallbackUserId ? String(fallbackUserId) : null;
 }
 
@@ -348,6 +382,9 @@ async function loadLatestFallbackFromSheet(
 
 export function clearLeetCodeDailyCache(): void {
   cachedDailyEntry = null;
+  cachedFailureUntilMs = 0;
+  inFlightDailyChallenge = null;
+  cachedCreatorId = null;
 }
 
 export interface GetOrSyncLeetCodeDailyOptions {

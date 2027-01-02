@@ -142,9 +142,9 @@ export async function POST(request: Request) {
     );
   }
 
-  // Prevent a scoped token from re-enabling unrelated categories on resubscribe
+  // Prevent a scoped token from modifying unrelated categories on either unsubscribe or resubscribe
   const effectiveScope =
-    scopeOverride !== null && (!resubscribe || payload.scope === 'all' || scopeOverride === payload.scope)
+    scopeOverride !== null && (payload.scope === 'all' || scopeOverride === payload.scope)
       ? scopeOverride
       : payload.scope;
   try {

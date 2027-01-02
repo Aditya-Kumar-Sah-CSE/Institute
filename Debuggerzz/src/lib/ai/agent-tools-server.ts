@@ -16,6 +16,108 @@ import { ChatGPTAdapter } from '@/lib/ai/chatgpt-adapter';
 
 const AGENT_FILE_ROOT = path.join(/*turbopackIgnore: true*/ process.cwd(), 'agent-workspace');
 
+async function isPublicIpAddress(ip: string): Promise<boolean> {
+  const netMod = await import('node:net');
+  const family = netMod.isIP(ip);
+  if (family === 4) {
+    const parts = ip.split('.').map((n) => Number.parseInt(n, 10));
+    if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n) || n < 0 || n > 255)) return false;
+    const [a, b] = parts;
+    if (a === 0 || a === 10 || a === 127) return false;
+    if (a === 100 && b >= 64 && b <= 127) return false; // CGNAT
+    if (a === 169 && b === 254) return false; // Link-local / cloud metadata
+    if (a === 172 && b >= 16 && b <= 31) return false;
+    if (a === 192 && b === 168) return false;
+    if (a >= 224) return false; // Multicast / reserved
+    return true;
+  }
+  if (family === 6) {
+    const lower = ip.toLowerCase();
+    if (lower === '::' || lower === '::1') return false;
+    if (lower.startsWith('fc') || lower.startsWith('fd') || lower.startsWith('fe80') || lower.startsWith('ff')) return false;
+    const mapped = lower.match(/^::ffff:(\d+\.\d+\.\d+\.\d+)$/);
+    if (mapped) return isPublicIpAddress(mapped[1]);
+    return true;
+  }
+  return false;
+}
+
+async function safePublicFetchHtml(
+  rawUrl: string,
+  maxBytes = 512 * 1024
+): Promise<{ ok: true; html: string; finalUrl: string } | { ok: false; error: string }> {
+  const dnsMod = await import('node:dns/promises');
+  let currentUrl = rawUrl;
+  for (let hop = 0; hop <= 3; hop += 1) {
+    let parsed: URL;
+    try {
+      parsed = new URL(currentUrl);
+    } catch {
+      return { ok: false, error: 'Valid URL required.' };
+    }
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      return { ok: false, error: 'Only public http/https URLs are permitted.' };
+    }
+    const host = parsed.hostname.toLowerCase().replace(/^\[|\]$/g, '');
+    if (!host || host === 'localhost' || host.endsWith('.local') || host.endsWith('.internal')) {
+      return { ok: false, error: 'Only public http/https URLs are permitted.' };
+    }
+    try {
+      const addrs = await dnsMod.lookup(host, { all: true, verbatim: true });
+      if (!addrs.length) return { ok: false, error: 'Could not resolve host.' };
+      for (const rec of addrs) {
+        if (!(await isPublicIpAddress(rec.address))) {
+          return { ok: false, error: 'Only public http/https URLs are permitted.' };
+        }
+      }
+    } catch {
+      return { ok: false, error: 'Could not resolve host.' };
+    }
+
+    const res = await fetch(parsed.toString(), {
+      headers: { 'User-Agent': 'DebuggerzzAgent/1.0' },
+      redirect: 'manual',
+      signal: AbortSignal.timeout(8000),
+    });
+
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get('location');
+      if (!loc) return { ok: false, error: 'Redirect missing location header.' };
+      currentUrl = new URL(loc, parsed.toString()).toString();
+      continue;
+    }
+    if (!res.ok) {
+      return { ok: false, error: `Failed to fetch: HTTP ${res.status}` };
+    }
+    const contentLength = Number.parseInt(res.headers.get('content-length') || '0', 10);
+    if (Number.isFinite(contentLength) && contentLength > maxBytes) {
+      return { ok: false, error: 'Response exceeds maximum allowed size.' };
+    }
+    const reader = res.body?.getReader();
+    if (!reader) {
+      const text = await res.text();
+      return { ok: true, html: text.slice(0, maxBytes), finalUrl: parsed.toString() };
+    }
+    const chunks: Uint8Array[] = [];
+    let total = 0;
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      if (value) {
+        total += value.byteLength;
+        if (total > maxBytes) {
+          await reader.cancel();
+          break;
+        }
+        chunks.push(value);
+      }
+    }
+    const merged = Buffer.concat(chunks.map((c) => Buffer.from(c)));
+    return { ok: true, html: merged.toString('utf8'), finalUrl: parsed.toString() };
+  }
+  return { ok: false, error: 'Too many redirects.' };
+}
+
 function resolveAgentFilePath(input: unknown): string | null {
   if (typeof input !== 'string' || !input.trim()) return null;
   const normalizedInput = input.replace(/[\\/]+/g, path.sep);
@@ -2479,29 +2581,10 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
     examples: ['scrape https://example.com', 'read URL content', 'fetch page content'],
     execute: async (args) => {
       const url = (args.url || '').trim();
-      if (!url || !url.startsWith('http')) return { success: false, message: 'Valid URL required (must start with http/https).' };
       try {
-        const parsed = new URL(url);
-        const host = parsed.hostname.toLowerCase();
-        if (
-          (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
-          host === 'localhost' || host === '0.0.0.0' || host === '::1' ||
-          host.endsWith('.local') || host.endsWith('.internal') ||
-          /^127\.|^10\.|^169\.254\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-          /^\[?(fe80|fc|fd)/i.test(host)
-        ) {
-          return { success: false, message: 'Only public http/https URLs are permitted.' };
-        }
-      } catch {
-        return { success: false, message: 'Valid URL required.' };
-      }
-      try {
-        const res = await fetch(url, {
-          headers: { 'User-Agent': 'DebuggerzzAgent/1.0' },
-          signal: AbortSignal.timeout(10000)
-        });
-        if (!res.ok) return { success: false, message: `Failed to fetch: HTTP ${res.status}` };
-        const html = await res.text();
+        const fetched = await safePublicFetchHtml(url, 512 * 1024);
+        if (!fetched.ok) return { success: false, message: fetched.error };
+        const html = fetched.html;
         // Basic HTML to text extraction
         const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
         const title = titleMatch?.[1]?.trim() || 'Untitled';
@@ -2511,14 +2594,14 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
           .replace(/<[^>]+>/g, ' ')
           .replace(/\s+/g, ' ')
           .trim()
-          .slice(0, args.maxLength || 3000);
+          .slice(0, Math.min(8000, Math.max(100, Number(args.maxLength) || 3000)));
         return {
           success: true,
           message: `📄 **${title}**\n\n${text.slice(0, 2000)}${text.length > 2000 ? '\n\n...(truncated)' : ''}`,
-          data: { title, textLength: text.length, url }
+          data: { title, textLength: text.length, url: fetched.finalUrl }
         };
       } catch (err: any) {
-        return { success: false, message: `Scrape failed: ${err.message}` };
+        return { success: false, message: `Scrape failed: ${err?.message || 'network error'}` };
       }
     }
   },
@@ -2538,29 +2621,10 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
     examples: ['summarize this page', 'give me a summary of this article'],
     execute: async (args) => {
       const url = (args.url || '').trim();
-      if (!url || !url.startsWith('http')) return { success: false, message: 'Valid URL required.' };
       try {
-        const parsed = new URL(url);
-        const host = parsed.hostname.toLowerCase();
-        if (
-          (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') ||
-          host === 'localhost' || host === '0.0.0.0' || host === '::1' ||
-          host.endsWith('.local') || host.endsWith('.internal') ||
-          /^127\.|^10\.|^169\.254\.|^192\.168\.|^172\.(1[6-9]|2\d|3[01])\./.test(host) ||
-          /^\[?(fe80|fc|fd)/i.test(host)
-        ) {
-          return { success: false, message: 'Only public http/https URLs are permitted.' };
-        }
-      } catch {
-        return { success: false, message: 'Valid URL required.' };
-      }
-      try {
-        const res = await fetch(url, {
-          headers: { 'User-Agent': 'DebuggerzzAgent/1.0' },
-          signal: AbortSignal.timeout(10000)
-        });
-        if (!res.ok) return { success: false, message: `Failed to fetch: HTTP ${res.status}` };
-        const html = await res.text();
+        const fetched = await safePublicFetchHtml(url, 512 * 1024);
+        if (!fetched.ok) return { success: false, message: fetched.error };
+        const html = fetched.html;
         const titleMatch = html.match(/<title[^>]*>([^<]+)<\/title>/i);
         const title = titleMatch?.[1]?.trim() || 'Untitled';
         const text = html
@@ -2910,6 +2974,9 @@ std::vector<int> twoSum(std::vector<int>& nums, int target) {
     execute: async (args) => {
       if (typeof window !== 'undefined') {
         return { success: false, message: 'Terminal is only available on the server side.' };
+      }
+      if (process.env.NODE_ENV === 'production' || process.env.VERCEL === '1') {
+        return { success: false, message: '⛔ Shell command execution is disabled in production.' };
       }
       try {
         const execAsync = promisify(exec);

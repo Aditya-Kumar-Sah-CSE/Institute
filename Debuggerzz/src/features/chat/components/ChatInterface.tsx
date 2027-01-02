@@ -515,8 +515,36 @@ export default function ChatInterface() {
       try { peerConnectionRef.current.close(); } catch (e) {}
       peerConnectionRef.current = null;
     }
+    if (outboundSignalChannelRef.current.channel) {
+      try { supabase.removeChannel(outboundSignalChannelRef.current.channel); } catch (e) {}
+      outboundSignalChannelRef.current = { peerId: null, channel: null };
+    }
     setCallSession(null);
     setPermissionError(null);
+  };
+
+  // Reuse a single outbound signaling channel per peer to prevent Realtime channel leaks on ICE bursts.
+  const outboundSignalChannelRef = useRef<{ peerId: string | null; channel: ReturnType<typeof supabase.channel> | null }>({
+    peerId: null,
+    channel: null,
+  });
+  const sendPeerSignal = (peerId: string, event: string, payload: Record<string, unknown>) => {
+    let ch = outboundSignalChannelRef.current.channel;
+    if (outboundSignalChannelRef.current.peerId !== peerId || !ch) {
+      if (ch) {
+        try { supabase.removeChannel(ch); } catch (e) {}
+      }
+      ch = supabase.channel(`call_signaling_${peerId}`);
+      outboundSignalChannelRef.current = {
+        peerId,
+        channel: ch,
+      };
+    }
+    ch.send({
+      type: 'broadcast',
+      event,
+      payload,
+    });
   };
 
   // Initialize WebRTC PeerConnection
@@ -532,11 +560,7 @@ export default function ChatInterface() {
     pc.onicecandidate = (event) => {
       const activeSession = callSessionRef.current;
       if (event.candidate && activeSession && peerSignalChannelRef.current) {
-        supabase.channel(`call_signaling_${peerId}`).send({
-          type: 'broadcast',
-          event: 'ice-candidate',
-          payload: { candidate: event.candidate, senderId: currentUserId, callId: activeSession.callId }
-        });
+        sendPeerSignal(peerId, 'ice-candidate', { candidate: event.candidate, senderId: currentUserId, callId: activeSession.callId });
       }
     };
 
@@ -676,18 +700,14 @@ export default function ChatInterface() {
       await pc.setLocalDescription(offer);
 
       if (peerSignalChannelRef.current) {
-        supabase.channel(`call_signaling_${peerId}`).send({
-          type: 'broadcast',
-          event: 'call-offer',
-          payload: {
-            callId,
-            conversationId: activeChat?.id,
-            callerId: currentUserId,
-            callerName: currentUserProfile?.name || 'User',
-            callerAvatar: currentUserProfile?.avatar_url || null,
-            callType: type,
-            offer
-          }
+        sendPeerSignal(peerId, 'call-offer', {
+          callId,
+          conversationId: activeChat?.id,
+          callerId: currentUserId,
+          callerName: currentUserProfile?.name || 'User',
+          callerAvatar: currentUserProfile?.avatar_url || null,
+          callType: type,
+          offer
         });
       }
     } catch (err: any) {
@@ -738,14 +758,10 @@ export default function ChatInterface() {
       await pc.setLocalDescription(answer);
 
       if (peerSignalChannelRef.current) {
-        supabase.channel(`call_signaling_${callSession.peerId}`).send({
-          type: 'broadcast',
-          event: 'call-answer',
-          payload: {
-            callId: callSession.callId,
-            conversationId: callSession.conversationId,
-            answer
-          }
+        sendPeerSignal(callSession.peerId, 'call-answer', {
+          callId: callSession.callId,
+          conversationId: callSession.conversationId,
+          answer
         });
       }
 
@@ -882,11 +898,7 @@ export default function ChatInterface() {
   const handleRejectCall = () => {
     if (!callSession) return;
     stopTone();
-    supabase.channel(`call_signaling_${callSession.peerId}`).send({
-      type: 'broadcast',
-      event: 'call-reject',
-      payload: { callId: callSession.callId, reason: 'rejected' }
-    });
+    sendPeerSignal(callSession.peerId, 'call-reject', { callId: callSession.callId, reason: 'rejected' });
     cleanupCall();
   };
 
@@ -894,11 +906,7 @@ export default function ChatInterface() {
   const handleEndCall = () => {
     if (!callSession) return;
     stopTone();
-    supabase.channel(`call_signaling_${callSession.peerId}`).send({
-      type: 'broadcast',
-      event: 'call-end',
-      payload: { callId: callSession.callId }
-    });
+    sendPeerSignal(callSession.peerId, 'call-end', { callId: callSession.callId });
     cleanupCall();
   };
 

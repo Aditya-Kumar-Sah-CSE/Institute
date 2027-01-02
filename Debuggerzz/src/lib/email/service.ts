@@ -1218,6 +1218,29 @@ export async function processDailyProgressBatch(args: {
   // Shared per-batch cache avoids calling get_sheet_community_stats once per student per sheet
   const sheetLeaderboardCache = new Map<string, SheetLeaderboardSnapshot>();
 
+  // Batch-load email suppressions once instead of N+1 queries inside the loop.
+  const batchEmails = Array.from(
+    new Set(
+      pendingStudentIds
+        .map((id) => profileMap.get(id)?.email)
+        .filter((e): e is string => typeof e === 'string' && e.trim().length > 0)
+        .map((e) => normalizeEmail(e))
+    )
+  );
+  const suppressedEmailsSet = new Set<string>();
+  if (batchEmails.length > 0) {
+    const { data: suppRows } = await adminClient
+      .from('email_suppressions')
+      .select('email, expires_at')
+      .in('email', batchEmails);
+    const nowMs = Date.now();
+    for (const r of suppRows || []) {
+      if (!r?.email) continue;
+      if (r.expires_at && new Date(r.expires_at).getTime() <= nowMs) continue;
+      suppressedEmailsSet.add(normalizeEmail(r.email));
+    }
+  }
+
   for (const userId of pendingStudentIds) {
     summary.scanned++;
     const profile = profileMap.get(userId);
@@ -1232,7 +1255,7 @@ export async function processDailyProgressBatch(args: {
       summary.suppressed++;
       continue;
     }
-    if (await isEmailSuppressed(adminClient, email)) {
+    if (suppressedEmailsSet.has(email)) {
       summary.suppressed++;
       continue;
     }
