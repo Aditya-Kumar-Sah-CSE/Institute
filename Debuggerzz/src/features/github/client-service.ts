@@ -171,8 +171,6 @@ export async function fetchGitHubConnection(
     });
   }
 
-  const useSharedCache = !options.bypassCache && fetchImpl === getDefaultFetch();
-  // Note: getDefaultFetch() returns a fresh bound function, so detect default callers by arity/flag below.
   const canCache = !options.bypassCache && arguments.length === 0;
   if (canCache) {
     if (cachedConnection && cachedConnection.expiresAt > Date.now()) {
@@ -182,7 +180,6 @@ export async function fetchGitHubConnection(
       return inFlightConnection;
     }
   }
-  void useSharedCache;
 
   const task = (async () => {
     let res: Response;
